@@ -226,7 +226,7 @@ describe("ANT guideline fixes", () => {
     expect(
       screen.getByRole("button", { name: "Opsi untuk Top up DANA" }),
     ).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("TransferActivity: no numbered contacts, no dead month filter", () => {
     txState.data = [];

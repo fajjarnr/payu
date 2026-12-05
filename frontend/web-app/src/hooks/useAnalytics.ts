@@ -53,13 +53,13 @@ export function useAnalyticsWebSocket(accountId: string | undefined) {
   const [isConnected, setIsConnected] = useState(false);
   // WEB-OS-008: page JS cannot read the httpOnly session cookie, so the BFF
   // issues a short-lived ticket first and the handshake carries ?ticket=.
-  const [ticketParam, setTicketParam] = useState<string | null>(null);
+  const [ticketState, setTicketState] = useState<{
+    accountId: string;
+    ticketParam: string;
+  } | null>(null);
 
   useEffect(() => {
-    if (!accountId) {
-      setTicketParam(null);
-      return;
-    }
+    if (!accountId) return;
     let cancelled = false;
     fetch('/api/ws-ticket', { method: 'POST' })
       .then((res) => {
@@ -67,15 +67,17 @@ export function useAnalyticsWebSocket(accountId: string | undefined) {
         return res.json() as Promise<{ ticket: string }>;
       })
       .then((body) => {
-        if (!cancelled) setTicketParam(`?ticket=${encodeURIComponent(body.ticket)}`);
+        if (!cancelled) setTicketState({ accountId, ticketParam: `?ticket=${encodeURIComponent(body.ticket)}` });
       })
       .catch(() => {
-        if (!cancelled) setTicketParam(null);
+        if (!cancelled) setTicketState(null);
       });
     return () => {
       cancelled = true;
     };
   }, [accountId]);
+
+  const ticketParam = ticketState && accountId && ticketState.accountId === accountId ? ticketState.ticketParam : null;
 
   const handleUpdate = (message: { event_type?: string; data?: AnalyticsData }) => {
     // Server contract = DashboardEvent dump (WALLET_BALANCE_CHANGED).

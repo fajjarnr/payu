@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { theme, Button, Carousel, Skeleton, Typography, Tag, Alert } from 'antd';
 import { ChevronLeft, ChevronRight, Pause, Play } from '@/components/icons';
@@ -18,6 +18,22 @@ interface BannerCarouselProps {
   location?: string;
   device?: string;
   onBannerClick?: (banner: Content) => void;
+}
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+function subscribeReducedMotion(onChange: () => void) {
+  const mq = window.matchMedia(REDUCED_MOTION_QUERY);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+}
+
+function getReducedMotionSnapshot() {
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
+
+function getServerReducedMotionSnapshot() {
+  return false;
 }
 
 export default function BannerCarousel({
@@ -40,17 +56,13 @@ export default function BannerCarousel({
   // no hover — the toggle must stick after pointer/focus leaves).
   const [userPaused, setUserPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const { token } = theme.useToken();
-
   // F-07: honor prefers-reduced-motion — freeze autoplay + kill scale/pulse decor.
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getServerReducedMotionSnapshot,
+  );
+  const { token } = theme.useToken();
 
   const isPaused = isHovered || userPaused;
   const autoplayOn = !reducedMotion && !isPaused;

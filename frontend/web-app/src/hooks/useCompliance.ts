@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { MutationPresets } from "@/lib/mutation-config";
 import ComplianceService from "@/services/ComplianceService";
 import type {
@@ -72,13 +71,12 @@ export function useUserGdprAuditCount(userId: string) {
 }
 
 export function useFailedAccessAudits(sinceDays = 7) {
-  const since = useMemo(
-    () => new Date(Date.now() - sinceDays * 86_400_000),
-    [sinceDays],
-  );
   return useQuery({
     queryKey: ["gdpr-audits", "failed-access", sinceDays],
-    queryFn: () => ComplianceService.getFailedAccess(since),
+    queryFn: () => {
+      const since = new Date(Date.now() - sinceDays * 86_400_000);
+      return ComplianceService.getFailedAccess(since);
+    },
   });
 }
 
