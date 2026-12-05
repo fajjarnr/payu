@@ -97,6 +97,22 @@ install_dev() {
     echo -e "${GREEN}opencode sudah ada: $(opencode --version 2>/dev/null | head -1)${NC}"
   fi
 
+  # SDKMAN installer refuses to run without unzip + zip (minimal Ubuntu images lack them)
+  if ! command_exists unzip || ! command_exists zip; then
+    echo -e "${YELLOW}installing unzip/zip (SDKMAN prerequisite)...${NC}"
+    if command_exists apt-get; then
+      sudo apt-get update -qq && sudo apt-get install -y -qq zip unzip 2>/dev/null || true
+    elif command_exists dnf; then
+      sudo dnf install -y -q zip unzip 2>/dev/null || true
+    elif command_exists brew; then
+      brew install zip unzip 2>/dev/null || true
+    fi
+    if ! command_exists unzip || ! command_exists zip; then
+      echo -e "${RED}skip SDKMAN: unzip/zip masih tidak tersedia${NC}"
+      return 1
+    fi
+  fi
+
   # SDKMAN + Java 25 (backend/pom.xml:23) + Maven
   if [ ! -d "$HOME/.sdkman" ]; then
     curl -fsSL "https://get.sdkman.io" | bash
@@ -111,7 +127,6 @@ install_dev() {
   elif sdk current java 2>/dev/null | grep -q "25-tem"; then
     echo -e "${GREEN}java 25-tem sudah aktif${NC}"
   else
-    sudo apt-get install -y -qq zip unzip 2>/dev/null || true
     sdk install java 25-tem 2>/dev/null || true
     sdk default java 25-tem 2>/dev/null || sdk use java 25-tem 2>/dev/null || true
   fi
@@ -324,17 +339,21 @@ check_versions() {
   for t in opencode java mvn node npm uv rtk codegraph graphify podman podman-compose skopeo tkn kustomize helm kubectl oc yq gh argocd jq python3; do
     if command_exists "$t"; then
       ver=""
+      # cat|head under set -o pipefail fails when head closes the pipe early
+      # (podman-compose --version emits 2 lines -> pipeline rc 120). Capture
+      # the whole output and take the first line with shell expansion instead.
       case "$t" in
-        helm)      ver="$(helm version --short 2>/dev/null | head -1 || helm version 2>/dev/null | head -1)" ;;
-        argocd)    ver="$(argocd version --client 2>/dev/null | head -1 || argocd version 2>/dev/null | head -1)" ;;
-        kustomize) ver="$(kustomize version --short 2>/dev/null | head -1 || kustomize version 2>/dev/null | head -1)" ;;
-        oc)        ver="$(oc version --client 2>/dev/null | head -1)" ;;
-        kubectl)   ver="$(kubectl version --client 2>/dev/null | head -1)" ;;
-        yq)        ver="$(yq --version 2>/dev/null | head -1)" ;;
-        *)         ver="$("$t" --version 2>/dev/null | head -1 || "$t" version 2>/dev/null | head -1 || "$t" --version 2>&1 | head -1)" ;;
+        helm)      ver="$(helm version --short 2>&1 || true)" ;;
+        argocd)    ver="$(argocd version --client 2>&1 || true)" ;;
+        kustomize) ver="$(kustomize version 2>&1 || true)" ;;
+        oc)        ver="$(oc version --client 2>&1 || true)" ;;
+        kubectl)   ver="$(kubectl version --client 2>&1 || true)" ;;
+        yq)        ver="$(yq --version 2>&1 || true)" ;;
+        tkn)       ver="$(tkn version 2>&1 || true)" ;;
+        *)         ver="$("$t" --version 2>&1 || "$t" version 2>&1 || true)" ;;
       esac
-      # fallback generic if case produced empty
-      if [ -z "$ver" ]; then ver="$("$t" --version 2>/dev/null | head -1 || "$t" version 2>/dev/null | head -1 || echo "installed")"; fi
+      ver="${ver%%$'\n'*}"
+      if [ -z "$ver" ]; then ver="installed"; fi
       printf "${GREEN}%-18s${NC} %s\n" "$t" "$ver"
     else
       printf "${YELLOW}%-18s${NC} MISSING\n" "$t"
