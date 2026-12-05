@@ -28,19 +28,15 @@ export async function POST(request?: Request) {
     // LOGIN-002: revoke the session at the identity provider with the refresh
     // token (OIDC end_session) so the token cannot be replayed after logout.
     if (refreshToken) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
       try {
         await fetch(`${GATEWAY_URL}/api/v1/auth/logout`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refresh_token: refreshToken }),
-          signal: controller.signal,
+          signal: AbortSignal.timeout(2000),
         });
       } catch (err) {
         logger.warn({ action: 'logout', err: err instanceof Error ? err : { message: String(err) } }, 'Backend logout notification failed');
-      } finally {
-        clearTimeout(timeoutId);
       }
     }
 

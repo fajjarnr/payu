@@ -38,7 +38,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
  private handleGoHome = () => {
   // Single-locale app (Indonesian only): the home route is always `/id`.
-  window.location.href = '/id';
+  window.location.assign(new URL('/id', window.location.origin).toString());
  };
 
  public render() {

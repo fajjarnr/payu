@@ -29,7 +29,6 @@ import {
 import type { TableColumnsType } from "antd";
 import { usePartners, useRegisterPartner } from "@/hooks";
 import type { Partner } from "@/services";
-import { notify } from "@/lib/notify";
 import StatCards from "../_components/StatCards";
 import PageHeader from "@/components/PageHeader";
 

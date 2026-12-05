@@ -9,7 +9,6 @@ import {
   Heart,
   Tv,
   Gamepad2,
-  Plus,
   ChevronRight,
   LifeBuoy,
   CheckCircle2,
@@ -35,7 +34,6 @@ import {
   theme,
   Typography,
 } from "antd";
-import { useUIStore } from "@/stores";
 import { useAuthStore } from "@/stores/authStore";
 import { idempotencyKeyFor } from "@/lib/utils";
 import { notify as toast } from "@/lib/notify";

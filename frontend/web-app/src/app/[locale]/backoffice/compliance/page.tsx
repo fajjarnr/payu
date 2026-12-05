@@ -80,8 +80,7 @@ export default function CompliancePage() {
     isLoading,
     isError: auditError,
   } = useAuditReports(auditFilter);
-  const { data: failedAccessData, isLoading: isFailedAccessLoading } =
-    useFailedAccessAudits();
+  const { data: failedAccessData } = useFailedAccessAudits();
 
   const hasAuditFilter = Object.keys(auditFilter).length > 0;
 

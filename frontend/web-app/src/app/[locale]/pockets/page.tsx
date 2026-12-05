@@ -13,7 +13,6 @@ import {
   History,
   ArrowUpRight,
   ShieldCheck,
-  Coins,
   Users,
   UserPlus,
   MoreVertical,

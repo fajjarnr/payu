@@ -46,7 +46,6 @@ import {
   useBeneficiaries,
   useCreateBeneficiary,
 } from "@/hooks/useBeneficiaries";
-import { useUIStore } from "@/stores";
 import DashboardLayout from "@/components/DashboardLayout";
 import { notify } from "@/lib/notify";
 import { format } from "date-fns";

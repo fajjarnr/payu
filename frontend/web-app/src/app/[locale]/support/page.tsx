@@ -4,14 +4,11 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import SupportService from "@/services/SupportService";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Link } from "@/lib/navigation";
 import {
-  LifeBuoy,
   MessageCircle,
   Mail,
   ExternalLink,
   HelpCircle,
-  FileText,
 } from "@/components/icons";
 import { Button, Card, Col, Row, Space, Tag, theme, Typography } from "antd";
 import { useTranslations } from "next-intl";

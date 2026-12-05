@@ -1,4 +1,3 @@
-import { notify as toast } from "@/lib/notify";
 import { describe, it, vi, beforeEach } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
 import ForgotPasswordPage from "@/app/[locale]/forgot-password/page";
@@ -44,9 +43,7 @@ describe("ForgotPasswordPage", () => {
     const assign = vi.fn();
     vi.stubGlobal("location", {
       ...window.location,
-      set href(v: string) {
-        assign(v);
-      },
+      assign,
       origin: "https://payu-dev.apps.payu.ocp.fajjjar.my.id",
     });
     renderWithIntl(<ForgotPasswordPage />);

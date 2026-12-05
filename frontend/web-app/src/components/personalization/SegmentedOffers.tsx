@@ -35,7 +35,6 @@ export default function SegmentedOffers({
   maxOffers = 3,
 }: SegmentedOffersProps) {
   const user = useAuthStore((state) => state.user);
-  const { token } = theme.useToken();
   const { offers, isLoading, error } = useSegmentedOffers(
     user?.id,
     0,

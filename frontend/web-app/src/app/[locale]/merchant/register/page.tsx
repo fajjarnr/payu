@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from '@/lib/navigation';
 import { useMutation } from '@tanstack/react-query';
-import { Building2, Mail, Phone, User, CreditCard, ArrowRight, ShieldCheck, CheckCircle2, FileText } from '@/components/icons';
+import { Building2, Mail, Phone, User, CreditCard, ArrowRight, ShieldCheck, CheckCircle2 } from '@/components/icons';
 import { PartnerService } from '@/services/PartnerService';
 import { z } from 'zod';
 import { notify as toast } from '@/lib/notify';

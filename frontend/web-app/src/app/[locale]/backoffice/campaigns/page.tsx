@@ -34,7 +34,7 @@ import {
   Typography,
 } from "antd";
 import type { TableColumnsType } from "antd";
-import type { Promotion, CreatePromotionRequest, RewardType } from "@/services";
+import type { Promotion, CreatePromotionRequest } from "@/services";
 import { useActivePromotions, useCreatePromotion } from "@/hooks/useRewards";
 import { notify } from "@/lib/notify";
 import StatCards from "../_components/StatCards";

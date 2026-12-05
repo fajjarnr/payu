@@ -43,7 +43,6 @@ import {
   addCurrency,
   asMoney,
   formatCurrency,
-  type Money,
 } from "@/lib/currency";
 import { useAuthStore } from "@/stores/authStore";
 import { ON_PRIMARY, SAGE_ON_INK } from "@/theme/tokens";

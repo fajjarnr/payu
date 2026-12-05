@@ -245,7 +245,7 @@ describe("ANT guideline fixes", () => {
   });
 
   it("MobileNav: wrapper is <nav> with plain list and non-color active cue", () => {
-    const { container } = renderWithIntl(<MobileNav />);
+    renderWithIntl(<MobileNav />);
     const nav = screen.getByTestId("mobile-nav");
     expect(nav.tagName).toBe("NAV");
     expect(nav.querySelector(".ant-menu")).toBeNull();

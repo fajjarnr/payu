@@ -223,7 +223,7 @@ describe('DashboardLayout', () => {
   });
 
   it('should show notification badge indicator', () => {
-    const { container } = renderWithIntl(<DashboardLayout {...defaultProps} />);
+    renderWithIntl(<DashboardLayout {...defaultProps} />);
 
     const notificationButton = screen.getByRole('button', { name: 'Notifikasi (buka)' });
     expect(notificationButton).toBeInTheDocument();

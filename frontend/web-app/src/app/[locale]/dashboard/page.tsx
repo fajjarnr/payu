@@ -14,7 +14,6 @@ import DashboardLayout from "@/components/DashboardLayout";
 import BalanceCard from "@/components/dashboard/BalanceCard";
 import QuickActions from "@/components/dashboard/QuickActions";
 import { Skeleton, Space, Typography } from "antd";
-import { cn } from "@/lib/utils";
 import { SkipLink } from "@/lib/a11y";
 
 // Below-the-fold activity stays lazy; everything else (carousel, health,

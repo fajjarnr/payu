@@ -28,7 +28,6 @@ import {
 import DashboardLayout from "@/components/DashboardLayout";
 import { useNotifications, useMarkNotificationRead } from "@/hooks";
 import { useAuthStore } from "@/stores/authStore";
-import { useRouter } from "@/lib/navigation";
 import { notify as toast } from "@/lib/notify";
 import { SkipLink } from "@/lib/a11y";
 
@@ -38,7 +37,6 @@ export default function NotificationsPage() {
   const t = useTranslations("notifications");
   const { token } = theme.useToken();
   const { user } = useAuthStore();
-  const router = useRouter();
   const userId = user?.id ?? "";
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("ALL");

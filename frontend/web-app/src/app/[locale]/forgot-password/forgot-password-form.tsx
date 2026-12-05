@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
       toast.error(msg);
       return;
     }
-    window.location.href = `${issuer}/login-actions/reset-credentials`;
+    window.location.assign(issuer.replace(/\/$/, "") + "/login-actions/reset-credentials");
   };
 
   return (

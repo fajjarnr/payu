@@ -35,7 +35,7 @@ export default function ChunkReload() {
   useEffect(() => {
     const reloadOnce = () => {
       try {
-        const last = Number(window.sessionStorage.getItem(RELOAD_AT_KEY) ?? 0);
+        const last = Number.parseInt(window.sessionStorage.getItem(RELOAD_AT_KEY) ?? "0", 10);
         if (last > 0 && Date.now() - last < RELOAD_COOLDOWN_MS) return;
         window.sessionStorage.setItem(RELOAD_AT_KEY, String(Date.now()));
       } catch {

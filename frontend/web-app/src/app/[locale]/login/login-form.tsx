@@ -327,7 +327,7 @@ function LoginForm() {
                     fontSize: 16,
                   }}
                   onClick={() => {
-                    window.location.href = "/api/auth/authorize";
+                    window.location.assign(new URL("/api/auth/authorize", window.location.origin).toString());
                   }}
                 >
                   <Lock style={{ width: 16, height: 16, marginRight: 8 }} />

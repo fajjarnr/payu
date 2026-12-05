@@ -8,9 +8,7 @@ import {
   ShieldCheck,
   Fingerprint,
   Key,
-  Lock,
   Monitor,
-  ShieldAlert,
 } from "@/components/icons";
 import {
   Avatar,

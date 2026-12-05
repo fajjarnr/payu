@@ -1,12 +1,11 @@
 import React from "react";
-import { screen, waitFor, act, fireEvent } from "@testing-library/react";
+import { screen, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import "@testing-library/jest-dom";
 import { vi } from "vitest";
 import { renderWithIntl } from "@/__tests__/utils/test-utils";
 import { FeedbackWidget } from "@/components/feedback/FeedbackWidget";
-import TransferActivity from "@/components/dashboard/TransferActivity";
 import ThemeToggle from "@/components/ThemeToggle";
 import PersonalizedGreeting, {
   PersonalizedWelcomeBanner,

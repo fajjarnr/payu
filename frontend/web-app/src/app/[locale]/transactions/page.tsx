@@ -21,7 +21,6 @@ import {
 import { Button, Card, Col, Divider, Dropdown, Modal, Row, Skeleton, Space, Table, Tag, Typography, theme } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { notify as toast } from '@/lib/notify';
-import clsx from 'clsx';
 import { addCurrency, formatCurrency } from '@/lib/currency';
 import type { Transaction, TransactionFilters, TransactionStatus, TransactionType } from '@/types';
 import { SkipLink } from "@/lib/a11y";

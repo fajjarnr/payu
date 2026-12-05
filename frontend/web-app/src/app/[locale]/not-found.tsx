@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { Link } from '@/lib/navigation';
 import { FileQuestion } from '@/components/icons';
-import { Button, Card, Result, Space, Typography } from 'antd';
+import { Button, Card, Result, Typography } from "antd";
 import DashboardLayout from '@/components/DashboardLayout';
 import { usesAppShell } from '@/lib/app-shell-routes';
 
