@@ -7728,3 +7728,11 @@ ACCOUNT-006's `verify` gate kept failing even after gate-facing coverage hit 80.
 **Fix**: Pola `git stash push -m … && <check> ; git stash pop` untuk tiap temuan — 3/3 terbukti pre-existing dalam hitungan menit, tanpa debug buta.
 
 **Pelajaran**: (1) **setiap failure pertama = curigai baseline dulu**, buktikan dengan stash, baru investigasi kode sendiri; (2) catat hasil stash-check di CHANGELOG/docs agar reviewer tak mengulang; (3) e2e yang gagal di infrastruktur (redirect, browser missing, backend mati) ≠ gagal konten — verifikasi konten via jalur langsung (`/en`, curl, screenshot) sebagai bukti pengganti.
+
+## L-504: Rekonsiliasi backlog sebelum memilih tiket untuk autonomous loop (2026-12-05)
+
+**Context**: `docs/roadmap/TODOS.md` menyatakan `0 OPEN + 2 DEFERRED`, tapi section terakhir masih berjudul `(OPEN)` dengan narasi tiket `MESH-001`..`013` dan tabel hasil kosong. Pengecekan `CHANGELOG.md` + `PROGRESS.md` menunjukkan semua tiket sudah CLOSED/advanced; sisanya hanya gate eksternal (`DEPLOY-010`, `SEC-020`, `PROD-READINESS`, prod `PLAT-DRIFT-001`) atau DEFERRED. Di sesi yang sama toolchain (`node`, `mvn`, `make`, `oc`, `podman`) dan MCP Context7 tidak tersedia, sehingga langkah build/deploy/E2E tidak bisa dibuktikan.
+
+**Fix**: Tidak mengarang pekerjaan: hapus section basi sesuai aturan file, perbarui header `Last Updated`, catat di `CHANGELOG.md`, commit. Verifikasi dibatasi pada bukti repo yang bisa dijalankan (`git diff`, grep silang TODOS↔CHANGELOG↔PROGRESS).
+
+**Pelajaran**: (1) **judul section `(OPEN)` bukan sumber kebenaran** — selalu cocokkan status tiket ke `CHANGELOG.md`/`PROGRESS.md` sebelum mengeksekusi; (2) tabel kosong + narasi "sebagian/advanced" = tanda backlog belum direkonsiliasi, bukan work order; (3) autonomi berhenti sah saat tidak ada tiket actionable ATAU prasyarat verifikasi (toolchain, cluster) benar-benar absen — laporkan halangan dengan bukti perintah, jangan klaim hijau.

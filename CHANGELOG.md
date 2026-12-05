@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (Backlog reconciliation 2026-12-05)
+
+- **TODOS.md reconciled — 0 actionable items (2026-12-05)**: section `"Audit 2026-10-21: Service Mesh 3.4 live di payu-dev — follow-up mesh (OPEN)"` dihapus karena seluruh tiketnya sudah CLOSED/advanced di `CHANGELOG.md` (`MESH-003/004/006` 2026-10-22; `MESH-001/002/007/008/009/010/011/012/013` 2026-10-22; `MESH-005` 2026-10-21) dan buktinya ada di `PROGRESS.md` + ADR-0072/0073/0074/0075. Header `Last Updated` diperbarui. Tidak ada perubahan kode/manifest.
+
 ### Fixed (Actionable run 2026-10-22 — `PROMO-2026-08` CLOSED, tx `1.18.138`, TODOS dibersihkan)
 
 - **PROMO-2026-08 CLOSED (2026-10-22)**: (a) shell E2E kini multi-env (`scripts/e2e/env.sh`: `PAYU_ENV` + `SSO_HOST` + `APP_HOST` + per-env secret file; 19 skrip diparameterisasi, dev byte-identical) — UAT final rerun **18/18 exit 0** + transfer 5000 **COMPLETED** (9.999.000→9.994.000 / 5.001.000→5.006.000, ledger DEBIT/CREDIT `balance_after` nyambung); scope `account:verify` dibuat di 3 realm baru + dipin di `overlays/common/rhbk-keycloak.yaml`. (b) Kraken preprod: etcd pod-kill (recovery 10s) + Cerberus **go-signal** (`Test passed`); Litmus `pod-delete` **Pass** (probe gateway 200, 100%). Rantai fix Kraken: hapus `runAsUser: 0` (krkn uid 1001), kubeconfig init+env, `kubeconfig_path` di config, blok `performance_monitoring`/`telemetry`/`elastic` wajib, `workingDir`+`args --config` (entrypoint default CWD salah), mount config di `/tmp` (bukan `/root`), Cerberus 512Mi→1Gi (OOMKilled), `watch_url_routes` sebagai tuple `[url]` (string → iterasi per-huruf `Route url: h`!). Litmus: `chaosengines/finalizers` di ClusterRole + restart agent. Lessons L-498..L-500. Catatan: job Kraken hang pasca-Test-passed (server status :8081 menahan exit; `activeDeadlineSeconds: 1800` akan reap) — evidence lengkap di `kraken.report` + log.
