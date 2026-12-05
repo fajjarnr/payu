@@ -1,5 +1,7 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
+import { usesAppShell } from '@/lib/app-shell-routes';
 import { useEffect, useRef } from 'react';
 import { useAuthStore } from '@/stores';
 
@@ -10,6 +12,7 @@ import { useAuthStore } from '@/stores';
  * BUG-FE-012: Defers store reads to useEffect to avoid hydration mismatches.
  */
 export function SessionBootstrap() {
+  const pathname = usePathname();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   const accountId = useAuthStore((state) => state.accountId);
@@ -18,7 +21,9 @@ export function SessionBootstrap() {
 
   useEffect(() => {
     if (bootstrapAttempted.current) return;
-    if (isAuthenticated && user && accountId) return;
+    // Public shell-less pages are reachable by anonymous visitors: probing
+    // /api/auth/refresh there yields a guaranteed 401 console error.
+    if (!usesAppShell(pathname)) return;
 
     bootstrapAttempted.current = true;
     // Validate existing cookie session via BFF refresh endpoint
@@ -49,7 +54,7 @@ export function SessionBootstrap() {
     };
 
     bootstrapSession();
-  }, [isAuthenticated, user, accountId, setAuth, setTokenExpiry, setAuthenticated]);
+  }, [isAuthenticated, user, accountId, pathname, setAuth, setTokenExpiry, setAuthenticated]);
 
   return null;
 }

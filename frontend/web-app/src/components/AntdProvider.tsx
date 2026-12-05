@@ -1,6 +1,5 @@
 'use client';
 
-import { StyleProvider } from '@ant-design/cssinjs';
 import { App, ConfigProvider, theme as antdTheme } from 'antd';
 import { registerMessageApi } from '@/lib/notify';
 import type { ReactNode } from 'react';
@@ -31,7 +30,6 @@ function NotifyRegistrar() {
  */
 export function AntdProvider({ children, locale = 'id', isDark = false }: AntdProviderProps) {
   return (
-    <StyleProvider layer>
       <ConfigProvider
         locale={getAntdLocale(locale)}
         theme={{
@@ -45,6 +43,5 @@ export function AntdProvider({ children, locale = 'id', isDark = false }: AntdPr
           {children}
         </App>
       </ConfigProvider>
-    </StyleProvider>
   );
 }

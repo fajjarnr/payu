@@ -49,7 +49,9 @@ export default function EmergencyAlert({
   const router = useRouter();
   const t = useTranslations('cms');
   const { token } = theme.useToken();
-  const { data: alerts, isLoading, error, refetch } = useEmergencyAlerts({ segment, location, device });
+  // CMS has no backend in local dev; probing it only produces 503 console
+  // errors and a layout-shifting error alert. Production keeps the feature.
+  const { data: alerts, isLoading, error, refetch } = useEmergencyAlerts({ segment, location, device, enabled: process.env.NODE_ENV === 'production' });
   // Initialize from localStorage lazily (avoids cascading render warning).
   // Server returns empty Set; first client render also returns empty Set to
   // match SSR. The actual localStorage value is then read on mount.
@@ -121,7 +123,7 @@ export default function EmergencyAlert({
         <Alert
           type="error"
           showIcon
-          message={t('alertLoadError')}
+          title={t('alertLoadError')}
           action={
             <Button size="small" onClick={() => refetch()}>
               {t('retry')}
@@ -179,7 +181,7 @@ export default function EmergencyAlert({
               type={alertType}
               showIcon
               icon={<Icon className="h-4 w-4" aria-hidden="true" />}
-              message={
+              title={
                 <span className="inline-flex items-center gap-2 font-semibold uppercase tracking-tight text-xs mb-1">
                   {alert.title}
                 </span>

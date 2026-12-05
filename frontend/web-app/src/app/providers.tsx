@@ -45,6 +45,7 @@ const getQueryClient = () => {
 };
 
 import { AntdProvider } from '@/components/AntdProvider';
+import AntdRegistry from '@/lib/antd-registry';
 import { useSilentRefresh } from '@/hooks/useSilentRefresh';
 import { SessionBootstrap } from '@/components/SessionBootstrap';
 import { useEffect } from 'react';
@@ -90,9 +91,11 @@ function AntdShell({ children }: { children: ReactNode }) {
   }, [theme]);
 
   return (
-    <AntdProvider locale={locale} isDark={theme === 'dark'}>
-      {children}
-    </AntdProvider>
+    <AntdRegistry>
+      <AntdProvider locale={locale} isDark={theme === 'dark'}>
+        {children}
+      </AntdProvider>
+    </AntdRegistry>
   );
 }
 
