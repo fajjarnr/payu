@@ -7736,3 +7736,11 @@ ACCOUNT-006's `verify` gate kept failing even after gate-facing coverage hit 80.
 **Fix**: Tidak mengarang pekerjaan: hapus section basi sesuai aturan file, perbarui header `Last Updated`, catat di `CHANGELOG.md`, commit. Verifikasi dibatasi pada bukti repo yang bisa dijalankan (`git diff`, grep silang TODOS↔CHANGELOG↔PROGRESS).
 
 **Pelajaran**: (1) **judul section `(OPEN)` bukan sumber kebenaran** — selalu cocokkan status tiket ke `CHANGELOG.md`/`PROGRESS.md` sebelum mengeksekusi; (2) tabel kosong + narasi "sebagian/advanced" = tanda backlog belum direkonsiliasi, bukan work order; (3) autonomi berhenti sah saat tidak ada tiket actionable ATAU prasyarat verifikasi (toolchain, cluster) benar-benar absen — laporkan halangan dengan bukti perintah, jangan klaim hijau.
+
+## L-505: Upgrade OCP EUS dan dua jebakan rotasi MCO (2026-12-05)
+
+**Context**: Upgrade 4.18.59 ke 4.22.22 berhenti dua kali di 86 persen pada `machine-config` meski CVO melaporkan cluster stabil. Penyebabnya bukan pod macet, melainkan node worker `ip-10-0-11-170` tertinggal `unschedulable=true` setelah rotasi sebelumnya, sehingga MCO menghitung hanya 1 dari 6 node sebagai kandidat dan tidak memulai update berikutnya.
+
+**Fix**: `oc adm uncordon <node>` langsung membuka antrean MCO (log `node_controller` menunjukkan 5 kandidat dan update berikutnya dalam hitungan detik). Pola kedua: ODF memblokir setiap hop minor lewat CSV dengan `maximum supported OCP version`, jadi subscription `odf-operator` dan `odf-dependencies` harus naik ke `stable-4.<minor saat ini>` sebelum CVO `Upgradeable=True`; status CVO bisa basi beberapa menit setelah CSV bersih. Ketiga: jangan mengedit file skrip saat bash masih mengeksekusinya, karena parser membaca potongan baru dan akhirnya error `syntax error near unexpected token fi` meski target sudah tercapai.
+
+**Pelajaran**: (1) jika CVO stabil tetapi MCP `Updating=True` dengan `updatedMachineCount` mandek, periksa `spec.unschedulable` dan anotasi `desiredConfig` node sebelum menyalahkan drain; (2) simpan daftar blocker OLM per hop dan jalankan ulang skrip yang idempoten, bukan `--force`; (3) panggang versi skrip sebelum eksekusi panjang, verifikasi dengan `bash -n`, lalu biarkan file tidak berubah sampai proses selesai.

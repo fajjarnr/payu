@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (OpenShift 4.18 to 4.22 + operator refresh, 2026-12-05)
+
+- **OCP EUS 4.18.59 → 4.22.22**: `scripts/upgrade-openshift-to-422.sh` (baru, idempoten dan resumable) menuntun hop `4.19.55` → `4.20.46` → `4.21.42` → `4.22.22` lewat channel `eus-4.22`. Pra-syarat: admin-ack penghapusan API 4.19 dan `admissionregistration/v1beta1` 4.20, boot-image opt-out (`machineManagers: []`), hapus CSV `elasticsearch-operator` (maks OCP 4.18), dan naikkan subscription ODF per hop (`stable-4.19`/`4.20`/`4.21`) sebelum lanjut. Verifikasi: `oc get clusterversion` = 4.22.22 `Available=True Progressing=False`, 0 cluster operator degraded, MCP master/worker `Updated=True` (3/3 + 6/6), 9/9 node Ready dengan kubelet `v1.35.9`, Ceph cluster `Ready`.
+- **Operator refresh**: 12 subscription ODF di `stable-4.22` (`v4.22.11-rhodf`); cert-manager `v1.21.0`, GPU operator `v26.7.3`, NFD `4.22.0`, GitOps `v1.16.1` dan Pipelines `v1.18.1` (keduanya dibatasi catalog snapshot klaster), Kiali `v2.4.5`, Service Mesh `v2.6.7`, RHODS `2.22.0`. Percobaan channel RHODS `stable-2.25` ditolak resolver OLM dan kembali ke `stable-2.19` dengan CSV `2.22.0` tetap terpasang; jalur `stable-3.x` tidak diambil karena lompatan mayor.
+- **Sisa non-core**: 9 pod tidak Running di `ic-shared-llm` dan `openshift-nfd` (predictor model dan stale NFD pods). Tidak ada cluster operator yang degraded.
+
 ### Changed (Backlog reconciliation 2026-12-05)
 
 - **TODOS.md reconciled — 0 actionable items (2026-12-05)**: section `"Audit 2026-10-21: Service Mesh 3.4 live di payu-dev — follow-up mesh (OPEN)"` dihapus karena seluruh tiketnya sudah CLOSED/advanced di `CHANGELOG.md` (`MESH-003/004/006` 2026-10-22; `MESH-001/002/007/008/009/010/011/012/013` 2026-10-22; `MESH-005` 2026-10-21) dan buktinya ada di `PROGRESS.md` + ADR-0072/0073/0074/0075. Header `Last Updated` diperbarui. Tidak ada perubahan kode/manifest.

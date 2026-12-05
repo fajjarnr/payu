@@ -27,8 +27,8 @@ different environment.
 |:---|:---|
 | Scope | Infrastructure bootstrap, platform services, workload deployment, verification, rollback |
 | Target platform | Red Hat OpenShift 4.22+ |
-| Last verified cluster | OCP 4.22.7, Kubernetes v1.35.6, 8 Ready nodes (3 control-plane + 5 workers, 3 AZs) |
-| Last verified date | 2026-08-06 |
+| Last verified cluster | OCP 4.22.22, Kubernetes v1.35.9, 9 Ready nodes (3 control-plane + 6 workers, 3 AZs) |
+| Last verified date | 2026-12-05 |
 | Primary namespaces | `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, and `payu-cicd` |
 | Change mode | GitOps ArgoCD ApplicationSets with automated sync, prune, and self-heal after bootstrap; manual `oc apply` only for approved operator/bootstrap resources |
 
