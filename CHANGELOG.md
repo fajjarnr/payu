@@ -18,6 +18,10 @@ All notable changes to this project will be documented in this file.
 - **Operator refresh**: 12 subscription ODF di `stable-4.22` (`v4.22.11-rhodf`); cert-manager `v1.21.0`, GPU operator `v26.7.3`, NFD `4.22.0`, GitOps `v1.16.1` dan Pipelines `v1.18.1` (keduanya dibatasi catalog snapshot klaster), Kiali `v2.4.5`, Service Mesh `v2.6.7`, RHODS `2.22.0`. Percobaan channel RHODS `stable-2.25` ditolak resolver OLM dan kembali ke `stable-2.19` dengan CSV `2.22.0` tetap terpasang; jalur `stable-3.x` tidak diambil karena lompatan mayor.
 - **Sisa non-core**: 9 pod tidak Running di `ic-shared-llm` dan `openshift-nfd` (predictor model dan stale NFD pods). Tidak ada cluster operator yang degraded.
 
+### Changed (Ingress default to NLB, 2026-12-05)
+
+- **Default IngressController CLB → NLB**: `spec.endpointPublishingStrategy.loadBalancer.providerParameters.aws.type` diset `NLB` sesuai `infrastructure/foundation/cluster-config/ingress/default.yaml`, lalu `svc/router-default` dihapus untuk memaksa provision ulang. Bukti: anotasi service `service.beta.kubernetes.io/aws-load-balancer-type=nlb`, hostname baru `a4b32df7822ef4ea3b9e05041149ad22-...elb.us-east-2.amazonaws.com`, `LoadBalancerProgressing=False`, `LoadBalancerReady=True`, `DNSReady=True`, 0 pod router degraded.
+
 ### Changed (Backlog reconciliation 2026-12-05)
 
 - **TODOS.md reconciled — 0 actionable items (2026-12-05)**: section `"Audit 2026-10-21: Service Mesh 3.4 live di payu-dev — follow-up mesh (OPEN)"` dihapus karena seluruh tiketnya sudah CLOSED/advanced di `CHANGELOG.md` (`MESH-003/004/006` 2026-10-22; `MESH-001/002/007/008/009/010/011/012/013` 2026-10-22; `MESH-005` 2026-10-21) dan buktinya ada di `PROGRESS.md` + ADR-0072/0073/0074/0075. Header `Last Updated` diperbarui. Tidak ada perubahan kode/manifest.
