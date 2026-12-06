@@ -150,7 +150,7 @@ check_health_endpoints() {
     fi
 
     HEALTH_URL="https://${ROUTE_URL}/actuator/health"
-    HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "${HEALTH_URL}" 2>/dev/null || echo "000")
+    HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "${HEALTH_URL}" 2>/dev/null || true)
 
     if [ "$HTTP_CODE" = "200" ]; then
         print_success "${service}: Health endpoint returning 200 OK"
@@ -170,7 +170,7 @@ check_health_endpoints() {
 check_readiness_probes() {
     local service=$1
 
-    FAILING_PODS=$(oc get pods -n "${NAMESPACE}" -l "app=${service}" -o jsonpath='{range .items[*]}{@.metadata.name}{":"}{range @.status.conditions[?(@.type=="Ready")]}{@.status}{"\n"}{end}{end}' 2>/dev/null | grep ":False" | wc -l)
+    FAILING_PODS=$(oc get pods -n "${NAMESPACE}" -l "app=${service}" -o jsonpath='{range .items[*]}{@.metadata.name}{":"}{range @.status.conditions[?(@.type=="Ready")]}{@.status}{"\n"}{end}{end}' 2>/dev/null | grep ":False" | wc -l || true)
 
     if [ "$FAILING_PODS" -eq 0 ]; then
         print_success "${service}: All readiness probes passing"
@@ -204,7 +204,7 @@ check_resource_usage() {
 check_events() {
     local service=$1
 
-    RECENT_WARNINGS=$(oc get events -n "${NAMESPACE}" --field-selector type=Warning --sort-by='.lastTimestamp' 2>/dev/null | grep -i "${service}" | tail -5 | wc -l)
+    RECENT_WARNINGS=$(oc get events -n "${NAMESPACE}" --field-selector type=Warning --sort-by='.lastTimestamp' 2>/dev/null | grep -i "${service}" | tail -5 | wc -l || true)
 
     if [ "$RECENT_WARNINGS" -eq 0 ]; then
         print_success "${service}: No recent warning events"
@@ -219,7 +219,7 @@ check_logs_for_errors() {
     local service=$1
     local error_count=0
 
-    error_count=$(oc logs -n "${NAMESPACE}" -l "app=${service}" --since=2m 2>/dev/null | grep -iE "(error|exception|fatal)" | wc -l || echo "0")
+    error_count=$(oc logs -n "${NAMESPACE}" -l "app=${service}" --since=2m 2>/dev/null | grep -iE "(error|exception|fatal)" | wc -l || true)
 
     if [ "$error_count" -eq 0 ]; then
         print_success "${service}: No errors in recent logs"
@@ -233,13 +233,13 @@ check_logs_for_errors() {
 check_database_connectivity() {
     local service=$1
 
-    HAS_DB=$(oc get deployment "${service}" -n "${NAMESPACE}" -o jsonpath='{.spec.template.spec.containers[0].env}' 2>/dev/null | grep -i "database\|postgres\|jdbc" | wc -l || echo "0")
+    HAS_DB=$(oc get deployment "${service}" -n "${NAMESPACE}" -o jsonpath='{.spec.template.spec.containers[0].env}' 2>/dev/null | grep -i "database\|postgres\|jdbc" | wc -l || true)
 
     if [ "$HAS_DB" -eq 0 ]; then
         return 0
     fi
 
-    DB_ERRORS=$(oc logs -n "${NAMESPACE}" -l "app=${service}" --since=5m 2>/dev/null | grep -iE "(connection refused|database|jdbc.*error)" | wc -l || echo "0")
+    DB_ERRORS=$(oc logs -n "${NAMESPACE}" -l "app=${service}" --since=5m 2>/dev/null | grep -iE "(connection refused|database|jdbc.*error)" | wc -l || true)
 
     if [ "$DB_ERRORS" -eq 0 ]; then
         print_success "${service}: Database connectivity appears healthy"

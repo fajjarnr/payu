@@ -14,6 +14,8 @@
 #
 # Usage: ./scripts/verify-overlay-drift.sh [payu-dev]
 set -euo pipefail
+# A transient apiserver stall must fail fast, not hang the guard forever.
+oc() { command oc --request-timeout=10s "$@"; }
 NS="${1:-payu-dev}"
 OVERLAY="infrastructure/workloads/overlays/payu-dev"
 MESH="infrastructure/platform/mesh"
@@ -27,10 +29,14 @@ flag() { printf 'DRIFT: %s\n' "$*"; FAIL=1; }
 # resource as "unchanged". CRD-guarded - a cluster without the operator
 # skips the package instead of reporting a false drift.
 mesh_pkg_drift() {
-  local pkg="$1" crd="${2:-}" mode="${3:--k}"
+  local pkg="$1" crd="${2:-}" mode="${3:--k}" ns="${4:-}"
   local out line
   if [ -n "$crd" ] && ! oc get crd "$crd" >/dev/null 2>&1; then
     say "SKIP: mesh package $pkg (CRD $crd absent)"
+    return
+  fi
+  if [ -n "$ns" ] && ! oc get ns "$ns" >/dev/null 2>&1; then
+    say "SKIP: mesh package $pkg (namespace $ns absent)"
     return
   fi
   # OVERLAY-STRUCT-001: server-side dry-run (matches how the packages are
@@ -57,21 +63,43 @@ mesh_pkg_drift() {
 command -v oc >/dev/null || { echo "no oc"; exit 2; }
 command -v python3 >/dev/null || { echo "no python3"; exit 2; }
 
+# The guard used to issue ~200 API calls and appeared to hang on a slow
+# apiserver. Render every unit once and read live Deployments once.
+CACHE="$(mktemp -d)"
+trap 'rm -rf "$CACHE"' EXIT
+oc kustomize "$OVERLAY" >"$CACHE/root.yaml" 2>/dev/null || true
 for dir in "$OVERLAY"/*/; do
   [ -f "$dir/kustomization.yaml" ] || continue
-  rendered="$(oc kustomize "$dir" 2>/dev/null || true)"
+  oc kustomize "$dir" >"$CACHE/$(basename "$dir").yaml" 2>/dev/null || true
+done
+oc get deploy -n "$NS" -o json >"$CACHE/live.json" 2>/dev/null || true
+python3 - "$CACHE/live.json" >"$CACHE/live.tsv" <<'PY'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit(0)
+for x in d.get('items', []):
+    c = x['spec']['template']['spec']['containers'][0]
+    envs = ','.join(e['name'] for e in c.get('env', []) if 'name' in e)
+    print(f"{x['metadata']['name']}|{c.get('image', '')}|{envs}")
+PY
+for dir in "$OVERLAY"/*/; do
+  [ -f "$dir/kustomization.yaml" ] || continue
+  rendered="$(cat "$CACHE/$(basename "$dir").yaml" 2>/dev/null || true)"
   [ -z "$rendered" ] && continue
   while IFS='|' read -r deploy want_image want_env; do
     [ -z "$deploy" ] && continue
-    live_image="$(oc get deploy "$deploy" -n "$NS" -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)"
-    [ -z "$live_image" ] && { flag "deployment $deploy (from ${dir}) missing live"; continue; }
+    live="$(grep "^$deploy|" "$CACHE/live.tsv" 2>/dev/null | head -1 || true)"
+    [ -z "$live" ] && { flag "deployment $deploy (from ${dir}) missing live"; continue; }
+    live_image="$(printf '%s' "$live" | cut -d'|' -f2)"
+    live_env="$(printf '%s' "$live" | cut -d'|' -f3 | tr ',' '\n')"
     [ -n "$want_image" ] && [ "$want_image" != "$live_image" ] && \
       flag "image $deploy overlay=$want_image live=$live_image"
-    live_env="$(oc get deploy "$deploy" -n "$NS" -o jsonpath='{range .spec.template.spec.containers[0].env[*]}{.name}{"\n"}{end}' 2>/dev/null || true)"
     IFS=',' read -ra names <<<"$want_env"
     for n in "${names[@]}"; do
       [ -z "$n" ] && continue
-      echo "$live_env" | grep -qx "$n" || flag "env $deploy missing live: $n (overlay ${dir})"
+      printf '%s\n' "$live_env" | grep -qx "$n" || flag "env $deploy missing live: $n (overlay ${dir})"
     done
   done < <(echo "$rendered" | python3 -c "
 import sys, yaml
@@ -85,7 +113,7 @@ for d in yaml.safe_load_all(sys.stdin):
 ")
 done
 
-root_tags="$(oc kustomize "$OVERLAY" 2>/dev/null | python3 -c "
+root_tags="$(cat "$CACHE/root.yaml" 2>/dev/null | python3 -c "
 import sys, yaml
 for d in yaml.safe_load_all(sys.stdin):
     if isinstance(d, dict) and d.get('kind') == 'Deployment':
@@ -97,7 +125,7 @@ while IFS= read -r line; do
   deploy="${line%% *}"; img="${line#* }"
   for dir in "$OVERLAY"/*/; do
     [ -f "$dir/kustomization.yaml" ] || continue
-    sub="$(oc kustomize "$dir" 2>/dev/null | python3 -c "
+    sub="$(cat "$CACHE/$(basename "$dir").yaml" 2>/dev/null | python3 -c "
 import sys, yaml
 for d in yaml.safe_load_all(sys.stdin):
     if isinstance(d, dict) and d.get('kind') == 'Deployment' and d['metadata']['name'] == '$deploy':
@@ -115,7 +143,7 @@ while IFS= read -r img; do
   repo="${img#*/}"; repo="${repo%%:*}"; tag="${img##*:}"
   name="${repo#*/}"
   oc get istag "$name:$tag" -n "$NS" -o name >/dev/null 2>&1 || flag "registry tag missing: $img"
-done < <(oc kustomize "$OVERLAY" 2>/dev/null | grep -E '^[[:space:]]*image: ' | awk '{print $2}' | sort -u | grep -v '^docker.io\|quay.io\|registry.access\|ghcr.io')
+done < <(cat "$CACHE/root.yaml" 2>/dev/null | grep -E '^[[:space:]]*image: ' | awk '{print $2}' | sort -u | grep -v '^docker.io\|quay.io\|registry.access\|ghcr.io')
 
 # OVERLAY-STRUCT-001 — root-vs-per-service parity: one `oc apply -k` of
 # EITHER unit must carry the same Deployment env contract. Compares the root
@@ -123,7 +151,7 @@ done < <(oc kustomize "$OVERLAY" 2>/dev/null | grep -E '^[[:space:]]*image: ' | 
 # in per-service (or vice versa, outside the documented per-service-only
 # allowlist) fails. KEYCLOAK_URL on analytics is exempt: root carries it as a
 # service-endpoints ref, per-service as the same resolved literal.
-root_env="$(oc kustomize "$OVERLAY" 2>/dev/null | python3 -c "
+root_env="$(cat "$CACHE/root.yaml" 2>/dev/null | python3 -c "
 import sys, yaml
 for d in yaml.safe_load_all(sys.stdin):
     if isinstance(d, dict) and d.get('kind') == 'Deployment':
@@ -133,7 +161,7 @@ for d in yaml.safe_load_all(sys.stdin):
 for dir in "$OVERLAY"/*/; do
   [ -f "$dir/kustomization.yaml" ] || continue
   case "$dir" in */components/*) continue;; esac
-  rendered="$(oc kustomize "$dir" 2>/dev/null || true)"
+  rendered="$(cat "$CACHE/$(basename "$dir").yaml" 2>/dev/null || true)"
   [ -z "$rendered" ] && continue
   echo "$rendered" | python3 -c "
 import sys, yaml
@@ -171,8 +199,8 @@ mesh_pkg_drift "$MESH/base/kiali.yaml" ossmconsoles.kiali.io "-f"
 case "$NS" in
   payu-dev)
     mesh_pkg_drift "$MESH/overlays/payu-dev" peerauthentications.security.istio.io
-    mesh_pkg_drift "$MESH/ingress" gateways.gateway.networking.k8s.io
-    mesh_pkg_drift "$MESH/telemetry" servicemonitors.monitoring.coreos.com
+    mesh_pkg_drift "$MESH/ingress" gateways.gateway.networking.k8s.io -k payu-mesh-gateway
+    mesh_pkg_drift "$MESH/telemetry" servicemonitors.monitoring.coreos.com -k payu-mesh-telemetry
     ;;
   payu-sit|payu-uat|payu-preprod)
     mesh_pkg_drift "$MESH/overlays/$NS" peerauthentications.security.istio.io

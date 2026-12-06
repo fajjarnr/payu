@@ -34,6 +34,33 @@ patches:
                 value: "http://payu-keycloak-service.payu-sso.svc.cluster.local:8080"
   - target:
       kind: Deployment
+      name: analytics-service
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: analytics-service
+      spec:
+        template:
+          spec:
+            containers:
+            - name: app
+              env:
+              - name: OIDC_ISSUER
+                value: "https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu"
+              # RELAY-009: jwt_auth needs the in-cluster JWKS URL; the public
+              # issuer stays in OIDC_ISSUER above. Drop the base configMapKeyRef
+              # so the env entry carries only `value` (API forbids both).
+              - name: KEYCLOAK_URL
+                value: "http://payu-keycloak-service.payu-sso.svc.cluster.local:8080"
+                valueFrom: null
+              - name: WS_TICKET_SECRET
+                valueFrom:
+                  secretKeyRef:
+                    name: dev-env-secrets
+                    key: WS_TICKET_SECRET
+  - target:
+      kind: Deployment
       name: backoffice-service
     patch: |
       apiVersion: apps/v1
