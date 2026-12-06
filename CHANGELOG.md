@@ -22,6 +22,10 @@ All notable changes to this project will be documented in this file.
 
 - **Default IngressController CLB → NLB**: `spec.endpointPublishingStrategy.loadBalancer.providerParameters.aws.type` diset `NLB` sesuai `infrastructure/foundation/cluster-config/ingress/default.yaml`, lalu `svc/router-default` dihapus untuk memaksa provision ulang. Bukti: anotasi service `service.beta.kubernetes.io/aws-load-balancer-type=nlb`, hostname baru `a4b32df7822ef4ea3b9e05041149ad22-...elb.us-east-2.amazonaws.com`, `LoadBalancerProgressing=False`, `LoadBalancerReady=True`, `DNSReady=True`, 0 pod router degraded.
 
+### Removed (OpenShift AI teardown, 2026-12-06)
+
+- **GPU nodes dan OpenShift AI dihapus**: generator `bootstrap` ApplicationSet dipangkas (`ic-rhoai-*` dan `ic-shared-llm`), Application terkait dihapus, tiga `MachineAutoscaler` GPU dihapus, dan tiga GPU `MachineSet` di-scale ke 0. Subscription/CSV/operatorgroup RHODS, namespace `redhat-ods-*`, `rhods-notebooks`, `ic-shared-llm`, seluruh CR ODH/KServe, dan 34 CRD dihapus; dua CR yang macet finalizer dibersihkan manual. Bukti: 0 GPU machine/node, 0 namespace/CRD/CR/Application/subscription/CSV RHODS, `oc get clusterversion` 4.22.22 sehat, MCP 3/3 + 5/5, 8/8 node Ready, route HTTPS 200 via NLB.
+
 ### Changed (Backlog reconciliation 2026-12-05)
 
 - **TODOS.md reconciled — 0 actionable items (2026-12-05)**: section `"Audit 2026-10-21: Service Mesh 3.4 live di payu-dev — follow-up mesh (OPEN)"` dihapus karena seluruh tiketnya sudah CLOSED/advanced di `CHANGELOG.md` (`MESH-003/004/006` 2026-10-22; `MESH-001/002/007/008/009/010/011/012/013` 2026-10-22; `MESH-005` 2026-10-21) dan buktinya ada di `PROGRESS.md` + ADR-0072/0073/0074/0075. Header `Last Updated` diperbarui. Tidak ada perubahan kode/manifest.

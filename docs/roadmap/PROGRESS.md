@@ -4,8 +4,9 @@
 - **Upgrade**: cluster sandbox `api-cluster-nplkl...:6443` dari `4.18.59` ke `4.22.22` lewat `4.19.55`, `4.20.46`, `4.21.42`. Channel akhir `eus-4.22`, kubelet `v1.35.9` di 9/9 node.
 - **Script**: `scripts/upgrade-openshift-to-422.sh` mencatat pra-syarat per hop (admin-ack, boot-image opt-out, CSV blocker, channel ODF) dan menunggu stabilitas CVO + MCP. Divalidasi dengan `bash -n`, `--dry-run`, dan eksekusi penuh 4 hop.
 - **Bukti**: `oc get clusterversion` 4.22.22 `Available=True Progressing=False`; `oc get co` tanpa baris degraded; MCP master 3/3 dan worker 6/6 `Updated=True`; `oc get nodes` 9/9 Ready; Ceph `Ready`; ODF `v4.22.11-rhodf`.
-- **Intervensi manual**: hapus CSV Elasticsearch yang memblokir 4.19, naikkan ODF per hop, dan uncordon dua kali pada worker `ip-10-0-11-170` yang tertinggal setelah rotasi MCO. RHODS tetap `2.22.0` karena `stable-2.25` ditolak resolver.
+- **Intervensi manual**: hapus CSV Elasticsearch yang memblokir 4.19, naikkan ODF per hop, dan uncordon dua kali pada worker `ip-10-0-11-170` yang tertinggal setelah rotasi MCO. RHODS sempat tetap `2.22.0` (`stable-2.25` ditolak resolver), lalu dihapus pada 2026-12-06.
 - **Ingress CLB → NLB (2026-12-05)**: `IngressController/default` kini memakai `providerParameters.aws.type: NLB` dan `svc/router-default` diprovision ulang. Service beranotasi `nlb` dengan hostname baru, `LoadBalancerProgressing=False`, `DNSReady=True`. Akses HTTPS dari workstation tidak teruji karena DNS/egress sandbox tidak resolve hostname publik.
+- **OpenShift AI removed + GPU scale to zero (2026-12-06)**: Argo `bootstrap` generator dipangkas menjadi 6 aplikasi, RHODS OLM dan namespace ODH/LLM dihapus, 34 CRD ODH/KServe dihapus, GPU MachineSet `us-east-2a/b/c` di-scale 0 dan MachineAutoscaler GPU dihapus. Verifikasi: 0 GPU node, 0 sisa ODH, CVO 4.22.22 sehat, MCP hijau, 8 node Ready, route console 200.
 
 ## Autonomous dev loop — SIT+UAT+preprod bootstrapped, 0 OPEN (2026-10-22)
 
