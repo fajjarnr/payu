@@ -59,10 +59,14 @@ spec:
       destination:
         namespace: "{{.namespace}}"
         server: https://kubernetes.default.svc
+      # MANUAL sync by design (promotion-mode: manual above): the per-service
+      # ApplicationSets are the automated owners of the same Deployments.
+      # Automated sync here too caused perpetual rollout churn — root and
+      # per-service overlays differ in env set/order (e.g. account-service
+      # MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS lives only in its per-service
+      # overlay), so the two controllers rolled pods against each other every
+      # resync (verified live 2026-12-09: pod ages never exceeded ~1 min).
       syncPolicy:
-        automated:
-          prune: true
-          selfHeal: true
         syncOptions:
           - CreateNamespace=true
           - PrunePropagationPolicy=foreground
