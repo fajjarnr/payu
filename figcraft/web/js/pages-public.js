@@ -21,6 +21,7 @@ export const landing = () => `
       <div class="mkt-nav-actions">
         <a class="btn btn-ghost" href="#/login">Masuk</a>
         <a class="btn" href="#/onboarding">Buka rekening ${icon('arrow-right')}</a>
+        <button class="icon-btn is-bare mkt-menu-btn" data-action="open-mobile-menu" aria-label="Buka menu navigasi">${icon('menu')}</button>
       </div>
     </div>
   </header>

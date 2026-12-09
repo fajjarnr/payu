@@ -829,7 +829,7 @@ export const APP_PAGES = {
     </div>`,
 
   'app/states': () => `
-    ${pageHead('States', 'Kumpulan kondisi antarmuka yang konsisten di seluruh aplikasi.', `<span class="pill">Design system</span>`)}
+    ${pageHead('States', 'Kumpulan kondisi antarmuka yang konsisten di seluruh aplikasi.', `<a class="btn btn-sm btn-ghost" href="mobile.html">${icon('device')} Board mobile</a><span class="pill">Design system</span>`)}
     <div class="grid-12">
       <div class="span-12"><div class="states-grid">
         <article class="state-box"><span class="empty-icon">${icon('inbox')}</span><strong>Kosong</strong><span>Belum ada transaksi bulan ini.</span><button class="btn btn-sm btn-ghost" data-toast="Aksi utama pada empty state.">Mulai transaksi</button></article>

@@ -145,6 +145,26 @@ function notificationsDrawer() {
   </aside>`, { drawer: true });
 }
 
+function mobileMenu() {
+  const links = [
+    ['#fitur', 'Fitur', 'grid'],
+    ['#cara-kerja', 'Cara kerja', 'layers'],
+    ['#keamanan', 'Keamanan', 'shield'],
+    [fileOf('app/support'), 'Bantuan', 'help'],
+  ];
+  openOverlay(`<aside class="drawer" role="dialog" aria-modal="true" aria-label="Menu navigasi">
+    <div class="drawer-head">
+      <div><div class="card-title">Menu</div><div class="card-sub">PayU</div></div>
+      <button class="icon-btn is-bare" data-close aria-label="Tutup">${icon('x')}</button>
+    </div>
+    <div class="drawer-body stack" style="gap:.25rem">
+      ${links.map(([href, title, ic]) => `<a class="side-link" style="height:48px" href="${href}" data-close>${icon(ic)}<span>${title}</span></a>`).join('')}
+      <hr class="divider" style="margin:.75rem 0">
+      <a class="btn btn-ghost btn-block" href="${fileOf('login')}" data-close>Masuk</a>
+      <a class="btn btn-block" href="${fileOf('onboarding')}" data-close>Buka rekening ${icon('arrow-right')}</a>
+    </div>
+  </aside>`, { drawer: true });
+}
 /* ---------------- sidebar (mobile) ---------------- */
 
 function toggleSidebar(btn) {
@@ -232,6 +252,7 @@ document.addEventListener('click', (e) => {
     if (a === 'open-search') searchOverlay();
     if (a === 'open-notifications') notificationsDrawer();
     if (a === 'toggle-sidebar') toggleSidebar(actionEl);
+    if (a === 'open-mobile-menu') mobileMenu();
     if (a === 'reload') location.reload();
     if (a === 'read-all') {
       $$('[data-notif-list] .feed-item').forEach((f) => f.classList.remove('unread'));
