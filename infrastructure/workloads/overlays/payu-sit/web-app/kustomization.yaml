@@ -29,7 +29,7 @@ patches:
         OIDC_ISSUER: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
         OIDC_JWK_SET_URI: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
         KEYCLOAK_URL: "https://sso-sit.apps.payu.ocp.fajjjar.my.id"
-        NEXT_PUBLIC_BASE_URL: "https://sit.payu.fajjjar.my.id"
+        NEXT_PUBLIC_BASE_URL: "https://app-sit.apps.payu.ocp.fajjjar.my.id"
   - target:
       kind: Route
       name: web-app

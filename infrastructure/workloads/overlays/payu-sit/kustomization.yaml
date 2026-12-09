@@ -853,7 +853,7 @@ patches:
       OIDC_ISSUER: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
       OIDC_JWK_SET_URI: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
       KEYCLOAK_URL: "https://sso-sit.apps.payu.ocp.fajjjar.my.id"
-      NEXT_PUBLIC_BASE_URL: "https://sit.payu.fajjjar.my.id"
+      NEXT_PUBLIC_BASE_URL: "https://app-sit.apps.payu.ocp.fajjjar.my.id"
 
 # Dev-only: use the pre-provisioned runtime key in payu-dev.
 - target:

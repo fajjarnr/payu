@@ -66,9 +66,62 @@ patches:
       - op: replace
         path: /spec/realm/clients/0/redirectUris
         value:
-          - https://uat.payu.fajjjar.my.id/*
+          - https://app-uat.apps.payu.ocp.fajjjar.my.id/api/auth/callback
+          - https://app-uat.apps.payu.ocp.fajjjar.my.id/*
       - op: replace
         path: /spec/realm/clients/0/webOrigins
         value:
-          - https://uat.payu.fajjjar.my.id
+          - https://app-uat.apps.payu.ocp.fajjjar.my.id
           - "+"
+      # Journey users (dev/test only — mirrors keycloak/keycloak-realm-import.yaml;
+      # common ships users: [] so fresh sit/uat realms had NO customer1. Live realm
+      # was seeded via Admin API — NEVER re-apply this CR over a live realm (L-377).
+      - op: replace
+        path: /spec/realm/users
+        value:
+          - id: 8d177115-af87-47d5-8b94-a09e7cfa55bc
+            username: customer1
+            enabled: true
+            emailVerified: true
+            email: customer1@payu.fajjjar.my.id
+            firstName: Customer
+            lastName: One
+            attributes:
+              phoneNumber:
+                - "+6281234567890"
+              nik:
+                - "3201234567890001"
+              externalId:
+                - "EXT-CUST-001"
+              accountId:
+                - "750e8400-e29b-41d4-a716-446655440001"
+            credentials:
+              - type: password
+                value: "P@ssw0rd123"
+                temporary: false
+            realmRoles:
+              - USER
+              - KYC_VERIFIED
+              - PREMIUM
+          - id: a4c42cbd-9549-4467-9916-837713941c48
+            username: customer2
+            enabled: true
+            emailVerified: true
+            email: customer2@payu.fajjjar.my.id
+            firstName: Customer
+            lastName: Two
+            attributes:
+              phoneNumber:
+                - "+6281234567891"
+              nik:
+                - "3201234567890002"
+              externalId:
+                - "EXT-CUST-002"
+              accountId:
+                - "750e8400-e29b-41d4-a716-446655440004"
+            credentials:
+              - type: password
+                value: "P@ssw0rd123"
+                temporary: false
+            realmRoles:
+              - USER
