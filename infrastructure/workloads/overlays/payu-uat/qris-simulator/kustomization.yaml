@@ -2,7 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: payu-uat
 resources:
-  - ../../../base/qris-simulator.yaml
+  - ../../../base/qris-simulator
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/qris-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu-uat/qris-simulator
