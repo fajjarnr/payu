@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buka rekening · PayU</title>
+  <meta name="description" content="PayU adalah platform perbankan digital untuk transfer, QRIS, tagihan, tabungan, kartu, investasi, dan pinjaman dalam satu aplikasi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23054D28'/%3E%3Cpath d='M9 10v6.5a7 7 0 0 0 14 0V10' fill='none' stroke='%239FE870' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=q||localStorage.getItem('payu-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.dataset.theme='dark'}catch(e){}})()</script>
+</head>
+<body data-screen="onboarding">
+  
+<div class="auth">
+  
+  <aside class="auth-brand">
+    <a href="index.html" class="cluster" style="gap:.6rem">
+      <span class="brand-mark " aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z" fill="currentColor" opacity=".85"/>
+    </svg>
+  </span>
+      <div>
+    <div class="brand-word">Pay<span>U</span></div>
+    <span class="brand-tag">Banking for your next chapter</span>
+  </div>
+    </a>
+    <div class="auth-quote">
+      <h2>Rekening dalam lima menit.</h2>
+      <p>Verifikasi identitas sekali, nikmati seluruh layanan PayU.</p>
+    </div>
+    <div class="auth-feats">
+      <div class="auth-feat"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Enkripsi end-to-end &amp; biometrik</div>
+      <div class="auth-feat"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Tanpa biaya admin bulanan</div>
+      <div class="auth-feat"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Terdaftar dan diawasi OJK</div>
+    </div>
+  </aside>
+  <main class="auth-panel" id="main">
+    <div class="auth-form">
+      <div class="steps" style="margin-bottom:1.5rem">
+        <div class="step-item is-active" data-step="1"><span class="step-num">1</span><div><div class="step-title">Data diri</div><div class="step-sub">Sesuai KTP</div></div></div>
+        <div class="step-item" data-step="2"><span class="step-num">2</span><div><div class="step-title">Verifikasi</div><div class="step-sub">KTP &amp; selfie</div></div></div>
+        <div class="step-item" data-step="3"><span class="step-num">3</span><div><div class="step-title">Selesai</div><div class="step-sub">Rekening aktif</div></div></div>
+      </div>
+      <h1>Buka rekening</h1>
+      <p class="lead">Gratis, tanpa biaya admin bulanan.</p>
+      <form data-form="onboarding" data-step-form novalidate style="margin-top:1.5rem">
+        <div data-step-panel="1" class="stack">
+          <div class="form-grid">
+            <div class="field span-2"><label for="ob-name">Nama lengkap</label><input id="ob-name" name="name" placeholder="Fajar Pratama" data-required></div>
+            <div class="field"><label for="ob-nik">NIK</label><input id="ob-nik" name="nik" inputmode="numeric" placeholder="16 digit" data-required></div>
+            <div class="field"><label for="ob-phone">Nomor telepon</label><input id="ob-phone" name="phone" inputmode="tel" placeholder="0812 3456 7890" data-required></div>
+            <div class="field span-2"><label for="ob-email">Email</label><input id="ob-email" name="email" type="email" placeholder="fajar@payu.id" data-required></div>
+          </div>
+          <label class="check"><input type="checkbox" name="terms" data-required> Saya setuju dengan Syarat &amp; Ketentuan dan Kebijakan Privasi PayU.</label>
+          <button class="btn btn-block btn-lg" type="submit">Lanjut verifikasi <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+        </div>
+        <div data-step-panel="2" class="stack" hidden>
+          <div class="banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> <span>Siapkan KTP dan pastikan pencahayaan cukup untuk selfie.</span></div>
+          <div class="field"><label>Foto KTP</label><button type="button" class="btn btn-ghost btn-block" data-toast="Foto KTP diterima. Lanjut ke selfie."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg> Ambil foto KTP</button></div>
+          <div class="field"><label>Selfie verifikasi</label><button type="button" class="btn btn-ghost btn-block" data-toast="Selfie diterima. Verifikasi berhasil."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 3.5-1 5.5-1 5.5"/><path d="M15.5 12a3.5 3.5 0 0 0-7 0c0 4-1 6-1 6"/><path d="M19 12a7 7 0 0 0-13-4"/><path d="M5 6a9 9 0 0 0-1 6c0 3.5-.5 5-.5 5"/><path d="M19 12c0 3.5-.5 5-.5 5"/></svg> Ambil selfie</button></div>
+          <button class="btn btn-block btn-lg" type="submit">Selesaikan verifikasi</button>
+        </div>
+        <div data-step-panel="3" class="stack" hidden>
+          <div class="empty" style="border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-2)">
+            <span class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <h3>Rekening aktif</h3>
+            <p>Selamat, Fajar. Rekening PayU Anda siap dipakai.</p>
+            <a class="btn" href="dashboard.html">Buka dashboard <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+          </div>
+        </div>
+      </form>
+      <p class="auth-alt">Sudah punya akun? <a href="login.html">Masuk</a></p>
+    </div>
+  </main>
+</div>
+  <div id="overlay-root"></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

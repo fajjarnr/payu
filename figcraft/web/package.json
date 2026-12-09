@@ -1,0 +1,10 @@
+{
+  "name": "payu-figcraft-web",
+  "private": true,
+  "type": "module",
+  "description": "Multi-page HTML/CSS/JS implementation of the PayU FigCraft design.",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "python3 -m http.server 4173"
+  }
+}

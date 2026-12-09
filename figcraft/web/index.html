@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PayU - Solusi finansial masa depan</title>
+  <meta name="description" content="PayU adalah platform perbankan digital untuk transfer, QRIS, tagihan, tabungan, kartu, investasi, dan pinjaman dalam satu aplikasi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23054D28'/%3E%3Cpath d='M9 10v6.5a7 7 0 0 0 14 0V10' fill='none' stroke='%239FE870' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=q||localStorage.getItem('payu-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.dataset.theme='dark'}catch(e){}})()</script>
+</head>
+<body data-screen="landing">
+  
+<div class="mkt">
+  <header class="mkt-nav" id="mkt-nav">
+    <div class="container mkt-nav-inner">
+      <a href="index.html" class="cluster" style="gap:.6rem" aria-label="PayU, beranda">
+        <span class="brand-mark " aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z" fill="currentColor" opacity=".85"/>
+    </svg>
+  </span>
+        <div>
+    <div class="brand-word">Pay<span>U</span></div>
+    
+  </div>
+      </a>
+      <nav class="mkt-links" aria-label="Navigasi utama">
+        <a href="#fitur">Fitur</a>
+        <a href="#cara-kerja">Cara kerja</a>
+        <a href="#keamanan">Keamanan</a>
+        <a href="support.html">Bantuan</a>
+      </nav>
+      <div class="mkt-nav-actions">
+        <a class="btn btn-ghost" href="login.html">Masuk</a>
+        <a class="btn" href="onboarding.html">Buka rekening <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+      </div>
+    </div>
+  </header>
+
+  <section class="mkt-hero">
+    <div class="container mkt-hero-inner">
+      <h1 class="mkt-display">Solusi finansial <em>masa depan.</em></h1>
+      <p class="mkt-sub">Satu aplikasi untuk transfer, bayar, menabung, dan berinvestasi dengan aman.</p>
+      <div class="mkt-cta">
+        <a class="btn btn-lg" href="onboarding.html">Buka rekening gratis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+      </div>
+      <p class="mkt-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Tanpa biaya admin bulanan · Verifikasi 5 menit</p>
+
+      <div class="mkt-converter" data-conv>
+        <div class="conv-head">
+          <span class="conv-title">Simulasi kurs</span>
+          <span class="conv-rate" data-conv-rate>1 USD = Rp 16.250</span>
+        </div>
+        <div class="conv-fields">
+          <div class="conv-field">
+            <div style="min-width:0;flex:1">
+              <label for="conv-from">Anda kirim</label>
+              <input id="conv-from" inputmode="decimal" value="1.000" data-conv-input autocomplete="off">
+            </div>
+            <span class="conv-cur"><span aria-hidden="true">🇺🇸</span> USD <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          </div>
+          <button class="conv-swap" type="button" data-conv-swap aria-label="Tukar mata uang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14"/><path d="m14 4 4 4-4 4"/><path d="M20 16H6"/><path d="m10 12-4 4 4 4"/></svg></button>
+          <div class="conv-field">
+            <div style="min-width:0;flex:1">
+              <label for="conv-to">Penerima dapat</label>
+              <input id="conv-to" readonly value="Rp 16.250.000" data-conv-out>
+            </div>
+            <span class="conv-cur"><span aria-hidden="true">🇮🇩</span> IDR <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          </div>
+        </div>
+        <div class="conv-foot">
+          <span class="muted" style="font-size:var(--text-sm)">Kurs contoh, diperbarui tiap menit.</span>
+          <a class="btn btn-sm btn-soft" href="login.html">Cek kurs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+        </div>
+      </div>
+
+      <div class="mkt-band">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6Z"/><path d="m9 12 2 2 4-4.5"/></svg> Dilindungi enkripsi AES-256</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-6 9 6"/><path d="M4 9h16v10H4z"/><path d="M2 21h20"/><path d="M8 12v4M12 12v4M16 12v4"/></svg> Terhubung ke bank dan merchant</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Layanan 24/7</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="mkt-section" id="fitur">
+    <div class="container">
+      <div class="mkt-head">
+        <h2>Ekosistem finansial yang terintegrasi.</h2>
+        <p>Setiap kebutuhan uang Anda dalam satu tempat yang rapi, dari bayar harian sampai pertumbuhan jangka panjang.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature span-7 reveal">
+          <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
+          <div>
+            <h3>Analitik yang benar-benar berguna</h3>
+            <p>Pengeluaran per kategori, tren bulanan, dan pengingat yang membantu Anda mengambil keputusan.</p>
+          </div>
+          <div class="feat-figure">
+            <svg viewBox="0 0 320 90" width="100%" height="90" aria-hidden="true">
+              <defs><linearGradient id="lf1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b6b3a" stop-opacity=".25"/><stop offset="1" stop-color="#0b6b3a" stop-opacity="0"/></linearGradient></defs>
+              <path d="M0 70 C40 66 56 48 84 52 S130 68 160 52 206 24 240 30 288 14 320 10 L320 90 L0 90 Z" fill="url(#lf1)"/>
+              <path d="M0 70 C40 66 56 48 84 52 S130 68 160 52 206 24 240 30 288 14 320 10" fill="none" stroke="#0b6b3a" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="320" cy="10" r="5" fill="#0b6b3a" stroke="#fff" stroke-width="3"/>
+            </svg>
+          </div>
+        </article>
+
+        <article class="feature span-5 is-brand reveal">
+          <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z"/></svg></div>
+          <div>
+            <h3>Bayar dengan QRIS</h3>
+            <p>Scan, konfirmasi, selesai. Berlaku di jutaan merchant di seluruh Indonesia.</p>
+          </div>
+          <div class="feat-figure">
+            <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true" fill="#9fe870">
+              <rect x="0" y="0" width="34" height="34" rx="6" fill="none" stroke="#9fe870" stroke-width="7"/><rect x="12" y="12" width="10" height="10" rx="2"/>
+              <rect x="86" y="0" width="34" height="34" rx="6" fill="none" stroke="#9fe870" stroke-width="7"/><rect x="98" y="12" width="10" height="10" rx="2"/>
+              <rect x="0" y="86" width="34" height="34" rx="6" fill="none" stroke="#9fe870" stroke-width="7"/><rect x="12" y="98" width="10" height="10" rx="2"/>
+              <rect x="48" y="0" width="8" height="8"/><rect x="64" y="8" width="8" height="8"/><rect x="48" y="24" width="8" height="8"/><rect x="72" y="24" width="8" height="8"/>
+              <rect x="0" y="48" width="8" height="8"/><rect x="16" y="56" width="8" height="8"/><rect x="32" y="48" width="8" height="8"/><rect x="8" y="72" width="8" height="8"/>
+              <rect x="48" y="48" width="8" height="8"/><rect x="64" y="56" width="8" height="8"/><rect x="80" y="48" width="8" height="8"/><rect x="96" y="64" width="8" height="8"/>
+              <rect x="56" y="72" width="8" height="8"/><rect x="72" y="88" width="8" height="8"/><rect x="48" y="96" width="8" height="8"/><rect x="96" y="96" width="8" height="8"/><rect x="112" y="80" width="8" height="8"/>
+            </svg>
+          </div>
+        </article>
+
+        <article class="feature span-4 reveal">
+          <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a3 3 0 0 1 3-3h11a2 2 0 0 1 2 2v1"/><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M16 13h2"/></svg></div>
+          <div>
+            <h3>Pocket &amp; sub-akun</h3>
+            <p>Pisahkan dana untuk tabungan, usaha, dan kebutuhan harian tanpa rekening tambahan.</p>
+          </div>
+          <div class="feat-figure">
+            <div class="stack" style="width:100%;gap:.5rem">
+              <div class="spread"><span class="muted" style="font-size:var(--text-sm)">Dana darurat</span><strong class="num" style="font-size:var(--text-sm)">Rp 42 jt</strong></div>
+              <div class="progress"><span style="width:70%"></span></div>
+              <div class="spread"><span class="muted" style="font-size:var(--text-sm)">Liburan Jepang</span><strong class="num" style="font-size:var(--text-sm)">Rp 18,5 jt</strong></div>
+              <div class="progress lime"><span style="width:53%"></span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="feature span-4 reveal">
+          <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
+          <div>
+            <h3>Tagihan otomatis</h3>
+            <p>Listrik, air, dan langganan terbayar tepat waktu dengan penjadwalan yang bisa diatur.</p>
+          </div>
+          <div class="feat-figure">
+            <div class="list-plain" style="width:100%">
+              <div class="list-row"><span class="tx-avatar lime"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-3-2Z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="lr-main"><span class="lr-title">Listrik PLN</span><span class="lr-sub">Besok · otomatis</span></span><strong class="num" style="font-size:var(--text-sm)">Rp 452 rb</strong></div>
+              <div class="list-row"><span class="tx-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></svg></span><span class="lr-main"><span class="lr-title">IndiHome</span><span class="lr-sub">12 Des · otomatis</span></span><strong class="num" style="font-size:var(--text-sm)">Rp 415 rb</strong></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="feature span-4 is-lime reveal">
+          <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></svg></div>
+          <div>
+            <h3>Transaksi global</h3>
+            <p>Kirim dan terima uang dari 50+ negara dengan kurs kompetitif dan biaya transparan.</p>
+          </div>
+          <div class="feat-figure">
+            <span class="cluster" style="font-size:1.5rem;gap:.35rem" aria-hidden="true">🇮🇩 🇸🇬 🇺🇸 🇯🇵 🇪🇺</span>
+            <strong class="num" style="font-size:var(--text-lg)">12 mata uang</strong>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="mkt-section tight" id="cara-kerja">
+    <div class="container">
+      <div class="mkt-head">
+        <h2>Mulai dalam tiga langkah.</h2>
+        <p>Dari daftar sampai transaksi pertama, semuanya bisa diselesaikan dalam satu sesi.</p>
+      </div>
+      <div class="mkt-steps">
+        <div class="mkt-step reveal">
+          <span class="step-kicker">Langkah 1</span>
+          <h3>Daftar &amp; verifikasi</h3>
+          <p>Buat akun dan lengkapi verifikasi identitas kurang dari lima menit.</p>
+        </div>
+        <div class="mkt-step reveal">
+          <span class="step-kicker">Langkah 2</span>
+          <h3>Isi saldo</h3>
+          <p>Top up lewat bank, virtual account, atau e-wallet favorit Anda.</p>
+        </div>
+        <div class="mkt-step reveal">
+          <span class="step-kicker">Langkah 3</span>
+          <h3>Mulai bertransaksi</h3>
+          <p>Transfer, bayar tagihan, dan kelola keuangan tanpa batas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mkt-section tight" id="keamanan">
+    <div class="container">
+      <div class="security-band reveal">
+        <div>
+          <h2>Aman secara desain.</h2>
+          <p>Perlindungan data pribadi dan aset Anda dengan enkripsi tingkat lanjut, terhubung ke seluruh bank dan merchant.</p>
+          <a class="btn btn-lime" href="security.html" style="margin-top:1.25rem">Pelajari keamanan <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+        </div>
+        <div class="security-list">
+          <div class="security-item"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Enkripsi end-to-end untuk setiap transaksi</div>
+          <div class="security-item"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Verifikasi biometrik dan perangkat tepercaya</div>
+          <div class="security-item"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Berlisensi dan diaudit secara berkala</div>
+          <div class="security-item"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Deteksi fraud real-time 24/7</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mkt-section tight">
+    <div class="container">
+      <div class="mkt-cta-band reveal">
+        <div>
+          <h2>Mulai perjalanan finansial Anda.</h2>
+          <p>Daftar dalam lima menit dan nikmati layanan perbankan modern.</p>
+        </div>
+        <a class="btn btn-dark btn-lg" href="onboarding.html">Buka rekening gratis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="mkt-footer">
+    <div class="container">
+      <div class="mkt-footer-grid">
+        <div>
+          <a href="index.html" class="cluster" style="gap:.6rem"><span class="brand-mark " aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z" fill="currentColor" opacity=".85"/>
+    </svg>
+  </span><div>
+    <div class="brand-word">Pay<span>U</span></div>
+    
+  </div></a>
+          <p>Solusi finansial modern untuk individu dan bisnis.</p>
+        </div>
+        <div>
+          <h4>Produk</h4>
+          <ul>
+            <li><a href="transfer.html">Transfer</a></li>
+            <li><a href="qris.html">QRIS</a></li>
+            <li><a href="pockets.html">Pocket</a></li>
+            <li><a href="investments.html">Investasi</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Bantuan</h4>
+          <ul>
+            <li><a href="support.html">Pusat bantuan</a></li>
+            <li><a href="states.html">Status layanan</a></li>
+            <li><a href="merchant.html">Merchant</a></li>
+            <li><a href="security.html">Keamanan</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="admin-legal.html">Syarat &amp; ketentuan</a></li>
+            <li><a href="admin-legal-privacy.html">Kebijakan privasi</a></li>
+            <li><a href="admin-compliance-audit.html">Kepatuhan</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mkt-footer-bottom">
+        <span>© 2026 PayU. Seluruh hak dilindungi.</span>
+        <span>Terdaftar &amp; diawasi OJK · Peserta SNAP-BI</span>
+      </div>
+    </div>
+  </footer>
+</div>
+  <div id="overlay-root"></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Riwayat transaksi · PayU</title>
+  <meta name="description" content="PayU adalah platform perbankan digital untuk transfer, QRIS, tagihan, tabungan, kartu, investasi, dan pinjaman dalam satu aplikasi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23054D28'/%3E%3Cpath d='M9 10v6.5a7 7 0 0 0 14 0V10' fill='none' stroke='%239FE870' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=q||localStorage.getItem('payu-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.dataset.theme='dark'}catch(e){}})()</script>
+</head>
+<body data-screen="app/transactions">
+  <div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="side-brand" href="index.html"><span class="brand-mark " aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z" fill="currentColor" opacity=".85"/>
+    </svg>
+  </span><div>
+    <div class="brand-word">Pay<span>U</span></div>
+    <span class="brand-tag">PayU Banking</span>
+  </div></a>
+    <nav class="side-nav" aria-label="Navigasi aplikasi">
+      
+  <div class="side-label">Utama</div>
+  <a class="side-link " href="dashboard.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>Dasbor</span>
+    
+  </a><a class="side-link " href="analytics.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Analitik</span>
+    
+  </a>
+
+  <div class="side-label">Uang</div>
+  <a class="side-link " href="transfer.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14"/><path d="m14 4 4 4-4 4"/><path d="M20 16H6"/><path d="m10 12-4 4 4 4"/></svg><span>Transfer</span>
+    
+  </a><a class="side-link is-active" href="transactions.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3.5 2"/></svg><span>Riwayat</span>
+    
+  </a><a class="side-link " href="scheduled.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span>Terjadwal</span>
+    
+  </a><a class="side-link " href="qris.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z"/></svg><span>QRIS</span>
+    
+  </a><a class="side-link " href="bills.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-3-2Z"/><path d="M9 8h6M9 12h6"/></svg><span>Tagihan</span>
+    
+  </a><a class="side-link " href="split-bill.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.8 8 11 15.8M16.2 8 13 15.8"/></svg><span>Split Bill</span>
+    
+  </a>
+
+  <div class="side-label">Aset</div>
+  <a class="side-link " href="pockets.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a3 3 0 0 1 3-3h11a2 2 0 0 1 2 2v1"/><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M16 13h2"/></svg><span>Pocket</span>
+    
+  </a><a class="side-link " href="cards.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/><path d="M6 15h4"/></svg><span>Kartu</span>
+    
+  </a><a class="side-link " href="investments.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 20v-5M11 20V9M16 20v-8M21 20V5"/></svg><span>Investasi</span>
+    
+  </a><a class="side-link " href="exchange.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17"/><path d="M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9c2.5-2.6 3.8-5.6 3.8-9S14.5 5.6 12 3Z"/></svg><span>Valas</span>
+    
+  </a><a class="side-link " href="lending.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M17 7.5c0-2-2.2-3.5-5-3.5S7 5.5 7 7.5s2 3 5 3.5 5 1.5 5 3.5-2.2 3.5-5 3.5-5-1.5-5-3.5"/></svg><span>Lending</span>
+    
+  </a><a class="side-link " href="rewards.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M12 8v13"/><path d="M12 8C10 8 7 7.2 7 5a2 2 0 0 1 4-.6C11.4 5.6 12 8 12 8Zm0 0c2 0 5-.8 5-3a2 2 0 0 0-4-.6C12.6 5.6 12 8 12 8Z"/></svg><span>Hadiah</span>
+    
+  </a>
+
+  <div class="side-label">Akun</div>
+  <a class="side-link " href="security.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6Z"/><path d="m9 12 2 2 4-4.5"/></svg><span>Keamanan</span>
+    
+  </a><a class="side-link " href="settings.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Pengaturan</span>
+    
+  </a><a class="side-link " href="notifications.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg><span>Notifikasi</span>
+    <span class="side-count">2</span>
+  </a><a class="side-link " href="statements.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h6"/></svg><span>Laporan</span>
+    
+  </a><a class="side-link " href="support.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg><span>Bantuan</span>
+    
+  </a><a class="side-link " href="merchant.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9 5.5 4h13L20 9"/><path d="M4 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 4 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M9 21v-6h6v6"/></svg><span>Merchant</span>
+    
+  </a>
+
+    </nav>
+    <div class="side-foot">
+      <a class="side-link" href="support.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg><span>Pusat bantuan</span></a>
+      <a class="side-user" href="settings.html">
+        <span class="avatar">FP</span>
+        <span class="who"><strong>Fajar Pratama</strong><span>Nasabah Premium</span></span>
+        <svg class="muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </a>
+    </div>
+  </aside>
+  <div class="main">
+    
+<header class="topbar">
+  <button class="icon-btn is-bare" data-action="toggle-sidebar" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <div class="topbar-left"><div class="greet">Selamat malam, Fajar</div><div class="greet-sub">Selasa, 1 Des 2026</div></div>
+  <button class="topbar-search" data-action="open-search" aria-label="Cari halaman">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Pencarian cerdas...</span><kbd>⌘K</kbd>
+  </button>
+  <div class="top-actions">
+    <button class="icon-btn" data-action="toggle-theme" aria-label="Ubah tema" title="Ubah tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+    <button class="icon-btn" data-action="open-notifications" aria-label="Notifikasi" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg><span class="dot" style="position:absolute;top:8px;right:9px;width:6px;height:6px;background:var(--danger)"></span></button>
+    <a class="avatar" href="settings.html" aria-label="Profil Fajar">FP</a>
+  </div>
+</header>
+    <main class="content" id="main">
+    <header class="page-head">
+    <div>
+      <h1 class="page-title">Riwayat transaksi</h1>
+      <p class="page-sub">Semua pergerakan dana di akun Anda.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-sm btn-ghost" href="statements.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Ekspor</a></div>
+  </header>
+    <div class="grid-12">
+      <div class="span-4"><article class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Masuk bulan ini</span>
+      <span class="stat-icon "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></span>
+    </div>
+    <div class="stat-value num">Rp 11.200.000</div>
+    <div class="stat-foot"><span class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>+12,5%</span></div>
+  </article></div>
+      <div class="span-4"><article class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Keluar bulan ini</span>
+      <span class="stat-icon "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg></span>
+    </div>
+    <div class="stat-value num">Rp 3.250.000</div>
+    <div class="stat-foot"><span class="delta down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg>-4,2%</span></div>
+  </article></div>
+      <div class="span-4"><article class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Total transaksi</span>
+      <span class="stat-icon "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></span>
+    </div>
+    <div class="stat-value num">148</div>
+    <div class="stat-foot"><span class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>+8,0%</span><span>Des</span></div>
+  </article></div>
+    </div>
+    <section class="panel">
+      <div class="table-toolbar">
+        <div class="segmented" data-tx-filter>
+          <button class="is-active" data-filter="all">Semua</button>
+          <button data-filter="in">Masuk</button>
+          <button data-filter="out">Keluar</button>
+        </div>
+        <div class="input-group" style="max-width:280px">
+          <svg class="muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input placeholder="Cari transaksi..." data-tx-search aria-label="Cari transaksi">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data" data-tx-table>
+          <thead><tr><th>Transaksi</th><th>Tanggal</th><th>Metode</th><th>Status</th><th style="text-align:right">Nominal</th></tr></thead>
+          <tbody>
+            
+              <tr data-kind="in" data-search="budi santoso transfer masuk · bca">
+                <td><div class="cell-main"><span class="tx-avatar lime">B</span><div><div class="cell-title">Budi Santoso</div><div class="cell-sub">Transfer masuk · BCA</div></div></div></td>
+                <td class="muted">Hari ini, 09:12</td>
+                <td><span class="badge ">Transfer</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money money-in">+Rp 2.500.000</span></td>
+              </tr>
+              <tr data-kind="out" data-search="kopi kenangan qris · senayan">
+                <td><div class="cell-main"><span class="tx-avatar ">K</span><div><div class="cell-title">Kopi Kenangan</div><div class="cell-sub">QRIS · Senayan</div></div></div></td>
+                <td class="muted">Hari ini, 08:04</td>
+                <td><span class="badge badge-info">QRIS</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money ">−Rp 38.000</span></td>
+              </tr>
+              <tr data-kind="out" data-search="tokopedia belanja online">
+                <td><div class="cell-main"><span class="tx-avatar ">T</span><div><div class="cell-title">Tokopedia</div><div class="cell-sub">Belanja online</div></div></div></td>
+                <td class="muted">Kemarin, 19:40</td>
+                <td><span class="badge ">Kartu</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money ">−Rp 1.250.000</span></td>
+              </tr>
+              <tr data-kind="in" data-search="gaji desember pt sinar nusantara">
+                <td><div class="cell-main"><span class="tx-avatar lime">G</span><div><div class="cell-title">Gaji Desember</div><div class="cell-sub">PT Sinar Nusantara</div></div></div></td>
+                <td class="muted">1 Des, 08:00</td>
+                <td><span class="badge ">Kartu</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money money-in">+Rp 8.400.000</span></td>
+              </tr>
+              <tr data-kind="out" data-search="listrik pln tagihan otomatis">
+                <td><div class="cell-main"><span class="tx-avatar ">L</span><div><div class="cell-title">Listrik PLN</div><div class="cell-sub">Tagihan otomatis</div></div></div></td>
+                <td class="muted">30 Nov, 10:22</td>
+                <td><span class="badge ">Kartu</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money ">−Rp 452.000</span></td>
+              </tr>
+              <tr data-kind="in" data-search="siti rahma split bill · makan malam">
+                <td><div class="cell-main"><span class="tx-avatar lime">S</span><div><div class="cell-title">Siti Rahma</div><div class="cell-sub">Split bill · Makan malam</div></div></div></td>
+                <td class="muted">29 Nov, 21:15</td>
+                <td><span class="badge ">Kartu</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money money-in">+Rp 186.000</span></td>
+              </tr>
+              <tr data-kind="out" data-search="netflix langganan bulanan">
+                <td><div class="cell-main"><span class="tx-avatar ">N</span><div><div class="cell-title">Netflix</div><div class="cell-sub">Langganan bulanan</div></div></div></td>
+                <td class="muted">28 Nov, 07:00</td>
+                <td><span class="badge ">Kartu</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money ">−Rp 186.000</span></td>
+              </tr>
+              <tr data-kind="out" data-search="andi wijaya transfer keluar · mandiri">
+                <td><div class="cell-main"><span class="tx-avatar ">A</span><div><div class="cell-title">Andi Wijaya</div><div class="cell-sub">Transfer keluar · Mandiri</div></div></div></td>
+                <td class="muted">27 Nov, 16:45</td>
+                <td><span class="badge ">Transfer</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money ">−Rp 750.000</span></td>
+              </tr>
+              <tr data-kind="in" data-search="bunga deposito deposito 6 bulan">
+                <td><div class="cell-main"><span class="tx-avatar lime">B</span><div><div class="cell-title">Bunga deposito</div><div class="cell-sub">Deposito 6 bulan</div></div></div></td>
+                <td class="muted">25 Nov, 08:00</td>
+                <td><span class="badge ">Kartu</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money money-in">+Rp 412.500</span></td>
+              </tr>
+              <tr data-kind="out" data-search="grab indonesia transportasi">
+                <td><div class="cell-main"><span class="tx-avatar ">G</span><div><div class="cell-title">Grab Indonesia</div><div class="cell-sub">Transportasi</div></div></div></td>
+                <td class="muted">24 Nov, 18:30</td>
+                <td><span class="badge ">Kartu</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money ">−Rp 64.000</span></td>
+              </tr>
+              <tr data-kind="in" data-search="dividen bbca investasi saham">
+                <td><div class="cell-main"><span class="tx-avatar lime">D</span><div><div class="cell-title">Dividen BBCA</div><div class="cell-sub">Investasi saham</div></div></div></td>
+                <td class="muted">22 Nov, 11:00</td>
+                <td><span class="badge ">Kartu</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money money-in">+Rp 320.000</span></td>
+              </tr>
+              <tr data-kind="out" data-search="indomaret qris · kemang">
+                <td><div class="cell-main"><span class="tx-avatar ">I</span><div><div class="cell-title">Indomaret</div><div class="cell-sub">QRIS · Kemang</div></div></div></td>
+                <td class="muted">21 Nov, 12:12</td>
+                <td><span class="badge badge-info">QRIS</span></td>
+                <td><span class="badge badge-ok">Berhasil</span></td>
+                <td style="text-align:right"><span class="money ">−Rp 87.000</span></td>
+              </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-foot">
+        <span data-tx-count>12 transaksi</span>
+        <div class="pager"><button aria-label="Sebelumnya">‹</button><button class="is-active">1</button><button>2</button><button>3</button><button aria-label="Berikutnya">›</button></div>
+      </div>
+    </section></main>
+    
+<nav class="mobile-tabbar" aria-label="Navigasi cepat">
+  <a class="mobile-tab " href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>Beranda</span></a><a class="mobile-tab " href="transfer.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14"/><path d="m14 4 4 4-4 4"/><path d="M20 16H6"/><path d="m10 12-4 4 4 4"/></svg><span>Transfer</span></a><a class="mobile-tab " href="qris.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z"/></svg><span>QRIS</span></a><a class="mobile-tab is-active" href="transactions.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3.5 2"/></svg><span>Riwayat</span></a><a class="mobile-tab " href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Akun</span></a>
+</nav>
+  </div>
+</div>
+  <div id="overlay-root"></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

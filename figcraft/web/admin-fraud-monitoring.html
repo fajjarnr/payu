@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fraud Monitoring · PayU</title>
+  <meta name="description" content="PayU adalah platform perbankan digital untuk transfer, QRIS, tagihan, tabungan, kartu, investasi, dan pinjaman dalam satu aplikasi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23054D28'/%3E%3Cpath d='M9 10v6.5a7 7 0 0 0 14 0V10' fill='none' stroke='%239FE870' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=q||localStorage.getItem('payu-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.dataset.theme='dark'}catch(e){}})()</script>
+</head>
+<body data-screen="admin/fraud-monitoring">
+  <div class="admin-shell">
+  <aside class="admin-sidebar" id="sidebar">
+    <a class="side-brand" href="admin-backoffice.html"><span class="brand-mark " aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z" fill="currentColor" opacity=".85"/>
+    </svg>
+  </span><div><div class="brand-word">PayU</div><span class="brand-tag">Operations</span></div><span class="admin-badge" style="margin-left:auto">OP</span></a>
+    <nav class="side-nav" aria-label="Navigasi admin">
+      
+  <div class="side-label">Operasional</div>
+  <a class="side-link " href="admin-backoffice.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Command Center</span>
+    
+  </a><a class="side-link " href="admin-kyc-reviews.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>KYC Reviews</span>
+    
+  </a><a class="side-link is-active" href="admin-fraud-monitoring.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6Z"/><path d="m9 12 2 2 4-4.5"/></svg><span>Fraud Monitoring</span>
+    
+  </a><a class="side-link " href="admin-customer-service.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h3l2 5-2.5 1.5a12 12 0 0 0 6 6L15 13l5 2v3a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3Z"/></svg><span>Customer Service</span>
+    
+  </a>
+
+  <div class="side-label">Konten & Pertumbuhan</div>
+  <a class="side-link " href="admin-cms-content.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/></svg><span>CMS Content</span>
+    
+  </a><a class="side-link " href="admin-campaigns.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 15-6v14L3 13v-2Z"/><path d="M7 13.5V19a2 2 0 0 0 4 0v-4"/><path d="M21 9v6"/></svg><span>Campaigns</span>
+    
+  </a><a class="side-link " href="admin-partners.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg><span>Partners</span>
+    
+  </a>
+
+  <div class="side-label">Kepatuhan</div>
+  <a class="side-link " href="admin-compliance-audit.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg><span>Compliance Audit</span>
+    
+  </a><a class="side-link " href="admin-fx-rates.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17"/><path d="M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9c2.5-2.6 3.8-5.6 3.8-9S14.5 5.6 12 3Z"/></svg><span>FX Rates</span>
+    
+  </a><a class="side-link " href="admin-legal.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h6"/></svg><span>Legal</span>
+    
+  </a><a class="side-link " href="admin-legal-privacy.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Legal Privacy</span>
+    
+  </a>
+
+    </nav>
+    <div class="side-foot">
+      <a class="side-link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></svg><span>Lihat situs utama</span></a>
+      <div class="side-user">
+        <span class="avatar">OP</span>
+        <span class="who"><strong>Operator 12</strong><span>Super admin</span></span>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn is-bare" data-action="toggle-sidebar" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="topbar-left"><div class="greet">Fraud Monitoring</div><div class="greet-sub">PayU Operations · Production</div></div>
+      <button class="topbar-search" data-action="open-search" aria-label="Cari halaman"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Cari halaman admin...</span><kbd>⌘K</kbd></button>
+      <div class="top-actions">
+        <button class="icon-btn" data-action="toggle-theme" aria-label="Ubah tema" title="Ubah tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+        <button class="icon-btn" data-action="open-notifications" aria-label="Notifikasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></button>
+        <span class="avatar">OP</span>
+      </div>
+    </header>
+    <main class="admin-content" id="main">
+    <header class="page-head">
+    <div>
+      <h1 class="page-title">Fraud Monitoring</h1>
+      <p class="page-sub">Deteksi dan tangani aktivitas mencurigakan.</p>
+    </div>
+    <div class="page-actions"><button class="btn btn-sm btn-ghost" data-toast="Aturan fraud dibuka."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg> Aturan</button><button class="btn btn-sm btn-danger" data-toast="Semua akun berisiko dibekukan sementara."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Bekukan semua</button></div>
+  </header>
+    <div class="grid-12">
+      <div class="span-3">
+<article class="card admin-metric">
+  <div class="spread"><span class="metric-label">Alert terbuka</span><span class="stat-icon warn" style="width:34px;height:34px;border-radius:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg></span></div>
+  <span class="metric-value">5</span>
+  <span class="metric-foot">2 kritis</span>
+</article></div>
+      <div class="span-3">
+<article class="card admin-metric">
+  <div class="spread"><span class="metric-label">Diblokir hari ini</span><span class="stat-icon " style="width:34px;height:34px;border-radius:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6Z"/><path d="m9 12 2 2 4-4.5"/></svg></span></div>
+  <span class="metric-value">14</span>
+  <span class="metric-foot">-8,1% vs kemarin</span>
+</article></div>
+      <div class="span-3">
+<article class="card admin-metric">
+  <div class="spread"><span class="metric-label">False positive</span><span class="stat-icon " style="width:34px;height:34px;border-radius:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span></div>
+  <span class="metric-value">2,1%</span>
+  <span class="metric-foot">-0,4% lebih baik</span>
+</article></div>
+      <div class="span-3">
+<article class="card admin-metric">
+  <div class="spread"><span class="metric-label">Dana diselamatkan</span><span class="stat-icon " style="width:34px;height:34px;border-radius:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-6 9 6"/><path d="M4 9h16v10H4z"/><path d="M2 21h20"/><path d="M8 12v4M12 12v4M16 12v4"/></svg></span></div>
+  <span class="metric-value">Rp 284.000.000</span>
+  <span class="metric-foot">30 hari</span>
+</article></div>
+
+      <div class="span-8">
+        <div class="banner danger" style="margin-bottom:1rem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg> <span><strong>2 alert kritis</strong> membutuhkan keputusan operator dalam 15 menit.</span></div>
+        
+<section class="panel">
+  <div class="panel-head"><div><h2 class="card-title">Alert terbaru</h2><p class="card-sub">Skor risiko dari mesin fraud</p></div><div class="segmented"><button class="is-active">Semua</button><button data-toast="Filter kritis.">Kritis</button><button data-toast="Filter ditinjau.">Ditinjau</button></div></div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>ID</th><th>Pola</th><th>Skor</th><th>Status</th><th style="text-align:right">Aksi</th></tr></thead>
+    <tbody><tr>
+            <td class="cell-title">FRD-2091</td>
+            <td><div class="cell-title">Pola transfer berulang</div><div class="cell-sub">Akun 8820 1290 34 · 14 menit</div></td>
+            <td><div class="cluster" style="gap:.5rem"><strong class="num" style="font-size:var(--text-sm)">92</strong><div class="progress" style="width:56px"><span style="width:92%;background:var(--danger)"></span></div></div></td>
+            <td><span class="badge badge-danger">Diblokir sementara</span></td>
+            <td style="text-align:right"><button class="btn btn-sm btn-ghost" data-toast="Investigasi FRD-2091 dibuka.">Investigasi</button></td>
+          </tr><tr>
+            <td class="cell-title">FRD-2090</td>
+            <td><div class="cell-title">Login dari device baru</div><div class="cell-sub">Akun 7712 4401 20 · 32 menit</div></td>
+            <td><div class="cluster" style="gap:.5rem"><strong class="num" style="font-size:var(--text-sm)">71</strong><div class="progress" style="width:56px"><span style="width:71%;background:var(--brand-2)"></span></div></div></td>
+            <td><span class="badge badge-warn">Verifikasi OTP</span></td>
+            <td style="text-align:right"><button class="btn btn-sm btn-ghost" data-toast="Investigasi FRD-2090 dibuka.">Investigasi</button></td>
+          </tr><tr>
+            <td class="cell-title">FRD-2089</td>
+            <td><div class="cell-title">Merchant QRIS tidak wajar</div><div class="cell-sub">Merchant M-1120 · 1 jam</div></td>
+            <td><div class="cluster" style="gap:.5rem"><strong class="num" style="font-size:var(--text-sm)">64</strong><div class="progress" style="width:56px"><span style="width:64%;background:var(--brand-2)"></span></div></div></td>
+            <td><span class="badge badge-warn">Ditinjau</span></td>
+            <td style="text-align:right"><button class="btn btn-sm btn-ghost" data-toast="Investigasi FRD-2089 dibuka.">Investigasi</button></td>
+          </tr><tr>
+            <td class="cell-title">FRD-2088</td>
+            <td><div class="cell-title">Struktur transfer pecahan</div><div class="cell-sub">Akun 9901 2210 77 · 2 jam</div></td>
+            <td><div class="cluster" style="gap:.5rem"><strong class="num" style="font-size:var(--text-sm)">88</strong><div class="progress" style="width:56px"><span style="width:88%;background:var(--danger)"></span></div></div></td>
+            <td><span class="badge badge-danger">Diblokir sementara</span></td>
+            <td style="text-align:right"><button class="btn btn-sm btn-ghost" data-toast="Investigasi FRD-2088 dibuka.">Investigasi</button></td>
+          </tr><tr>
+            <td class="cell-title">FRD-2087</td>
+            <td><div class="cell-title">Percobaan kata sandi berulang</div><div class="cell-sub">Akun 5512 8890 11 · 3 jam</div></td>
+            <td><div class="cluster" style="gap:.5rem"><strong class="num" style="font-size:var(--text-sm)">45</strong><div class="progress" style="width:56px"><span style="width:45%;background:var(--brand-2)"></span></div></div></td>
+            <td><span class="badge ">Dipantau</span></td>
+            <td style="text-align:right"><button class="btn btn-sm btn-ghost" data-toast="Investigasi FRD-2087 dibuka.">Investigasi</button></td>
+          </tr></tbody>
+  </table></div>
+  <div class="table-foot"><span>5 alert · 2 kritis</span><span class="muted">Diperbarui 1 menit lalu</span></div>
+</section>
+      </div>
+
+      <div class="span-4 stack">
+        <div class="panel"><div class="panel-head"><h2 class="card-title">Distribusi skor</h2></div><div class="panel-body"><div class="donut-wrap">
+    <svg class="donut" viewBox="0 0 132 132" role="img" aria-label="Komposisi">
+      <circle cx="66" cy="66" r="54" fill="none" stroke="var(--surface-3)" stroke-width="14"/>
+      <circle cx="66" cy="66" r="54" fill="none" stroke="var(--lime-strong)" stroke-width="14" stroke-dasharray="169.65 169.65" stroke-dashoffset="0.00" stroke-linecap="butt" transform="rotate(-90 66 66)"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--brand-2)" stroke-width="14" stroke-dasharray="109.06 230.23" stroke-dashoffset="-169.65" stroke-linecap="butt" transform="rotate(-90 66 66)"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--danger)" stroke-width="14" stroke-dasharray="60.59 278.70" stroke-dashoffset="-278.70" stroke-linecap="butt" transform="rotate(-90 66 66)"/>
+      <text x="66" y="62" text-anchor="middle" fill="var(--ink)" font-size="17" font-weight="600" class="donut-center">28</text>
+      <text x="66" y="80" text-anchor="middle" fill="var(--muted)" font-size="11" class="donut-center">alert</text>
+    </svg>
+    <div class="stack" style="gap:.5rem">
+      <div class="legend-item"><span class="legend-dot" style="background:var(--lime-strong)"></span>Rendah <strong style="margin-left:auto;color:var(--ink)">14</strong></div><div class="legend-item"><span class="legend-dot" style="background:var(--brand-2)"></span>Sedang <strong style="margin-left:auto;color:var(--ink)">9</strong></div><div class="legend-item"><span class="legend-dot" style="background:var(--danger)"></span>Tinggi <strong style="margin-left:auto;color:var(--ink)">5</strong></div>
+    </div>
+  </div></div></div>
+        <div class="panel"><div class="panel-head"><h2 class="card-title">Aturan paling aktif</h2></div><div class="panel-body stack" style="gap:.75rem">
+          <div><div class="spread" style="margin-bottom:.25rem"><span style="font-size:var(--text-sm)">FR-14 · Transfer berulang</span><span class="num" style="font-size:var(--text-sm);font-weight:600">84</span></div><div class="progress " role="progressbar" aria-valuenow="84" aria-valuemin="0" aria-valuemax="100"><span style="width:84%"></span></div></div><div><div class="spread" style="margin-bottom:.25rem"><span style="font-size:var(--text-sm)">FR-09 · Device baru</span><span class="num" style="font-size:var(--text-sm);font-weight:600">61</span></div><div class="progress " role="progressbar" aria-valuenow="61" aria-valuemin="0" aria-valuemax="100"><span style="width:61%"></span></div></div><div><div class="spread" style="margin-bottom:.25rem"><span style="font-size:var(--text-sm)">FR-22 · Merchant anomaly</span><span class="num" style="font-size:var(--text-sm);font-weight:600">47</span></div><div class="progress " role="progressbar" aria-valuenow="47" aria-valuemin="0" aria-valuemax="100"><span style="width:47%"></span></div></div>
+        </div></div>
+      </div>
+    </div></main>
+    
+<nav class="mobile-tabbar" aria-label="Navigasi cepat">
+  <a class="mobile-tab " href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>Beranda</span></a><a class="mobile-tab " href="transfer.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14"/><path d="m14 4 4 4-4 4"/><path d="M20 16H6"/><path d="m10 12-4 4 4 4"/></svg><span>Transfer</span></a><a class="mobile-tab " href="qris.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z"/></svg><span>QRIS</span></a><a class="mobile-tab " href="transactions.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3.5 2"/></svg><span>Riwayat</span></a><a class="mobile-tab " href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Akun</span></a>
+</nav>
+  </div>
+</div>
+  <div id="overlay-root"></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

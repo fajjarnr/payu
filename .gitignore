@@ -174,3 +174,8 @@ graphify-out/charts/
 graphify-out/
 .playwright-mcp/
 local/
+
+# --- FigCraft design source & web prototype ---
+figcraft/web/node_modules/
+figcraft/web/.cache/
+figcraft/exports/
