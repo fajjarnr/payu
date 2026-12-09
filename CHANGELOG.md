@@ -11,6 +11,11 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Changed (Fase 1 bootstrap sit/uat live di cluster OCP 5.0.4 — 2026-12-09)
+
+- **payu-sit/payu-uat 33/33 Ready** (payu-dev 32/32), CNPG 3/3 healthy + Kafka Ready per env (dev/sit/uat). Akar masalah: overlay sit/uat mem-pin digest/tag registry cluster lama (`ImagePullBackOff`, 0 ImageStream) → image dev di-`oc tag` cross-namespace + overlay di-re-pin (`75942ba35`); host SSO basi `sso-{sit,uat}.apps.fajjjar.my.id` di-repoint ke `*.apps.payu.ocp.fajjjar.my.id` di overlay + `scripts/e2e/env.sh` (`fd35e16b3`, `ad4a22c19`); sekaligus fix simulator crash `OTEL_ENDPOINT`, analytics duplicate `KEYCLOAK_URL`, UAT api-portal JWK URI internal (`71b79ccfc`).
+- **OIDC+mesh multi-env**: `client_credentials` 200 dev/sit/uat (secret `payu-backend` diselaraskan via Admin API; scope `profile`+`email` dibuat+di-assign di realm sit/uat, L-512/L-377); sidecar semua env, `PeerAuthentication` dev STRICT / sit PERMISSIVE / uat STRICT+`edge-plaintext-8080` (fix quoted `"8080"`). E2E `health-check-all.sh`: dev DONE (13 pass, 5 warning pre-existing), sit DONE exit 0 (401 `customer1` absent).
+- **Gap tersisa (belum selesai)**: `customer1` belum ter-seed di realm sit/uat (password-grant 401); `notification-service` sit `/q/health` 503 meski Ready; `NEXT_PUBLIC_BASE_URL`+redirect URI masih domain `*.payu.fajjjar.my.id`; `payu-preprod` baru namespace; operator KEDA belum terpasang (CRD `ScaledObject` absent, manifest ADR-0068 di repo); gate prod `DEPLOY-010`/`SEC-020`/`PROD-READINESS` tak berubah. Lesson L-513.
 
 ### Changed (Service Mesh 3.4 + STRICT mTLS live di payu-dev — cluster OCP 5.0.4, 2026-12-09)
 
