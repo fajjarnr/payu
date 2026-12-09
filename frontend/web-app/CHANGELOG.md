@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.7.1] - 2026-12-09
+
+### Changed (alignment with the FigCraft UI design)
+
+- **Mobile nav labels**: sentence case at 13px (600/700 weight) instead of uppercase 12px with tracking; `MobileNav` now takes an `items` prop, and active-tab matching picks the most specific href so a root tab (`/backoffice`) is not highlighted on every child route.
+- **Admin mobile nav**: `backoffice/layout.tsx` renders its own 4-tab bar (Command / KYC / Fraud / CS) and the admin content reserves bottom padding for it (dropped at `lg`), matching the customer shell.
+- **Converter labels** (`exchange`): 14px sentence case, no uppercase/letter-spacing.
+- **Chart axis labels** (`analytics`): 10px → 12px.
+- **`DataTableCard`**: card head wraps instead of clipping title/actions on narrow screens.
+
+### Verified (2026-12-09)
+
+- `tsc --noEmit` clean; `eslint` on the changed files clean; `vitest` focused (MobileNav, mobile shell, Exchange, Analytics, shared atoms, token migration) 50/50; `test:a11y` 56/56.
+
 ## [1.7.0] - 2026-10-27
 
 ### Removed (single-locale app — Bahasa Indonesia only)

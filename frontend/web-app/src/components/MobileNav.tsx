@@ -1,17 +1,25 @@
 "use client";
 
+import type { ElementType } from "react";
+
 import { usePathname, Link } from "@/lib/navigation";
 import { useTranslations } from "next-intl";
 import { Home, Repeat, QrCode, CreditCard, Settings } from "@/components/icons";
 import { theme } from "antd";
 import { useIsAuthenticated } from "@/stores";
-export default function MobileNav() {
+export interface MobileNavItem {
+  href: string;
+  icon: ElementType;
+  label: string;
+}
+
+export default function MobileNav({ items }: { items?: MobileNavItem[] }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const isAuthenticated = useIsAuthenticated();
   const { token } = theme.useToken();
 
-  const navItems = [
+  const navItems: MobileNavItem[] = items ?? [
     { href: "/dashboard", icon: Home, label: t("dashboard") },
     { href: "/transfer", icon: Repeat, label: t("transfers") },
     { href: "/qris", icon: QrCode, label: t("qrPayment") },
@@ -34,11 +42,23 @@ export default function MobileNav() {
       : pathname;
 
   // Segment match: child routes highlight their parent tab; the dashboard
-  // special-case survives for locale-stripped root paths.
-  const isActive = (href: string) =>
-    barePathname === href ||
-    (href !== "/" && barePathname.startsWith(`${href}/`)) ||
-    (href.endsWith("/dashboard") && barePathname.endsWith("/dashboard"));
+  // special-case survives for locale-stripped root paths. When several tabs
+  // match (e.g. /backoffice is the parent of every admin route), the most
+  // specific href wins so the root tab is not highlighted everywhere.
+  const isActive = (href: string) => {
+    const matches = navItems.filter(
+      (item) =>
+        barePathname === item.href ||
+        (item.href !== "/" && barePathname.startsWith(`${item.href}/`)) ||
+        (item.href.endsWith("/dashboard") &&
+          barePathname.endsWith("/dashboard")),
+    );
+    const best = matches.reduce(
+      (acc, item) => (item.href.length > acc.length ? item.href : acc),
+      "",
+    );
+    return best === href;
+  };
 
   return (
     <nav
@@ -91,8 +111,8 @@ export default function MobileNav() {
                   aria-hidden="true"
                 />
                 <span
-                  className="w-full truncate px-1 text-center text-xs uppercase leading-none tracking-[0.08em] sm:tracking-[0.12em]"
-                  style={{ fontWeight: active ? 800 : 700 }}
+                  className="w-full truncate px-1 text-center leading-none"
+                  style={{ fontSize: 13, fontWeight: active ? 700 : 600 }}
                 >
                   {label}
                 </span>

@@ -19,6 +19,7 @@ import {
 } from "@/components/icons";
 import { ON_PRIMARY } from "@/theme/tokens";
 import ThemeToggle from "@/components/ThemeToggle";
+import MobileNav from "@/components/MobileNav";
 import {
   Avatar,
   Badge,
@@ -117,12 +118,15 @@ export default function BackofficeLayout({
     <Layout style={{ minHeight: "100vh" }}>
       <style>{`
         .payu-header { height: 72px !important; line-height: 72px !important; padding: 0 16px !important; }
-        .payu-backoffice-content { padding: 16px !important; }
+        .payu-backoffice-content { padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
         .payu-backoffice-search { display: none !important; }
         @media (min-width: 640px) {
           .payu-header { padding: 0 32px !important; }
-          .payu-backoffice-content { padding: 32px !important; }
+          .payu-backoffice-content { padding: 32px 32px calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
           .payu-backoffice-search { display: inline-flex !important; }
+        }
+        @media (min-width: 1024px) {
+          .payu-backoffice-content { padding-bottom: 32px !important; }
         }
       `}</style>
       <Layout.Sider
@@ -316,6 +320,14 @@ export default function BackofficeLayout({
           {children}
         </Layout.Content>
       </Layout>
+      <MobileNav
+        items={[
+          { href: "/backoffice", icon: LayoutDashboard, label: "Command" },
+          { href: "/backoffice/kyc", icon: Users, label: "KYC" },
+          { href: "/backoffice/fraud", icon: AlertTriangle, label: "Fraud" },
+          { href: "/backoffice/customers", icon: Headphones, label: "CS" },
+        ]}
+      />
     </Layout>
   );
 }

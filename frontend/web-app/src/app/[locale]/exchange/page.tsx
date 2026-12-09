@@ -47,11 +47,9 @@ import { SkipLink } from "@/lib/a11y";
 import { ON_PRIMARY } from '@/theme/tokens';
 
 const labelStyle: CSSProperties = {
-  fontSize: 12,
+  fontSize: 14,
   fontWeight: 600,
   color: "var(--ant-color-text-secondary)",
-  textTransform: "uppercase",
-  letterSpacing: "0.1em",
 };
 
 const capsPrimaryStyle: CSSProperties = {

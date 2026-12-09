@@ -142,7 +142,7 @@ Dark mode (layout `#0e0f0c`, container `#1a1c1a`):
 ## 5. Content and tone standards
 
 - Voice: concise, confident, helpful, clear, friendly, professional, action-oriented, low-jargon — the friendly fintech register, short sentences, action verbs.
-- Sentence case for titles and labels; tracked-uppercase micro-labels ("TOTAL MASUK") only for fixed category labels.
+- Sentence case for titles and labels; tracked-uppercase micro-labels ("TOTAL MASUK") only for fixed category labels. Bottom-nav labels are sentence case at 13px (never uppercase).
 - Buttons: verb + object ("Kirim uang", "Buka Rekening"). Never "Submit", "Click here".
 - Confirmations: amount + recipient + ETA. "Rp1.500.000 terkirim ke Budi · tiba ~5 menit".
 - Errors: what happened, why, next step, and the record. "Saldo tidak cukup. Kurangi nominal atau pilih sumber dana lain." + "Coba lagi" (the RFC 9457 code stays in technical detail, never the headline).

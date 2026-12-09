@@ -93,11 +93,12 @@ Conventions for all: antd component first; `ConfigProvider` tokens over Tailwind
 - Input: row `Dropdown trigger=click` (`:226`) ✅; month button (`:378-398`) has no menu — **must** wire or remove; icon-only row buttons are ~32px — **should** pad to 44px on touch.
 - Token usage: `var(--ant-color-*)` ✅; credit-amount `colorPrimary` (`:187-189`) inherits F-01 — **must** use success-dark text token.
 
-### 3.5 Bottom nav — `MobileNav.tsx:16-116`
+### 3.5 Bottom nav — `MobileNav.tsx`
 
-- Anatomy: `div[role=navigation]` + antd horizontal `Menu`, 5 items, `min-h-44px` links (`:60`), `aria-current=page` (`:59`) ✅.
-- States: active = stroke 2.5px vs 2px (`:64-66`) + Menu selected — color/stroke-only distinction **should** gain a label-weight or indicator change.
-- Fixes: wrapper **must** be `<nav>` not `div role` (`:82`); Menu-around-Links double semantics **should** simplify to a plain list.
+- Anatomy: plain `<nav aria-label>` + `ul/li` + `Link` (real links, `aria-current=page`), `min-h-44px` targets, pill active indicator (`aria-hidden`). Default set = 5 customer tabs; `items` prop overrides it (backoffice passes its own 4 admin tabs).
+- Labels: sentence case, 13px, weight 600/700 (active) — no uppercase or tracking (matches the design's mobile tab style).
+- States: active = pill indicator + icon stroke 2.5px vs 2px + weight 700 vs 600; most-specific href wins when several tabs match (e.g. `/backoffice` is a prefix of every admin route).
+- Shells: rendered by `DashboardLayout` (customer) and `backoffice/layout.tsx` (admin); both content areas reserve bottom padding for the bar and drop it at `lg`.
 
 ### 3.6 List + form — `account/BeneficiaryManager.tsx:70-165`
 

@@ -291,7 +291,7 @@ export default function AnalyticsPage() {
                     x: {
                       title: false,
                       labelFill: palette.axisLabel,
-                      labelFontSize: 10,
+                      labelFontSize: 12,
                       labelFontWeight: 600,
                     },
                     y: false,
