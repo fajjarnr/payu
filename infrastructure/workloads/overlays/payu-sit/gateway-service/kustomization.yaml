@@ -38,6 +38,6 @@ patches:
               - name: app
                 env:
                   - name: QUARKUS_OIDC_TOKEN_ISSUER
-                    value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+                    value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
                   - name: QUARKUS_OIDC_AUTH_SERVER_URL
                     value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu"

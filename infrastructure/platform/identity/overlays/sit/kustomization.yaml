@@ -50,7 +50,7 @@ patches:
     patch: |
       - op: add
         path: /spec/hostname/hostname
-        value: https://sso-sit.apps.fajjjar.my.id
+        value: https://sso-sit.apps.payu.ocp.fajjjar.my.id
       - op: replace
         path: /spec/ingress/enabled
         value: false

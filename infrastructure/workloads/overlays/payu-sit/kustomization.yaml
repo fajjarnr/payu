@@ -336,11 +336,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: PAYU_KEYCLOAK_SERVER_URL
@@ -360,11 +360,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -382,11 +382,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -404,11 +404,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -426,11 +426,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -448,11 +448,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -470,11 +470,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -492,11 +492,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             # ponytail: dev has no OJK network path; keep report generation off to avoid daily DNS errors
@@ -519,11 +519,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -544,11 +544,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -566,11 +566,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: PAYU_KEYCLOAK_SERVER_URL
@@ -594,11 +594,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -616,11 +616,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -638,11 +638,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -660,11 +660,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 - target:
@@ -682,11 +682,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_DATA_REDIS_HOST
@@ -717,11 +717,11 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
 
@@ -773,7 +773,7 @@ patches:
                 memory: 2Gi
             env:
             - name: QUARKUS_OIDC_TOKEN_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: QUARKUS_TLS_TRUST_ALL
               value: "true"
             - name: QUARKUS_OIDC_AUTH_SERVER_URL
@@ -793,15 +793,15 @@ patches:
           - name: app
             env:
             - name: QUARKUS_OIDC_TOKEN_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: QUARKUS_TLS_TRUST_ALL
               value: "true"
             - name: OIDC_ISSUER
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: QUARKUS_OIDC_DISCOVERY_ENABLED
@@ -850,9 +850,9 @@ patches:
     metadata:
       name: frontend-config
     data:
-      OIDC_ISSUER: "https://sso-sit.apps.fajjjar.my.id/realms/payu"
+      OIDC_ISSUER: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
       OIDC_JWK_SET_URI: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
-      KEYCLOAK_URL: "https://sso-sit.apps.fajjjar.my.id"
+      KEYCLOAK_URL: "https://sso-sit.apps.payu.ocp.fajjjar.my.id"
       NEXT_PUBLIC_BASE_URL: "https://sit.payu.fajjjar.my.id"
 
 # Dev-only: use the pre-provisioned runtime key in payu-dev.

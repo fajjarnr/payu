@@ -31,15 +31,15 @@ patches:
                   - name: PAYU_CACHE_HOTROD_SNI_HOST_NAME
                     value: payu-cache.payu-sit.svc.cluster.local
                   - name: OIDC_ISSUER
-                    value: https://sso-sit.apps.fajjjar.my.id/realms/payu
+                    value: https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu
                   - name: OIDC_JWK_SET_URI
                     value: http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs
                   - name: QUARKUS_OIDC_AUTH_SERVER_URL
-                    value: https://sso-sit.apps.fajjjar.my.id/realms/payu
+                    value: https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu
                   - name: QUARKUS_OIDC_TOKEN_ISSUER
-                    value: https://sso-sit.apps.fajjjar.my.id/realms/payu
+                    value: https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu
                   - name: PAYU_KEYCLOAK_SERVER_URL
-                    value: https://sso-sit.apps.fajjjar.my.id
+                    value: https://sso-sit.apps.payu.ocp.fajjjar.my.id
                   # SIT plain Hot Rod (mirror sit-plain-cache): base injects
                   # mTLS/auth env but the SIT cache is the standalone plain
                   # server — strip auth, disable SSL.

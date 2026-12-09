@@ -7,3 +7,15 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/bi-fast-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu-sit/bi-fast-simulator
     newTag: "1.18.74"
+patches:
+  # OTEL_ENDPOINT must exist or Quarkus config expansion of
+  # quarkus.otel.exporter.otlp.endpoint fails (SRCFG00011); mirrors dev.
+  - target:
+      kind: Deployment
+      name: bi-fast-simulator
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: OTEL_ENDPOINT
+          value: "http://localhost:4317"
