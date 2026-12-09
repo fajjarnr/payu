@@ -167,16 +167,40 @@ export default function OnboardingPage() {
   return (
     <>
       <SkipLink />
-      <main id="main-content" style={{ minHeight: "100vh" }}>
-    <Row style={{ minHeight: "100vh" }}>
+      <main
+        id="main-content"
+        style={{
+          minHeight: "100vh",
+          background: "var(--ant-color-bg-layout)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+        }}
+      >
+        <Row
+          style={{
+            width: "100%",
+            maxWidth: 1180,
+            minHeight: 680,
+            borderRadius: 24,
+            overflow: "hidden",
+            background: "var(--ant-color-bg-container)",
+            boxShadow: "0 34px 80px -34px rgba(4, 46, 24, 0.38)",
+          }}
+        >
       {/* Left Panel - Branding (hidden on mobile) */}
       <Col
         className="payu-lg-only"
         xs={0}
-        lg={10}
+        lg={12}
         style={{
           background: BRAND_BG,
-          padding: 24,
+          padding: "48px 40px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          gap: 32,
           position: "relative",
           overflow: "hidden",
           color: BRAND_FG,
@@ -372,14 +396,14 @@ export default function OnboardingPage() {
       {/* Right Panel - Form Flow */}
       <Col
         xs={24}
-        lg={14}
+        lg={12}
         style={{
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          padding: 24,
-          background: token.colorBgLayout,
+          padding: "48px 40px",
+          background: "var(--ant-color-bg-container)",
           position: "relative",
         }}
         aria-labelledby="onboarding-title"
