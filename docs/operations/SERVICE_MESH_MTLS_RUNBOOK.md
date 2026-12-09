@@ -239,5 +239,6 @@ Prosedur konvergensi setelah rotasi apa pun:
 | Plaintext ke service meshed reset | Memang STRICT — bukan outage | Uji dari pod meshed; bila butuh akses non-mesh, pakai jalur route/gateway sesuai §4 |
 | Traffic ke DB/Kafka/KC plaintext gagal setelah STRICT | Endpoint tujuan ternyata bersidecar tapi policy sumber melarang | `oc get peerauthentication -n <ns-tujuan>`; cek `allow-*` di ns sumber |
 | Token OIDC 401 `unauthorized_client` | Desync rantai secret (§8) | Hash-compare secret `payu-dev` vs `payu-sso`; status ES kedua ns |
+| Login web langsung gagal / `error=invalid_state` di UI | Authorization request ditolak KC dengan `invalid_scope` (scope `profile`/`email` tidak ada di realm hasil RealmImport atau tidak ter-assign ke client `payu-web-app`) — lihat L-512 | `oc get keycloakrealmimport` + Admin API: daftar client-scopes realm & `defaultClientScopes` client; bedah redirect chain (`/api/auth/authorize` → lokasi KC) |
 | Argo sync `forbidden ... cannot patch` | RBAC supplement belum ter-apply | §2 prasyarat 4; `oc auth can-i patch services --as=system:serviceaccount:openshift-gitops:openshift-gitops-argocd-application-controller -n <ns>` |
 | Controller OOMKilled | Memory default 2Gi untuk ratusan Application | Naikkan `spec.controller.resources` di ArgoCD CR (Git: `argocd-cr.yaml`) |

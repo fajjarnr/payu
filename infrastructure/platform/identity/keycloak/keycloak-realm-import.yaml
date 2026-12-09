@@ -163,12 +163,105 @@ spec:
         attributes:
           include.in.token.scope: "true"
           display.on.consent.screen: "false"
+      - name: profile
+        description: "User profile information"
+        protocol: openid-connect
+        attributes:
+          include.in.token.scope: "true"
+          display.on.consent.screen: "false"
+          consent.screen.text: ""
+        protocolMappers:
+          - name: username
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-property-mapper
+            consentRequired: false
+            config:
+              user.attribute: "username"
+              claim.name: "preferred_username"
+              jsonType.label: "String"
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
+          - name: given name
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-property-mapper
+            consentRequired: false
+            config:
+              user.attribute: "firstName"
+              claim.name: "given_name"
+              jsonType.label: "String"
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
+          - name: family name
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-property-mapper
+            consentRequired: false
+            config:
+              user.attribute: "lastName"
+              claim.name: "family_name"
+              jsonType.label: "String"
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
+          - name: full name
+            protocol: openid-connect
+            protocolMapper: oidc-full-name-mapper
+            consentRequired: false
+            config:
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
+          - name: locale
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-attribute-mapper
+            consentRequired: false
+            config:
+              user.attribute: "locale"
+              claim.name: "locale"
+              jsonType.label: "String"
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
+      - name: email
+        description: "User email information"
+        protocol: openid-connect
+        attributes:
+          include.in.token.scope: "true"
+          display.on.consent.screen: "false"
+          consent.screen.text: ""
+        protocolMappers:
+          - name: email
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-property-mapper
+            consentRequired: false
+            config:
+              user.attribute: "email"
+              claim.name: "email"
+              jsonType.label: "String"
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
+          - name: email verified
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-property-mapper
+            consentRequired: false
+            config:
+              user.attribute: "emailVerified"
+              claim.name: "email_verified"
+              jsonType.label: "boolean"
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
 
     clients:
       - clientId: payu-web-app
         name: PayU Web Application
         description: "Next.js 15 web application for PayU Digital Banking — BFF + DPoP RFC9449 + PKCE S256"
         enabled: true
+        defaultClientScopes:
+          - profile
+          - email
         clientAuthenticatorType: client-secret
         secret: payu-web-secret-dev-2026!
         redirectUris:
