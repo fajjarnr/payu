@@ -939,6 +939,7 @@
     "mfaRequired": "MFA Diperlukan: Terdeteksi pola login mencurigakan.",
     "invalidResponse": "Login gagal: Respon server tidak valid",
     "loginFailed": "Login gagal. Silakan periksa kredensial Anda.",
+    "resetBrandTitle": "Kembali dengan aman.",
     "resetSubtitle": "Masukkan email Anda untuk menerima instruksi reset password.",
     "sendInstructions": "Kirim Instruksi",
     "backToLogin": "Kembali ke login",

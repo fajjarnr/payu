@@ -23,7 +23,9 @@ describe("ForgotPasswordPage", () => {
 
   it("should render the form heading and email input", () => {
     renderWithIntl(<ForgotPasswordPage />);
-    expect(screen.getByRole("heading")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Lupa password?" }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Kirim Instruksi" }),
