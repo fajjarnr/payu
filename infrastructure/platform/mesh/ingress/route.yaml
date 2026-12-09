@@ -1,10 +1,11 @@
-# Public entry point for the dev API on the shared domain.
+# Public entry point for the dev API on the cluster domain.
 #
-# TLS is terminated by the shared OpenShift IngressController
-# (shared-ingress, domain apps.fajjjar.my.id) using its default certificate
-# shared-ingress-cert — a Let's Encrypt wildcard for *.apps.fajjjar.my.id.
-# The hostname must therefore be ONE label below the domain: api-dev is
-# covered, api.dev is not.
+# TLS is terminated by the default OpenShift IngressController (domain
+# apps.payu.ocp.fajjjar.my.id on this cluster) using its default
+# certificate; no certificate secret is referenced. The hostname must
+# therefore be ONE label below the domain: api-dev is covered, api.dev is not.
+# (The previous shared-ingress + shared-ingress-cert setup targeted the old
+# cluster domain apps.fajjjar.my.id and does not exist here.)
 #
 # edge termination (router terminates TLS, plain HTTP to the backend) is
 # used because the Istio gateway has no certificate of its own: a reencrypt
@@ -19,7 +20,7 @@ metadata:
     app.kubernetes.io/part-of: payu
     app.kubernetes.io/component: service-mesh
 spec:
-  host: api-dev.apps.fajjjar.my.id
+  host: api-dev.apps.payu.ocp.fajjjar.my.id
   path: /
   to:
     kind: Service

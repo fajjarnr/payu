@@ -13,7 +13,7 @@ and no `ServiceMeshMemberRoll`; the control plane is created by a
 | --- | --- | --- | --- | --- |
 | Control plane | `istios.sailoperator.io/v1` `Istio` | `default` | `istio-system` | Installs istiod (and, when configured, gateways) |
 | CNI plugin | `istiocnis.sailoperator.io/v1` `IstioCNI` | `default` | `istio-cni` | Installs the CNI plugin that redirects sidecar traffic without a privileged init container |
-| Dev ingress | `gateway.networking.k8s.io/v1` `Gateway` | `payu-public-gateway` | `payu-mesh-gateway` | Gateway API ingress behind the shared router, published on `apps.fajjjar.my.id` |
+| Dev ingress | `gateway.networking.k8s.io/v1` `Gateway` | `payu-public-gateway` | `payu-mesh-gateway` | Gateway API ingress behind the default router, published on `api-dev.apps.payu.ocp.fajjjar.my.id` (applied on the OCP 5.0.4 cluster 2026-12-09 after repointing from the old cluster domain) |
 | Console | `kiali.io/v1alpha1` `Kiali` | `payu-kiali` | `istio-system` | Kiali console, scoped to `payu-dev`, `payu-mesh-gateway`, `istio-system` |
 | Console plugin | `kiali.io/v1alpha1` `OSSMConsole` | `payu-ossmconsole` | `istio-system` | "OpenShift Service Mesh Console" plugin, proxying the Kiali API |
 | Sidecar telemetry | `monitoring.coreos.com/v1` `ServiceMonitor` | `payu-mesh-sidecars` | `payu-mesh-telemetry` | Scrapes the Envoy metrics of the 24 meshed workloads in `payu-dev` (port 15090) |

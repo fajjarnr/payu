@@ -24,7 +24,7 @@ spec:
       namespace: payu-mesh-gateway
       sectionName: http
   hostnames:
-    - api-dev.apps.fajjjar.my.id
+    - api-dev.apps.payu.ocp.fajjjar.my.id
   rules:
     - matches:
         - path:

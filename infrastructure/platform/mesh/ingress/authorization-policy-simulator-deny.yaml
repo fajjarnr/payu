@@ -3,7 +3,7 @@
 # The gateway-service AuthorizationFilter lists
 # /api/v1/simulator/dukcapil/verify as a PUBLIC endpoint because that path
 # was designed for the internal account-service -> gateway-service ->
-# simulator hop. The public dev route (host api-dev.apps.fajjjar.my.id)
+# simulator hop. The public dev route (host api-dev.apps.payu.ocp.fajjjar.my.id)
 # forwards the /api/v1 prefix to the same gateway-service, so the simulator
 # proxy (mock citizen data: name, birth place/date, NIK) was reachable from
 # the internet without a JWT.

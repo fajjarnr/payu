@@ -165,15 +165,22 @@ lulus (200 / reset / 200); telemetry `payu-mesh-sidecars`+
 
 ## 7. Deviasi & gap yang diketahui
 
-- **Ingress mesh (step 3) belum diterapkan di cluster OCP 5.0.4:**
-  `mesh/ingress/route.yaml` + `http-route.yaml` masih menunjuk host lama
-  `api-dev.apps.fajjjar.my.id` (zona cluster lama). Sebelum apply, repoint
-  host/Gateway listener ke domain cluster tujuan
-  (`api-dev.apps.payu.ocp.fajjjar.my.id`) dan render ulang. Sampai itu
-  dilakukan, traffic publik dev tetap lewat Route langsung `web-app`
-  (exception pada §4).
-- **Kiali console** (`base/kiali.yaml`) di-apply terpisah; route
-  `kiali-istio-system.apps.payu.ocp.fajjjar.my.id` mengikuti domain cluster.
+- **Ingress mesh (step 3) TERAPPLIED di cluster OCP 5.0.4 (2026-12-09)** setelah
+  repoint dari domain lama: host Route + HTTPRoute kini
+  `api-dev.apps.payu.ocp.fajjjar.my.id`, dan NetworkPolicy router kini
+  memfilter label `deployment-ingresscontroller: default` (cluster ini tidak
+  punya shared-ingress controller — selector lama `shared-ingress` akan
+  memblokir router). Gateway `payu-public-gateway` `Accepted+Programmed=True`,
+  HTTPRoute `Accepted+ResolvedRefs=True`. Bukti trafik: `/api/v1` → 401 dari
+  `gateway-service` (tembus router→gateway→service via mTLS), path simulator
+  publik → **403 RBAC** (`deny-public-simulator-paths` bekerja),
+  `/q/openapi` → 404 (endpoint manajemen tidak terekspos).
+- **Kiali console TERAPPLIED (2026-12-09)**: `oc apply -f mesh/base/kiali.yaml`
+  → CR `Running=True Successful=True`, deployment `kiali` rolled out, Route
+  `kiali-istio-system.apps.payu.ocp.fajjjar.my.id` admitted (200; 503 sesaat
+  saat propagasi endpoint adalah normal), `/api` dan `/healthz` 200 via
+  service, browser ter-redirect ke login OpenShift OAuth
+  (`client_id=kiali-istio-system`).
 - **Legacy assets** di `mesh/base/` (Maistra 2.x: `control-plane.yaml`,
   `gateway.yaml`, `destination-rules.yaml`, `ratelimit-service.yaml`,
   `security-headers.yaml`, `gateway-api/`, `peer-authentication.yaml`,

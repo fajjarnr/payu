@@ -1,8 +1,9 @@
 # Network policy for the Istio ingress gateway namespace.
 #
-# Ingress: only the shared OpenShift router may reach the gateway, and only
-# on the gateway port. The router pods are matched by their own label so
-# the default IngressController (router-default) cannot reach it.
+# Ingress: only the OpenShift router may reach the gateway, and only
+# on the gateway port. The router pods are matched by the
+# deployment-ingresscontroller label of the DEFAULT IngressController on
+# this cluster (the old shared-ingress controller does not exist here).
 #
 # Egress: the gateway needs istiod (xDS 15012, webhook 15017), the payu-dev
 # service ports (8080 HTTP, 9090 gRPC) and DNS. It needs no other egress:
@@ -36,7 +37,7 @@ spec:
               kubernetes.io/metadata.name: openshift-ingress
           podSelector:
             matchLabels:
-              ingresscontroller.operator.openshift.io/deployment-ingresscontroller: shared-ingress
+              ingresscontroller.operator.openshift.io/deployment-ingresscontroller: default
       ports:
         - protocol: TCP
           port: 8080

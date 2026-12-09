@@ -1,10 +1,12 @@
 # Dedicated namespace for the Istio ingress gateway that fronts the dev API
-# on the shared domain apps.fajjjar.my.id.
+# on the cluster domain apps.payu.ocp.fajjjar.my.id.
 #
-# The shared OpenShift IngressController (shared-ingress) only admits Routes
-# from namespaces labelled payu.fajjjar.my.id/ingress: shared. The gateway
-# namespace carries that label; payu-dev and istio-system deliberately do NOT,
-# so the live web-app/analytics Routes stay on the default IngressController.
+# Historically the shared OpenShift IngressController (shared-ingress) only
+# admitted Routes from namespaces labelled payu.fajjjar.my.id/ingress: shared.
+# On this cluster the default IngressController admits the Route without it;
+# the label is retained for parity with the old cluster's admission model.
+# payu-dev and istio-system deliberately do NOT carry it, so the live
+# web-app/analytics Routes stay on the default IngressController too.
 #
 # app.kubernetes.io/part-of: payu is the label the Gateway listener's
 # allowedRoutes namespace selector matches on.

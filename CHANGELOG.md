@@ -16,7 +16,12 @@ All notable changes to this project will be documented in this file.
 
 - **Mesh ter-deploy**: control plane Sail `Istio` v1.30.5 (`Healthy`, istiod + CNI DS 8/8) dari `infrastructure/platform/mesh/base`, lalu overlay `payu-dev` (`strict-mtls` + exception route, `deny-all` AuthorizationPolicy, DestinationRule wildcard) dan telemetry. **25 deployment** terinjection sebagai native sidecar (pola Istio 1.30: proxy = initContainer `restartPolicy: Always`); 5 simulator + pod data non-mesh by design (auto-passthrough). Terverifikasi: meshed→meshed 200, plaintext→meshed ditolak (STRICT), meshed→Keycloak 200, web route 200, OIDC 200.
 - **Secret generator stabil**: `keycloak-client-secret-generator.yaml` kini `refreshPolicy: Periodic` + `refreshInterval: 8760h` — generator ESO sebelumnya berotasi pada setiap reconcile dan mendesync rantai secret (401 `unauthorized_client`); konvergensi ulang via force-resync ES + job sinkronisasi + restart konsumen.
-- **Dokumentasi**: runbook baru `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`; section mesh di DEV runbook + MOP step 7b; koreksi posture dev PERMISSIVE→STRICT di mesh README, DEVSECOPS_ARCHITECTURE (update 2026-12-09), dan komentar DestinationRule/AuthorizationPolicy. Step ingress mesh (host domain lama) belum diterapkan — menunggu repoint domain.
+- **Dokumentasi**: runbook baru `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`; section mesh di DEV runbook + MOP step 7b; koreksi posture dev PERMISSIVE→STRICT di mesh README, DEVSECOPS_ARCHITECTURE (update 2026-12-09), dan komentar DestinationRule/AuthorizationPolicy. Step ingress mesh diterapkan pada entri berikutnya setelah repoint domain.
+
+### Changed (Mesh ingress step 3 + Kiali console live — OCP 5.0.4, 2026-12-09)
+
+- **Ingress mesh di-repoint & diterapkan**: host Route/HTTPRoute `api-dev.apps.fajjjar.my.id` → `api-dev.apps.payu.ocp.fajjjar.my.id`; NetworkPolicy router selector `deployment-ingresscontroller: shared-ingress` → `default` (cluster baru hanya punya IngressController default). Gateway `payu-public-gateway` + HTTPRoute admitted; terverifikasi `/api/v1` tembus ke `gateway-service` (401 aplikasi), path simulator publik ditolak **403 RBAC** oleh `deny-public-simulator-paths`, `/q/openapi` 404 (tidak terekspos).
+- **Kiali console diterapkan** (`base/kiali.yaml` terpisah): CR `Running/Successful`, deployment rolled out, Route `kiali-istio-system.apps.payu.ocp.fajjjar.my.id` 200 dengan redirect OAuth OpenShift; `/api` + `/healthz` service 200.
 
 ### Changed (Bootstrap MOP penuh cluster OCP 5.0.4 segar — payu-dev live, 2026-12-09)
 
