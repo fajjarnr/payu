@@ -14,8 +14,10 @@ spec:
         cpu: 500m
         memory: 2Gi
       limits:
-        cpu: 2
-        memory: 4Gi
+        cpu: 4
+        memory: 8Gi
+# 8Gi: application-controller OOMKilled (137) at 2Gi operator default when
+# reconciling 169 Applications on fresh OCP 5.0.4 bootstrap (2026-12-09).
   # ExtraConfig merges these keys into the operator-managed argocd-cm.
   # HPA health: wave -1 HPAs whose Deployment target does not exist yet
   # must be Progressing, not Degraded — Degraded flags the sync wave as
