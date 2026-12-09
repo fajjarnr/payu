@@ -14,6 +14,7 @@ import DashboardLayout from "@/components/DashboardLayout";
 import BalanceCard from "@/components/dashboard/BalanceCard";
 import QuickActions from "@/components/dashboard/QuickActions";
 import { Skeleton, Space, Typography } from "antd";
+import { Link } from "@/lib/navigation";
 import { SkipLink } from "@/lib/a11y";
 
 // Below-the-fold activity stays lazy; everything else (carousel, health,
@@ -74,11 +75,59 @@ function Dashboard({
       <SkipLink href="#main-content" />
 
       <div className="overflow-x-hidden">
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-          <div>
-            <Typography.Title level={1} style={{ marginBottom: 4 }}>{t("dashboard.welcome", { name: username })}</Typography.Title>
-            <Typography.Text type="secondary">{t("dashboard.thisMonth")}</Typography.Text>
-          </div>
+        <Space orientation="vertical" size={24} style={{ width: '100%' }}>
+          <header
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+              gap: 16,
+            }}
+          >
+            <div>
+              <Typography.Title level={1} style={{ margin: 0 }}>
+                {t("nav.overview")}
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                {t("dashboard.overviewSubtitle")}
+              </Typography.Text>
+            </div>
+            <Space size={8} wrap>
+              <Link
+                href="/transfer"
+                className="payu-focus-ring"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  minHeight: 44,
+                  padding: '0 18px',
+                  borderRadius: 999,
+                  border: '1px solid var(--ant-color-border)',
+                  fontWeight: 600,
+                  fontSize: 14,
+                }}
+              >
+                {t("dashboard.transfer")}
+              </Link>
+              <Link
+                href="/statements"
+                className="payu-focus-ring"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  minHeight: 44,
+                  padding: '0 18px',
+                  borderRadius: 999,
+                  border: '1px solid var(--ant-color-border-secondary)',
+                  fontWeight: 600,
+                  fontSize: 14,
+                }}
+              >
+                {t("nav.statements")}
+              </Link>
+            </Space>
+          </header>
           <div>
             {balanceLoading ? (
               <Skeleton

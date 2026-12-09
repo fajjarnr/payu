@@ -36,7 +36,7 @@ describe('mobile shell rules', () => {
     // beats the class and the panel would show on mobile again).
     for (const file of [
       'src/components/auth/AuthShell.tsx',
-      'src/app/[locale]/onboarding/page.tsx',
+      'src/app/[locale]/onboarding/onboarding-form.tsx',
     ]) {
       const source = read(file);
       expect(source).toContain('payu-lg-only');

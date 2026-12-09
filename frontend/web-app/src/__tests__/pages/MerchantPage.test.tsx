@@ -79,7 +79,8 @@ describe('MerchantDashboard', () => {
     renderMerchant();
     expect(await screen.findByText('Dasbor Merchant')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText('Test Merchant')).toBeInTheDocument();
+      // The name appears in the page-head pill and the profile stat card.
+      expect(screen.getAllByText('Test Merchant').length).toBeGreaterThan(0);
     });
   });
 });

@@ -6,7 +6,7 @@ import { ArrowUpRight, ArrowDownRight } from "@/components/icons";
 import VIPBadge from "@/components/personalization/VIPBadge";
 import { Card, Col, Row, Skeleton, Space, Tag, Typography, theme } from "antd";
 import { formatCurrency } from "@/lib/currency";
-import { CARD_ART_GRADIENT } from "@/theme/tokens";
+import { CARD_ART_GRADIENT, BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED, LIME_ACCENT } from "@/theme/tokens";
 
 const { Title, Text } = Typography;
 
@@ -48,216 +48,118 @@ export default function BalanceCard({
   }
 
   return (
-    <Row gutter={[24, 24]} data-testid="balance-card">
-      {/* Col 1: Primary Balance & Net Worth */}
-      <Col xs={24} xl={10}>
-        <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-          <Card data-testid="primary-balance-card" style={{ minHeight: 220 }}>
-            <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-              <Row justify="space-between" align="top">
-                <Space orientation="vertical" size={4}>
-                  <Text
-                    strong
-                    type="secondary"
-                    style={{
-                      fontSize: 12,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {t("primaryBalance")}
-                  </Text>
-                  <Text
-                    type="secondary"
-                    strong
-                    style={{
-                      fontSize: 12,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {new Date().toLocaleDateString(bcp47Locale, {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </Text>
-                </Space>
-                <Space size={8} align="center">
-                  <VIPBadge size="sm" variant="badge" />
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: "50%",
-                      backgroundColor: "var(--ant-color-primary)",
-                    }}
-                  />
-                </Space>
-              </Row>
-
-              <Space orientation="vertical" size={12}>
-                <Title
-                  level={2}
-                  style={{
-                    margin: 0,
-                    fontVariantNumeric: "tabular-nums",
-                    overflowWrap: "break-word",
-                  }}
-                >
-                  {formatCurrency(balance, {
-                    symbol: currency,
-                    locale: bcp47Locale,
-                  })}
-                </Title>
-                <Space size={12} align="center">
-                  {percentage != null ? (
-                    <Tag
-                      color={percentage < 0 ? "error" : "success"}
-                      variant="filled"
-                      icon={
-                        percentage < 0 ? (
-                          <ArrowDownRight style={{ width: 14, height: 14 }} />
-                        ) : (
-                          <ArrowUpRight style={{ width: 14, height: 14 }} />
-                        )
-                      }
-                    >
-                      {percentage < 0 ? `${percentage}%` : `+${percentage}%`}
-                    </Tag>
-                  ) : (
-                    <Text type="secondary" strong>
-                      --
-                    </Text>
-                  )}
-                  <Text
-                    type="secondary"
-                    strong
-                    style={{
-                      fontSize: 12,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {t("growthFactor")}
-                  </Text>
-                </Space>
-              </Space>
+    <Row gutter={[16, 16]} data-testid="balance-card">
+      {/* Hero: primary balance (design span-8) */}
+      <Col xs={24} xl={16}>
+        <Card
+          data-testid="primary-balance-card"
+          style={{
+            minHeight: 260,
+            height: "100%",
+            border: "none",
+            background: BRAND_PANEL_BG,
+          }}
+          styles={{
+            body: {
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: 24,
+            },
+          }}
+        >
+          <Row justify="space-between" align="top" wrap={false}>
+            <Space orientation="vertical" size={4} style={{ minWidth: 0 }}>
+              <Text strong style={{ fontSize: 13, color: BRAND_PANEL_MUTED }}>
+                {t("primaryBalance")}
+              </Text>
+              <Text style={{ fontSize: 12, color: BRAND_PANEL_MUTED }}>
+                {new Date().toLocaleDateString(bcp47Locale, {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </Text>
             </Space>
-          </Card>
+            <Space size={8} align="center">
+              <VIPBadge size="sm" variant="badge" />
+              <div
+                aria-hidden="true"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  backgroundColor: LIME_ACCENT,
+                }}
+              />
+            </Space>
+          </Row>
 
-          <Card data-testid="net-worth-card" style={{ minHeight: 220 }}>
-            <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-              <Row justify="space-between" align="middle">
-                <Text
-                  type="secondary"
-                  strong
+          <Space orientation="vertical" size={12}>
+            <Title
+              level={2}
+              style={{
+                margin: 0,
+                color: BRAND_PANEL_FG,
+                fontVariantNumeric: "tabular-nums",
+                overflowWrap: "break-word",
+              }}
+            >
+              {formatCurrency(balance, {
+                symbol: currency,
+                locale: bcp47Locale,
+              })}
+            </Title>
+            <Space size={12} align="center" wrap>
+              {percentage != null ? (
+                <span
                   style={{
-                    fontSize: 12,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  {t("netWorth")}
-                </Text>
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 12,
-                    display: "flex",
+                    display: "inline-flex",
                     alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: "var(--ant-color-primary-bg)",
-                    color: "var(--ant-color-primary-text)",
-                    border: "1px solid var(--ant-color-primary-border)",
-                  }}
-                >
-                  <ArrowUpRight style={{ width: 24, height: 24 }} />
-                </div>
-              </Row>
-
-              <Space orientation="vertical" size={12}>
-                <Title
-                  level={3}
-                  style={{
-                    margin: 0,
+                    gap: 4,
+                    padding: "2px 10px",
+                    borderRadius: 999,
+                    background: "rgba(159, 232, 112, 0.16)",
+                    color: LIME_ACCENT,
+                    fontWeight: 600,
+                    fontSize: 12,
                     fontVariantNumeric: "tabular-nums",
-                    overflowWrap: "break-word",
                   }}
                 >
-                  {formatCurrency(netWorth ?? 0, {
-                    symbol: currency,
-                    locale: bcp47Locale,
-                  })}
-                </Title>
-                <Space size={8} align="center">
-                  {netWorthChange != null ? (
-                    // AA: success-text-active/error carry the 12px delta
-                    // instead of the 2.00:1 primary fill color.
-                    <Space size={4} align="center">
-                      {netWorthChange < 0 ? (
-                        <ArrowDownRight
-                          style={{
-                            width: 14,
-                            height: 14,
-                            color: "var(--ant-color-error)",
-                          }}
-                        />
-                      ) : (
-                        <ArrowUpRight
-                          style={{
-                            width: 14,
-                            height: 14,
-                            color: "var(--ant-color-success-text-active)",
-                          }}
-                        />
-                      )}
-                      <Text
-                        strong
-                        style={{
-                          fontSize: 12,
-                          color:
-                            netWorthChange < 0
-                              ? "var(--ant-color-error)"
-                              : "var(--ant-color-success-text-active)",
-                        }}
-                      >
-                        {netWorthChange < 0
-                          ? `${netWorthChange}%`
-                          : `+${netWorthChange}%`}
-                      </Text>
-                    </Space>
+                  {percentage < 0 ? (
+                    <ArrowDownRight style={{ width: 14, height: 14 }} />
                   ) : (
-                    <Text type="secondary" strong style={{ fontSize: 12 }}>
-                      --
-                    </Text>
+                    <ArrowUpRight style={{ width: 14, height: 14 }} />
                   )}
-                  <Text
-                    type="secondary"
-                    strong
-                    style={{
-                      fontSize: 12,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {t("totalGrowth")}
-                  </Text>
-                </Space>
-              </Space>
+                  {percentage < 0 ? `${percentage}%` : `+${percentage}%`}
+                </span>
+              ) : (
+                <Text strong style={{ color: BRAND_PANEL_MUTED }}>
+                  --
+                </Text>
+              )}
+              <Text
+                style={{
+                  fontSize: 12,
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  color: BRAND_PANEL_MUTED,
+                }}
+              >
+                {t("growthFactor")}
+              </Text>
             </Space>
-          </Card>
-        </Space>
+          </Space>
+        </Card>
       </Col>
 
-      {/* Col 2: Visual Card Representation (supporting art) */}
-      <Col xs={24} xl={6}>
+      {/* Supporting art: debit card (design span-4) */}
+      <Col xs={24} xl={8}>
         <Card
           style={{
             height: "100%",
-            minHeight: 320,
+            minHeight: 260,
             overflow: "hidden",
             position: "relative",
             border: "none",
@@ -267,7 +169,7 @@ export default function BalanceCard({
             body: {
               padding: 24,
               height: "100%",
-              minHeight: 272,
+              minHeight: 212,
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
@@ -278,8 +180,8 @@ export default function BalanceCard({
             <Space size={8} align="center">
               <div
                 style={{
-                  width: 48,
-                  height: 48,
+                  width: 40,
+                  height: 40,
                   borderRadius: 12,
                   display: "flex",
                   alignItems: "center",
@@ -287,7 +189,7 @@ export default function BalanceCard({
                   backgroundColor: "rgba(255, 255, 255, 0.2)",
                   border: "1px solid rgba(255, 255, 255, 0.2)",
                   color: "var(--ant-color-text-light-solid)",
-                  fontSize: 24,
+                  fontSize: 20,
                   fontWeight: 700,
                 }}
               >
@@ -296,7 +198,7 @@ export default function BalanceCard({
               <Text
                 strong
                 style={{
-                  fontSize: 24,
+                  fontSize: 20,
                   color: "var(--ant-color-text-light-solid)",
                 }}
               >
@@ -323,7 +225,7 @@ export default function BalanceCard({
             <Text
               strong
               style={{
-                fontSize: 20,
+                fontSize: 18,
                 letterSpacing: "0.1em",
                 fontFamily: "ui-monospace, monospace",
                 color: "var(--ant-color-text-light-solid)",
@@ -360,8 +262,8 @@ export default function BalanceCard({
               <div style={{ display: "flex", flexShrink: 0 }}>
                 <div
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: 32,
+                    height: 32,
                     borderRadius: "50%",
                     backgroundColor: "rgba(255, 255, 255, 0.45)",
                     border: "1px solid rgba(255, 255, 255, 0.2)",
@@ -369,12 +271,12 @@ export default function BalanceCard({
                 />
                 <div
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: 32,
+                    height: 32,
                     borderRadius: "50%",
                     backgroundColor: "rgba(255, 255, 255, 0.25)",
                     border: "1px solid rgba(255, 255, 255, 0.2)",
-                    marginLeft: -12,
+                    marginLeft: -10,
                   }}
                 />
               </div>
@@ -383,32 +285,132 @@ export default function BalanceCard({
         </Card>
       </Col>
 
-      {/* Col 3: Income / Expense summaries */}
-      <Col xs={24} xl={8}>
-        <Row gutter={[24, 24]}>
-          <Col xs={12} xl={24}>
-            <SummaryItem
-              data-testid="income-card"
-              label={t("income")}
-              amount={income ?? 0}
-              change={incomeChange ?? 0}
-              isPositive={true}
-              currency={currency}
-              bcp47Locale={bcp47Locale}
-            />
-          </Col>
-          <Col xs={12} xl={24}>
-            <SummaryItem
-              data-testid="expense-card"
-              label={t("expense")}
-              amount={expense ?? 0}
-              change={expenseChange ?? 0}
-              isPositive={false}
-              currency={currency}
-              bcp47Locale={bcp47Locale}
-            />
-          </Col>
-        </Row>
+      {/* Three stat cards (design span-4 each) */}
+      <Col xs={24} md={8}>
+        <SummaryItem
+          data-testid="income-card"
+          label={t("income")}
+          amount={income ?? 0}
+          change={incomeChange ?? 0}
+          isPositive={true}
+          currency={currency}
+          bcp47Locale={bcp47Locale}
+        />
+      </Col>
+      <Col xs={24} md={8}>
+        <SummaryItem
+          data-testid="expense-card"
+          label={t("expense")}
+          amount={expense ?? 0}
+          change={expenseChange ?? 0}
+          isPositive={false}
+          currency={currency}
+          bcp47Locale={bcp47Locale}
+        />
+      </Col>
+      <Col xs={24} md={8}>
+        <Card data-testid="net-worth-card" style={{ height: "100%" }}>
+          <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+            <Row justify="space-between" align="middle">
+              <Text
+                type="secondary"
+                strong
+                style={{
+                  fontSize: 12,
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                }}
+              >
+                {t("netWorth")}
+              </Text>
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 12,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: "var(--ant-color-primary-bg)",
+                  color: "var(--ant-color-primary-text)",
+                  border: "1px solid var(--ant-color-primary-border)",
+                }}
+              >
+                <ArrowUpRight style={{ width: 20, height: 20 }} />
+              </div>
+            </Row>
+
+            <Space orientation="vertical" size={8}>
+              <Title
+                level={4}
+                style={{
+                  margin: 0,
+                  fontVariantNumeric: "tabular-nums",
+                  overflowWrap: "break-word",
+                }}
+              >
+                {formatCurrency(netWorth ?? 0, {
+                  symbol: currency,
+                  locale: bcp47Locale,
+                })}
+              </Title>
+              <Space size={8} align="center">
+                {netWorthChange != null ? (
+                  // AA: success-text-active/error carry the 12px delta
+                  // instead of the 2.00:1 primary fill color.
+                  <Space size={4} align="center">
+                    {netWorthChange < 0 ? (
+                      <ArrowDownRight
+                        style={{
+                          width: 14,
+                          height: 14,
+                          color: "var(--ant-color-error)",
+                        }}
+                      />
+                    ) : (
+                      <ArrowUpRight
+                        style={{
+                          width: 14,
+                          height: 14,
+                          color: "var(--ant-color-success-text-active)",
+                        }}
+                      />
+                    )}
+                    <Text
+                      strong
+                      style={{
+                        fontSize: 12,
+                        color:
+                          netWorthChange < 0
+                            ? "var(--ant-color-error)"
+                            : "var(--ant-color-success-text-active)",
+                      }}
+                    >
+                      {netWorthChange < 0
+                        ? `${netWorthChange}%`
+                        : `+${netWorthChange}%`}
+                    </Text>
+                  </Space>
+                ) : (
+                  <Text type="secondary" strong style={{ fontSize: 12 }}>
+                    --
+                  </Text>
+                )}
+                <Text
+                  type="secondary"
+                  strong
+                  style={{
+                    fontSize: 12,
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  {t("totalGrowth")}
+                </Text>
+              </Space>
+            </Space>
+          </Space>
+        </Card>
       </Col>
     </Row>
   );
@@ -451,8 +453,8 @@ function SummaryItem({
           </Text>
           <div
             style={{
-              width: 48,
-              height: 48,
+              width: 40,
+              height: 40,
               borderRadius: 12,
               display: "flex",
               alignItems: "center",
@@ -467,16 +469,16 @@ function SummaryItem({
             }}
           >
             {isPositive ? (
-              <ArrowUpRight style={{ width: 24, height: 24 }} />
+              <ArrowUpRight style={{ width: 20, height: 20 }} />
             ) : (
-              <ArrowDownRight style={{ width: 24, height: 24 }} />
+              <ArrowDownRight style={{ width: 20, height: 20 }} />
             )}
           </div>
         </Row>
 
         <Space orientation="vertical" size={8}>
           <Title
-            level={4}
+            level={3}
             style={{ margin: 0, fontVariantNumeric: "tabular-nums" }}
           >
             {formatCurrency(amount, { symbol: currency, locale: bcp47Locale })}

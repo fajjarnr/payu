@@ -214,6 +214,11 @@ export default function DashboardLayout({
         @media (min-width: 640px) {
           .payu-header { height: 72px !important; padding: 0 24px !important; }
         }
+        /* Below lg the Drawer is the navigation; the Sider must not keep its
+           288px column (its breakpoint observer missed the first mobile load). */
+        @media (max-width: 991.98px) {
+          .ant-layout-sider { display: none; }
+        }
         .payu-content-inner { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
         @media (min-width: 1024px) {
           .payu-content-inner { padding-bottom: 24px !important; }

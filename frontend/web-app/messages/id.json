@@ -128,6 +128,7 @@
     "welcomeVipSubtitle": "Nikmati keunggulan eksklusif dan layanan premium Anda",
     "welcomeBack": "Selamat datang kembali, {name}!",
     "welcome": "Selamat datang, {name}!",
+    "overviewSubtitle": "Saldo, arus kas, dan aktivitas terbaru Anda.",
     "balance": "Saldo Akun",
     "totalBalance": "Total Saldo",
     "income": "Pemasukan",
@@ -203,7 +204,8 @@
     "fullHistory": "Riwayat Lengkap",
     "columnDescription": "Deskripsi",
     "columnReference": "Referensi",
-    "columnActions": "Aksi"
+    "columnActions": "Aksi",
+    "viewAll": "Lihat semua"
   },
   "feedback": {
     "title": "Kirim Feedback",
@@ -1162,6 +1164,7 @@
     "active": "Aktif",
     "inactive": "Tidak Aktif",
     "apiCredentials": "Kredensial API",
+    "apiCredentialsHint": "Client ID dan kunci publik untuk integrasi API Anda.",
     "clientId": "Client ID",
     "publicKey": "Kunci Publik",
     "noPublicKey": "Kunci publik belum dikonfigurasi",
@@ -1171,6 +1174,8 @@
   "merchantRegister": {
     "title": "Daftar Merchant Baru",
     "subtitle": "Bergabunglah dengan ekosistem pembayaran PayU dan terima pembayaran instan dari jutaan pengguna.",
+    "formTitle": "Data usaha Anda",
+    "formDescription": "Lengkapi data merchant dan pilih tipe usaha. Kunci publik bersifat opsional.",
     "nameLabel": "Nama Merchant",
     "namePlaceholder": "Masukkan nama bisnis Anda",
     "emailLabel": "Email Bisnis",

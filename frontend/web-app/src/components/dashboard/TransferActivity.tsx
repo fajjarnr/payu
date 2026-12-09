@@ -15,8 +15,7 @@ import {
   MoreHorizontal as MoreIcon,
   X,
 } from "@/components/icons";
-import { Alert, Button, Card, Col, Descriptions, Divider, Dropdown, Modal, Row, Skeleton, Space, Table, Tag, Typography } from "antd";
-import type { TableColumnsType } from "antd";
+import { Alert, Button, Card, Col, Descriptions, Divider, Dropdown, Modal, Row, Skeleton, Space, Tag, Typography } from "antd";
 
 const { Title, Text } = Typography;
 
@@ -151,154 +150,6 @@ export default function TransferActivity({
     });
   };
   const displayTransactions = transactions || [];
-  const columns: TableColumnsType<Transaction> = [
-    {
-      key: "date",
-      title: t("columnDate"),
-      render: (_, item) => (
-        <Space orientation="vertical" size={4}>
-          <Text
-            type="secondary"
-            strong
-            style={{
-              fontSize: 12,
-              fontVariantNumeric: "tabular-nums",
-              textTransform: "uppercase",
-            }}
-          >
-            {formatDate(item.createdAt)}
-          </Text>
-          <Text
-            type="secondary"
-            style={{ fontSize: 12, fontFamily: "ui-monospace, monospace" }}
-          >
-            {maskReference(item.referenceNumber)}
-          </Text>
-        </Space>
-      ),
-    },
-    {
-      key: "recipient",
-      title: t("columnRecipient"),
-      render: (_, item) => (
-        <Space size={16} align="center">
-          <div
-            aria-hidden="true"
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 12,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "var(--ant-color-fill-secondary)",
-              border: "1px solid var(--ant-color-border-secondary)",
-              flexShrink: 0,
-            }}
-          >
-            <User
-              style={{
-                width: 24,
-                height: 24,
-                color: "var(--ant-color-primary-text)",
-              }}
-            />
-          </div>
-          <Space orientation="vertical" size={4}>
-            <Text
-              type="secondary"
-              strong
-              style={{ fontSize: 12, textTransform: "uppercase" }}
-            >
-              {item.type}
-            </Text>
-            <Text strong ellipsis style={{ maxWidth: 150 }}>
-              {item.description}
-            </Text>
-          </Space>
-        </Space>
-      ),
-    },
-    {
-      key: "status",
-      title: t("columnStatus"),
-      align: "center",
-      render: (_, item) => (
-        <Tag
-          variant="filled"
-          color={statusConfig[item.status]?.color ?? "warning"}
-        >
-          {statusConfig[item.status]
-            ? t(statusConfig[item.status].labelKey)
-            : item.status}
-        </Tag>
-      ),
-    },
-    {
-      key: "amount",
-      title: t("columnAmount"),
-      align: "right",
-      render: (_, item) => (
-        <Text
-          strong
-          style={{
-            fontSize: 14,
-            fontVariantNumeric: "tabular-nums",
-            color: isCreditType(item.type, item, accountId)
-              ? "var(--ant-color-success-text-active)"
-              : undefined,
-          }}
-        >
-          {isCreditType(item.type, item, accountId) ? "+" : "-"}
-          {formatAmount(item.amount)}
-        </Text>
-      ),
-    },
-    {
-      key: "actions",
-      // A screen reader needs to know what the column holds (axe
-      // empty-table-header); the visual header stays empty.
-      title: <span className="sr-only">{t("columnActions")}</span>,
-      align: "right",
-      render: (_, item) => (
-        <Dropdown
-          menu={{
-            items: [
-              {
-                key: "detail",
-                label: t("txDetail"),
-                onClick: () => setDetailTransaction(item),
-              },
-              ...(canCancel(item.status)
-                ? [
-                    {
-                      key: "cancel",
-                      danger: true,
-                      label: (
-                        <Space size={8} align="center">
-                          <X style={{ width: 16, height: 16 }} />
-                          {t("txCancelShort")}
-                        </Space>
-                      ),
-                      onClick: () => handleCancel(item.id),
-                    },
-                  ]
-                : []),
-            ],
-          }}
-          trigger={["click"]}
-          placement="bottomRight"
-        >
-          <Button
-            type="text"
-            aria-label={t("txOptions", { description: item.description })}
-            icon={<MoreHorizontal style={{ width: 16, height: 16 }} />}
-            style={{ minWidth: 44, minHeight: 44 }}
-          />
-        </Dropdown>
-      ),
-    },
-  ];
 
   return (
     <Space
@@ -446,6 +297,13 @@ export default function TransferActivity({
             <Title level={4} style={{ margin: 0 }}>
               {t("recentActivity")}
             </Title>
+            <Link
+              href="/transactions"
+              className="payu-focus-ring"
+              style={{ fontSize: 13, fontWeight: 600 }}
+            >
+              {t("viewAll")}
+            </Link>
           </Row>
 
           {isLoading ? (
@@ -474,23 +332,141 @@ export default function TransferActivity({
           ) : (
             <>
               <div className="hidden md:block">
-                <Table<Transaction>
-                  columns={columns}
-                  dataSource={displayTransactions}
-                  rowKey="id"
-                  pagination={false}
-                  loading={isLoading}
-                  locale={{
-                    emptyText: (
-                      <TransferEmpty title={t("transferEmpty")} hint={t("transferEmptyHint")} />
-                    ),
-                  }}
-                  onRow={(record) =>
-                    ({
-                      "data-testid": `transfer-row-${record.id}`,
-                    }) as React.HTMLAttributes<HTMLElement>
-                  }
-                />
+                {displayTransactions.length === 0 ? (
+                  <TransferEmpty title={t("transferEmpty")} hint={t("transferEmptyHint")} />
+                ) : (
+                  <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                    {displayTransactions.map((item: Transaction) => {
+                      const credit = isCreditType(item.type, item, accountId);
+                      return (
+                        <li
+                          key={item.id}
+                          data-testid={`transfer-row-${item.id}`}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 14,
+                            padding: "12px 0",
+                            borderBottom:
+                              "1px solid var(--ant-color-border-secondary)",
+                          }}
+                        >
+                          <div
+                            aria-hidden="true"
+                            style={{
+                              width: 40,
+                              height: 40,
+                              borderRadius: 12,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              backgroundColor: "var(--ant-color-fill-secondary)",
+                              border:
+                                "1px solid var(--ant-color-border-secondary)",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <User
+                              style={{
+                                width: 20,
+                                height: 20,
+                                color: "var(--ant-color-primary-text)",
+                              }}
+                            />
+                          </div>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <Text
+                              strong
+                              ellipsis
+                              style={{ display: "block", fontSize: 14 }}
+                            >
+                              {item.description}
+                            </Text>
+                            <Text
+                              type="secondary"
+                              ellipsis
+                              style={{ display: "block", fontSize: 12 }}
+                            >
+                              {item.type} · {maskReference(item.referenceNumber)}
+                            </Text>
+                          </div>
+                          <div style={{ textAlign: "right", flexShrink: 0 }}>
+                            <Text
+                              strong
+                              style={{
+                                display: "block",
+                                fontSize: 14,
+                                fontVariantNumeric: "tabular-nums",
+                                color: credit
+                                  ? "var(--ant-color-success-text-active)"
+                                  : undefined,
+                              }}
+                            >
+                              {credit ? "+" : "-"}
+                              {formatAmount(item.amount)}
+                            </Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              {formatDate(item.createdAt)}
+                            </Text>
+                            <div style={{ marginTop: 4 }}>
+                              <Tag
+                                variant="filled"
+                                color={
+                                  statusConfig[item.status]?.color ?? "warning"
+                                }
+                              >
+                                {statusConfig[item.status]
+                                  ? t(statusConfig[item.status].labelKey)
+                                  : item.status}
+                              </Tag>
+                            </div>
+                          </div>
+                          <Dropdown
+                            menu={{
+                              items: [
+                                {
+                                  key: "detail",
+                                  label: t("txDetail"),
+                                  onClick: () => setDetailTransaction(item),
+                                },
+                                ...(canCancel(item.status)
+                                  ? [
+                                      {
+                                        key: "cancel",
+                                        danger: true,
+                                        label: (
+                                          <Space size={8} align="center">
+                                            <X style={{ width: 16, height: 16 }} />
+                                            {t("txCancelShort")}
+                                          </Space>
+                                        ),
+                                        onClick: () => handleCancel(item.id),
+                                      },
+                                    ]
+                                  : []),
+                              ],
+                            }}
+                            trigger={["click"]}
+                            placement="bottomRight"
+                          >
+                            <Button
+                              type="text"
+                              aria-label={t("txOptions", {
+                                description: item.description,
+                              })}
+                              icon={
+                                <MoreHorizontal
+                                  style={{ width: 16, height: 16 }}
+                                />
+                              }
+                              style={{ minWidth: 44, minHeight: 44 }}
+                            />
+                          </Dropdown>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
 
               {/* Mobile Card Layout */}

@@ -7,7 +7,7 @@ const files = [
   "exchange/page.tsx",
   "merchant/page.tsx",
   "merchant/register/page.tsx",
-  "onboarding/page.tsx",
+  "onboarding/onboarding-form.tsx",
   "rewards/page.tsx",
   "settings/page.tsx",
   "split-bill/page.tsx",

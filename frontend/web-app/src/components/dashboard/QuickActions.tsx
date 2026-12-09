@@ -9,8 +9,8 @@ import {
   GripVertical,
 } from "@/components/icons";
 import { useTranslations } from "next-intl";
-import { Button, Card, Col, Empty, Row, Space, Typography } from "antd";
-
+import { Button, Card, Empty, Row, Space, Typography } from "antd";
+import { BRAND_PANEL_BG, LIME_ACCENT } from "@/theme/tokens";
 const { Title, Text } = Typography;
 
 interface QuickAction {
@@ -107,7 +107,14 @@ export default function QuickActions({
       data-testid="quick-actions-card"
       role="region"
       aria-labelledby="quick-actions-title"
-      style={{ position: "relative", overflow: "hidden" }}
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        background: "transparent",
+        border: "none",
+        boxShadow: "none",
+      }}
+      styles={{ body: { padding: 0 } }}
       className={className}
     >
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
@@ -116,7 +123,7 @@ export default function QuickActions({
             <Title level={3} id="quick-actions-title" style={{ margin: 0 }}>
               {t("quickActionsTitle")}
             </Title>
-            <Text type="secondary" strong style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.1em", display: "block", marginTop: 4 }}>
+            <Text type="secondary" style={{ fontSize: 13, display: "block", marginTop: 4 }}>
               {t("quickActionsSubtitle")}
             </Text>
           </div>
@@ -150,20 +157,26 @@ export default function QuickActions({
         {items.length === 0 ? (
           <Empty description={t("transferEmptyHint")} data-testid="quick-actions-empty" />
         ) : (
-          <Row gutter={[24, 24]}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
+              gap: 12,
+            }}
+          >
             {items.map((action, index) => (
-              <Col xs={12} sm={6} lg={6} xl={4} key={action.id}>
-                <QuickActionItem
-                  action={action}
-                  isEditMode={isEditMode}
-                  isFirst={index === 0}
-                  isLast={index === items.length - 1}
-                  onMoveUp={() => moveItem(action.id, -1)}
-                  onMoveDown={() => moveItem(action.id, 1)}
-                />
-              </Col>
+              <QuickActionItem
+                key={action.id}
+                action={action}
+                isEditMode={isEditMode}
+                isFirst={index === 0}
+                isLast={index === items.length - 1}
+                onMoveUp={() => moveItem(action.id, -1)}
+                onMoveDown={() => moveItem(action.id, 1)}
+              />
             ))}
-          </Row>
+          </div>
         )}
       </Space>
     </Card>
@@ -209,12 +222,15 @@ function QuickActionItem({
         onKeyDown={handleKeyDown}
         aria-label={action.ariaLabel}
         style={{
+          position: "relative",
           display: "flex",
           flexDirection: "column",
-          alignItems: "center",
-          textAlign: "center",
-          padding: 24,
-          borderRadius: 24,
+          alignItems: "flex-start",
+          gap: 14,
+          textAlign: "left",
+          padding: 16,
+          minHeight: 128,
+          borderRadius: 16,
           border: isEditMode
             ? "2px dashed var(--ant-color-primary-border)"
             : "1px solid var(--ant-color-border-secondary)",
@@ -233,24 +249,23 @@ function QuickActionItem({
         )}
         <div
           style={{
-            width: 64,
-            height: 64,
-            borderRadius: 16,
+            width: 40,
+            height: 40,
+            borderRadius: 12,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            marginBottom: 20,
-            backgroundColor: "var(--ant-color-primary-bg)",
-            color: "var(--ant-color-primary-text)",
+            backgroundColor: BRAND_PANEL_BG,
+            color: LIME_ACCENT,
           }}
         >
-          <Icon style={{ width: 32, height: 32 }} aria-hidden="true" />
+          <Icon style={{ width: 20, height: 20 }} aria-hidden="true" />
         </div>
         <Text strong style={{ fontSize: 14, display: "block" }}>
           {action.label}
         </Text>
         {action.description && (
-          <Text type="secondary" style={{ fontSize: 12, display: "block", marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
+          <Text type="secondary" style={{ fontSize: 12, display: "block", lineHeight: 1.35, maxWidth: "100%" }}>
             {action.description}
           </Text>
         )}
