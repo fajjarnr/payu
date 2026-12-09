@@ -162,9 +162,10 @@ export const SAGE_ON_INK = '#e8ebe6';
 export const CARD_ART_GRADIENT =
   'linear-gradient(135deg, #163300 0%, #0e0f0c 60%, #1a1c1a 100%)';
 
-// Brand panel (the dark marketing column on login / merchant register). It is
-// always dark in both themes: Wise ink with sage/pale text (15.98:1).
-export const BRAND_PANEL_BG = '#0e0f0c';
+// Brand panel (the dark marketing column on login / merchant register /
+// onboarding). Always deep emerald in both themes, matching the FigCraft
+// design: sage/pale text on #054d28 (7.7:1), lime accents (5.9:1).
+export const BRAND_PANEL_BG = '#054d28';
 export const BRAND_PANEL_FG = '#e8ebe6';
 export const BRAND_PANEL_MUTED = '#e2f6d5';
 

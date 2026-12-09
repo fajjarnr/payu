@@ -60,8 +60,28 @@ function LoginForm() {
   return (
     <>
       <SkipLink />
-      <main id="main-content" style={{ minHeight: "100vh", background: "var(--ant-color-bg-layout)" }}>
-      <Row style={{ minHeight: "100vh" }}>
+      <main
+        id="main-content"
+        style={{
+          minHeight: "100vh",
+          background: "var(--ant-color-bg-layout)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+        }}
+      >
+      <Row
+        style={{
+          width: "100%",
+          maxWidth: 1180,
+          minHeight: 680,
+          borderRadius: 24,
+          overflow: "hidden",
+          background: "var(--ant-color-bg-container)",
+          boxShadow: "0 34px 80px -34px rgba(4, 46, 24, 0.38)",
+        }}
+      >
         {/* Left Panel - Branding (Hidden on mobile) */}
         <Col
           className="payu-lg-only"
@@ -71,7 +91,11 @@ function LoginForm() {
             // Always dark in both themes — token.colorText inverted the panel in dark mode.
             background: BRAND_PANEL_BG,
             borderRight: `1px solid color-mix(in srgb, ${token.colorTextLightSolid} 10%, transparent)`,
-            padding: "32px 24px",
+            padding: "48px 40px",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            gap: 32,
             position: "relative",
             overflow: "hidden",
             color: BRAND_PANEL_FG,
@@ -122,7 +146,7 @@ function LoginForm() {
           />
 
           <div
-            style={{ position: "relative", zIndex: 10, textAlign: "center" }}
+            style={{ position: "relative", zIndex: 10 }}
           >
             <Link
               href="/"
@@ -132,7 +156,7 @@ function LoginForm() {
                 alignItems: "center",
                 gap: 12,
                 width: "fit-content",
-                margin: "0 auto",
+                margin: 0,
               }}
             >
               <div
@@ -172,8 +196,7 @@ function LoginForm() {
               position: "relative",
               zIndex: 10,
               maxWidth: 512,
-              margin: "0 auto",
-              textAlign: "center",
+              textAlign: "left",
             }}
           >
             <div
@@ -199,9 +222,9 @@ function LoginForm() {
             <Title
               level={1}
               style={{
-                fontSize: 32,
-                fontWeight: 600,
-                lineHeight: 1.2,
+                fontSize: 40,
+                fontWeight: 700,
+                lineHeight: 1.1,
                 letterSpacing: "-0.025em",
                 margin: 0,
                 // The brand panel is always dark: antd's heading colour would
@@ -273,14 +296,14 @@ function LoginForm() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "32px 24px",
-            background: "var(--ant-color-bg-layout)",
+            padding: "48px 40px",
+            background: "var(--ant-color-bg-container)",
             position: "relative",
           }}
         >
           <div style={{ width: "100%", maxWidth: 420 }}>
             <Space orientation="vertical" size={32} style={{ width: "100%" }}>
-              <div style={{ textAlign: "center" }}>
+              <div style={{ textAlign: "left" }}>
                 <Space orientation="vertical" size={8}>
                   <Title
                     level={2}
@@ -368,7 +391,7 @@ function LoginForm() {
                 >
                   <span
                     style={{
-                      background: "var(--ant-color-bg-layout)",
+                      background: "var(--ant-color-bg-container)",
                       padding: "0 16px",
                       color: token.colorTextSecondary,
                       fontWeight: 500,
