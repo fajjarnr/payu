@@ -3,6 +3,7 @@
 **Status**: Accepted  
 **Date**: 2026-08-18  
 **Deciders**: Principal Architect, Cybersecurity Architect, Platform Engineer, Core Banking Lead  
+**Amended**: 2026-12-09 — lihat bagian Amendment di akhir dokumen  
 
 ---
 
@@ -215,3 +216,13 @@ Wazuh Manager mengorelasikan 5 sumber telemetri keamanan:
 - [Wazuh Platform Helm Values](../../infrastructure/platform/security/wazuh/values.yaml)
 - [OpenShift Cluster Logging Forwarder](../../infrastructure/platform/security/logging/cluster-logging.yaml)
 - [PCI-DSS v4.0 Evidence Report](../compliance/PCI-DSS-v4.0-Evidence-Report.md)
+
+## Amendment — 2026-12-09 (Fase 0: realita repo)
+
+Klaim tier WAF diamendemen sesuai manifest yang ada:
+
+- Tier cluster saat ini adalah **proxy Python regex buatan sendiri** (`infrastructure/platform/security/coraza/configmap.yaml` → `waf-proxy.py`, dijalankan `deployment.yaml`), **bukan engine Coraza/OWASP CRS**. `envoyfilter.yaml` (coraza-wasm) masih gated "when mesh live".
+- Tier cloud edge **AWS WAF: 0 hits** di repo — belum terpasang di tier mana pun.
+- SIEM Wazuh: Helm chart ada di `infrastructure/platform/security/wazuh/` dan CLF syslog nyata, tetapi `wazuh-siem.yaml` berlabel stub — alerting end-to-end belum terverifikasi.
+
+Target Fase 3: Coraza WASM (EnvoyFilter) **atau** AWS WAF untuk prod — pilih satu sesuai hosting prod, lalu cabut label interim ini. Implementation Status: **Partial-Stub**.

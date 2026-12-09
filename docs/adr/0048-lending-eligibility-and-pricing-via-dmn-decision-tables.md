@@ -4,6 +4,7 @@
 **Date**: 2026-08-20  
 **Deciders**: Core Banking Engineering, Platform Engineering, Risk & Compliance  
 **Relates to**: ADR-0015 (RHPAM/Kogito phased), ARCH-BESTP-003, CONTEXT.md §Lending
+**Amended**: 2026-12-09 — lihat Amendment di akhir dokumen  
 
 ---
 
@@ -90,3 +91,13 @@ Maps to drivers: DMN tables give compliance self-service diffs in Git, FEEL dete
 
 ---
 *Created for ARCH-BESTP-003 — implementasi wajib refer ADR-0015 + ADR ini.*
+
+## Amendment — 2026-12-09 (Fase 0: realita repo)
+
+Keputusan diamendemen sesuai kode: **tidak ada KIE DMN runtime di Phase 2**. Komentar eksplisit di `LendingDmnService.java:17`: _"(no KIE DMN runtime required Phase 2); DMN files remain the auditable [mirror]; Java stays for math"_.
+
+- File `eligibility.dmn` + `pricing.dmn` ada sebagai **mirror audit** (dibaca manusia/diff Git), bukan decision engine yang dievaluasi runtime.
+- Step 4–6 pada tabel Implementation Notes di atas (`DMNRuntime` bean, wiring DMN menggantikan `calculate*`) **tidak dieksekusi sebagai tertulis** — logika eligibility/pricing tetap Java (`BigDecimal HALF_EVEN`).
+- Pemicu naik ke DMN runtime nyata: threshold menjadi berubah oleh risk/compliance tanpa engineering, atau volume rule lending menuntut KieScanner — dengan design plan + approval baru.
+
+Implementation Status: **Partial-Stub** (DMN mirror ada; DMN engine runtime absen).

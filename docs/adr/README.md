@@ -92,6 +92,90 @@ This directory contains the historical record of architectural decisions made fo
 | **ADR-0067 LLM RAG + BPPD guardrails** | **DEFERRED (NO-GO)** | Cost: 1× GPU (RTX 4090/ROCm) + OpenShift AI ServingRuntime vLLM + pgvector on CNPG `payu_analytics` + FPE 300ms + Wazuh 1y/7y + drift review 12-24m, lab `ExceededNodeResources 23 svcs` no GPU quota, 0 manifests (`values.yaml`, `LlmAssistPort`, `python-llm-proxy`, `llm-redteam.sh` absent audit 2026-08-24). Benefit: 5k tickets/mo triage + compliance narrative + statement/promo + kyc draft — semua masih rule/heuristic tanpa SLA breach, no validated KPI LLM > rules, residency sudah `EncryptedStringConverter` + blind index + RLS tanpa LLM, vLLM 20-50× cheaper baru scale 40 FIs. | No code — `infrastructure/platform/mlops/README.md` decision log, `infrastructure/platform/data/pgvector/README.md` deferred, ADR stays Proposed→Deferred; re-evaluasi Q when GPU quota + validated demand. |
 | **ADR-0068 KEDA Kafka lagThreshold 10** | **GO (Accepted)** | Cost: KEDA 2.14 operator HA 2 replicas + PDB tiny, cluster-wide `watchNamespace=""`, no GPU. Benefit: langsung solves `ExceededNodeResources` via scale-to-zero `va/biller` idle 90% + lag-aware burst `transaction/wallet/gateway` (BI-FAST 1000 req/s) yang HPA CPU 80% gagal `P95 <500ms`; Strimzi 3.7 + `prometheus-operated:9090` sudah live, CNCF best practice, no Knative Istio. | Minimal manifests created: `infrastructure/platform/keda/base/` (`namespace`, `keda-operator`, `TriggerAuthentication` Vault VSO, `scaledobject-core` lag 10 min3 max10 + prometheus 1000 QPS, `scaledobject-sim` min0 lag5) + overlays `dev (min1 max3)` / `prod (min3 max10)` + kustomizations. Next: `oc apply -k` + `kcat produce 1000 → HPA 3→10 <30s` (acceptance). |
 
+## Implementation Status — Audit 2026-12-09 (Fase 0)
+
+> Kolom `Status` di atas adalah status **keputusan**. Tabel ini adalah status **implementasi** hasil audit repo (kode/manifest di luar `docs/adr/`). `Accepted` ≠ Implemented.
+> Legenda: **Implemented** (terbukti di kode) · **Implemented (manifest)** (manifest ada, live menunggu bootstrap `PLAT-DRIFT-001`) · **Partial** (inti jalan, sub-komponen absen) · **Partial-Stub** (stub/simulator/placeholder) · **Deferred** · **Doc-only**.
+> Cluster aktual saat audit: OCP 5.0.4 bare — klaim live untuk manifest apa pun wajib re-verifikasi setelah bootstrap.
+
+| ADR | Implementation | Bukti decisive (di luar `docs/adr/`) |
+:---|:---|:---|
+| 0002 | Implemented | `backend/pom.xml` spring-boot-starter-parent (kini 4.1, lihat 0016) |
+| 0003 | Implemented | `backend/gateway-service/pom.xml` Quarkus; `backend/simulators/*/Containerfile` |
+| 0004 | Implemented | `backend/shared/archunit-starter/` `HexagonalArchitectureRules.java` + ArchitectureTest per service |
+| 0005 | Implemented | `backend/shared/outbox-starter/`; `spring-kafka` di service pom |
+| 0006 | Partial | PostgreSQL+Flyway per service; topologi CNPG live pending bootstrap |
+| 0007 | Implemented | DB per service (`payu_account` dst, `application-dev.yml`) |
+| 0008 | Implemented | `backend/shared/resilience-starter/` dipakai lintas service |
+| 0009 | Partial | `backend/shared/cache-starter/` — disupersede 0017 (Hot Rod) |
+| 0010 | Implemented | `backend/shared/security-starter/`; `V6__encrypt_pii_columns.sql` |
+| 0011 | Implemented | `frontend/web-app/`, `frontend/mobile/` (Next.js/Expo) |
+| 0012 | Implemented | `backend/*/Containerfile` UBI9, `frontend/web-app/Containerfile` |
+| 0013 | Partial | ArchUnit + Testcontainers terbukti; gate live menyusul Fase 4 |
+| 0014 | Partial | `infrastructure/platform/api-management/3scale/apimanager.yaml`; live pending bootstrap, prod = gate `DEPLOY-010` |
+| 0015 | Partial-Stub | Drools DRL via `backend/shared/rules-starter/`; `kogito-crd.yaml` stub CRD tanpa operator — lihat Amendment di file ADR |
+| 0016 | Implemented | `backend/pom.xml` Spring Boot 4.1.0, `java.version 25` |
+| 0017 | Partial | Konfigurasi Hot Rod `account-service/application-container.yml`; ProtoStream deferred per amandemen ADR |
+| 0018 | Partial-Stub | `DukcapilSimulatorClient`, `KycVerificationAdapter`; Dukcapil produksi absen (kredensial eksternal) |
+| 0019 | Implemented | `PartnerStatementController` `/v1/partner/statements` + `/export` text/csv RFC4180; `StatementService` PDF+S3 |
+| 0020 | Partial | `support-service` tickets (`SupportTicketService`, V4); update-status/backoffice lintas-client stub |
+| 0021 | Implemented | `cms-service` `ContentController` + `PublicContentController` single-tenant |
+| 0022 | Partial | `Money SCALE=4`, `DECIMAL(19,4)`, unique idempotency; sisa `setScale(2)` di `promotion/CashbackSagaContext.java` |
+| 0023 | Doc-only | Keputusan scope; gate E2E/coverage MVP tidak terinstrumentasi sebagai artefak |
+| 0024 | Partial-Stub | `infrastructure/platform/chaos/` Litmus+Kraken; Microcks + Istio fault injection 0 hits |
+| 0025 | Implemented | `SnapBiSignatureService` HmacSHA512; toleransi ±300s; `WebhookUrlValidatorService` |
+| 0026 | Implemented | `01-kafka-topics-code.yaml` (`.dlq`), `auto.create.topics.enable=false`; schema-registry 0 hits, DLQ consumer deferred per ADR |
+| 0027 | Partial-Stub | `EmailSender` nyata (Quarkus Mailer); Telegram/FCM/SMS log-only, WhatsApp adapter absen |
+| 0028 | Implemented | `auth-service` `StepUpController` + `StepUpVerificationAdapter` dynamic-linking SHA-256 |
+| 0029 | Partial-Stub | `WalletClearingService` ledger suspense nyata; transport pacs simulator-only, caller transaction-service 0 hits |
+| 0030 | Implemented | `VelocityGuard` + `redis/evaluate_velocity.lua`; `RiskEvaluationAdapter` → analytics `/fraud/score` |
+| 0031 | Partial-Stub | `cnpg-cluster.yaml` + `objectstore.yaml` ada; Barman plugin `enabled: false` di manifest — PITR non-aktif |
+| 0032 | Partial-Stub | `security/coraza/configmap.yaml` `waf-proxy.py` regex proxy (bukan Coraza/CRS); AWS WAF 0 hits; Wazuh stub-labelled — lihat Amendment di file ADR |
+| 0033 | Partial | RLS `V107–V112` account dkk + `TenantDataSource`; belum semua service, legacy `BYPASSRLS` |
+| 0034 | Implemented (manifest) | `observability/tracing/` OTel+Tempo; `slo-alerts.yaml` multi-window burn-rate; live pending bootstrap |
+| 0035 | Implemented | `V21__dual_control_maker_checker.sql`; `PartnerSlaScheduler`; maker≠checker guard |
+| 0036 | Partial | `analytics-service/src/app/main.py`, `kyc-service/src/app/main.py` FastAPI; `shared/python-starter` 0 hits |
+| 0037 | Partial | `backend/shared/grpc-starter/` + `.proto` per service; `shared/proto-commons` 0 hits (duplikasi proto) |
+| 0038 | Partial | `backend/shared/saga-starter/` `SagaOrchestrator`; consumer finansial terbukti baru cashback (0055) |
+| 0039 | Partial | BFF route httpOnly cookie + PKCE; `__Host-payu_session` opaque session 0 hits |
+| 0040 | Implemented (Java core) | `EncryptedStringConverter` AES-GCM; blind index `V7__encrypt_kyc_pii_and_add_blind_indexes.sql`; Vault transit/KEK 0 hits |
+| 0041 | Implemented | `outbox-starter` `OutboxRepository` (`FOR UPDATE SKIP LOCKED`) + `OutboxPublisher` |
+| 0042 | Implemented | ShedLock dep + `@EnableSchedulerLock` + `@SchedulerLock` + `V101__add_shedlock_table.sql` |
+| 0043 | Partial | Pilot `integration-service` Camel 4 (`OjkRouteBuilder`, `SoapRouteBuilder`, `SwiftRouteBuilder`); bukan standar lintas service |
+| 0044 | Partial-Stub | `ExternalSecret` manifests ada; Vault transit 0 hits; live pending bootstrap |
+| 0045 | Implemented (repo) | Argo CD `ApplicationSet` per service + Tekton cosign-sign; live sync pending bootstrap |
+| 0046 | Partial | `analytics-service` `_create_hypertables()` imperatif (guard `pg_extension`), bukan migrasi Flyway terpusat |
+| 0047 | Implemented | `frontend/web-app` `money-branded.test.ts`, `asMoney` di `@/types` |
+| 0048 | Partial-Stub | `eligibility.dmn`/`pricing.dmn` = mirror audit; `LendingDmnService.java:17` "no KIE DMN runtime" — lihat Amendment di file ADR |
+| 0049 | Implemented | `LedgerEntryEntity` (`ledger_entries`), `JournalController` double-entry berpasangan |
+| 0050 | Partial | `HttpFxRateProviderAdapter` nyata; fallback `StubFxRateProviderAdapter`/`Unavailable…` masih aktif kondisional |
+| 0051 | Implemented (deviasi) | `support-service` `SupportTicketService` + V4 tickets/FAQ (FAQ di support, bukan cms seperti ADR) |
+| 0052 | Partial-Stub | `backend/simulators/qris-simulator` CRC16; `QrisParser` + SNAP `POST /qris` 0 hits |
+| 0053 | Partial-Stub | `investment-service` inti ada; `InvestmentSagaOrchestrator`, NAV/Gold provider ports 0 hits |
+| 0054 | Partial | `dispute-service` Chargeback lengkap (entity/service/controller); `DisputeCase`, saga orchestrator, S3 evidence 0 hits |
+| 0055 | Partial | `CashbackSagaOrchestrator` + dedup V11; `eligibility.drl`/`PromotionFact` 0 hits |
+| 0056 | Implemented | 5 simulator `backend/simulators/`; Pact verification + `pact-verify` Tekton task |
+| 0057 | Partial | `billing-service` `BillerType`/`BillPayment`/`BillerController`; `BillerProviderPort` 0 hits |
+| 0058 | Partial | `backoffice-service` + `DataAccessAudit` (compliance); role `ADMIN_VIEWER/OPERATOR/AUDITOR` 0 hits di backoffice |
+| 0059 | Implemented (inti) | `product-catalog-service` `ProductDefinitionEntity` + `AdminProductController`; outbox `product-published` belum terverifikasi |
+| 0060 | Implemented | `V29` inbox_events; `DeferredOutboxService`; `ReconciliationScheduler`; idempotency interceptor + UNIQUE |
+| 0061 | Partial | `EncryptedStringConverter`, blind index V105, RLS V107–112, `AccountStatus`; per-tenant KMS/BYOK deferred |
+| 0062 | Implemented | `DPoPFilter`, `DPoPProofValidator`, `DPoPBearerTokenResolver`, refresh rotation `RefreshTokenService` |
+| 0063 | Partial | `DataAccessAudit`, `ComplianceAuditService`, REVOKE V5; WORM/S3 KMS deferred |
+| 0064 | Partial | `RateLimitFilter` + `PartnerRateLimitService`; 3scale APIManager dikomentari di kustomization — edge prod belum live |
+| 0065 | Implemented | `api-portal-service` `ApiPortalService` agregasi OpenAPI + cache |
+| 0066 | Partial | 31 pipeline per-service Tekton ada; repo tetap monorepo — split polyrepo 0 bukti |
+| 0067 | Deferred | 0 artefak LLM (`LlmAssistPort`/`vllm`/`python-llm-proxy` 0 hits); hanya README mlops/pgvector — lihat Amendment di file ADR |
+| 0068 | Implemented (manifest) | `infrastructure/platform/keda/base/scaledobject-core.yaml` + `scaledobject-sim.yaml`; live pending bootstrap |
+| 0069 | Doc-only | Standar platform 4.22; cluster aktual OCP 5.0.4 bare — 4.22 tidak terpasang |
+| 0070 | Implemented (repo) | `scripts/e2e/env.sh` (`PAYU_ENV`), Playwright `login-flow.spec.ts`, gate SIT deploy-pipeline; rerun live menunggu cluster |
+| 0071 | Partial | `pitest-nightly-cronjob.yaml` ada; gate a11y di pipeline CI + canary formal belum terbukti penuh |
+| 0072 | Implemented (manifest + dev live) | `infrastructure/platform/mesh/base/` Sail + `peer-authentication.yaml` STRICT; live `payu-dev` per `PROGRESS.md` 2026-12-09 |
+| 0073 | Implemented (manifest + dev live) | `mesh/ingress/` Gateway+HTTPRoute; live per `PROGRESS.md` 2026-12-09 |
+| 0074 | Partial | `mesh/ingress-prod/` ada; rantai 3scale prod = gate eksternal `DEPLOY-010` |
+| 0075 | Doc-only (by design) | Keputusan stay-on-sidecars; `ambient`/`ztunnel` 0 hits sesuai keputusan |
+
+ADR-0000/0001 adalah meta (guidelines/template) dan sudah berlaku sebagai proses.
 
 ## 🚀 How to Create a New ADR
 

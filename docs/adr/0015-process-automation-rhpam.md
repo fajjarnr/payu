@@ -3,6 +3,7 @@
 **Status**: Accepted  
 **Date**: 2026-03-11  
 **Deciders**: Platform Engineering, Core Banking Engineering, Risk & Compliance
+**Amended**: 2026-12-09 — lihat bagian Amendment di akhir dokumen  
 
 ## Context
 
@@ -212,3 +213,13 @@ end
 ---
 
 > _Created: 2026-03-11 | Relates to: ADR-0002 (Spring Boot), ADR-0003 (Quarkus), ADR-0014 (API Management)_
+
+## Amendment — 2026-12-09 (Fase 0: realita repo)
+
+Keputusan RHPAM/Kogito **diamendemen menjadi deferred**; standar yang berlaku hari ini adalah **Drools DRL via `backend/shared/rules-starter/`** (classpath `rules/**/*.drl`, dipakai `lending-service` credit scoring) dan logika Java di service.
+
+- `infrastructure/workloads/base/loan-origination-process/kogito-crd.yaml` adalah **stub CRD** (komentar di file: _"ponytail: minimal stub schema"_) — **bukan operator RHPAM/Kogito yang terinstall**; tidak ada Kogito runtime yang menjalankan proses.
+- `kogito-runtime.yaml` + `TaskInboxController` adalah permukaan integrasi/placeholder, bukan bukti Business Central/Kogito live.
+- Pemicu re-evaluasi: kebutuhan aturan bisnis yang berubah tanpa deploy muncul nyata (volume > kapasitas rilis) **dan** keputusan operator RHPAM disetujui — bukan dikerjakan diam-diam sebagai stub.
+
+Implementation Status: **Partial-Stub** (rules-starter jalan; platform RHPAM/Kogito tidak terpasang).

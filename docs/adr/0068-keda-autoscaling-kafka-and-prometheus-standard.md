@@ -1,6 +1,6 @@
 # ADR-0068: KEDA Autoscaling — Kafka Lag & Prometheus Triggers Standard
 
-**Status**: Proposed  
+**Status**: Accepted — GO (B4.6 2026-08-24)  
 **Date**: 2026-08-22  
 **Deciders**: Platform Engineering, Core Banking Engineering  
 **Relates to**: ADR-0042 (ShedLock), ADR-0064 (Gateway 3scale), ADR-0066 (Polyrepo), ADR-0034 (Observability)
@@ -51,3 +51,9 @@
 
 ---
 *Created for KEDA intent — refs KEDA 2.14 Kafka/Prometheus + Strimzi + payu-dev resource contention.*
+
+## Amendment — 2026-12-09 (Fase 0 sync)
+
+Status disinkronkan dengan `docs/adr/README.md`: **Accepted (GO)** per B4.6 2026-08-24.
+Manifest minimal sudah ada di repo: `infrastructure/platform/keda/base/` (`namespace.yaml`, `keda-operator.yaml`, `trigger-authentication.yaml`, `scaledobject-core.yaml`, `scaledobject-sim.yaml`) + overlays `dev`/`prod`.
+Implementation Status: **Implemented (manifest)** — live-apply ke cluster OCP 5.0.4 saat ini menunggu bootstrap platform (`PLAT-DRIFT-001`); jangan klaim live sebelum `oc get scaledobject -A` terverifikasi.

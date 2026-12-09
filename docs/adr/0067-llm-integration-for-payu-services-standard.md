@@ -1,6 +1,6 @@
 # ADR-0067: LLM Integration for PayU Services — RAG, Guardrails & Private Deployment Standard
 
-**Status**: Proposed  
+**Status**: Deferred (NO-GO, B4.6 2026-08-24)  
 **Date**: 2026-08-22  
 **Deciders**: AI Engineer, Core Banking Engineering, Platform Engineering, Risk & Compliance, DPO  
 **Relates to**: ADR-0036 (Python FastAPI), ADR-0040 (Encryption), ADR-0046 (TimescaleDB), ADR-0063 (Compliance), ADR-0064 (3scale), NIST AI RMF, OWASP LLM Top 10
@@ -74,3 +74,9 @@ Industry 2026: UCL BPPD `DetectorLLM (Llama-3.2-3B LoRA 99.9% safety)` + `FF3-1 
 
 ---
 *Created via AI Engineer — refs UCL BPPD 2026-04, ABS 2026-03, DSE 2026-07, UK Finance 2025, FinRAG-12B ACL 2026 + CodeGraph `support-service`, `compliance-service`, `kyc-service`*
+
+## Amendment — 2026-12-09 (Fase 0 sync)
+
+Status disinkronkan dengan `docs/adr/README.md` dan keputusan B4.6 2026-08-24: **Deferred (NO-GO)**.
+Alasan tetap berlaku: 1× GPU + OpenShift AI ServingRuntime vLLM + pgvector belum ada kuota/demand tervalidasi; 0 artefak terimplementasi (`LlmAssistPort`, `values.yaml` llm, `python-llm-proxy`, `llm-redteam.sh` — 0 hits di repo, hanya `infrastructure/platform/mlops/README.md` + `infrastructure/platform/data/pgvector/README.md`).
+Re-evaluasi hanya jika GPU quota namespace `payu-mlops` tersedia, demand tervalidasi, dan pgvector ter-approve. Implementation Status: **Deferred/Absent**.
