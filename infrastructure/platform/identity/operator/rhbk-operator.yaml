@@ -15,14 +15,16 @@ spec:
     - payu-sso
   upgradeStrategy: Default
 ---
+# Upstream Keycloak Operator: OCP 5.0 catalog dropped `rhbk-operator`;
+# see infrastructure/foundation/cluster-operators/subscriptions.yaml.
 apiVersion: operators.coreos.com/v1alpha1
 kind: Subscription
 metadata:
-  name: rhbk-operator
+  name: keycloak-operator
   namespace: payu-sso
 spec:
-  channel: stable-v26
-  name: rhbk-operator
-  source: redhat-operators
+  channel: fast
+  name: keycloak-operator
+  source: community-operators
   sourceNamespace: openshift-marketplace
   installPlanApproval: Automatic

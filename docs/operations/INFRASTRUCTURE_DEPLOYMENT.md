@@ -26,9 +26,9 @@ different environment.
 | Field | Value |
 |:---|:---|
 | Scope | Infrastructure bootstrap, platform services, workload deployment, verification, rollback |
-| Target platform | Red Hat OpenShift 4.22+ |
-| Last verified cluster | OCP 4.22.22, Kubernetes v1.35.9, 9 Ready nodes (3 control-plane + 6 workers, 3 AZs) |
-| Last verified date | 2026-12-05 |
+| Target platform | Red Hat OpenShift 4.22+ / 5.0.4 (lab saat ini) |
+| Last verified cluster | OCP 5.0.4, Kubernetes v1.36.6, 6 Ready nodes (3 control-plane + 3 workers); `payu-dev` bootstrap penuh live (32/32 deployment Ready) |
+| Last verified date | 2026-12-09 |
 | Primary namespaces | `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, and `payu-cicd` |
 | Change mode | GitOps ArgoCD ApplicationSets with automated sync, prune, and self-heal after bootstrap; manual `oc apply` only for approved operator/bootstrap resources |
 
@@ -85,6 +85,38 @@ Current state differs from older docs:
   approval requires a dedicated storage-class review.
 - `payu-dev` cache is plain Hot Rod. `payu-sit`/UAT/preprod/prod must use the
   security contract in their overlays; a dev cache exception must not leak.
+
+### Fresh-cluster (OCP 5.0.4) bootstrap deviations — 2026-12-09
+
+- Apply `cluster-operators` **bertahap**: namespaces/OperatorGroups + `subscriptions.yaml` +
+  `aws-efs-csi-subscription.yaml` dulu; `external-secrets-config.yaml` dan `barman-cloud/`
+  **setelah** CSV external-secrets + cert-manager `Succeeded` (CRD `Certificate`/
+  `ExternalSecretsConfig` belum ada di cluster segar — apply sekaligus gagal sebagian).
+- Katalog OCP 5.0 tidak lagi membawa package `rhbk-operator`: manifest memakai upstream
+  `keycloak-operator` (`community-operators`, channel `fast`, CRD `k8s.keycloak.org/v2beta1`).
+  Subscription ke package yang hilang meracuni resolusi OLM satu namespace — hapus
+  subscription rusak itu, jangan biarkan berdampingan dengan operator lain di namespace sama.
+- Channel 3scale `threescale-2.16` tidak ada di katalog OCP 5.0 (hanya `threescale-2.13` /
+  `threescale-mas`); subscription akan `ResolutionFailed`. APIManager tetap gated (`DEPLOY-010`).
+- Registry internal: route tidak dibuat oleh install segar ini — jalankan
+  `oc patch configs.imageregistry.operator.openshift.io/cluster --type=merge -p '{"spec":{"defaultRoute":true}}'`
+  dan tunggu route sebelum `scripts/build-push-ocp.sh`.
+- Identity pada cluster segar butuh langkah manual sekali: apply `KeycloakRealmImport`
+  (overlay dev mem-patch-delete CR realm), buat source secret
+  `payu-dev/payu-keycloak-client-secrets` (keys `payu-backend-client-secret`,
+  `payu-web-client-secret` sesuai client realm) sebelum ESO sync, copy secret
+  `payu-keycloak-admin` dari `payu-sso` ke `payu-dev` (dipakai auth-service), dan jalankan
+  ulang sync jobs bila gagal saat Keycloak belum Ready (race startup, bukan kredensial).
+- CNPG: join replica dapat memakan ±9 menit per replica karena force checkpoint mengikuti
+  `checkpoint_timeout=10min × completion_target=0.9`. Pantau `pg_stat_activity`
+  (`walsender=IPC/CheckpointDone`, `checkpointer=CheckpointWriteDelay`) — bukan deadlock.
+- AMQ Broker: overlay messaging `payu-dev` sudah men-deploy `payu-broker` (`size=2`, spec
+  identik dengan base kecuali `deploymentPlan.size`). **Jangan** apply
+  `platform/amq-broker/base` (`size=1`) di atasnya — itu hanya mengecilkan broker. Verifikasi
+  broker dari overlay messaging.
+- Secret `payu-backup-s3` (kredensial ObjectStore/barman) belum dibuat di bootstrap ini
+  (butuh kredensial AWS di host): backup terjadwal adalah gap yang diketahui sampai secret
+  itu dibuat dari Vault/prosedur approved.
 
 ## Execution Rules
 
