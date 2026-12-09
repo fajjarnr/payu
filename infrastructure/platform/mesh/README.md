@@ -48,7 +48,7 @@ infrastructure/platform/mesh/
 │   ├── kiali.yaml         # Kiali + OSSMConsole console CRs (applied separately)
 │   └── kustomization.yaml
 ├── overlays/              # per-environment PeerAuthentication
-│   ├── payu-dev/          # PERMISSIVE mTLS (applied)
+│   ├── payu-dev/          # STRICT mTLS + route exceptions (applied; OCP 5.0.4 cluster 2026-12-09)
 │   ├── payu-sit/          # PERMISSIVE mTLS (applied)
 │   ├── payu-uat/          # STRICT mTLS (applied)
 │   ├── payu-preprod/      # STRICT mTLS (applied)
@@ -68,7 +68,7 @@ infrastructure/platform/mesh/
 | --- | --- | --- |
 | `base/` | **First** — any cluster | The control plane: `istio-system` + `istio-cni` namespaces, `IstioCNI` CR, `Istio` CR. Applied by the root kustomization (`oc apply -k infrastructure/platform/mesh`) and by `scripts/apply-cluster-infra.sh`. |
 | `base/kiali.yaml` | **Separately** — not by `base/kustomization.yaml` | The console CRs: `Kiali` (`payu-kiali`), `OSSMConsole` (`payu-ossmconsole`) and the `cluster-monitoring-view` binding for the Kiali service account. Needs the `kiali-operator` subscription (OperatorHub `kiali-ossm`); the `kialis.kiali.io` and `ossmconsoles.kiali.io` CRDs ship with it. Applied by `scripts/apply-cluster-infra.sh`, which skips the file when the CRD is absent. |
-| `overlays/payu-dev/` | **Second** — `payu-dev` only | Dev-scoped `PeerAuthentication` — **PERMISSIVE** mTLS, namespace-scoped, no selector. STRICT mTLS is enforced from UAT upward per `docs/adr/0037-internal-synchronous-inter-service-communication-via-grpc-and-protobuf-governance.md` and `docs/architecture/DEVSECOPS_ARCHITECTURE.md`. Applied by `scripts/mesh/deploy.sh -e dev` (step 2) and by `scripts/apply-cluster-infra.sh`. |
+| `overlays/payu-dev/` | **Second** — `payu-dev` only | Dev-scoped `PeerAuthentication` — **STRICT** mTLS (namespace-scoped `strict-mtls` + port-8080 PERMISSIVE exceptions for the Route-backed `web-app`/`analytics-service`), plus the deny-by-default `AuthorizationPolicy` set. Dev ran PERMISSIVE on the old cluster (2026-10-21) and was hardened to STRICT with the exceptions model (MESH-003/008); STRICT is enforced from UAT upward per `docs/adr/0037-internal-synchronous-inter-service-communication-via-grpc-and-protobuf-governance.md` and `docs/architecture/DEVSECOPS_ARCHITECTURE.md`. Applied by `scripts/mesh/deploy.sh -e dev` (step 2) and by `scripts/apply-cluster-infra.sh`. Operational procedure: `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`. |
 | `overlays/payu-sit/` | **Second** — `payu-sit` only | SIT-scoped `PeerAuthentication` — **PERMISSIVE** mTLS, same reason as dev. Applied by `scripts/mesh/deploy.sh -e sit` (step 2). |
 | `overlays/payu-uat/` | **Second** — `payu-uat` only | UAT-scoped `PeerAuthentication` — **STRICT** mTLS. Applied by `scripts/mesh/deploy.sh -e uat` (step 2). |
 | `overlays/payu-preprod/` | **Second** — `payu-preprod` only | Pre-prod-scoped `PeerAuthentication` — **STRICT** mTLS. Applied by `scripts/mesh/deploy.sh -e preprod` (step 2). |
@@ -87,7 +87,7 @@ Each environment has its own namespace-scoped `PeerAuthentication`:
 
 | Overlay | Namespace | Object | Mode | State |
 | --- | --- | --- | --- | --- |
-| `overlays/payu-dev/` | `payu-dev` | `permissive-mtls` | PERMISSIVE | applied |
+| `overlays/payu-dev/` | `payu-dev` | `strict-mtls` (+2 route exceptions) | STRICT | applied |
 | `overlays/payu-sit/` | `payu-sit` | `permissive-mtls` | PERMISSIVE | applied |
 | `overlays/payu-uat/` | `payu-uat` | `strict-mtls` | STRICT | applied |
 | `overlays/payu-preprod/` | `payu-preprod` | `strict-mtls` | STRICT | applied |
@@ -106,9 +106,12 @@ that hosts `payu-dev` next to `payu-sit`/`payu-uat` it would bind the sibling
 namespaces too. It must not be created — the per-environment overlays are the
 only place the posture is defined.
 
-PERMISSIVE in dev and SIT keeps the plain-text path open for the sources that
+STRICT in dev (with port-8080 PERMISSIVE exceptions for the two Route-backed
+services) keeps the plain-text path open only for the sources that
 are not part of the mesh (the OpenShift router, the kubelet health probe);
-STRICT from UAT upward per ADR-0037.
+SIT stays PERMISSIVE; STRICT from UAT upward per ADR-0037. Plaintext callers
+outside the mesh to STRICT workloads are rejected (verified live 2026-12-09:
+non-meshed simulator → meshed service connection reset).
 
 ### Legacy Maistra-era assets still in `base/`
 
@@ -178,7 +181,7 @@ The same packages by hand:
 # 1. Control plane (istio-system + istio-cni namespaces, IstioCNI CR, Istio CR)
 oc apply -k infrastructure/platform/mesh
 
-# 2. Dev-scoped mesh policy (PERMISSIVE mTLS for payu-dev)
+# 2. Dev-scoped mesh policy (STRICT mTLS for payu-dev, with route exceptions)
 oc apply -k infrastructure/platform/mesh/overlays/payu-dev
 
 # 3. Dev ingress on the shared domain (needs istiod from step 1)
@@ -204,7 +207,7 @@ oc get istiocnis.sailoperator.io -n istio-cni
 oc rollout status deploy/istiod -n istio-system
 oc rollout status ds/istio-cni-node -n istio-cni
 
-# Dev mesh policy (expect: permissive-mtls, PERMISSIVE, namespace payu-dev)
+# Dev mesh policy (expect: strict-mtls STRICT + allow-route-plaintext-* exceptions, namespace payu-dev)
 oc get peerauthentication -n payu-dev
 
 # Injected sidecars: meshed pods list istio-validation + istio-proxy

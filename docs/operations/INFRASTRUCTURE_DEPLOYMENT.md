@@ -422,6 +422,25 @@ Production remains gated on dedicated external PostgreSQL/Redis and
 Vault-managed secrets. Never reuse application databases or commit provider
 tokens.
 
+### 7b. Deploy Service Mesh 3.4 & mTLS (per environment)
+
+```bash
+oc apply -k infrastructure/platform/mesh        # control plane (sekali per cluster)
+oc rollout status deployment/istiod -n istio-system
+oc rollout status daemonset/istio-cni-node -n istio-cni
+oc apply -k infrastructure/platform/mesh/overlays/payu-dev   # ganti env sesuai target
+# restart deployment teranotasi injection agar sidecar (native) terpasang, lalu verifikasi
+```
+
+Posture saat ini: `payu-dev` **STRICT** (+ exception PERMISSIVE port 8080
+untuk service ber-Route langsung), `payu-sit` PERMISSIVE, UAT/preprod/prod
+STRICT. Injection per-deployment (`sidecar.istio.io/inject`), bukan label
+namespace. **Tidak ada** `PeerAuthentication` mesh-wide di `istio-system`.
+Prosedur lengkap, urutan wajib (policy sebelum restart), verifikasi
+perilaku mTLS, dan rollback: `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`.
+Step ingress mesh belum di-apply di cluster OCP 5.0.4 (host masih domain
+lama — repoint dulu, runbook §7).
+
 ### 8. Deploy Shared Ingress & Cert-Manager TLS (`*.apps.fajjjar.my.id`)
 
 All application workloads and SSO routes use base domain `*.apps.fajjjar.my.id` (e.g. `web-app.apps.fajjjar.my.id`, `sso.apps.fajjjar.my.id`).

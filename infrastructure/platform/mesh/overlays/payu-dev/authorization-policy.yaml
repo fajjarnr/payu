@@ -2,8 +2,8 @@
 #
 # Before this file the cluster held exactly one AuthorizationPolicy (the
 # gateway-scoped simulator DENY in ../ingress/): every meshed pod in payu-dev
-# could reach every port of every other meshed pod. mTLS (PERMISSIVE here,
-# STRICT from UAT up) authenticates the caller; these policies authorize it.
+# could reach every port of every other meshed pod. mTLS (STRICT in payu-dev
+# with route port exceptions — see peer-authentication.yaml) authenticates the caller; these policies authorize it.
 #
 # Design (dev = debuggable zero-trust, mirrors overlays/payu/ shape):
 # - `deny-all`: namespace-wide default DENY. No selector + empty spec means
@@ -44,7 +44,7 @@
 #   namespace rule so new services work without a policy change);
 # - no RequestAuthentication/JWT rules (app-layer JWT stays authoritative;
 #   mesh JWT would double-validate and break the simulator paths);
-# - no STRICT mTLS (dev stays PERMISSIVE for debugging; STRICT from UAT up).
+# - mTLS posture itself (owned by PeerAuthentication: STRICT + route exceptions).
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
 metadata:

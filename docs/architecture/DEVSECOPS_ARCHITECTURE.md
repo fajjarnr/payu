@@ -397,6 +397,16 @@ graph LR
 > di `istio-system`, nol di `payu`; dev terbukti tak terganggu (`connection_security_policy="mutual_tls"` tetap
 > 134/489 di sidecar `account-service`, istiod tetap Healthy, `./scripts/verify-overlay-drift.sh payu-dev` ->
 > `OK: no overlay drift in payu-dev`, 0 pod non-Running, namespace sit/uat tanpa event warning).
+>
+> **Update 2026-12-09 (cluster OCP 5.0.4 baru, bootstrap penuh)**: posture dev kini **STRICT**
+> (mengubah status PERMISSIVE 2026-10-21 di atas) — `strict-mtls` namespace-scoped + exception
+> PERMISSIVE port 8080 untuk `web-app`/`analytics-service` (Route langsung, router tanpa identitas
+> SPIFFE) + `AuthorizationPolicy` deny-by-default (`deny-all`, `allow-mesh-and-gateway`,
+> `allow-direct-routes`). Control plane SM 3.4 (Sail `Istio` v1.30.5) `Healthy`, CNI DS 8/8,
+> **25 pod native-sidecar** (injection per-deployment; 5 simulator + pod data sengaja non-mesh,
+> auto-passthrough). Bukti perilaku: meshed→meshed 200, plaintext non-mesh→meshed STRICT ditolak
+> (reset), meshed→endpoint plain (Keycloak) 200, web route 200, OIDC token 200. SIT tetap
+> PERMISSIVE (repo). Prosedur operasional lengkap: `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`.
 > **Kiali console live untuk `payu-dev`** — `Kiali` CR `payu-kiali` + `OSSMConsole` CR `payu-ossmconsole`
 > (keduanya `kiali.io/v1alpha1` di `istio-system`) + ClusterRoleBinding `payu-kiali-monitoring-view` (SA
 > `kiali-service-account` -> ClusterRole `cluster-monitoring-view`); Route `kiali` ->

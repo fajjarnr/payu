@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (Service Mesh 3.4 + STRICT mTLS live di payu-dev — cluster OCP 5.0.4, 2026-12-09)
+
+- **Mesh ter-deploy**: control plane Sail `Istio` v1.30.5 (`Healthy`, istiod + CNI DS 8/8) dari `infrastructure/platform/mesh/base`, lalu overlay `payu-dev` (`strict-mtls` + exception route, `deny-all` AuthorizationPolicy, DestinationRule wildcard) dan telemetry. **25 deployment** terinjection sebagai native sidecar (pola Istio 1.30: proxy = initContainer `restartPolicy: Always`); 5 simulator + pod data non-mesh by design (auto-passthrough). Terverifikasi: meshed→meshed 200, plaintext→meshed ditolak (STRICT), meshed→Keycloak 200, web route 200, OIDC 200.
+- **Secret generator stabil**: `keycloak-client-secret-generator.yaml` kini `refreshPolicy: Periodic` + `refreshInterval: 8760h` — generator ESO sebelumnya berotasi pada setiap reconcile dan mendesync rantai secret (401 `unauthorized_client`); konvergensi ulang via force-resync ES + job sinkronisasi + restart konsumen.
+- **Dokumentasi**: runbook baru `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`; section mesh di DEV runbook + MOP step 7b; koreksi posture dev PERMISSIVE→STRICT di mesh README, DEVSECOPS_ARCHITECTURE (update 2026-12-09), dan komentar DestinationRule/AuthorizationPolicy. Step ingress mesh (host domain lama) belum diterapkan — menunggu repoint domain.
+
 ### Changed (Bootstrap MOP penuh cluster OCP 5.0.4 segar — payu-dev live, 2026-12-09)
 
 - **Subscription Keycloak OCP 5.0**: katalog `redhat-operators` OCP 5.0.4 tidak lagi membawa package `rhbk-operator` (`stable-v26`), dan Subscription ke package hilang meracuni resolusi OLM satu namespace (`payu-sso`). `infrastructure/foundation/cluster-operators/subscriptions.yaml` dan `infrastructure/platform/identity/operator/rhbk-operator.yaml` kini memakai upstream `keycloak-operator` (community-operators, channel `fast` v26.8.2) yang menyajikan CRD `k8s.keycloak.org/v2beta1` sama (terverifikasi Context7 + live). Channel 3scale `threescale-2.16` juga hilang dari katalog (tersisa `2.13`/`threescale-mas`) — subscription dibiarkan `ResolutionFailed`, APIManager tetap gated `DEPLOY-010`.

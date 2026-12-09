@@ -3,7 +3,7 @@
 # Single wildcard host covers every in-mesh service in payu-dev; per-service
 # tuning is intentionally NOT added here. No `subsets` (no canary labels on
 # workloads), no `tls` (mTLS posture is owned by PeerAuthentication —
-# PERMISSIVE in payu-dev), and no `retries` (never add mesh retries: the
+# STRICT in payu-dev with route port exceptions), and no `retries` (never add mesh retries: the
 # grpc-starter already retries idempotent unary calls, and wallet mutations
 # are deduplicated by referenceId — a mesh-level retry would double-spend).
 apiVersion: networking.istio.io/v1

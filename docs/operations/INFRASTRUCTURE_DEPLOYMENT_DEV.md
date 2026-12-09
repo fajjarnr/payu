@@ -27,7 +27,8 @@ dan secret runtime dari Vault/VSO.
 2. CNPG, Infinispan, Kafka, AMQ Broker, dan runtime secrets.
 3. RHBK/Keycloak dan identity secrets.
 4. Workload overlay dan image pull permissions.
-5. Tekton test/build evidence, lalu digest untuk SIT.
+5. Service Mesh 3.4 control plane + mTLS STRICT (setelah workload hidup).
+6. Tekton test/build evidence, lalu digest untuk SIT.
 
 Jangan melompati dependency hanya karena pod aplikasi dapat dibuat. Aplikasi
 yang `Running` tetapi database, cache, broker, atau VSO belum `Ready` belum
@@ -256,6 +257,27 @@ rtk oc get events -n payu-dev --field-selector type=Warning --sort-by=.lastTimes
   (IngressController `default`, `defaultCertificate: app-router-certs` ->
   cert Let's Encrypt `CN=*.apps.payu.ocp.fajjjar.my.id`). Langkah manual +
   verifikasi ada di `docs/roadmap/TODOS.md` -> `SHARED-DNS-001`.
+
+## Service Mesh & mTLS (setelah workloads hidup)
+
+Setelah overlay `payu-dev` ter-deploy dan semua pod Ready, pasang mesh
+(urutan wajib: control plane → policy → restart workload teranotasi):
+
+```bash
+scripts/mesh/deploy.sh -e dev -s 1   # control plane SM 3.4 (sekali per cluster)
+scripts/mesh/deploy.sh -e dev -s 2   # PeerAuthentication STRICT + AuthorizationPolicy dev
+for d in $(oc get deployment -n payu-dev -o name); do oc rollout restart "$d" -n payu-dev; done
+scripts/mesh/deploy.sh -e dev -s 4   # telemetry (ServiceMonitor sidecar+istiod)
+```
+
+Injection per-deployment (`sidecar.istio.io/inject: "true"` di
+`workloads/base/<svc>/`) — 25 deployment meshed; 5 simulator dan pod
+data sengaja non-mesh (auto-passthrough). Dev = STRICT dengan exception
+PERMISSIVE port 8080 untuk `web-app`/`analytics-service` (Route langsung).
+Prosedur lengkap, verifikasi perilaku mTLS, jebakan rotasi secret client
+Keycloak, dan rollback: `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`.
+Step ingress mesh (`deploy.sh -s 3`) belum dipakai di cluster OCP 5.0.4 —
+host-nya masih domain lama, repoint dulu (runbook §7).
 
 ## CI evidence sebelum SIT
 
