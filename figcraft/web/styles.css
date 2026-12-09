@@ -424,6 +424,7 @@ li { list-style: none; }
 
 .panel-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -822,7 +823,7 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--lime-soft) 46%,
   border-radius: var(--pill);
   background: var(--lime);
   color: #12330d;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1563,7 +1564,7 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--lime-soft) 46%,
 }
 
 .conv-field:focus-within { border-color: var(--brand-2); background: var(--surface-2); }
-.conv-field label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.conv-field label { display: block; font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
 .conv-field input {
   width: 100%;
   border: 0;
@@ -1771,7 +1772,7 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--lime-soft) 46%,
   border-radius: var(--pill);
   background: rgba(159, 232, 112, 0.16);
   color: var(--lime);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -1992,8 +1993,8 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--lime-soft) 46%,
 .list-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
 .list-row:last-child { border-bottom: 0; }
 .list-row .lr-main { flex: 1; min-width: 0; }
-.list-row .lr-title { font-weight: 600; }
-.list-row .lr-sub { color: var(--muted); }
+.list-row .lr-title { font-weight: 600; display: block; }
+.list-row .lr-sub { color: var(--muted); display: block; }
 
 .code {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -2060,7 +2061,7 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--lime-soft) 46%,
   .feature.span-4 { grid-column: span 12; }
   .form-grid { grid-template-columns: 1fr; }
   .topbar-search { display: none; }
-  .content { padding-bottom: 5.5rem; }
+  .content, .admin-content { padding-bottom: 5.5rem; }
   .mobile-tabbar {
     display: flex;
     position: fixed;
@@ -2087,7 +2088,7 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--lime-soft) 46%,
     min-width: 56px;
     padding: 0.375rem 0.5rem;
     border-radius: var(--pill);
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--muted);
   }
@@ -2164,7 +2165,7 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--lime-soft) 46%,
   .mkt-nav-actions .btn { display: none; }
   .greet { font-size: var(--text-sm); }
   .top-actions .icon-btn { width: 34px; height: 34px; }
-  .top-actions .avatar { width: 34px; height: 34px; font-size: 11px; }
+  .top-actions .avatar { width: 34px; height: 34px; font-size: 12px; }
 }
 
 /* ---------- mobile design board ---------- */

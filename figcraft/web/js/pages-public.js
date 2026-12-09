@@ -63,11 +63,6 @@ export const landing = () => `
         </div>
       </div>
 
-      <div class="mkt-band">
-        <span>${icon('shield')} Dilindungi enkripsi AES-256</span>
-        <span>${icon('bank')} Terhubung ke bank dan merchant</span>
-        <span>${icon('clock')} Layanan 24/7</span>
-      </div>
     </div>
   </section>
 

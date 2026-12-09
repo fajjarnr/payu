@@ -73,6 +73,13 @@ export const APP_MOBILE_TABS = [
   ['app/settings', 'Akun', 'settings'],
 ];
 
+export const ADMIN_MOBILE_TABS = [
+  ['admin/backoffice', 'Command', 'grid'],
+  ['admin/kyc-reviews', 'KYC', 'users'],
+  ['admin/fraud-monitoring', 'Fraud', 'shield'],
+  ['admin/customer-service', 'CS', 'phone'],
+];
+
 export const PUBLIC_SCREENS = [
   { path: 'landing', title: 'Landing', group: 'Publik', icon: 'home' },
   { path: 'login', title: 'Masuk', group: 'Publik', icon: 'lock' },

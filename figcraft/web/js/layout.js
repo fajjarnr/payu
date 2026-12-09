@@ -1,5 +1,5 @@
 import { icon, brandMark, wordmark } from './icons.js';
-import { USER, APP_NAV, ADMIN_NAV, APP_MOBILE_TABS } from './data.js';
+import { USER, APP_NAV, ADMIN_NAV, APP_MOBILE_TABS, ADMIN_MOBILE_TABS } from './data.js';
 import { APP_PAGES } from './pages-app.js';
 import { ADMIN_PAGES } from './pages-admin.js';
 import { landing, login, forgot, onboarding, notFound, errorPage } from './pages-public.js';
@@ -84,9 +84,9 @@ const topbar = (greet = true) => `
   </div>
 </header>`;
 
-const mobileTabbar = (active) => `
+const mobileTabbar = (tabs, active) => `
 <nav class="mobile-tabbar" aria-label="Navigasi cepat">
-  ${APP_MOBILE_TABS.map(([p, t, ic]) => `<a class="mobile-tab ${p === active ? 'is-active' : ''}" href="${fileOf(p)}">${icon(ic)}<span>${t}</span></a>`).join('')}
+  ${tabs.map(([p, t, ic]) => `<a class="mobile-tab ${p === active ? 'is-active' : ''}" href="${fileOf(p)}">${icon(ic)}<span>${t}</span></a>`).join('')}
 </nav>`;
 
 export function appShell(active, content) {
@@ -108,7 +108,7 @@ export function appShell(active, content) {
   <div class="main">
     ${topbar(true)}
     <main class="content" id="main">${content}</main>
-    ${mobileTabbar(active)}
+    ${mobileTabbar(APP_MOBILE_TABS, active)}
   </div>
 </div>`;
 }
@@ -140,7 +140,7 @@ export function adminShell(active, content) {
       </div>
     </header>
     <main class="admin-content" id="main">${content}</main>
-    ${mobileTabbar('admin/backoffice')}
+    ${mobileTabbar(ADMIN_MOBILE_TABS, active)}
   </div>
 </div>`;
 }
