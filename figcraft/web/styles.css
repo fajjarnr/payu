@@ -846,6 +846,7 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--lime-soft) 46%,
 
 .side-user:hover { background: var(--surface-3); }
 .side-user .who { min-width: 0; }
+.side-user > svg { width: 16px; height: 16px; flex: none; margin-left: auto; }
 .side-user .who strong { display: block; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side-user .who span { display: block; font-size: var(--text-sm); color: var(--muted); }
 
@@ -1165,7 +1166,7 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--lime-soft) 46%,
 .chart { width: 100%; }
 .chart svg { width: 100%; height: auto; overflow: visible; }
 .chart-grid line { stroke: var(--line); stroke-dasharray: 3 5; }
-.chart-axis { fill: var(--faint); font-size: 11px; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.chart-axis { fill: var(--faint); font-size: 12px; font-family: var(--font); font-variant-numeric: tabular-nums; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.75rem; }
 .legend-item { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--text-sm); color: var(--muted); }
 .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand-2); }
