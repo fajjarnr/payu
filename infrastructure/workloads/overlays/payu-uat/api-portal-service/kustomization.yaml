@@ -31,4 +31,6 @@ patches:
                   - name: OIDC_ISSUER
                     value: "https://sso-uat.apps.payu.ocp.fajjjar.my.id/realms/payu"
                   - name: OIDC_JWK_SET_URI
-                    value: "https://sso-uat.apps.payu.ocp.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+                    value: "http://payu-keycloak-service.payu-uat.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
+                  - name: QUARKUS_OIDC_AUTH_SERVER_URL
+                    value: "http://payu-keycloak-service.payu-uat.svc.cluster.local:8080/realms/payu"
