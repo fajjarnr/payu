@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (CICD-FUZZ-001 repo-side + backlog WS reconciliation, 2026-12-09)
+
+- **Schemathesis fuzz timeout + seed (CICD-FUZZ-001)**: kedua copy `schemathesis-task.yaml` (`catalog/` + `tasks/`) kini punya param `REQUEST_TIMEOUT_MS` default `30000` + `HYPOTHESIS_SEED` default `42`, ter-wire ke `--request-timeout` + `--hypothesis-seed` di kedua invokasi (authenticated + fallback). Image ter-pin adalah schemathesis **v3.39.16** (label OCI `org.opencontainers.image.version` pada digest `4ba658e6…`, dibaca dari registry metadata): di v3 `--request-timeout` satuannya **milidetik** (default 10000) dan flag seed adalah `--hypothesis-seed` — v4 memakai detik + `--seed`, jangan disamakan. TDD: guard `test_schemathesis_task_has_fuzz_path_timeout_and_fixed_seed` RED (`KeyError REQUEST_TIMEOUT_MS`) → GREEN; `oc kustomize infrastructure/platform/cicd/tekton/catalog` OK; `sh -n` script OK di kedua copy. **Belum CLOSED penuh**: rerun live pipeline SIT menunggu cluster OpenShift selesai di-deploy (info user 2026-12-09) + kubeconfig tersedia — env sesi ini tidak punya `~/.kube/config` (`oc whoami` error).
+- **TODOS.md rekonsiliasi WS**: baris deep-dive 2026-10-07 "WebSocket server ❌ Tidak ada / Only WEB-OS-008 remains" dikoreksi ke CLOSED 2026-10-13 (`PROGRESS.md`, kode `websocket.py` + BFF `ws-ticket`); klaim "sisa 1 tiket di bawah" audit 2026-10-09 diperjelas menunjuk `PLAT-DRIFT-001`. Item CICD-FUZZ-001 tidak dihapus dari TODOS sampai ada bukti rerun live.
+- **Pre-existing (bukan diff ini)**: `oc kustomize infrastructure/platform/cicd/tekton` gagal ID-conflict Role `deployment-rollout-reader` — terbukti sama di HEAD bersih via `git worktree` (`HEAD-FAILS-ALSO`).
+
 ### Changed (OpenShift 4.18 to 4.22 + operator refresh, 2026-12-05)
 
 - **OCP EUS 4.18.59 → 4.22.22**: `scripts/upgrade-openshift-to-422.sh` (baru, idempoten dan resumable) menuntun hop `4.19.55` → `4.20.46` → `4.21.42` → `4.22.22` lewat channel `eus-4.22`. Pra-syarat: admin-ack penghapusan API 4.19 dan `admissionregistration/v1beta1` 4.20, boot-image opt-out (`machineManagers: []`), hapus CSV `elasticsearch-operator` (maks OCP 4.18), dan naikkan subscription ODF per hop (`stable-4.19`/`4.20`/`4.21`) sebelum lanjut. Verifikasi: `oc get clusterversion` = 4.22.22 `Available=True Progressing=False`, 0 cluster operator degraded, MCP master/worker `Updated=True` (3/3 + 6/6), 9/9 node Ready dengan kubelet `v1.35.9`, Ceph cluster `Ready`.

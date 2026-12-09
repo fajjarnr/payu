@@ -34,6 +34,14 @@ spec:
       type: string
       description: "Key in the secret holding the client secret"
       default: "payu-backend-client-secret"
+    - name: REQUEST_TIMEOUT_MS
+      type: string
+      description: "Per-request timeout in MILLISECONDS (pinned schemathesis v3.39.16 --request-timeout unit); 30000 absorbs slow garbage fuzz paths that flaked at the 10000 default (CICD-FUZZ-001)"
+      default: "30000"
+    - name: HYPOTHESIS_SEED
+      type: string
+      description: "Fixed Hypothesis seed (--hypothesis-seed on pinned v3.39.16) so fuzz failures are reproducible (CICD-FUZZ-001)"
+      default: "42"
   workspaces:
     - name: source
       description: "Workspace used to persist reports"
@@ -100,6 +108,8 @@ spec:
             --checks all \
             --exclude-checks not_a_server_error \
             --header "$HEADER" \
+            --request-timeout "$(params.REQUEST_TIMEOUT_MS)" \
+            --hypothesis-seed "$(params.HYPOTHESIS_SEED)" \
             --experimental=openapi-3.1 \
             --report-dir "$REPORT_DIR" || STATUS=$?
           STATUS=${STATUS:-0}
@@ -115,6 +125,8 @@ spec:
             --exclude-checks status_code_conformance \
             --exclude-checks not_a_server_error \
             --experimental=openapi-3.1 \
+            --request-timeout "$(params.REQUEST_TIMEOUT_MS)" \
+            --hypothesis-seed "$(params.HYPOTHESIS_SEED)" \
             --report-dir "$REPORT_DIR" || STATUS=$?
           STATUS=${STATUS:-0}
           echo "[*] schemathesis exit $STATUS (fallback), reports in $REPORT_DIR"

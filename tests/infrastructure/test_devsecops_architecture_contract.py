@@ -1347,6 +1347,42 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         ]
         self.assertEqual([], offenders)
 
+    def test_schemathesis_task_has_fuzz_path_timeout_and_fixed_seed(self) -> None:
+        # CICD-FUZZ-001: SIT schemathesis flaked on request_timeout for garbage
+        # fuzz paths (e.g. /v1.0/{bytes}) at the pinned default 10000ms and the
+        # failing case was not reproducible (no seed). Pinned image is
+        # schemathesis v3.39.16 (OCI label on digest in the task): there
+        # --request-timeout is MILLISECONDS and the seed flag is
+        # --hypothesis-seed (v4 renames/units differ, do not "fix" to v4 names).
+        for relative in (
+            "infrastructure/platform/cicd/tekton/catalog/schemathesis-task.yaml",
+            "infrastructure/platform/cicd/tekton/tasks/schemathesis-task.yaml",
+        ):
+            with self.subTest(relative=relative):
+                task = load_documents(REPO_ROOT / relative)[0]
+                params = {
+                    param["name"]: param for param in task["spec"]["params"]
+                }
+                self.assertEqual(
+                    "30000", str(params["REQUEST_TIMEOUT_MS"]["default"])
+                )
+                self.assertGreater(
+                    int(str(params["HYPOTHESIS_SEED"]["default"])), 0
+                )
+                script = task["spec"]["steps"][0]["script"]
+                self.assertEqual(
+                    2,
+                    script.count(
+                        '--request-timeout "$(params.REQUEST_TIMEOUT_MS)"'
+                    ),
+                )
+                self.assertEqual(
+                    2,
+                    script.count(
+                        '--hypothesis-seed "$(params.HYPOTHESIS_SEED)"'
+                    ),
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

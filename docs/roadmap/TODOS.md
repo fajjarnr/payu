@@ -83,7 +83,7 @@ No open gate — PARTNER-PROD-007..011 ✅ Selesai 1.18.9–1.18.21 → `CHANGEL
 
 ### Audit 2026-10-09 — Live Web-App CRUD + Infra Sweep (REMEDIATED 2026-10-09)
 
-> Run: sweep 24 rute customer + 9 rute backoffice via `https://payu-dev.apps.fajjjar.my.id`, probe ~35 endpoint read, eksekusi mutasi nyata, spot-check 5 database, scan log 24h 26 service. 15/16 tiket FIXED + deployed (`web-app 1.18.127`, backend `1.18.126` — detail + bukti di `CHANGELOG.md [Unreleased]`); sisa 1 tiket di bawah. Env imperative (tx Redis, promo topic) → konvergen git via `PLAT-DRIFT-001`.
+> Run: sweep 24 rute customer + 9 rute backoffice via `https://payu-dev.apps.fajjjar.my.id`, probe ~35 endpoint read, eksekusi mutasi nyata, spot-check 5 database, scan log 24h 26 service. 15/16 tiket FIXED + deployed (`web-app 1.18.127`, backend `1.18.126` — detail + bukti di `CHANGELOG.md [Unreleased]`); sisa 1 tiket = env imperative (tx Redis, promo topic) → konvergen git via `PLAT-DRIFT-001` (Platform Deploy Queue).
 
 | Key            | Pri | Temuan                                                                                                                                                                               | Bukti                                                                                                                                                                                                           | Sisa                                                                                                                      |
 | :------------- | :-- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
@@ -153,7 +153,7 @@ Catatan sesi 2026-08-26: audit + fix + E2E — login 3/3 stabil → dashboard; r
 
 | Key | Pri | Temuan | Bukti | Sisa |
 | CICD-PERF-004 | P3 | **Kapasitas batch** — kontensi terbukti (3 build bersamaan = 36–60m vs 18m single-run) tapi profil beban akan berubah total pasca CICD-PERF-001 (download dependency = bottleneck dominan hari ini) | Batch 2026-08-24 21:25 wallet/va-simulator/support; cluster 4 worker | DEFERRED dengan pemicu objektif: pasca-pilot, uji ulang batch 3 build; bila p95 >15m → eval concurrency policy dulu, baru tambah worker |
-| CICD-FUZZ-001 | P3 | **Schemathesis SIT flaky** — `request_timeout` 0/N pada path sampah fuzz (`GET /v1.0/{bytes}`, `/v1/partner/{bytes}`), `[FLAKY]` tak terreproduksi; direct curl path sama → 400 0.25s. Tiap fail = 44-45 passed + 1-2 timeout; biller lolos percobaan ke-5, dukcapil+qris ke-4, va ke-6 (`wwf96` 8/8, fuzz 6m46s bersih). Teori kontensi GUGUR: run solo tetap gagal pola sama → murni luck per-run | `biller gwvwl/hksbp/smqvn/qzg8p FAIL → 6b4tm PASS`; `dukcapil 7n6px/24mjc/5z2f6`, `qris 9jkrb/666f8/j7xxf`, `va vd9xj/lgjfp/qkg6f/pfp5c` FAIL; `dukcapil slhmg`, `qris dkhl7`, `va wwf96` PASS 2026-09-12 | Semua hijau 2026-09-12; tindak lanjut DEFERRED = timeout khusus fuzz-path atau seed tetap agar reproduksibel |
+| CICD-FUZZ-001 | P3 | **Schemathesis SIT flaky** — `request_timeout` 0/N pada path sampah fuzz (`GET /v1.0/{bytes}`, `/v1/partner/{bytes}`), `[FLAKY]` tak terreproduksi; direct curl path sama → 400 0.25s. Tiap fail = 44-45 passed + 1-2 timeout; biller lolos percobaan ke-5, dukcapil+qris ke-4, va ke-6 (`wwf96` 8/8, fuzz 6m46s bersih). Teori kontensi GUGUR: run solo tetap gagal pola sama → murni luck per-run | `biller gwvwl/hksbp/smqvn/qzg8p FAIL → 6b4tm PASS`; `dukcapil 7n6px/24mjc/5z2f6`, `qris 9jkrb/666f8/j7xxf`, `va vd9xj/lgjfp/qkg6f/pfp5c` FAIL; `dukcapil slhmg`, `qris dkhl7`, `va wwf96` PASS 2026-09-12 | Repo-side SELESAI 2026-12-09: param `REQUEST_TIMEOUT_MS=30000` + `HYPOTHESIS_SEED=42` di kedua copy `schemathesis-task.yaml` (catalog+tasks), guard `test_schemathesis_task_has_fuzz_path_timeout_and_fixed_seed` GREEN, `oc kustomize catalog` OK, `sh -n` OK. Sisa: rerun live pipeline SIT untuk CLOSED penuh — menunggu cluster OpenShift selesai di-deploy user + kubeconfig tersedia di env ini |
 
 ### Audit 2026-09-11 — Identity Drift SIT/UAT
 
@@ -230,8 +230,8 @@ NotificationService
 | ---------------------------------- | ------------ | ------------------------------------------------ |
 | `useWebSocket` hook (frontend)     | ✅ Ada       | Exponential backoff, reconnect max 10            |
 | `useAnalyticsWebSocket` (frontend) | ✅ Ada       | Listen `BALANCE_UPDATE` events                   |
-| WebSocket server                   | ❌ Tidak ada | `/ws/analytics` → 404, `/ws/notifications` → 404 |
-| Analytics broadcast                | ❌ Tidak ada | Consumer simpan ke DB saja                       |
+| WebSocket server                   | ✅ Ada       | `GET /ws/analytics/{accountId}` analytics-service (`websocket.py`) + BFF `POST /api/ws-ticket` HMAC — WEB-OS-008 CLOSED 2026-10-13 (`PROGRESS.md`); `/ws/notifications` tetap tidak ada (REST fallback) |
+| Analytics broadcast                | ✅ Ada       | Pipeline `WALLET_BALANCE_CHANGED` (kafka_consumer → connection_manager) broadcast ke koneksi WS live |
 
 #### Redis & Queue
 
@@ -247,12 +247,14 @@ NotificationService
 | Route                   | Status          | Impact                                          |
 | ----------------------- | --------------- | ----------------------------------------------- |
 | `/api/v1/notifications` | ✅ Registered   | Notification API reachable (verified 200)       |
-| `/ws/analytics`         | ❌ No WS server | Real-time analytics unavailable (REST fallback) |
-| `/ws/notifications`     | ❌ No WS server | Real-time notifications unavailable             |
+| `/ws/analytics`         | ✅ Registered   | Real-time analytics live via Route TLS `analytics-ws` + `NEXT_PUBLIC_WS_URL` (WEB-OS-008, 2026-10-13) |
+| `/ws/notifications`     | ❌ No WS server | Real-time notifications unavailable (REST fallback) |
 | `/api/v1/transactions`  | ✅ Registered   | Transfer works                                  |
 | `/api/v1/wallets`       | ✅ Registered   | Wallet works                                    |
 
 **Summary**: Dev auth restored (SSO-DEV-KC-001, NOTIF-PRINCIPAL-001 closed) — 44/44 pods Ready, live e2e login-flow 14/14 + notifications 6/6, web-app vitest 1173/1174. The "notification API not exposed via gateway" claim (WEB-OS-006/007/009) was wrong: routing was always present; 401/403/500 traced to the Keycloak-host drift and the principal-claim mismatch. Only WEB-OS-008 (WebSocket server) remains, as a product decision.
+
+> **Koreksi 2026-12-09**: klaim "Only WEB-OS-008 remains" + baris WS ❌ di atas adalah snapshot 2026-10-07; WEB-OS-008 CLOSED 2026-10-13 (`PROGRESS.md#WEB-OS-008`, kode `websocket.py` + test). Sisa halaman `/analytics` memetakan payload `wallet_balance` ke kartu = enhancement produk, bukan tiket terbuka.
 
 ### Audit 2026-10-20: E2E payu-dev fresh cluster
 
