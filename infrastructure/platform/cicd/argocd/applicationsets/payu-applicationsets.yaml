@@ -158,6 +158,7 @@ spec:
           - CreateNamespace=true
           - PrunePropagationPolicy=foreground
           - PruneLast=true
+---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
