@@ -30,3 +30,13 @@ patches:
         OIDC_JWK_SET_URI: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
         KEYCLOAK_URL: "https://sso-sit.apps.payu.ocp.fajjjar.my.id"
         NEXT_PUBLIC_BASE_URL: "https://sit.payu.fajjjar.my.id"
+  - target:
+      kind: Route
+      name: web-app
+    patch: |-
+      apiVersion: route.openshift.io/v1
+      kind: Route
+      metadata:
+        name: web-app
+      spec:
+        host: app-sit.apps.payu.ocp.fajjjar.my.id

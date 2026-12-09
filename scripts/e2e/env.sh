@@ -4,8 +4,8 @@
 PAYU_ENV="${PAYU_ENV:-payu-dev}"
 case "$PAYU_ENV" in
   payu-dev)    SSO_HOST="sso-dev.apps.payu.ocp.fajjjar.my.id"; APP_HOST="payu-dev.apps.payu.ocp.fajjjar.my.id" ;;
-  payu-sit)    SSO_HOST="sso-sit.apps.fajjjar.my.id"; APP_HOST="app-sit.apps.fajjjar.my.id" ;;
-  payu-uat)    SSO_HOST="sso-uat.apps.fajjjar.my.id"; APP_HOST="app-uat.apps.fajjjar.my.id" ;;
+  payu-sit)    SSO_HOST="sso-sit.apps.payu.ocp.fajjjar.my.id"; APP_HOST="app-sit.apps.payu.ocp.fajjjar.my.id" ;;
+  payu-uat)    SSO_HOST="sso-uat.apps.payu.ocp.fajjjar.my.id"; APP_HOST="app-uat.apps.payu.ocp.fajjjar.my.id" ;;
   payu-preprod) SSO_HOST="sso-preprod.apps.fajjjar.my.id"; APP_HOST="app-preprod.apps.fajjjar.my.id" ;;
   *) echo "ERROR: unknown PAYU_ENV=$PAYU_ENV (want payu-dev|payu-sit|payu-uat|payu-preprod)" >&2; exit 1 ;;
 esac

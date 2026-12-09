@@ -10,7 +10,7 @@ metadata:
     app.kubernetes.io/component: gateway
     ingress.payu.io/class: shared
 spec:
-  host: gateway-sit.apps.fajjjar.my.id
+  host: gateway-sit.apps.payu.ocp.fajjjar.my.id
   port:
     targetPort: http
   to:

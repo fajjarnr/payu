@@ -172,7 +172,7 @@ patches:
     data:
       KEYCLOAK_SERVER_URL: http://payu-keycloak-service.payu-sit.svc.cluster.local:8080
       KEYCLOAK_URL: http://payu-keycloak-service.payu-sit.svc.cluster.local:8080
-# Web app route uses shared ingress domain (apps.fajjjar.my.id)
+# Web app route uses new-cluster ingress domain (apps.payu.ocp.fajjjar.my.id)
 - target:
     kind: Route
     name: web-app
@@ -184,7 +184,7 @@ patches:
       labels:
         ingress.payu.io/class: shared
     spec:
-      host: app-sit.apps.fajjjar.my.id
+      host: app-sit.apps.payu.ocp.fajjjar.my.id
 # Env-aligned database credentials + FQDNs (matches data layer CNPG app secret)
 - target:
     kind: Secret
