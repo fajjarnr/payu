@@ -43,6 +43,7 @@ import PageHeader from "@/components/PageHeader";
 import { MutationPresets } from "@/lib/mutation-config";
 import CMSService from "@/services/CMSService";
 import StatCards from "../_components/StatCards";
+import PanelTitle from "../_components/PanelTitle";
 
 const labelStyle: CSSProperties = {
   fontSize: 12,
@@ -667,7 +668,11 @@ export default function CMSPage() {
         </Flex>
       </Card>
 
-      <Card style={{ borderRadius: 24 }} styles={{ body: { padding: 0, overflow: "hidden" } }}>
+      <Card
+        title={<PanelTitle title="Konten aktif" subtitle="Kelola banner, promo, alert, dan popup" />}
+        style={{ borderRadius: 24 }}
+        styles={{ body: { padding: 0, overflow: "hidden" } }}
+      >
         <Table<Content>
           scroll={{ x: "max-content" }}
           columns={columns}

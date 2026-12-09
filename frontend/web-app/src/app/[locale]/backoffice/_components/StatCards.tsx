@@ -1,51 +1,96 @@
 'use client';
 
 import type { ComponentType, CSSProperties } from 'react';
-import { Card, Col, Row, Space, Typography } from 'antd';
+import { Card, Col, Flex, Row, Typography } from 'antd';
 
 export interface StatItem {
   label: string;
   value: string;
   icon: ComponentType<{ style?: CSSProperties }>;
+  foot?: string;
+  tone?: 'default' | 'warn' | 'danger';
 }
 
-const labelStyle: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 600,
-  color: 'var(--ant-color-text-secondary)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.1em',
+const toneStyles: Record<
+  NonNullable<StatItem['tone']>,
+  { background: string; color: string }
+> = {
+  default: {
+    background: 'var(--ant-color-primary-bg)',
+    color: 'var(--ant-color-primary-text)',
+  },
+  warn: {
+    background: 'var(--ant-color-warning-bg)',
+    color: 'var(--ant-color-warning-text)',
+  },
+  danger: {
+    background: 'var(--ant-color-error-bg)',
+    color: 'var(--ant-color-error)',
+  },
 };
 
 export default function StatCards({ stats }: { stats: StatItem[] }) {
   return (
-    <Row gutter={[24, 24]}>
-      {stats.map((stat, i) => (
-        <Col key={i} xs={24} md={12} lg={6}>
-          <Card>
-            <Space size={20} align="center">
-              <div
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: 'var(--ant-color-primary-bg)',
-                  color: 'var(--ant-color-primary-text)',
-                }}
-              >
-                <stat.icon style={{ fontSize: 24 }} />
-              </div>
-              <Space orientation="vertical" size={2}>
-                <Typography.Text strong style={labelStyle}>{stat.label}</Typography.Text>
-                <Typography.Title level={3} style={{ margin: 0 }}>{stat.value}</Typography.Title>
-              </Space>
-            </Space>
-          </Card>
-        </Col>
-      ))}
+    <Row gutter={[16, 16]}>
+      {stats.map((stat, i) => {
+        const tone = toneStyles[stat.tone ?? 'default'];
+        return (
+          <Col key={i} xs={24} sm={12} xl={6}>
+            <Card
+              style={{ height: '100%', borderRadius: 20 }}
+              styles={{ body: { padding: '18px 20px' } }}
+            >
+              <Flex vertical gap={8}>
+                <Flex align="center" justify="space-between" gap={12}>
+                  <Typography.Text
+                    strong
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 500,
+                      color: 'var(--ant-color-text-secondary)',
+                    }}
+                  >
+                    {stat.label}
+                  </Typography.Text>
+                  <span
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 10,
+                      display: 'grid',
+                      placeItems: 'center',
+                      flexShrink: 0,
+                      background: tone.background,
+                      color: tone.color,
+                    }}
+                  >
+                    <stat.icon style={{ fontSize: 18 }} />
+                  </span>
+                </Flex>
+                <div
+                  style={{
+                    fontSize: 28,
+                    fontWeight: 600,
+                    letterSpacing: '-0.035em',
+                    lineHeight: 1.15,
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {stat.value}
+                </div>
+                {stat.foot ? (
+                  <Typography.Text
+                    type="secondary"
+                    style={{ fontSize: 12 }}
+                  >
+                    {stat.foot}
+                  </Typography.Text>
+                ) : null}
+              </Flex>
+            </Card>
+          </Col>
+        );
+      })}
     </Row>
   );
 }

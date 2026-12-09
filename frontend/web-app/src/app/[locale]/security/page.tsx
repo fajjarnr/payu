@@ -3,6 +3,7 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
+import PageHeader from "@/components/PageHeader";
 import { Link } from "@/lib/navigation";
 import {
   ShieldCheck,
@@ -21,6 +22,7 @@ import {
   Switch,
   Tag,
   Typography,
+  theme,
 } from "antd";
 import {
   useBiometricRegistrations,
@@ -36,8 +38,17 @@ import { DANGER_PANEL_BG } from "@/theme/tokens";
 
 const { Title, Text, Paragraph } = Typography;
 
+const rowStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 16,
+  padding: "14px 0",
+};
+
 export default function SecurityPage() {
   const t = useTranslations("security");
+  const { token } = theme.useToken();
   const { user } = useAuthStore();
   const username = user?.username ?? "";
   const { data: biometricRegs } = useBiometricRegistrations(username);
@@ -62,11 +73,15 @@ export default function SecurityPage() {
         }
         let credential = "";
         try {
+          // window typing is incomplete for WebAuthn; the guard checks the
+          // runtime property before the constructor is used.
+          const webAuthnWindow = window as unknown as {
+            PublicKeyCredential?: unknown;
+          };
           if (
             typeof navigator !== "undefined" &&
             navigator.credentials &&
-            (window as unknown as { PublicKeyCredential?: unknown })
-              .PublicKeyCredential
+            webAuthnWindow.PublicKeyCredential
           ) {
             const createOptions = {
               publicKey: {
@@ -89,14 +104,14 @@ export default function SecurityPage() {
               createOptions as unknown as CredentialCreationOptions,
             )) as unknown as PublicKeyCredential;
             if (cred) {
+              // PublicKeyCredential.response is typed as the base
+              // AuthenticatorResponse; attestationObject is only on
+              // AuthenticatorAttestationResponse at runtime.
+              const attestationResponse = cred.response as unknown as {
+                attestationObject?: ArrayBuffer;
+              };
               const raw =
-                (
-                  cred.response as unknown as {
-                    attestationObject?: ArrayBuffer;
-                  }
-                )?.attestationObject ||
-                cred.rawId ||
-                "";
+                attestationResponse.attestationObject || cred.rawId || "";
               credential =
                 typeof raw === "string"
                   ? raw
@@ -136,199 +151,184 @@ export default function SecurityPage() {
     }
   };
 
+
   return (
     <DashboardLayout>
       <SkipLink />
-      <Space orientation="vertical" size="large" style={{ width: "100%" }}>
-        <Row justify="space-between" align="middle" gutter={[16, 16]}>
-          <Col xs={24} md={16}>
-            <Title level={1} style={{ marginBottom: 4 }}>
-              {t("title")}
-            </Title>
-            <Text type="secondary">{t("subtitle")}</Text>
-          </Col>
-          <Col xs={24} md={8}>
-            <Tag
-              color="success"
-              icon={<ShieldCheck style={{ fontSize: 14 }} />}
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: 2,
-                padding: "10px 20px",
-              }}
-            >
-              {t("mfaBiometric")}
-            </Tag>
-          </Col>
-        </Row>
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={
+          <Tag
+            color="success"
+            icon={<ShieldCheck style={{ fontSize: 14 }} />}
+            style={{
+              marginInlineEnd: 0,
+              padding: "6px 14px",
+              fontSize: 12,
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+            }}
+          >
+            {t("mfaBiometric")}
+          </Tag>
+        }
+      />
 
-        <Row gutter={[24, 24]}>
-          <Col xs={24} md={12}>
-            <Card style={{ height: "100%", borderRadius: 24 }}>
-              <Space
-                orientation="vertical"
-                size="large"
-                style={{ width: "100%" }}
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+        {/* Protection status banner */}
+        <Card
+          style={{
+            backgroundColor: token.colorPrimaryBg,
+            borderColor: token.colorPrimaryBorder,
+          }}
+          styles={{ body: { padding: "20px 24px" } }}
+        >
+          <Row gutter={[16, 16]} align="middle" wrap={false}>
+            <Col flex="none">
+              <ShieldCheck
+                style={{ fontSize: 28, color: token.colorPrimaryText }}
+              />
+            </Col>
+            <Col flex="auto" style={{ minWidth: 0 }}>
+              <Text strong style={{ display: "block" }}>
+                {t("securityStatus", {
+                  status: hasBiometric ? t("statusActive") : t("statusInactive"),
+                })}
+              </Text>
+              <Text type="secondary" style={{ fontSize: 13 }}>
+                {t("biometricThresholdPrefix")}{" "}
+                {formatCurrency(1000000)}
+              </Text>
+            </Col>
+            <Col flex="none">
+              <Tag
+                color={hasBiometric ? "success" : "default"}
+                style={{ marginInlineEnd: 0, fontWeight: 600 }}
               >
-                <Space size="middle" align="center">
+                {hasBiometric ? t("statusActive") : t("statusInactive")}
+              </Tag>
+            </Col>
+          </Row>
+        </Card>
+
+        <Row gutter={[16, 16]}>
+          {/* Protection panel */}
+          <Col xs={24} lg={14}>
+            <Card
+              title={
+                <div>
+                  <Title level={2} style={{ margin: 0, fontSize: 18 }}>
+                    {t("securitySettings")}
+                  </Title>
+                  <Text type="secondary" style={{ fontSize: 13 }}>
+                    {t("mfaBiometric")}
+                  </Text>
+                </div>
+              }
+              style={{ height: "100%" }}
+            >
+              <div style={{ ...rowStyle, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
+                <Space size={14} align="center">
                   <Avatar
-                    size={64}
-                    icon={<Fingerprint style={{ fontSize: 32 }} />}
+                    size={40}
+                    icon={<Fingerprint style={{ fontSize: 20 }} />}
                     style={{
-                      backgroundColor: "var(--ant-color-primary-bg)",
-                      color: "var(--ant-color-primary-text)",
+                      flex: "none",
+                      backgroundColor: token.colorPrimaryBg,
+                      color: token.colorPrimaryText,
                     }}
                   />
-                  <Space orientation="vertical" size={0}>
-                    <Text strong style={{ fontSize: 20 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <Text strong style={{ display: "block" }}>
                       {t("mfaBiometric")}
                     </Text>
-                    <Text
-                      type="secondary"
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        textTransform: "uppercase",
-                        letterSpacing: 2,
-                      }}
-                    >
+                    <Text type="secondary" style={{ fontSize: 13 }}>
                       {t("twoFactorAuth")}
                     </Text>
-                  </Space>
+                  </div>
                 </Space>
+                <Switch
+                  checked={hasBiometric}
+                  onChange={handleBiometricToggle}
+                  aria-label={t("biometricSwitchLabel")}
+                />
+              </div>
 
-                <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-                  {t("biometricThresholdPrefix")}{" "}
-                  <Text strong>{formatCurrency(1000000)}</Text>.
-                </Paragraph>
-                <Card type="inner">
-                  <Row justify="space-between" align="middle" gutter={[12, 12]}>
-                    <Col>
-                      <Text
-                        strong
-                        style={{
-                          fontSize: 12,
-                          textTransform: "uppercase",
-                          letterSpacing: 2,
-                        }}
-                      >
-                        {t("securityStatus", {
-                          status: hasBiometric
-                            ? t("statusActive")
-                            : t("statusInactive"),
-                        })}
-                      </Text>
-                    </Col>
-                    <Col>
-                      <Switch
-                        checked={hasBiometric}
-                        onChange={handleBiometricToggle}
-                        aria-label={t("biometricSwitchLabel")}
-                      />
-                    </Col>
-                  </Row>
-                </Card>
-              </Space>
-            </Card>
-          </Col>
-
-          <Col xs={24} md={12}>
-            <Card style={{ height: "100%", borderRadius: 24 }}>
-              <Space
-                orientation="vertical"
-                size="large"
-                style={{ width: "100%" }}
-              >
-                <Space size="middle" align="center">
+              <div style={rowStyle}>
+                <Space size={14} align="center">
                   <Avatar
-                    size={64}
-                    icon={<Key style={{ fontSize: 32 }} />}
+                    size={40}
+                    icon={<Key style={{ fontSize: 20 }} />}
                     style={{
-                      backgroundColor: "var(--ant-color-primary-bg)",
-                      color: "var(--ant-color-primary-text)",
+                      flex: "none",
+                      backgroundColor: token.colorPrimaryBg,
+                      color: token.colorPrimaryText,
                     }}
                   />
-                  <Space orientation="vertical" size={0}>
-                    <Text strong style={{ fontSize: 20 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <Text strong style={{ display: "block" }}>
                       {t("deviceToken")}
                     </Text>
-                    <Text
-                      type="secondary"
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        textTransform: "uppercase",
-                        letterSpacing: 2,
-                      }}
-                    >
+                    <Text type="secondary" style={{ fontSize: 13 }}>
                       {t("hardwareEncryption")}
                     </Text>
-                  </Space>
+                  </div>
                 </Space>
-
-                <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-                  {t("deviceTokenDescription")}
-                </Paragraph>
                 <a
                   href="https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu/account/#/security/signingin"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <Button type="primary" block style={{ height: 56 }}>
-                    {t("setupSsoAuthenticator")}
-                  </Button>
+                  <Button>{t("setupSsoAuthenticator")}</Button>
                 </a>
-              </Space>
+              </div>
+            </Card>
+          </Col>
+
+          {/* Sessions panel */}
+          <Col xs={24} lg={10}>
+            <Card
+              title={
+                <Row justify="space-between" align="middle" gutter={[8, 8]}>
+                  <Col>
+                    <Title level={2} style={{ margin: 0, fontSize: 18 }}>
+                      {t("authenticatedSessions")}
+                    </Title>
+                  </Col>
+                  <Col>
+                    <Tag style={{ marginInlineEnd: 0, fontWeight: 600 }}>
+                      {t("notAvailable")}
+                    </Tag>
+                  </Col>
+                </Row>
+              }
+              style={{ height: "100%" }}
+            >
+              <Empty
+                image={
+                  <Monitor
+                    style={{
+                      fontSize: 44,
+                      color: token.colorTextQuaternary,
+                    }}
+                  />
+                }
+                description={
+                  <Text type="secondary" style={{ fontSize: 13 }}>
+                    {t("sessionsUnavailable")}
+                  </Text>
+                }
+                style={{ margin: "16px 0" }}
+              />
             </Card>
           </Col>
         </Row>
 
-        <Card
-          style={{ borderRadius: 24 }}
-          title={t("authenticatedSessions")}
-          extra={
-            <Tag
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: 2,
-              }}
-            >
-              {t("notAvailable")}
-            </Tag>
-          }
-        >
-          <Empty
-            image={
-              <Monitor
-                style={{
-                  fontSize: 48,
-                  color: "var(--ant-color-text-quaternary)",
-                }}
-              />
-            }
-            description={
-              <Text
-                type="secondary"
-                strong
-                style={{
-                  fontSize: 12,
-                  textTransform: "uppercase",
-                  letterSpacing: 2,
-                }}
-              >
-                {t("sessionsUnavailable")}
-              </Text>
-            }
-          />
-        </Card>
-
+        {/* Panic protocol */}
         <Card
           style={{
-            borderRadius: 24,
             // A fixed deep red: the error colour is light in dark mode, where
             // a white label would measure 3.6:1.
             backgroundColor: DANGER_PANEL_BG,
@@ -366,7 +366,7 @@ export default function SecurityPage() {
                   <Button
                     block
                     style={{
-                      height: 64,
+                      height: 56,
                       backgroundColor: "var(--ant-color-bg-container)",
                       color: "var(--ant-color-error)",
                       borderColor: "transparent",

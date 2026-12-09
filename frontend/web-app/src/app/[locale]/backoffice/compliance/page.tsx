@@ -32,6 +32,7 @@ import type { AuditReport } from "@/services";
 import { notify } from "@/lib/notify";
 import StatCards from "../_components/StatCards";
 import PageHeader from "@/components/PageHeader";
+import PanelTitle from "../_components/PanelTitle";
 
 const labelStyle: CSSProperties = {
   fontSize: 12,
@@ -258,7 +259,11 @@ export default function CompliancePage() {
         </Flex>
       </Card>
 
-      <Card style={{ borderRadius: 24 }} styles={{ body: { padding: 0, overflow: "hidden" } }}>
+      <Card
+        title={<PanelTitle title="Audit log" subtitle="Pencarian dan riwayat kepatuhan" />}
+        style={{ borderRadius: 24 }}
+        styles={{ body: { padding: 0, overflow: "hidden" } }}
+      >
         <Table<ComplianceAuditRow>
           scroll={{ x: "max-content" }}
           columns={columns}

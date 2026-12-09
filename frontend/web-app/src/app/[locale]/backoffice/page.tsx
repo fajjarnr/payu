@@ -4,26 +4,20 @@ import { Link } from '@/lib/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Users, AlertTriangle, Headphones, FileText, ClipboardCheck, ArrowUpRight } from '@/components/icons';
 import { BackofficeService, BackofficeKycStatus, FraudCaseStatus, CustomerCaseStatus } from '@/services';
-import { Card, Col, Row, Space, Tag, Typography } from 'antd';
+import { Space, Typography } from 'antd';
+import PageHeader from '@/components/PageHeader';
+import StatCards from './_components/StatCards';
 import type { CSSProperties } from 'react';
-import { ON_PRIMARY } from '@/theme/tokens';
 
 const tileStyle: CSSProperties = {
-  width: 48,
-  height: 48,
-  borderRadius: 24,
+  width: 40,
+  height: 40,
+  borderRadius: 12,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
 };
 
-const labelStyle: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 600,
-  color: 'var(--ant-color-text-secondary)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.1em',
-};
 export default function BackofficeDashboard() {
   const { data: kyc } = useQuery({
     queryKey: ['kyc-reviews', 'PENDING', 0],
@@ -40,11 +34,6 @@ export default function BackofficeDashboard() {
   const kycCount = Array.isArray(kyc) ? kyc.length : 0;
   const fraudCount = Array.isArray(fraud) ? fraud.length : 0;
   const ticketCount = Array.isArray(tickets) ? tickets.length : 0;
-  const stats = [
-    { label: 'KYC Tertunda', value: String(kycCount), change: 'ANTRIAN', icon: Users, bg: 'var(--ant-color-primary-bg)', fg: 'var(--ant-color-primary-text)' },
-    { label: 'Fraud Terbuka', value: String(fraudCount), change: 'ANTRIAN', icon: AlertTriangle, bg: 'var(--ant-color-error-bg)', fg: 'var(--ant-color-error)' },
-    { label: 'Tiket Terbuka', value: String(ticketCount), change: 'ANTRIAN', icon: Headphones, bg: 'var(--ant-color-primary-bg)', fg: 'var(--ant-color-primary-text)' },
-  ];
 
   const quickLinks = [
     { name: 'KYC Reviews', description: 'Review pending customer verifications', href: '/backoffice/kyc', icon: Users },
@@ -55,58 +44,83 @@ export default function BackofficeDashboard() {
   ];
 
   return (
-    <Space orientation="vertical" size={32} style={{ width: '100%', paddingBottom: 48 }}>
+    <Space orientation="vertical" size={24} style={{ width: '100%', paddingBottom: 48 }}>
+      <PageHeader
+        title="Command Center"
+        subtitle="Pantau operasional PayU secara real-time."
+        actions={
+          <Link href="/backoffice/compliance" style={{ fontWeight: 600 }}>
+            Audit log
+          </Link>
+        }
+      />
+
+      <StatCards
+        stats={[
+          { label: 'KYC tertunda', value: String(kycCount), foot: 'Antrean review', icon: Users, tone: 'warn' },
+          { label: 'Fraud terbuka', value: String(fraudCount), foot: 'Perlu investigasi', icon: AlertTriangle, tone: 'danger' },
+          { label: 'Tiket terbuka', value: String(ticketCount), foot: 'Antrean CS', icon: Headphones },
+          { label: 'Perlu perhatian', value: String(kycCount + fraudCount + ticketCount), foot: 'Total antrean', icon: ClipboardCheck },
+        ]}
+      />
+
       <div>
-        <Typography.Title level={1} style={{ margin: 0 }}>Command Center</Typography.Title>
-        <Typography.Text type="secondary">Sistem orkestrasi internal PayU Digital Banking.</Typography.Text>
-      </div>
-
-      <Row gutter={[24, 24]}>
-        {stats.map((stat, i) => (
-          <Col key={i} xs={24} md={8}>
-            <Card>
-              <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-                <Space align="start" style={{ width: '100%', justifyContent: 'space-between' }}>
-                  <div style={{ ...tileStyle, background: stat.bg, color: stat.fg }}>
-                    <stat.icon style={{ fontSize: 24 }} />
-                  </div>
-                  <Tag color="green">{stat.change}</Tag>
-                </Space>
-                <div>
-                  <Typography.Text strong style={labelStyle}>{stat.label}</Typography.Text>
-                  <Typography.Title level={2} style={{ margin: 0, fontVariantNumeric: 'tabular-nums' }}>{stat.value}</Typography.Title>
-                </div>
-              </Space>
-            </Card>
-          </Col>
-        ))}
-      </Row>
-
-      <Row gutter={[24, 24]}>
-        {quickLinks.map((link, i) => (
-          <Col key={i} xs={24} md={12} lg={8}>
-            <Link href={link.href} style={{ textDecoration: 'none' }}>
-              <Card hoverable style={{ height: '100%' }}>
-                <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-                  <Space align="start" style={{ width: '100%', justifyContent: 'space-between' }}>
-                    <div style={{ ...tileStyle, width: 56, height: 56, background: 'var(--ant-color-primary)', color: ON_PRIMARY }}>
-                      <link.icon style={{ fontSize: 28 }} />
-                    </div>
-                    <div style={{ ...tileStyle, width: 40, height: 40, background: 'var(--ant-color-fill-tertiary)', color: 'var(--ant-color-text-secondary)' }}>
-                      <ArrowUpRight style={{ fontSize: 20 }} />
-                    </div>
-                  </Space>
-                  <div>
-                    <Typography.Title level={3} style={{ marginBottom: 8 }}>{link.name}</Typography.Title>
-                    <Typography.Text type="secondary">{link.description}</Typography.Text>
-                  </div>
-                  <Typography.Text strong style={labelStyle}>Open Management &rarr;</Typography.Text>
-                </Space>
-              </Card>
+        <Typography.Title level={3} style={{ margin: '0 0 12px' }}>
+          Akses cepat
+        </Typography.Title>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
+            gap: 12,
+          }}
+        >
+          {quickLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="payu-focus-ring"
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+                padding: 16,
+                minHeight: 132,
+                borderRadius: 16,
+                border: '1px solid var(--ant-color-border-secondary)',
+                background: 'var(--ant-color-bg-container)',
+                textDecoration: 'none',
+              }}
+            >
+              <div
+                style={{
+                  ...tileStyle,
+                  background: 'var(--ant-color-primary-bg)',
+                  color: 'var(--ant-color-primary-text)',
+                }}
+              >
+                <link.icon style={{ fontSize: 20 }} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <Typography.Text strong style={{ display: 'block', fontSize: 15 }}>
+                  {link.name}
+                </Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                  {link.description}
+                </Typography.Text>
+              </div>
+              <ArrowUpRight
+                style={{
+                  fontSize: 16,
+                  color: 'var(--ant-color-text-secondary)',
+                  alignSelf: 'flex-end',
+                  marginTop: 'auto',
+                }}
+              />
             </Link>
-          </Col>
-        ))}
-      </Row>
+          ))}
+        </div>
+      </div>
     </Space>
   );
 }

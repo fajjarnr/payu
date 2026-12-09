@@ -1,23 +1,44 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import SupportService from "@/services/SupportService";
 import DashboardLayout from "@/components/DashboardLayout";
+import PageHeader from "@/components/PageHeader";
 import {
   MessageCircle,
   Mail,
   ExternalLink,
   HelpCircle,
+  Search,
+  ChevronRight,
 } from "@/components/icons";
-import { Button, Card, Col, Row, Space, Tag, theme, Typography } from "antd";
+import {
+  Button,
+  Card,
+  Col,
+  Input,
+  Row,
+  Space,
+  Tag,
+  theme,
+  Typography,
+} from "antd";
 import { useTranslations } from "next-intl";
 import { SkipLink } from "@/lib/a11y";
 import { ON_PRIMARY } from "@/theme/tokens";
 
+const metaCaps: React.CSSProperties = {
+  fontSize: 12,
+  fontWeight: 600,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
+};
+
 export default function SupportPage() {
   const t = useTranslations("support");
   const { token } = theme.useToken();
+  const [searchTerm, setSearchTerm] = useState("");
 
   // Live chat and phone have no backend or published number in this deployment;
   // the only support channels that actually exist are the ticket form (POST
@@ -52,6 +73,12 @@ export default function SupportPage() {
     desc: f.answer,
     icon: HelpCircle,
   }));
+  const visibleFaqs = faqs.filter(
+    (faq) =>
+      !searchTerm ||
+      faq.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      faq.desc.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
 
   const getChannelColor = (color: string) => {
     if (color === "primary") return token.colorPrimary;
@@ -62,162 +89,157 @@ export default function SupportPage() {
   return (
     <DashboardLayout>
       <SkipLink />
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={
+          <Button href="/api/v1/health" target="_blank" rel="noreferrer">
+            {t("systemStatus")}
+          </Button>
+        }
+      />
+
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-        {/* Header */}
-        <Space orientation="vertical" size={4}>
-          <Typography.Title level={1} style={{ marginBottom: 0 }}>
-            {t("title")}
-          </Typography.Title>
-          <Typography.Text type="secondary">{t("subtitle")}</Typography.Text>
-        </Space>
+        {/* Search */}
+        <Input
+          size="large"
+          allowClear
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          prefix={
+            <Search
+              style={{ width: 18, height: 18, color: token.colorTextSecondary }}
+            />
+          }
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("searchPlaceholder")}
+          style={{ maxWidth: 560 }}
+        />
 
         {/* Support Channels */}
         <Row gutter={[16, 16]}>
           {supportChannels.map((channel, i) => (
             <Col key={i} xs={24} sm={12} lg={8}>
-              <Card
-                style={{ height: "100%" }}
-                styles={{
-                  body: {
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    textAlign: "center",
-                    height: "100%",
-                  },
-                }}
-              >
-                <div
-                  style={{
-                    width: 80,
-                    height: 80,
-                    marginBottom: 24,
-                    borderRadius: 24,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: getChannelColor(channel.color),
-                    color: ON_PRIMARY,
-                  }}
-                >
-                  <channel.icon style={{ fontSize: 40 }} />
-                </div>
-                <Typography.Title level={2} style={{ marginBottom: 12 }}>
-                  {channel.label}
-                </Typography.Title>
-                <Typography.Text
-                  type="secondary"
-                  style={{ marginBottom: 24, maxWidth: 200 }}
-                >
-                  {channel.desc}
-                </Typography.Text>
-                <Button
-                  href={channel.href}
-                  style={{
-                    width: "100%",
-                    height: 56,
-                    borderRadius: 24,
-                    marginTop: "auto",
-                  }}
-                >
-                  {channel.action}
-                </Button>
+              <Card style={{ height: "100%" }}>
+                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                  <Space size={16} align="center">
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        width: 48,
+                        height: 48,
+                        flex: "none",
+                        borderRadius: token.borderRadiusLG,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: getChannelColor(channel.color),
+                        color: ON_PRIMARY,
+                      }}
+                    >
+                      <channel.icon style={{ fontSize: 24 }} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <Typography.Text strong style={{ fontSize: 16, display: "block" }}>
+                        {channel.label}
+                      </Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                        {channel.desc}
+                      </Typography.Text>
+                    </div>
+                  </Space>
+                  <Button href={channel.href} block>
+                    {channel.action}
+                  </Button>
+                </Space>
               </Card>
             </Col>
           ))}
         </Row>
 
         {/* FAQs */}
-        <Card>
-          <Typography.Title level={2} style={{ marginBottom: 24 }}>
-            {t("faqs")}
-          </Typography.Title>
-          <Row gutter={[16, 16]}>
-            {faqs.map((faq, i) => (
-              <Col key={i} xs={24} sm={12}>
+        <Card
+          title={
+            <div>
+              <Typography.Title level={2} style={{ margin: 0, fontSize: 18 }}>
+                {t("faqs")}
+              </Typography.Title>
+            </div>
+          }
+        >
+          {visibleFaqs.length === 0 ? (
+            <Typography.Text type="secondary">
+              {t("noFaqs")}
+            </Typography.Text>
+          ) : (
+            visibleFaqs.map((faq, i) => (
+              <div
+                key={i}
+                style={{
+                  display: "flex",
+                  gap: 16,
+                  padding: "16px 0",
+                  borderBottom:
+                    i === visibleFaqs.length - 1
+                      ? "none"
+                      : `1px solid ${token.colorBorderSecondary}`,
+                }}
+              >
                 <div
+                  aria-hidden="true"
                   style={{
+                    width: 40,
+                    height: 40,
+                    flex: "none",
+                    backgroundColor: token.colorPrimaryBg,
+                    borderRadius: 12,
                     display: "flex",
-                    gap: 24,
-                    padding: 24,
-                    backgroundColor: token.colorFillQuaternary,
-                    borderRadius: 24,
-                    cursor: "pointer",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    border: `1px solid ${token.colorPrimaryBorder}`,
                   }}
                 >
-                  <div
-                    style={{
-                      width: 56,
-                      height: 56,
-                      backgroundColor: token.colorBgContainer,
-                      borderRadius: 12,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                      border: `1px solid ${token.colorBorder}`,
-                    }}
-                  >
                   <faq.icon
-                      style={{ fontSize: 24, color: token.colorPrimaryText }}
-                    />
-                  </div>
-                  <div>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 12,
-                        marginBottom: 4,
-                      }}
-                    >
-                      <Typography.Text strong style={{ fontSize: 14 }}>
-                        {faq.title}
-                      </Typography.Text>
-                      <ExternalLink
-                        style={{ fontSize: 12, color: token.colorPrimaryText }}
-                      />
-                    </div>
-                    <Typography.Text
-                      type="secondary"
-                      style={{
-                        fontSize: 12,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.1em",
-                      }}
-                    >
-                      {faq.desc}
-                    </Typography.Text>
-                  </div>
+                    style={{ fontSize: 20, color: token.colorPrimaryText }}
+                  />
                 </div>
-              </Col>
-            ))}
-          </Row>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <Space size={8} align="center">
+                    <Typography.Text strong style={{ fontSize: 14 }}>
+                      {faq.title}
+                    </Typography.Text>
+                    <ExternalLink
+                      style={{ fontSize: 12, color: token.colorPrimaryText }}
+                    />
+                  </Space>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ display: "block", fontSize: 13, marginTop: 2 }}
+                  >
+                    {faq.desc}
+                  </Typography.Text>
+                </div>
+              </div>
+            ))
+          )}
         </Card>
 
         {/* System Status */}
-        <Card style={{ position: "relative", overflow: "hidden" }}>
-          <Row align="middle" gutter={[16, 16]}>
+        <Card id="system-status">
+          <Row align="middle" gutter={[16, 16]} justify="space-between">
             <Col xs={24} lg={16}>
-              <Space orientation="vertical" size={16}>
-                <Typography.Title level={2} style={{ marginBottom: 0 }}>
-                  Integritas Sistem Aktif.
+              <Space orientation="vertical" size={12}>
+                <Typography.Title level={2} style={{ marginBottom: 0, fontSize: 18 }}>
+                  {t("systemIntegrity")}
                 </Typography.Title>
-                <Space size={12} wrap>
+                <Space size={8} wrap>
                   {["Gateway", "Backend", "Database", "Streaming"].map(
                     (svc, i) => (
                       <Tag
                         key={i}
-                        style={{ padding: "4px 16px", borderRadius: 9999 }}
+                        style={{ marginInlineEnd: 0, borderRadius: 9999 }}
                       >
-                        <Typography.Text
-                          strong
-                          style={{
-                            fontSize: 12,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.1em",
-                          }}
-                        >
+                        <Typography.Text strong style={metaCaps}>
                           {svc}: —
                         </Typography.Text>
                       </Tag>
@@ -225,20 +247,15 @@ export default function SupportPage() {
                   )}
                 </Space>
                 <Typography.Text type="secondary">
-                  Status infrastruktur belum tersedia. Hubungi tim operasional
-                  untuk informasi real-time.
+                  {t("systemStatusUnavailable")}
                 </Typography.Text>
               </Space>
             </Col>
             <Col xs={24} lg={8}>
-              <a href="/api/v1/health" target="_blank" rel="noreferrer">
-                <Button
-                  type="primary"
-                  block
-                  style={{ height: 64, borderRadius: 24 }}
-                >
-                </Button>
-              </a>
+              <Button href="/api/v1/health" target="_blank" rel="noreferrer" block>
+                {t("viewHealth")}
+                <ChevronRight style={{ width: 16, height: 16, marginLeft: 6 }} />
+              </Button>
             </Col>
           </Row>
         </Card>

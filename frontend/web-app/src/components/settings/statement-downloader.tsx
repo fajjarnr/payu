@@ -5,12 +5,60 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Download, FileText, Calendar, RefreshCw } from '@/components/icons';
 import { useTranslations } from 'next-intl';
-import { Alert, Button, Card, Select, Space, Tag, Typography, theme } from 'antd';
+import { Alert, Button, Card, Col, Row, Select, Space, Tag, Typography, theme } from 'antd';
 import StatementService, { Statement } from '@/services/StatementService';
 import { getA11yProps } from '@/lib/a11y';
 import { useAuthStore } from '@/stores/authStore';
 
 const { Title, Text, Paragraph } = Typography;
+
+const sectionTitleStyle: React.CSSProperties = { margin: 0, fontSize: 18 };
+const fieldLabelStyle: React.CSSProperties = {
+  display: 'block',
+  marginBottom: 6,
+  fontSize: 12,
+  fontWeight: 600,
+  textTransform: 'uppercase',
+  letterSpacing: '0.08em',
+};
+function SectionHead({
+  icon,
+  title,
+  subtitle,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+}) {
+  const { token } = theme.useToken();
+  return (
+    <Row gutter={[16, 12]} align="middle">
+      <Col flex="none">
+        <div
+          aria-hidden="true"
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: token.borderRadiusLG,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: token.colorPrimaryBg,
+            border: `1px solid ${token.colorPrimaryBorder}`,
+            color: token.colorPrimaryText,
+          }}
+        >
+          {icon}
+        </div>
+      </Col>
+      <Col flex="auto" style={{ minWidth: 0 }}>
+        <Title level={2} style={sectionTitleStyle}>{title}</Title>
+        <Text type="secondary">{subtitle}</Text>
+      </Col>
+    </Row>
+  );
+}
+
 
 export default function StatementDownloader() {
   const t = useTranslations('settings.statements');
@@ -149,33 +197,17 @@ export default function StatementDownloader() {
         return status;
     }
   };
+
   return (
-    <Space orientation="vertical" size={24} style={{ width: '100%' }}>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       {/* Statement Generator Section */}
       <Card>
-        <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-          {/* Section Header */}
-          <Space size={16} align="start">
-            <div
-              aria-hidden="true"
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: token.borderRadiusLG,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: token.colorPrimaryBg,
-                border: `1px solid ${token.colorPrimaryBorder}`,
-              }}
-            >
-              <FileText style={{ width: 24, height: 24, color: token.colorPrimaryText }} />
-            </div>
-            <div>
-              <Title level={2} style={{ margin: 0 }}>{t('generator.title')}</Title>
-              <Text type="secondary">{t('generator.subtitle')}</Text>
-            </div>
-          </Space>
+        <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+          <SectionHead
+            icon={<FileText style={{ width: 22, height: 22 }} aria-hidden="true" />}
+            title={t('generator.title')}
+            subtitle={t('generator.subtitle')}
+          />
 
           {/* Success Message */}
           {success && (
@@ -188,12 +220,9 @@ export default function StatementDownloader() {
           )}
 
           {/* Generator Form */}
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            {/* Year Selector */}
-            <div>
-              <Text strong style={{ display: 'block', marginBottom: 8 }}>
-                <label htmlFor="statement-year">{t('generator.year')}</label>
-              </Text>
+          <Row gutter={[12, 12]} align="bottom">
+            <Col xs={24} sm={10} md={7}>
+              <label htmlFor="statement-year" style={fieldLabelStyle}>{t('generator.year')}</label>
               <Select
                 id="statement-year"
                 value={selectedYear}
@@ -202,13 +231,11 @@ export default function StatementDownloader() {
                 style={{ width: '100%' }}
                 {...getA11yProps({ label: t('a11y.selectYear') })}
               />
-            </div>
+            </Col>
 
             {/* Month Selector (backend generate contract is monthly-only: {year, month}) */}
-            <div>
-              <Text strong style={{ display: 'block', marginBottom: 8 }}>
-                <label htmlFor="statement-month">{t('generator.month')}</label>
-              </Text>
+            <Col xs={24} sm={10} md={7}>
+              <label htmlFor="statement-month" style={fieldLabelStyle}>{t('generator.month')}</label>
               <Select
                 id="statement-month"
                 value={selectedMonth}
@@ -220,52 +247,36 @@ export default function StatementDownloader() {
                 style={{ width: '100%' }}
                 {...getA11yProps({ label: t('a11y.selectMonth') })}
               />
-            </div>
-          </Space>
+            </Col>
 
-          {/* Generate Button */}
-          <Button
-            type="primary"
-            size="large"
-            block
-            loading={isGenerating}
-            disabled={isGenerating}
-            onClick={handleGenerateStatement}
-            icon={isGenerating ? <RefreshCw style={{ width: 20, height: 20 }} /> : <FileText style={{ width: 20, height: 20 }} />}
-            style={{ minHeight: 56, fontWeight: 600, fontSize: 16, borderRadius: 24 }}
-            {...getA11yProps({ label: t('a11y.generateButton') })}
-          >
-            {isGenerating ? t('generator.processing') : t('generator.generate')}
-          </Button>
+            <Col xs={24} sm={4} md={10}>
+              <Button
+                type="primary"
+                size="large"
+                block
+                loading={isGenerating}
+                disabled={isGenerating}
+                onClick={handleGenerateStatement}
+                icon={isGenerating ? <RefreshCw style={{ width: 18, height: 18 }} /> : <FileText style={{ width: 18, height: 18 }} />}
+                style={{ minHeight: 40, fontWeight: 600, borderRadius: 9999 }}
+                {...getA11yProps({ label: t('a11y.generateButton') })}
+              >
+                {isGenerating ? t('generator.processing') : t('generator.generate')}
+              </Button>
+            </Col>
+          </Row>
         </Space>
       </Card>
-      {/* Statement History Section */}
-      <Card>
-        <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-          {/* Section Header */}
-          <Space size={16} align="start">
-            <div
-              aria-hidden="true"
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: token.borderRadiusLG,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: token.colorPrimaryBg,
-                border: `1px solid ${token.colorPrimaryBorder}`,
-              }}
-            >
-              <Calendar style={{ width: 24, height: 24, color: token.colorPrimaryText }} />
-            </div>
-            <div>
-              <Title level={2} style={{ margin: 0 }}>{t('history.title')}</Title>
-              <Text type="secondary">{t('history.subtitle')}</Text>
-            </div>
-          </Space>
 
-          {/* Statements List */}
+      {/* Statement History Section */}
+      <Card styles={{ body: { paddingTop: 20 } }}>
+        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+          <SectionHead
+            icon={<Calendar style={{ width: 22, height: 22 }} aria-hidden="true" />}
+            title={t('history.title')}
+            subtitle={t('history.subtitle')}
+          />
+
           {!isLoading && error?.scope === 'list' && (
             <Alert
               type="error"
@@ -277,30 +288,39 @@ export default function StatementDownloader() {
           {error?.scope === 'download' && (
             <Alert type="error" showIcon message={error.message} />
           )}
-          <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-            {isLoading ? (
-              <Card loading style={{ width: '100%' }} />
-            ) : statements.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '48px 0' }}>
-                <FileText aria-hidden="true" style={{ width: 48, height: 48, color: token.colorTextTertiary }} />
-                <Paragraph type="secondary" strong>{t('history.empty')}</Paragraph>
-                <Text type="secondary">{t('history.emptyDesc')}</Text>
-              </div>
-            ) : (
-              statements.map((statement) => (
-                <Card key={statement.id} size="small">
-                  <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                    <Space align="center" style={{ width: '100%', justifyContent: 'space-between' }}>
-                      <Space size={12}>
+
+          {isLoading ? (
+            <Card loading style={{ width: '100%' }} />
+          ) : statements.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '40px 0' }}>
+              <FileText aria-hidden="true" style={{ width: 44, height: 44, color: token.colorTextTertiary }} />
+              <Paragraph type="secondary" strong style={{ marginTop: 8, marginBottom: 0 }}>{t('history.empty')}</Paragraph>
+              <Text type="secondary">{t('history.emptyDesc')}</Text>
+            </div>
+          ) : (
+            <div>
+              {statements.map((statement) => (
+                <div
+                  key={statement.id}
+                  style={{
+                    padding: '16px 0',
+                    borderBottom: `1px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <Row gutter={[12, 12]} align="middle" justify="space-between">
+                    <Col xs={24} md={10}>
+                      <Space size={12} wrap align="center">
                         <Text strong>{statement.periodFormatted}</Text>
-                        <Tag color={statusTagColor(statement.status)}>
+                        <Tag color={statusTagColor(statement.status)} style={{ marginInlineEnd: 0 }}>
                           {statusLabel(statement.status)}
                         </Tag>
                         <Text type="secondary" style={{ fontSize: 12 }}>
                           {t('history.transactionCount', { count: statement.transactionCount })}
                         </Text>
                       </Space>
-                      <Space size={12} align="center">
+                    </Col>
+                    <Col xs={24} md="auto">
+                      <Space size={16} align="center" wrap>
                         {statement.status === 'COMPLETED' && (
                           <div style={{ textAlign: 'right' }}>
                             <Text strong>{statement.closingBalanceFormatted}</Text>
@@ -315,44 +335,44 @@ export default function StatementDownloader() {
                           disabled={statement.status !== 'COMPLETED' || isDownloading === statement.id}
                           loading={isDownloading === statement.id}
                           icon={<Download style={{ width: 16, height: 16 }} aria-hidden="true" />}
-                          style={{ minHeight: 44, fontWeight: 600, fontSize: 16, borderRadius: 24 }}
+                          style={{ minHeight: 40, fontWeight: 600, borderRadius: 9999 }}
                           {...getA11yProps({ label: t('a11y.downloadStatement', { period: statement.periodFormatted }) })}
                         >
                           {t('history.download')}
                         </Button>
                       </Space>
-                    </Space>
+                    </Col>
+                  </Row>
 
-                    {/* Transaction Summary */}
-                    {statement.status === 'COMPLETED' && (
-                      <Space size={16} wrap style={{ width: '100%' }}>
-                        <div>
-                          <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase' }}>{t('history.openingBalance')}</Text>
-                          <br />
-                          <Text strong>{statement.openingBalanceFormatted}</Text>
-                        </div>
-                        <div>
-                          <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase' }}>{t('history.totalCredits')}</Text>
-                          <br />
-                          <Text strong style={{ color: token.colorSuccessText }}>+{statement.totalCreditsFormatted}</Text>
-                        </div>
-                        <div>
-                          <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase' }}>{t('history.totalDebits')}</Text>
-                          <br />
-                          <Text strong style={{ color: token.colorErrorText }}>-{statement.totalDebitsFormatted}</Text>
-                        </div>
-                        <div>
-                          <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase' }}>{t('history.closingBalance')}</Text>
-                          <br />
-                          <Text strong>{statement.closingBalanceFormatted}</Text>
-                        </div>
-                      </Space>
-                    )}
-                  </Space>
-                </Card>
-              ))
-            )}
-          </Space>
+                  {/* Transaction Summary */}
+                  {statement.status === 'COMPLETED' && (
+                    <Space size={24} wrap style={{ width: '100%', marginTop: 12 }}>
+                      <div>
+                        <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase' }}>{t('history.openingBalance')}</Text>
+                        <br />
+                        <Text strong>{statement.openingBalanceFormatted}</Text>
+                      </div>
+                      <div>
+                        <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase' }}>{t('history.totalCredits')}</Text>
+                        <br />
+                        <Text strong style={{ color: token.colorSuccessText }}>+{statement.totalCreditsFormatted}</Text>
+                      </div>
+                      <div>
+                        <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase' }}>{t('history.totalDebits')}</Text>
+                        <br />
+                        <Text strong style={{ color: token.colorErrorText }}>-{statement.totalDebitsFormatted}</Text>
+                      </div>
+                      <div>
+                        <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase' }}>{t('history.closingBalance')}</Text>
+                        <br />
+                        <Text strong>{statement.closingBalanceFormatted}</Text>
+                      </div>
+                    </Space>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Load More Button */}
           {!isLoading && statements.length > 0 && hasMore && (

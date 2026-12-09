@@ -11,18 +11,20 @@ import {
   Input,
   Row,
   Space,
+  Tabs,
   Tag,
   Typography,
+  theme,
 } from "antd";
 import {
   CheckCircle,
-  ChevronRight,
   Loader2,
   Trash2,
   User,
 } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
+import PageHeader from "@/components/PageHeader";
 import { useAuthStore } from "@/stores/authStore";
 import { useUpdateUser, useLogout } from "@/hooks";
 import { notify as toast } from "@/lib/notify";
@@ -39,39 +41,27 @@ interface FormData {
   phoneNumber: string;
 }
 
+const fieldLabelStyle: React.CSSProperties = {
+  display: "block",
+  marginBottom: 6,
+  fontSize: 12,
+  fontWeight: 600,
+  textTransform: "uppercase",
+  letterSpacing: "0.08em",
+};
+
 export default function SettingsPage() {
   const t = useTranslations("settings");
+  const { token } = theme.useToken();
   const { user, accountId } = useAuthStore();
   const updateUser = useUpdateUser();
   const logoutMutation = useLogout();
 
-  const [activeTab, setActiveTab] = useState("profile");
   const [formData, setFormData] = useState<FormData>({
     fullName: user?.fullName ?? "",
     email: user?.email ?? "",
     phoneNumber: user?.phoneNumber ?? "",
   });
-
-  const menuItems = [
-    {
-      label: t("menu.profile"),
-      icon: User,
-      onClick: () => setActiveTab("profile"),
-      active: activeTab === "profile",
-    },
-    {
-      label: t("menu.beneficiaries"),
-      icon: ChevronRight,
-      onClick: () => setActiveTab("beneficiaries"),
-      active: activeTab === "beneficiaries",
-    },
-    {
-      label: t("menu.eStatement"),
-      icon: CheckCircle,
-      onClick: () => setActiveTab("statements"),
-      active: activeTab === "statements",
-    },
-  ];
 
   const handleInputChange = (field: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -102,369 +92,263 @@ export default function SettingsPage() {
     logoutMutation.mutate();
   };
 
+
+  const profileTab = (
+    <Space orientation="vertical" size={24} style={{ width: "100%" }}>
+      {/* Alerts */}
+      {updateUser.isSuccess && (
+        <Alert
+          type="success"
+          showIcon
+          icon={
+            <CheckCircle
+              style={{
+                width: 16,
+                height: 16,
+                color: "var(--ant-color-success-text)",
+              }}
+            />
+          }
+          description={
+            <Text style={{ color: "var(--ant-color-success-text)" }}>
+              {t("profileUpdateSuccess")}
+            </Text>
+          }
+        />
+      )}
+      {updateUser.isError && (
+        <Alert
+          type="error"
+          description={<Text type="danger">{t("profileUpdateError")}</Text>}
+        />
+      )}
+
+      {/* Identity row: avatar, name, membership, account meta */}
+      <Row gutter={[16, 16]} align="middle">
+        <Col flex="none">
+          <Avatar
+            size={56}
+            shape="square"
+            style={{
+              backgroundColor: token.colorPrimary,
+              color: ON_PRIMARY,
+              fontSize: 22,
+              fontWeight: 600,
+              borderRadius: 16,
+            }}
+          >
+            {formData.fullName
+              ? formData.fullName.charAt(0).toUpperCase()
+              : "P"}
+          </Avatar>
+        </Col>
+        <Col flex="auto" style={{ minWidth: 0 }}>
+          <Space orientation="vertical" size={2} style={{ width: "100%" }}>
+            <Text strong style={{ fontSize: 18 }}>
+              {formData.fullName || t("profileNameFallback")}
+            </Text>
+            <Space size={8} wrap>
+              <Tag color="success" style={{ marginInlineEnd: 0 }}>
+                {t("premiumMember")}
+              </Tag>
+              {formData.email ? (
+                <Text type="secondary" style={{ fontSize: 13 }}>
+                  {formData.email}
+                </Text>
+              ) : null}
+            </Space>
+          </Space>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 8]}>
+        <Col xs={24} sm={12}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              padding: "10px 0",
+              borderBottom: `1px solid ${token.colorBorderSecondary}`,
+            }}
+          >
+            <Text type="secondary" style={{ fontSize: 13 }}>
+              {t("accountId")}
+            </Text>
+            <Text strong style={{ fontFamily: "monospace", fontSize: 13 }}>
+              {user?.id?.slice(0, 12) || t("accountIdUnavailable")}
+            </Text>
+          </div>
+        </Col>
+        <Col xs={24} sm={12}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              padding: "10px 0",
+              borderBottom: `1px solid ${token.colorBorderSecondary}`,
+            }}
+          >
+            <Text type="secondary" style={{ fontSize: 13 }}>
+              {t("status")}
+            </Text>
+            <Text strong style={{ color: token.colorSuccessText, fontSize: 13 }}>
+              {t("ekycVerified")}
+            </Text>
+          </div>
+        </Col>
+      </Row>
+
+      <Divider style={{ margin: 0 }} />
+
+      {/* Profile credentials */}
+      <Row gutter={[16, 16]} align="middle">
+        <Col flex="none">
+          <div
+            aria-hidden="true"
+            style={{
+              width: 48,
+              height: 48,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: token.borderRadiusLG,
+              backgroundColor: token.colorPrimaryBg,
+              border: `1px solid ${token.colorPrimaryBorder}`,
+              color: token.colorPrimaryText,
+            }}
+          >
+            <User style={{ width: 22, height: 22 }} />
+          </div>
+        </Col>
+        <Col flex="auto">
+          <Title level={2} style={{ margin: 0, fontSize: 20 }}>
+            {t("profileCredentials")}
+          </Title>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 16]}>
+        <Col xs={24} md={12}>
+          <Space orientation="vertical" size={0} style={{ width: "100%" }}>
+            <label htmlFor="settings-fullname" style={fieldLabelStyle}>
+              {t("form.fullName")}
+            </label>
+            <Input
+              id="settings-fullname"
+              type="text"
+              value={formData.fullName}
+              onChange={(e) => handleInputChange("fullName", e.target.value)}
+              placeholder={t("form.fullNamePlaceholder")}
+              disabled={updateUser.isPending}
+            />
+          </Space>
+        </Col>
+        <Col xs={24} md={12}>
+          <Space orientation="vertical" size={0} style={{ width: "100%" }}>
+            <label htmlFor="settings-email" style={fieldLabelStyle}>
+              {t("form.contactEmail")}
+            </label>
+            <Input
+              id="settings-email"
+              type="email"
+              value={formData.email}
+              onChange={(e) => handleInputChange("email", e.target.value)}
+              placeholder={t("emailPlaceholder")}
+              disabled={updateUser.isPending}
+            />
+          </Space>
+        </Col>
+        <Col xs={24} md={12}>
+          <Space orientation="vertical" size={0} style={{ width: "100%" }}>
+            <label htmlFor="settings-phone" style={fieldLabelStyle}>
+              {t("form.phone")}
+            </label>
+            <Input
+              id="settings-phone"
+              type="text"
+              value={formData.phoneNumber}
+              onChange={(e) =>
+                handleInputChange("phoneNumber", e.target.value)
+              }
+              placeholder="+62 812-3456-7890"
+              disabled={updateUser.isPending}
+            />
+          </Space>
+        </Col>
+      </Row>
+
+      <Row justify="end" gutter={[12, 12]}>
+        <Col>
+          <Button danger onClick={handleClearSession}>
+            <Trash2 style={{ width: 18, height: 18, marginRight: 6 }} />
+            {t("clearSession")}
+          </Button>
+        </Col>
+        <Col>
+          <Button
+            type="primary"
+            onClick={handleSubmit}
+            disabled={updateUser.isPending || !user?.id}
+          >
+            {updateUser.isPending ? (
+              <>
+                <Loader2
+                  // F-07: the class variant is what globals.css
+                  // disables under prefers-reduced-motion; an inline
+                  // animation would keep spinning.
+                  className="animate-spin"
+                  style={{ width: 16, height: 16, marginRight: 8 }}
+                />
+                {t("saving")}
+              </>
+            ) : (
+              t("syncProfile")
+            )}
+          </Button>
+        </Col>
+      </Row>
+    </Space>
+  );
+
+  const tabs = [
+    {
+      key: "profile",
+      label: t("menu.profile"),
+      children: profileTab,
+    },
+    {
+      key: "beneficiaries",
+      label: t("menu.beneficiaries"),
+      children: <BeneficiaryManager accountId={accountId ?? ""} />,
+    },
+    {
+      key: "statements",
+      label: t("menu.eStatement"),
+      children: (
+        <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+          <div>
+            <Title level={2} style={{ margin: 0 }}>
+              {t("menu.eStatement")}
+            </Title>
+            <Text type="secondary">{t("eStatementSubtitle")}</Text>
+          </div>
+          <StatementDownloader />
+        </Space>
+      ),
+    },
+  ];
+
   return (
     <DashboardLayout>
       <SkipLink />
-      <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-        {/* Header */}
-        <Row justify="space-between" align="bottom" gutter={[16, 16]}>
-          <Col>
-            <Title level={1} style={{ margin: 0 }}>
-              {t("header.title")}
-            </Title>
-            <Text type="secondary" style={{ display: "block", marginTop: 4 }}>
-              {t("header.subtitle")}
-            </Text>
-          </Col>
-        </Row>
-
-        <Row gutter={[24, 24]}>
-          {/* Sidebar */}
-          <Col xs={24} md={12} lg={8}>
-            <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-              {/* Profile Card */}
-              <Card>
-                <div style={{ position: "relative", overflow: "hidden" }}>
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      right: 0,
-                      width: 128,
-                      height: 128,
-                      backgroundColor: "var(--ant-color-primary-bg)",
-                      borderRadius: "50%",
-                      filter: "blur(48px)",
-                    }}
-                  />
-                  <Space
-                    orientation="vertical"
-                    size={16}
-                    style={{ width: "100%", textAlign: "center" }}
-                  >
-                    <Avatar
-                      size={96}
-                      shape="square"
-                      style={{
-                        backgroundColor: "var(--ant-color-primary)",
-                        color: ON_PRIMARY,
-                        fontSize: 36,
-                        fontWeight: 600,
-                        borderRadius: 24,
-                      }}
-                    >
-                      {formData.fullName
-                        ? formData.fullName.charAt(0).toUpperCase()
-                        : "P"}
-                    </Avatar>
-                    <Title level={2} style={{ margin: 0 }}>
-                      {formData.fullName || t("profileNameFallback")}
-                    </Title>
-                    <Tag color="success">{t("premiumMember")}</Tag>
-                    <Divider style={{ margin: "40px 0" }} />
-                    <Space
-                      orientation="vertical"
-                      size={12}
-                      style={{ width: "100%" }}
-                    >
-                      <Row justify="space-between">
-                        <Text type="secondary" strong>
-                          {t("accountId")}
-                        </Text>
-                        <Text strong code>
-                          {user?.id?.slice(0, 12) || t("accountIdUnavailable")}
-                        </Text>
-                      </Row>
-                      <Row justify="space-between">
-                        <Text type="secondary" strong>
-                          {t("status")}
-                        </Text>
-                        <Text strong style={{ color: "var(--ant-color-success-text)" }}>
-                          {t("ekycVerified")}
-                        </Text>
-                      </Row>
-                    </Space>
-                  </Space>
-                </div>
-              </Card>
-
-              {/* Menu Card */}
-              <Card>
-                <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-                  {menuItems.map((item, i) => (
-                    <Button
-                      type="text"
-                      key={i}
-                      onClick={item.onClick}
-                      block
-                    style={
-                        item.active
-                          ? {
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              padding: "16px 20px",
-                              borderRadius: 24,
-                              backgroundColor: "var(--ant-color-primary)",
-                              color: ON_PRIMARY,
-                            }
-                          : {
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              padding: "16px 20px",
-                              borderRadius: 24,
-                              color: "var(--ant-color-text-secondary)",
-                            }
-                      }
-                    >
-                      <span
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 16,
-                        }}
-                      >
-                        <item.icon style={{ width: 20, height: 20 }} />
-                        <span
-                          style={{
-                            fontSize: 12,
-                            fontWeight: 600,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.1em",
-                          }}
-                        >
-                          {item.label}
-                        </span>
-                      </span>
-                      {item.active && (
-                        <ChevronRight style={{ width: 16, height: 16 }} />
-                      )}
-                    </Button>
-                  ))}
-                </Space>
-              </Card>
-            </Space>
-          </Col>
-
-          {/* Main Settings Form */}
-          <Col xs={24} md={12} lg={16}>
-            {activeTab === "profile" ? (
-              <Card>
-                <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-                  {/* Success Alert */}
-                  {updateUser.isSuccess && (
-                    <Alert
-                      type="success"
-                      showIcon
-                      icon={
-                        <CheckCircle
-                          style={{
-                            width: 16,
-                            height: 16,
-                            color: "var(--ant-color-success-text)",
-                          }}
-                        />
-                      }
-                      description={
-                        <Text style={{ color: "var(--ant-color-success-text)" }}>{t("profileUpdateSuccess")}</Text>
-                      }
-                    />
-                  )}
-
-                  {/* Error Alert */}
-                  {updateUser.isError && (
-                    <Alert
-                      type="error"
-                      description={
-                        <Text type="danger">{t("profileUpdateError")}</Text>
-                      }
-                    />
-                  )}
-
-                  {/* Personal Details */}
-                  <Space
-                    orientation="vertical"
-                    size={24}
-                    style={{ width: "100%" }}
-                  >
-                    <Space size={16}>
-                      <div
-                        style={{
-                          width: 48,
-                          height: 48,
-                          backgroundColor: "var(--ant-color-primary-bg)",
-                          borderRadius: 12,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          border: "1px solid var(--ant-color-primary-border)",
-                        }}
-                      >
-                        <User
-                          style={{
-                            width: 24,
-                            height: 24,
-                            color: "var(--ant-color-primary-text)",
-                          }}
-                        />
-                      </div>
-                      <Title level={2} style={{ margin: 0 }}>
-                        {t("profileCredentials")}
-                      </Title>
-                    </Space>
-
-                    <Row gutter={[24, 24]}>
-                      <Col xs={24} md={12}>
-                        <Space
-                          orientation="vertical"
-                          size={8}
-                          style={{ width: "100%" }}
-                        >
-                          <label
-                            htmlFor="settings-fullname"
-                            style={{
-                              fontSize: 12,
-                              fontWeight: 600,
-                              textTransform: "uppercase",
-                              letterSpacing: "0.1em",
-                              marginLeft: 4,
-                            }}
-                          >
-                            {t("form.fullName")}
-                          </label>
-                          <Input
-                            id="settings-fullname"
-                            type="text"
-                            value={formData.fullName}
-                            onChange={(e) =>
-                              handleInputChange("fullName", e.target.value)
-                            }
-                            placeholder={t("form.fullNamePlaceholder")}
-                            disabled={updateUser.isPending}
-                          />
-                        </Space>
-                      </Col>
-                      <Col xs={24} md={12}>
-                        <Space
-                          orientation="vertical"
-                          size={8}
-                          style={{ width: "100%" }}
-                        >
-                          <label
-                            htmlFor="settings-email"
-                            style={{
-                              fontSize: 12,
-                              fontWeight: 600,
-                              textTransform: "uppercase",
-                              letterSpacing: "0.1em",
-                              marginLeft: 4,
-                            }}
-                          >
-                            {t("form.contactEmail")}
-                          </label>
-                          <Input
-                            id="settings-email"
-                            type="email"
-                            value={formData.email}
-                            onChange={(e) =>
-                              handleInputChange("email", e.target.value)
-                            }
-                            placeholder={t("emailPlaceholder")}
-                            disabled={updateUser.isPending}
-                          />
-                        </Space>
-                      </Col>
-                      <Col xs={24} md={12}>
-                        <Space
-                          orientation="vertical"
-                          size={8}
-                          style={{ width: "100%" }}
-                        >
-                          <label
-                            htmlFor="settings-phone"
-                            style={{
-                              fontSize: 12,
-                              fontWeight: 600,
-                              textTransform: "uppercase",
-                              letterSpacing: "0.1em",
-                              marginLeft: 4,
-                            }}
-                          >
-                            {t("form.phone")}
-                          </label>
-                          <Input
-                            id="settings-phone"
-                            type="text"
-                            value={formData.phoneNumber}
-                            onChange={(e) =>
-                              handleInputChange("phoneNumber", e.target.value)
-                            }
-                            placeholder="+62 812-3456-7890"
-                            disabled={updateUser.isPending}
-                          />
-                        </Space>
-                      </Col>
-                    </Row>
-                  </Space>
-
-                  <Divider />
-
-                  <Space size={16} style={{ paddingTop: 40 }}>
-                    <Button
-                      type="primary"
-                      onClick={handleSubmit}
-                      disabled={updateUser.isPending || !user?.id}
-                    >
-                      {updateUser.isPending ? (
-                        <>
-                          <Loader2
-                            // F-07: the class variant is what globals.css
-                            // disables under prefers-reduced-motion; an inline
-                            // animation would keep spinning.
-                            className="animate-spin"
-                            style={{
-                              width: 16,
-                              height: 16,
-                              marginRight: 8,
-                            }}
-                          />
-                          {t("saving")}
-                        </>
-                      ) : (
-                        t("syncProfile")
-                      )}
-                    </Button>
-                    <Button danger onClick={handleClearSession}>
-                      <Trash2
-                        style={{ width: 20, height: 20, marginRight: 4 }}
-                      />
-                      {t("clearSession")}
-                    </Button>
-                  </Space>
-                </Space>
-              </Card>
-            ) : activeTab === "beneficiaries" ? (
-              <BeneficiaryManager accountId={accountId ?? ""} />
-            ) : (
-              <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-                <div>
-                  <Title level={2} style={{ margin: 0 }}>
-                    {t("menu.eStatement")}
-                  </Title>
-                  <Text
-                    type="secondary"
-                    style={{ display: "block", marginTop: 4 }}
-                  >
-                    {t("eStatementSubtitle")}
-                  </Text>
-                </div>
-                <StatementDownloader />
-              </Space>
-            )}
-          </Col>
-        </Row>
-      </Space>
+      <PageHeader title={t("header.title")} subtitle={t("header.subtitle")} />
+      <Card styles={{ body: { paddingTop: 12 } }}>
+        <Tabs items={tabs} />
+      </Card>
     </DashboardLayout>
   );
 }

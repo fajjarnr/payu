@@ -5,9 +5,12 @@ import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, CustomerCaseStatus, CustomerCasePriority } from '@/services';
 import type { CustomerCaseResponse } from '@/services';
 import { Link } from '@/lib/navigation';
-import { Search, ChevronLeft, ChevronRight, MessageSquare } from '@/components/icons';
+import { Search, ChevronLeft, ChevronRight, MessageSquare, Clock, AlertTriangle, BarChart3 } from '@/components/icons';
 import { Button, Card, Divider, Flex, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
+import PageHeader from '@/components/PageHeader';
+import StatCards from '../_components/StatCards';
+import PanelTitle from '../_components/PanelTitle';
 
 export default function CustomerCasesPage() {
  const [status, setStatus] = useState<string>('');
@@ -20,6 +23,8 @@ export default function CustomerCasesPage() {
   });
   const cases = Array.isArray(rawCases) ? rawCases : [];
   const openCount = cases.filter((c) => c.status === CustomerCaseStatus.OPEN).length;
+  const urgentCount = cases.filter((c) => c.priority === CustomerCasePriority.URGENT).length;
+  const resolvedCount = cases.filter((c) => c.status === CustomerCaseStatus.RESOLVED).length;
   const columns: TableColumnsType<CustomerCaseResponse> = [
     {
       key: 'caseNumber',
@@ -70,13 +75,20 @@ export default function CustomerCasesPage() {
 
  return (
     <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-      <Flex align="flex-start" justify="space-between" gap={24} wrap>
-        <Space orientation="vertical" size={4}>
-          <Typography.Title level={1} style={{ margin: 0 }}>Customer Operations</Typography.Title>
-          <Typography.Text type="secondary">Kelola tiket dukungan, keluhan, dan bantuan nasabah.</Typography.Text>
-        </Space>
-        <Tag color="blue">Open: {isLoading ? '…' : openCount}</Tag>
-      </Flex>
+      <PageHeader
+        title="Customer Operations"
+        subtitle="Antrean tiket dan kepuasan nasabah."
+        actions={<Tag color="blue">Open: {isLoading ? '…' : openCount}</Tag>}
+      />
+
+      <StatCards
+        stats={[
+          { label: 'Tiket terbuka', value: isLoading ? '…' : String(openCount), foot: 'Perlu respons', icon: MessageSquare, tone: 'warn' },
+          { label: 'Prioritas urgent', value: isLoading ? '…' : String(urgentCount), foot: 'Tangani lebih dulu', icon: AlertTriangle, tone: 'danger' },
+          { label: 'Selesai', value: isLoading ? '…' : String(resolvedCount), foot: 'Halaman ini', icon: Clock },
+          { label: 'Total tiket', value: isLoading ? '…' : String(cases.length), foot: `Halaman ${page + 1}`, icon: BarChart3 },
+        ]}
+      />
 
       <Card style={{ borderRadius: 24 }}>
         <Flex gap={16} wrap>
@@ -105,7 +117,11 @@ export default function CustomerCasesPage() {
         </Flex>
       </Card>
 
-      <Card style={{ borderRadius: 24 }} styles={{ body: { padding: 0, overflow: 'hidden' } }}>
+      <Card
+        title={<PanelTitle title="Antrean tiket" subtitle="Prioritas: SLA dan dampak dana" />}
+        style={{ borderRadius: 24 }}
+        styles={{ body: { padding: 0, overflow: 'hidden' } }}
+      >
         <Table<CustomerCaseResponse>
           scroll={{ x: "max-content" }}
           columns={columns}

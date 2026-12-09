@@ -11,7 +11,7 @@ vi.mock('@/components/DashboardLayout', () => ({
 
 
 vi.mock('@/components/settings/statement-downloader', () => ({
-  StatementDownloader: () => <div data-testid="statement-downloader">Statement Downloader</div>,
+  default: () => <div data-testid="statement-downloader">Statement Downloader</div>,
 }));
 
 describe('SettingsPage', () => {

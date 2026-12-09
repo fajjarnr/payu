@@ -31,6 +31,7 @@ import { usePartners, useRegisterPartner } from "@/hooks";
 import type { Partner } from "@/services";
 import StatCards from "../_components/StatCards";
 import PageHeader from "@/components/PageHeader";
+import PanelTitle from "../_components/PanelTitle";
 
 const labelStyle: CSSProperties = {
   fontSize: 12,
@@ -220,7 +221,10 @@ export default function PartnersPage() {
         </Flex>
       </Card>
 
-      <Card styles={{ body: { padding: 0, overflow: "hidden" } }}>
+      <Card
+        title={<PanelTitle title="Registry partner" subtitle="Status onboarding dan integrasi" />}
+        styles={{ body: { padding: 0, overflow: "hidden" } }}
+      >
         <Table<PartnerRow>
           scroll={{ x: "max-content" }}
           columns={columns}

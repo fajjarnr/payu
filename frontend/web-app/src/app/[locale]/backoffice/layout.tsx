@@ -128,8 +128,12 @@ export default function BackofficeLayout({
         @media (min-width: 1024px) {
           .payu-backoffice-content { padding-bottom: 32px !important; }
         }
+        @media (max-width: 991.98px) {
+          .payu-backoffice-sider { display: none; }
+        }
       `}</style>
       <Layout.Sider
+        className="payu-backoffice-sider"
         collapsible
         collapsed={collapsed}
         onCollapse={setCollapsed}
@@ -175,7 +179,7 @@ export default function BackofficeLayout({
                   color: "var(--ant-color-primary-text)",
                 }}
               >
-                Backoffice
+                Operations
               </Typography.Text>
             </Space>
           )}
@@ -239,7 +243,7 @@ export default function BackofficeLayout({
                     textTransform: "uppercase",
                   }}
                 >
-                  Secured Administrator Access
+                  PayU Operations · Production
                 </Typography.Text>
               </Space>
             </Flex>
@@ -247,7 +251,7 @@ export default function BackofficeLayout({
             <Flex align="center" gap={24}>
               <Input
                 aria-label="Pencarian Universal Admin"
-                placeholder="Universal Admin Search..."
+                placeholder="Cari halaman admin..."
                 className="payu-backoffice-search"
                 prefix={
                   <Search

@@ -6,9 +6,12 @@ import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, BackofficeKycStatus } from '@/services';
 import type { KycReviewResponse } from '@/services';
 import { Link } from '@/lib/navigation';
-import { Search, ChevronLeft, ChevronRight } from '@/components/icons';
+import { Search, ChevronLeft, ChevronRight, Clock, CheckCircle2, FileText, BarChart3 } from '@/components/icons';
 import { Avatar, Button, Card, Divider, Flex, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
+import PageHeader from '@/components/PageHeader';
+import StatCards from '../_components/StatCards';
+import PanelTitle from '../_components/PanelTitle';
 
 const labelStyle: CSSProperties = {
   fontSize: 12,
@@ -28,6 +31,8 @@ export default function KycReviewsPage() {
   });
   const reviews = Array.isArray(rawReviews) ? rawReviews : [];
   const pendingCount = reviews.filter((r) => r.status === BackofficeKycStatus.PENDING).length;
+  const approvedCount = reviews.filter((r) => r.status === BackofficeKycStatus.APPROVED).length;
+  const needsDocsCount = reviews.filter((r) => r.status === BackofficeKycStatus.REQUIRES_ADDITIONAL_INFO).length;
   const columns: TableColumnsType<KycReviewResponse> = [
     {
       key: 'customer',
@@ -88,13 +93,20 @@ export default function KycReviewsPage() {
 
  return (
   <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-    <Flex align="flex-start" justify="space-between" gap={24} wrap>
-      <Space orientation="vertical" size={4}>
-        <Typography.Title level={1} style={{ margin: 0 }}>KYC Reviews</Typography.Title>
-        <Typography.Text type="secondary">Review verifikasi identitas dan dokumen nasabah.</Typography.Text>
-      </Space>
-      <Tag color="gold">Tertunda: {isLoading ? '…' : pendingCount}</Tag>
-    </Flex>
+    <PageHeader
+      title="KYC Reviews"
+      subtitle="Review verifikasi identitas dan dokumen nasabah."
+      actions={<Tag color="gold">Tertunda: {isLoading ? '…' : pendingCount}</Tag>}
+    />
+
+    <StatCards
+      stats={[
+        { label: 'Menunggu', value: isLoading ? '…' : String(pendingCount), foot: 'SLA 4 jam', icon: Clock, tone: 'warn' },
+        { label: 'Disetujui', value: isLoading ? '…' : String(approvedCount), foot: 'Halaman ini', icon: CheckCircle2 },
+        { label: 'Perlu dokumen', value: isLoading ? '…' : String(needsDocsCount), foot: 'Dikirim ulang', icon: FileText, tone: 'danger' },
+        { label: 'Total review', value: isLoading ? '…' : String(reviews.length), foot: `Halaman ${page + 1}`, icon: BarChart3 },
+      ]}
+    />
 
     <Card>
       <Flex gap={16} wrap>
@@ -115,7 +127,10 @@ export default function KycReviewsPage() {
       </Flex>
     </Card>
 
-    <Card styles={{ body: { padding: 0, overflow: 'hidden' } }}>
+    <Card
+      title={<PanelTitle title="Antrean verifikasi" subtitle="Diurutkan dari pengajuan terbaru" />}
+      styles={{ body: { padding: 0, overflow: 'hidden' } }}
+    >
       <Table<KycReviewResponse>
         scroll={{ x: "max-content" }}
         columns={columns}

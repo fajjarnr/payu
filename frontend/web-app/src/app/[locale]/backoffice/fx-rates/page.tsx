@@ -26,6 +26,7 @@ import type { FxRateResponse } from "@/services";
 import { useAllFxRates } from "@/hooks/useFx";
 import StatCards from "../_components/StatCards";
 import PageHeader from "@/components/PageHeader";
+import PanelTitle from "../_components/PanelTitle";
 
 const labelStyle: CSSProperties = {
   fontSize: 12,
@@ -159,7 +160,11 @@ export default function FxRatesAdminPage() {
         </Flex>
       </Card>
 
-      <Card style={{ borderRadius: 24 }} styles={{ body: { padding: 0, overflow: "hidden" } }}>
+      <Card
+        title={<PanelTitle title="Kurs mata uang" subtitle="Kurs langsung dan override manual" />}
+        style={{ borderRadius: 24 }}
+        styles={{ body: { padding: 0, overflow: "hidden" } }}
+      >
         <Table<FxRateResponse>
           scroll={{ x: "max-content" }}
           columns={columns}

@@ -19,19 +19,26 @@ import {
   Row,
   Col,
   Typography,
-  List,
   Empty,
   Avatar,
   Segmented,
   theme,
 } from "antd";
 import DashboardLayout from "@/components/DashboardLayout";
+import PageHeader from "@/components/PageHeader";
 import { useNotifications, useMarkNotificationRead } from "@/hooks";
 import { useAuthStore } from "@/stores/authStore";
 import { notify as toast } from "@/lib/notify";
 import { SkipLink } from "@/lib/a11y";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
+
+const metaCaps: React.CSSProperties = {
+  fontSize: 12,
+  fontWeight: 600,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
+};
 
 export default function NotificationsPage() {
   const t = useTranslations("notifications");
@@ -123,145 +130,160 @@ export default function NotificationsPage() {
   return (
     <DashboardLayout>
       <SkipLink />
-      <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-        {/* Header — a bare row, like every other page: the Card wrapper put
-            the title 25px inside the content edge, so the grid shifted. */}
-        <Row justify="space-between" align="middle" gutter={[16, 16]}>
-            <Col>
-              <Space orientation="vertical" size={4}>
-                <Title
-                  level={1}
-                  style={{
-                    fontWeight: 600,
-                    letterSpacing: "-0.025em",
-                    margin: 0,
-                  }}
-                >
-                  {t("title")}
-                </Title>
-                <Text
-                  type="secondary"
-                  style={{ fontSize: 14, fontWeight: 500 }}
-                >
-                  {t("subtitle")}
-                </Text>
-              </Space>
-            </Col>
-            <Col>
-              <Space size={16}>
-                <Button
-                  type="text"
-                  onClick={handleMarkAllRead}
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  {t("markAllRead")}
-                </Button>
-                <Button
-                  type="text"
-                  danger
-                  onClick={handleClearAll}
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  {t("clearAll")}
-                </Button>
-              </Space>
-            </Col>
-          </Row>
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={
+          <Space size={8} wrap>
+            <Button type="text" onClick={handleMarkAllRead} style={metaCaps}>
+              {t("markAllRead")}
+            </Button>
+            <Button
+              type="text"
+              danger
+              onClick={handleClearAll}
+              style={metaCaps}
+            >
+              {t("clearAll")}
+            </Button>
+          </Space>
+        }
+      />
 
+      <Card styles={{ body: { padding: 0 } }}>
         {/* Toolbar */}
-        <Card style={{ borderRadius: 24 }}>
-          <Row gutter={[16, 16]} align="middle">
-            <Col flex="auto">
-              <Input
-                aria-label={t("searchLabel")}
-                placeholder={t("searchPlaceholder")}
-                prefix={
-                  <Search
-                    style={{
-                      width: 16,
-                      height: 16,
-                      color: token.colorTextSecondary,
-                    }}
-                  />
-                }
-                style={{
-                  height: 48, borderRadius: 12,
-                  fontWeight: 600,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                }}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </Col>
-            <Col>
-              <Segmented
-                value={filter}
-                onChange={(value) => setFilter(value as string)}
-                options={[
-                  { label: t("filterAll"), value: "ALL" },
-                  { label: t("filterUnread"), value: "UNREAD" },
-                  { label: t("filterPromo"), value: "PROMO" },
-                  { label: t("filterSecurity"), value: "SECURITY" },
-                ]}
-              />
-            </Col>
-          </Row>
-        </Card>
+        <Row
+          gutter={[12, 12]}
+          align="middle"
+          style={{
+            padding: 20,
+            borderBottom: `1px solid ${token.colorBorderSecondary}`,
+          }}
+        >
+          <Col flex="auto" style={{ minWidth: 200 }}>
+            <Input
+              aria-label={t("searchLabel")}
+              placeholder={t("searchPlaceholder")}
+              prefix={
+                <Search
+                  style={{
+                    width: 16,
+                    height: 16,
+                    color: token.colorTextSecondary,
+                  }}
+                />
+              }
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </Col>
+          <Col>
+            <Segmented
+              value={filter}
+              onChange={(value) => setFilter(value as string)}
+              options={[
+                { label: t("filterAll"), value: "ALL" },
+                { label: t("filterUnread"), value: "UNREAD" },
+                { label: t("filterPromo"), value: "PROMO" },
+                { label: t("filterSecurity"), value: "SECURITY" },
+              ]}
+            />
+          </Col>
+        </Row>
 
-        {/* Notifications List */}
+        {/* Notifications feed */}
         {filteredNotifs.length === 0 ? (
-          <Card style={{ borderRadius: 24 }}>
+          <div style={{ padding: 24 }}>
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description={
-                <Text
-                  type="secondary"
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 600,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                  }}
-                >
+                <Text type="secondary" style={metaCaps}>
                   {t("emptyState")}
                 </Text>
               }
             />
-          </Card>
+          </div>
         ) : (
-          <List
-            dataSource={filteredNotifs}
-            renderItem={(n) => (
-              <List.Item
+          <div role="list">
+            {filteredNotifs.map((n) => (
+              <div
                 key={n.id}
+                role="listitem"
                 onClick={() => {
                   if (!n.read) markRead.mutate(n.id);
                 }}
                 style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 14,
+                  padding: "18px 20px",
                   cursor: "pointer",
-                  background: token.colorBgContainer,
-                  border: `1px solid ${token.colorBorderSecondary}`,
-                  borderRadius: 24,
-                  padding: 24,
-                  marginBottom: 16,
+                  borderBottom: `1px solid ${token.colorBorderSecondary}`,
                   borderLeft: !n.read
-                    ? `4px solid ${token.colorPrimary}`
-                    : undefined,
+                    ? `3px solid ${token.colorPrimary}`
+                    : "3px solid transparent",
                 }}
-                actions={[
+              >
+                <Avatar
+                  size={38}
+                  shape="square"
+                  style={{
+                    flex: "none",
+                    borderRadius: 11,
+                    background: token.colorFillTertiary,
+                    border: `1px solid ${token.colorBorderSecondary}`,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {getIcon(n.type)}
+                </Avatar>
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <Space size={10} align="center" wrap>
+                    <Tag
+                      variant="filled"
+                      color="green"
+                      style={{
+                        ...metaCaps,
+                        marginInlineEnd: 0,
+                        padding: "0 8px",
+                        border: `1px solid ${token.colorPrimaryBorder}`,
+                        color: token.colorPrimaryText,
+                      }}
+                    >
+                      {n.type}
+                    </Tag>
+                    <Text type="secondary" style={metaCaps}>
+                      {new Date(n.timestamp).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </Text>
+                  </Space>
+                  <div style={{ marginTop: 6 }}>
+                    <Text
+                      strong
+                      style={{
+                        display: "block",
+                        fontSize: 16,
+                        color: !n.read ? token.colorPrimaryText : undefined,
+                      }}
+                    >
+                      {n.title}
+                    </Text>
+                    <Text
+                      type="secondary"
+                      style={{ fontSize: 14, lineHeight: 1.6 }}
+                    >
+                      {n.content}
+                    </Text>
+                  </div>
+                </div>
+
+                <Space size={4} align="center" style={{ flex: "none" }}>
                   <Button
-                    key="read"
                     type="link"
                     disabled={n.read}
                     onClick={(e) => {
@@ -269,17 +291,14 @@ export default function NotificationsPage() {
                       markRead.mutate(n.id);
                     }}
                     style={{
-                      fontSize: 12,
-                      fontWeight: 600,
+                      ...metaCaps,
+                      paddingInline: 4,
                       color: token.colorPrimaryText,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
                     }}
                   >
                     {n.read ? t("alreadyRead") : t("markRead")}
-                  </Button>,
+                  </Button>
                   <Button
-                    key="delete"
                     type="text"
                     shape="circle"
                     size="small"
@@ -290,82 +309,13 @@ export default function NotificationsPage() {
                     }}
                     icon={<Trash2 style={{ width: 16, height: 16 }} />}
                     aria-label={t("deleteLabel")}
-                  />,
-                ]}
-              >
-                <List.Item.Meta
-                  avatar={
-                    <Avatar
-                      size={56}
-                      style={{
-                        background: token.colorFillTertiary,
-                        border: `1px solid ${token.colorBorderSecondary}`,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {getIcon(n.type)}
-                    </Avatar>
-                  }
-                  title={
-                    <Space size={12} align="center">
-                      <Tag
-                        variant="filled"
-                        color="green"
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          letterSpacing: "0.1em",
-                          textTransform: "uppercase",
-                          padding: "0 8px",
-                          border: `1px solid ${token.colorPrimaryBorder}`,
-                          color: token.colorPrimaryText,
-                        }}
-                      >
-                        {n.type}
-                      </Tag>
-                      <Text
-                        type="secondary"
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          letterSpacing: "0.1em",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        {new Date(n.timestamp).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </Text>
-                    </Space>
-                  }
-                  description={
-                    <Space orientation="vertical" size={4}>
-                      <Text
-                        strong
-                        style={{
-                          fontSize: 18,
-                          color: !n.read ? token.colorPrimaryText : undefined,
-                        }}
-                      >
-                        {n.title}
-                      </Text>
-                      <Text
-                        type="secondary"
-                        style={{ fontSize: 14, lineHeight: 1.6 }}
-                      >
-                        {n.content}
-                      </Text>
-                    </Space>
-                  }
-                />
-              </List.Item>
-            )}
-          />
+                  />
+                </Space>
+              </div>
+            ))}
+          </div>
         )}
-      </Space>
+      </Card>
     </DashboardLayout>
   );
 }

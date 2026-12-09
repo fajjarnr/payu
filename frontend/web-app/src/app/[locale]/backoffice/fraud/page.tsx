@@ -6,9 +6,12 @@ import { BackofficeService, FraudCaseStatus, FraudRiskLevel } from '@/services';
 import type { FraudCaseResponse } from '@/services';
 import { Link } from '@/lib/navigation';
 import { formatCurrency } from '@/lib/currency';
-import { Search, ChevronLeft, ChevronRight, Eye } from '@/components/icons';
+import { Search, ChevronLeft, ChevronRight, Eye, AlertTriangle, Shield, BarChart3 } from '@/components/icons';
 import { Button, Card, Divider, Flex, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
+import PageHeader from '@/components/PageHeader';
+import StatCards from '../_components/StatCards';
+import PanelTitle from '../_components/PanelTitle';
 
  export default function FraudCasesPage() {
  const [status, setStatus] = useState<string>('');
@@ -21,6 +24,8 @@ import type { TableColumnsType } from 'antd';
   });
   const cases = Array.isArray(rawCases) ? rawCases : [];
   const criticalCount = cases.filter((c) => c.riskLevel === FraudRiskLevel.CRITICAL).length;
+  const highCount = cases.filter((c) => c.riskLevel === FraudRiskLevel.HIGH).length;
+  const openCount = cases.filter((c) => c.status === FraudCaseStatus.OPEN).length;
   const columns: TableColumnsType<FraudCaseResponse> = [
     {
       key: 'risk',
@@ -63,13 +68,20 @@ import type { TableColumnsType } from 'antd';
 
  return (
   <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-    <Flex align="flex-start" justify="space-between" gap={24} wrap>
-      <Space orientation="vertical" size={4}>
-        <Typography.Title level={1} style={{ margin: 0 }}>Fraud Monitoring</Typography.Title>
-        <Typography.Text type="secondary">Sistem deteksi risiko dan investigasi kecurangan transaksi.</Typography.Text>
-      </Space>
-      <Tag color="red">Kritis: {isLoading ? '…' : criticalCount}</Tag>
-    </Flex>
+    <PageHeader
+      title="Fraud Monitoring"
+      subtitle="Deteksi dan tangani aktivitas mencurigakan."
+      actions={<Tag color="red">Kritis: {isLoading ? '…' : criticalCount}</Tag>}
+    />
+
+    <StatCards
+      stats={[
+        { label: 'Alert terbuka', value: isLoading ? '…' : String(openCount), foot: `${criticalCount} kritis`, icon: AlertTriangle, tone: 'warn' },
+        { label: 'Risiko tinggi', value: isLoading ? '…' : String(highCount), foot: 'Perlu investigasi', icon: Shield, tone: 'danger' },
+        { label: 'Total alert', value: isLoading ? '…' : String(cases.length), foot: 'Halaman ini', icon: Eye },
+        { label: 'Halaman', value: String(page + 1), foot: 'Navigasi antrean', icon: BarChart3 },
+      ]}
+    />
 
     <Card style={{ borderRadius: 24 }}>
       <Flex gap={16} wrap>
@@ -98,7 +110,11 @@ import type { TableColumnsType } from 'antd';
       </Flex>
     </Card>
 
-    <Card style={{ borderRadius: 24 }} styles={{ body: { padding: 0, overflow: 'hidden' } }}>
+    <Card
+      title={<PanelTitle title="Alert terbaru" subtitle="Skor risiko dari mesin fraud" />}
+      style={{ borderRadius: 24 }}
+      styles={{ body: { padding: 0, overflow: 'hidden' } }}
+    >
       <Table<FraudCaseResponse>
         scroll={{ x: "max-content" }}
         columns={columns}

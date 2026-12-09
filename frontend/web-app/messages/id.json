@@ -893,7 +893,13 @@
       "deviceTokenDesc": "Pemecahan masalah MFA dan kesalahan kunci aman",
       "fraudPrevention": "Protokol Pencegahan Penipuan",
       "fraudPreventionDesc": "Langkah tindakan untuk aktivitas akun mencurigakan"
-    }
+    },
+    "systemStatus": "Status Layanan",
+    "searchPlaceholder": "Cari topik bantuan",
+    "noFaqs": "Tidak ada topik yang cocok.",
+    "systemIntegrity": "Integritas Sistem Aktif.",
+    "systemStatusUnavailable": "Status infrastruktur belum tersedia. Hubungi tim operasional untuk informasi real-time.",
+    "viewHealth": "Lihat Status Kesehatan"
   },
   "legal": {
     "privacy": {

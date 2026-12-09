@@ -39,6 +39,7 @@ import { useActivePromotions, useCreatePromotion } from "@/hooks/useRewards";
 import { notify } from "@/lib/notify";
 import StatCards from "../_components/StatCards";
 import PageHeader from "@/components/PageHeader";
+import PanelTitle from "../_components/PanelTitle";
 
 const labelStyle: CSSProperties = {
   fontSize: 12,
@@ -237,7 +238,11 @@ export default function CampaignsPage() {
         </Flex>
       </Card>
 
-      <Card style={{ borderRadius: 24 }} styles={{ body: { padding: 0, overflow: "hidden" } }}>
+      <Card
+        title={<PanelTitle title="Daftar kampanye" subtitle="Filter dan kelola kampanye aktif" />}
+        style={{ borderRadius: 24 }}
+        styles={{ body: { padding: 0, overflow: "hidden" } }}
+      >
         {error ? (
           <Alert
             type="error"
