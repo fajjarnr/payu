@@ -197,7 +197,7 @@ export default function OnboardingPage() {
         style={{
           background: BRAND_BG,
           padding: "48px 40px",
-          display: "flex",
+          // No inline `display`: .payu-lg-only owns it (none below lg, flex above).
           flexDirection: "column",
           justifyContent: "space-between",
           gap: 32,

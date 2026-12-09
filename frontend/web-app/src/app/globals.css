@@ -6,6 +6,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Short headings balance, body text avoids orphans (unsupported browsers wrap normally). */
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+
 @theme inline {
   /* Colors */
   --color-background: hsl(var(--background));

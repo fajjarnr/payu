@@ -361,6 +361,8 @@ export default function DashboardLayout({
               flex: 1,
               overflowY: "auto",
               overflowX: "hidden",
+              // Fixed bottom bar covers content: keep focused elements scrollable clear of it (WCAG 2.4.11).
+              scrollPaddingBottom: "calc(96px + env(safe-area-inset-bottom, 0px))",
               background: token.colorBgLayout,
             }}
           >

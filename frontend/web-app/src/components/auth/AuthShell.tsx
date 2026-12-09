@@ -64,7 +64,7 @@ export default function AuthShell({ title, description, children }: AuthShellPro
               background: BRAND_PANEL_BG,
               borderRight: `1px solid color-mix(in srgb, ${token.colorTextLightSolid} 10%, transparent)`,
               padding: "48px 40px",
-              display: "flex",
+              // No inline `display`: .payu-lg-only owns it (none below lg, flex above).
               flexDirection: "column",
               justifyContent: "space-between",
               gap: 32,

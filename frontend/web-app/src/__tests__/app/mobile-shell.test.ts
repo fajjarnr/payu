@@ -35,7 +35,7 @@ describe('mobile shell rules', () => {
     // The column's own inline style must not set display (an inline style
     // beats the class and the panel would show on mobile again).
     for (const file of [
-      'src/app/[locale]/login/login-form.tsx',
+      'src/components/auth/AuthShell.tsx',
       'src/app/[locale]/onboarding/page.tsx',
     ]) {
       const source = read(file);

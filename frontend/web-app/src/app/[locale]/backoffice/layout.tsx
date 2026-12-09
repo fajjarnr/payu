@@ -316,7 +316,16 @@ export default function BackofficeLayout({
           </Flex>
         </Layout.Header>
 
-        <Layout.Content id="main-content" className="payu-backoffice-content" style={{ overflowY: "auto", background: "var(--ant-color-bg-layout)" }}>
+        <Layout.Content
+          id="main-content"
+          className="payu-backoffice-content"
+          style={{
+            overflowY: "auto",
+            // Fixed bottom bar covers content: keep focused elements scrollable clear of it (WCAG 2.4.11).
+            scrollPaddingBottom: "calc(96px + env(safe-area-inset-bottom, 0px))",
+            background: "var(--ant-color-bg-layout)",
+          }}
+        >
           {children}
         </Layout.Content>
       </Layout>
