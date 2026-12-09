@@ -1,4 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
+## Fresh cluster OCP 5.0.4 bare + verifikasi live flag schemathesis (2026-12-09)
+
+- **Cluster baru**: `payu` OCP **5.0.4** (kubeconfig `~/ocp/auth/kubeconfig`, install 2026-12-09), 3 master + 3 worker Ready (kubelet v1.36.6), routes `*.apps.payu.ocp.fajjjar.my.id`, storage `gp3-csi` default. **Bare**: 0 namespace `payu-*`, hanya 1 CSV `Succeeded` (packageserver), **tidak ada CRD Tekton** (`oc get crd tasks.tekton.dev` → NotFound; apply task → `no matches for kind "Task" … ensure CRDs are installed first`), tidak ada PipelineRun type. Status CVO: `Error while reconciling 5.0.4: the cluster operator console is not available` (node tetap Ready). Seluruh state 4.22.22 di section bawah adalah cluster lama — bootstrap platform penuh (operator → data → messaging → identity → workloads, MOP) belum berjalan di cluster baru ini.
+- **Verifikasi live CICD-FUZZ-001 (bukan rerun pipeline SIT)**: Job sekali-pakai `schemathesis-flag-verify` di namespace scratch `payu-verify-fuzz` (sudah dihapus) menjalankan image ter-pin persis dari task melawan OpenAPI server mini in-pod dengan profil flag task (fallback): log membuktikan `schemathesis, version 3.39.16`, help `--request-timeout … in milliseconds` + `--hypothesis-seed`, run mencetak `Random seed: 42`, `1 passed in 2.18s`, exit 0, Job `Complete 1/1`.
+- **Tidak bisa diverifikasi di cluster baru ini**: apply Tekton Task + rerun `payu-deploy-gitops-pipeline` SIT (butuh operator Pipelines + fleet SIT), retest batch `CICD-PERF-004`, E2E payu-dev (0 workload). Ketiganya menunggu bootstrap platform, bukan blocker kode.
+
 ## OpenShift 4.22.22 live + operator refresh (2026-12-05)
 
 - **Upgrade**: cluster sandbox `api-cluster-nplkl...:6443` dari `4.18.59` ke `4.22.22` lewat `4.19.55`, `4.20.46`, `4.21.42`. Channel akhir `eus-4.22`, kubelet `v1.35.9` di 9/9 node.
