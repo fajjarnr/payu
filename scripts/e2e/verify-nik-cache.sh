@@ -47,7 +47,6 @@ JWT=$(refresh_jwt)
 
 # Use the INTERNAL account-service URL (port 8080, in-cluster DNS)
 ACCT_URL="http://account-service.$PAYU_ENV.svc.cluster.local:8080"
-USERKEY="${USERKEY:-04dc03f2e2a776bffcb9b16eb9f93796}"
 ACCT_ID="750e8400-e29b-41d4-a716-446655440001"
 NIK="3201234567890001"
 

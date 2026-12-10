@@ -669,7 +669,10 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             and item.get("metadata", {}).get("name")
             == "payu-keycloak-client-secrets"
         )
-        self.assertEqual("OnChange", source["spec"]["refreshPolicy"])
+        # Pinned Periodic/8760h: frequent rotation desynced KC client secrets
+        # (CHANGELOG Fase-1 gaps; generator comment in workloads overlays).
+        self.assertEqual("Periodic", source["spec"]["refreshPolicy"])
+        self.assertEqual("8760h0m0s", source["spec"]["refreshInterval"])
         self.assertEqual(
             "payu-keycloak-client-secrets",
             source["spec"]["target"]["name"],
@@ -1103,7 +1106,12 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         )
         self.assertNotIn("secretGenerator", kustomization)
 
-    def test_chains_is_the_single_image_signing_owner(self) -> None:
+    def test_canonical_build_pipeline_delegates_signing_to_chains(self) -> None:
+        # Canonical pipeline delegates SLSA signing to Tekton Chains
+        # (DEVSECOPS_ARCHITECTURE.md:311). Per-service pipelines (ADR-0066)
+        # deliberately keypair-sign via the cosign-sign task; Chains-only
+        # migration is unfinished (DEVSECOPS_ARCHITECTURE.md:789: Rekor, key
+        # backup/rotation, SBOM retention, admission verification pending).
         pipeline = load_documents(
             REPO_ROOT / "infrastructure/platform/cicd/tekton/build-pipeline.yaml"
         )[0]
@@ -1116,35 +1124,41 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             {task["name"] for task in pipeline["spec"]["tasks"]},
         )
 
-        kustomization = load_documents(
-            REPO_ROOT / "infrastructure/platform/cicd/tekton/kustomization.yaml"
-        )[0]
-        self.assertNotIn("tasks/cosign-task.yaml", kustomization["resources"])
-
-        entrypoints = (
-            "triggers/git-webhook-trigger.yaml",
-            "pipeline-runs/build-service-example.yaml",
-            "pipeline-runs/account-service-pipelinerun.yaml",
+        # Consumer-visible contract: every per-service pipeline binding the
+        # cosign-sign task must resolve to a Task deployed by the root or
+        # catalog kustomization, otherwise submission fails CouldntGetTask.
+        tekton_root = REPO_ROOT / "infrastructure/platform/cicd/tekton"
+        consumers = []
+        for path in sorted((tekton_root / "pipelines/per-service").glob("*.yaml")):
+            for document in load_documents(path):
+                if document.get("kind") != "Pipeline":
+                    continue
+                for task in document.get("spec", {}).get("tasks") or []:
+                    if (task.get("taskRef") or {}).get("name") == "cosign-sign":
+                        consumers.append(path.name)
+        self.assertTrue(
+            consumers, "expected per-service pipelines binding cosign-sign"
         )
-        for relative_path in entrypoints:
-            with self.subTest(entrypoint=relative_path):
-                document = load_documents(
-                    REPO_ROOT / "infrastructure/platform/cicd/tekton" / relative_path
-                )[0]
-                run_spec = document["spec"]["resourcetemplates"][0]["spec"] if document["kind"] == "TriggerTemplate" else document["spec"]
-                self.assertNotIn(
-                    "signing-secrets",
-                    {workspace["name"] for workspace in run_spec["workspaces"]},
-                )
-                dockerconfigs = [
-                    workspace for workspace in run_spec["workspaces"]
-                    if workspace["name"] == "dockerconfig"
-                ]
-                for dockerconfig in dockerconfigs:
-                    self.assertEqual(
-                        "redhat-registry-pull",
-                        dockerconfig["secret"]["secretName"],
-                    )
+
+        defined_in = []
+        root_kustomization = load_documents(tekton_root / "kustomization.yaml")[0]
+        if "tasks/cosign-task.yaml" in (root_kustomization.get("resources") or []):
+            defined_in.append(tekton_root / "tasks/cosign-task.yaml")
+        catalog_kustomization = load_documents(
+            tekton_root / "catalog/kustomization.yaml"
+        )[0]
+        if "cosign-task.yaml" in (catalog_kustomization.get("resources") or []):
+            defined_in.append(tekton_root / "catalog/cosign-task.yaml")
+        self.assertTrue(
+            defined_in,
+            "cosign-sign task not deployed by root or catalog kustomization",
+        )
+        task_names = set()
+        for path in defined_in:
+            for document in load_documents(path):
+                if document.get("kind") == "Task":
+                    task_names.add((document.get("metadata") or {}).get("name"))
+        self.assertIn("cosign-sign", task_names)
 
     def test_unauthenticated_webhook_trigger_is_not_deployed(self) -> None:
         root = REPO_ROOT / "infrastructure/platform/cicd/tekton"
