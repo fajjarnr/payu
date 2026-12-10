@@ -18,3 +18,43 @@ helmCharts:
     namespace: wazuh
     valuesFile: values.yaml
     includeCRDs: true
+
+# Chart renders SA `default` for every workload (values serviceAccount.name
+# ignored with create:false in morgoved 1.0.22 — verified in render).
+# Align rendered SA to the names rbac.yaml binds SCCs to.
+patches:
+  - target:
+      kind: StatefulSet
+      name: wazuh-indexer
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: wazuh-indexer
+  - target:
+      kind: StatefulSet
+      name: wazuh-manager-master
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: wazuh-manager
+  - target:
+      kind: StatefulSet
+      name: wazuh-manager-worker
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: wazuh-manager
+  - target:
+      kind: Deployment
+      name: wazuh-dashboard
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: wazuh-dashboard
+  - target:
+      kind: DaemonSet
+      name: wazuh-agent
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: wazuh-agent

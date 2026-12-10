@@ -22,6 +22,36 @@ metadata:
   labels:
     app: wazuh-agent
 
+# Workload ServiceAccounts (Fase 3 penutup): the chart renders
+# serviceAccountName from values ({create: false, name: ...}) but this
+# morgoved chart version ignores those names and runs everything as
+# `default` — verified in render. Create the named SAs here and bind them;
+# values names stay as the intended identity contract.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: wazuh-indexer
+  namespace: wazuh
+  labels:
+    app: wazuh-indexer
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: wazuh-dashboard
+  namespace: wazuh
+  labels:
+    app: wazuh-dashboard
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: wazuh-manager
+  namespace: wazuh
+  labels:
+    app: wazuh-manager
+
 # anyuid SCC → wazuh-indexer
 ---
 apiVersion: rbac.authorization.k8s.io/v1
