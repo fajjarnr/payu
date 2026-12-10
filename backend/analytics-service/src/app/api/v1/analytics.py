@@ -205,11 +205,13 @@ async def get_robo_advisory(
     )
     log.info("Generating robo-advisory recommendations")
 
+    request_body = None
     if idempotency_key:
+        request_body = await request.body() if hasattr(request, "body") else None
         cached = await get_cached_result(
             idempotency_key=idempotency_key,
             request_path=str(request.url.path),
-            request_body=await request.body() if hasattr(request, "body") else None,
+            request_body=request_body,
         )
         if cached:
             log.info("Returning cached robo-advisory result")
@@ -232,6 +234,7 @@ async def get_robo_advisory(
                 idempotency_key=idempotency_key,
                 request_path=str(request.url.path),
                 result=response_data,
+                request_body=request_body,
             )
 
         return ApiResponse.create_success(
@@ -272,11 +275,13 @@ async def calculate_fraud_score(
     )
     log.info("Calculating fraud score")
 
+    request_body = None
     if idempotency_key:
+        request_body = await request.body() if hasattr(request, "body") else None
         cached = await get_cached_result(
             idempotency_key=idempotency_key,
             request_path=str(request.url.path),
-            request_body=await request.body() if hasattr(request, "body") else None,
+            request_body=request_body,
         )
         if cached:
             log.info("Returning cached fraud score result")
@@ -303,6 +308,7 @@ async def calculate_fraud_score(
                 idempotency_key=idempotency_key,
                 request_path=str(request.url.path),
                 result=response_data,
+                request_body=request_body,
             )
 
         return ApiResponse.create_success(

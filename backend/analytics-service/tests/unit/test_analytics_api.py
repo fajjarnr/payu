@@ -37,7 +37,7 @@ from app.models.schemas import (
 )
 
 
-def _make_mock_request(*, with_limiter: bool = False):
+def _make_mock_request(*, with_limiter: bool = False, body: bytes = b""):
     """Create a lightweight ``Request`` suitable for endpoint calls.
 
     A real starlette Request is required because @limiter.limit (slowapi)
@@ -59,7 +59,7 @@ def _make_mock_request(*, with_limiter: bool = False):
         "server": ("test", 80),
     }
     async def _receive():
-        return {"type": "http.request", "body": b"", "more_body": False}
+        return {"type": "http.request", "body": body, "more_body": False}
 
     request = Request(scope, receive=_receive)
     request.state.request_id = "test-request-id"
@@ -374,7 +374,7 @@ class TestAnalyticsAPIEndpoints:
     @pytest.mark.asyncio
     async def test_get_robo_advisory_success(self, sample_robo_advisory_request):
         """Test successful robo advisory generation."""
-        mock_request = _make_mock_request()
+        mock_request = _make_mock_request(body=b'{"risk": "moderate"}')
 
         with patch("app.api.v1.analytics.RoboAdvisoryEngine") as mock_engine_class:
             mock_engine = MagicMock()
@@ -386,18 +386,19 @@ class TestAnalyticsAPIEndpoints:
             }
             mock_engine_class.return_value = mock_engine
 
-            with patch("app.api.v1.analytics.get_cached_result", new_callable=AsyncMock, return_value=None):
-                with patch("app.api.v1.analytics.cache_result", new_callable=AsyncMock):
+            with patch("app.api.v1.analytics.get_cached_result", new_callable=AsyncMock, return_value=None) as mock_get:
+                with patch("app.api.v1.analytics.cache_result", new_callable=AsyncMock) as mock_cache:
                     result = await get_robo_advisory(
                         mock_request,
                         sample_robo_advisory_request,
-                        idempotency_key=None,
+                        idempotency_key="idem-robo-1",
                         auth=_auth_claims("user_123"),
                     )
 
             assert isinstance(result, dict)
             assert result["success"] is True
             mock_engine.generate_robo_advisory.assert_called_once()
+            assert mock_get.call_args.kwargs["request_body"] == mock_cache.call_args.kwargs["request_body"] == b'{"risk": "moderate"}'
 
     @pytest.mark.asyncio
     async def test_get_robo_advisory_service_error(self, sample_robo_advisory_request):
@@ -424,7 +425,7 @@ class TestAnalyticsAPIEndpoints:
     @pytest.mark.asyncio
     async def test_calculate_fraud_score_success(self, sample_fraud_score_request):
         """Test successful fraud score calculation."""
-        mock_request = _make_mock_request(with_limiter=True)
+        mock_request = _make_mock_request(with_limiter=True, body=b'{"amount": 100}')
         from app.models.schemas import FraudDetectionResult, FraudScore, FraudRiskLevel
 
         mock_result = FraudDetectionResult(
@@ -447,17 +448,18 @@ class TestAnalyticsAPIEndpoints:
             mock_engine.calculate_fraud_score.return_value = mock_result
             mock_engine_class.return_value = mock_engine
 
-            with patch("app.api.v1.analytics.get_cached_result", new_callable=AsyncMock, return_value=None):
-                with patch("app.api.v1.analytics.cache_result", new_callable=AsyncMock):
+            with patch("app.api.v1.analytics.get_cached_result", new_callable=AsyncMock, return_value=None) as mock_get:
+                with patch("app.api.v1.analytics.cache_result", new_callable=AsyncMock) as mock_cache:
                     result = await calculate_fraud_score(
                         mock_request,
                         sample_fraud_score_request,
-                        idempotency_key=None,
+                        idempotency_key="idem-fraud-1",
                         auth=_auth_claims("user_67890"),
                     )
 
             assert isinstance(result, dict)
             assert result["success"] is True
+            assert mock_get.call_args.kwargs["request_body"] == mock_cache.call_args.kwargs["request_body"] == b'{"amount": 100}'
 
     @pytest.mark.asyncio
     async def test_calculate_fraud_score_service_error(
