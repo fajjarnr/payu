@@ -2,7 +2,6 @@
 Tests for LokiStack OpenShift Infrastructure
 """
 
-import pytest
 import subprocess
 import yaml
 import os

@@ -10,6 +10,7 @@ EXPECTED_SERVICES = {
     "account-service", "auth-service", "backoffice-service", "billing-service",
     "cms-service", "compliance-service", "dispute-service", "fx-service",
     "gateway-service", "integration-service", "investment-service", "lending-service",
+    "loan-origination-process",
     "notification-service", "partner-service", "product-catalog-service",
     "promotion-service", "statement-service", "support-service", "transaction-service",
     "wallet-service",
