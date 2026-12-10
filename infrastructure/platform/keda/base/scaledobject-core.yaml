@@ -66,7 +66,10 @@ spec:
       metadata:
         bootstrapServers: payu-kafka-kafka-bootstrap.payu-dev.svc:9092
         consumerGroup: wallet-service-group
-        topic: payu.wallet.ledger.posted.v1
+        # Topic corrected 2026-12-10: payu.wallet.ledger.posted.v1 does not exist
+        # (no such KafkaTopic CR); wallet consumes balance-changed — lag scaler
+        # must point at a real topic or KEDA reports scaler errors forever.
+        topic: payu.wallet.balance-changed.v1
         lagThreshold: "10"
         activationLagThreshold: "50"
       authenticationRef:

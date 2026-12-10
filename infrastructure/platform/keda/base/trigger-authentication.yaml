@@ -1,5 +1,11 @@
-# TriggerAuthentication — Vault-backed Kafka credentials (ADR-0044)
-# Secret payu-kafka-credentials synced by VSO from Vault payu/prod/kafka
+# TriggerAuthentication — Kafka credentials for KEDA kafka scaler (ADR-0068)
+# Vault path payu/prod/kafka via ClusterSecretStore payu-vault (ADR-0044) does NOT
+# exist on the OCP 5.0.4 lab cluster: no ns payu-vault, no live Vault server;
+# eso-stores.yaml defines payu-vault-{sit,uat,preprod,prod} only, all requiring
+# that Vault. Dev therefore uses a STATIC secret `payu-kafka-credentials` in
+# payu-dev (created from the Strimzi broker secret; values never in git).
+# Kafka listeners: plain (9092, no auth) + tls (9093, no auth type) — the scaler
+# uses plain 9092, so these refs are inert placeholders; remove when Vault lands.
 # Strimzi bootstrap: payu-kafka-kafka-bootstrap:9092 (ADR-0005)
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
