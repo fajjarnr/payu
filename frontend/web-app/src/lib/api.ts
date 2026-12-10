@@ -69,6 +69,27 @@ const tokenRefreshManager = new TokenRefreshManager();
 
 // Track retried requests to prevent infinite retry loops
 const retriedRequests = new WeakSet<object>();
+// SESSION-STORM-002: a WeakSet alone cannot recognise a retried request —
+// axios mergeConfig creates a new config object for api(originalRequest),
+// so the identity check misses the retry and a refresh that returns 200
+// without fixing the token (BFF "still fresh" no-rotation answer) loops
+// refresh -> retry 401 -> refresh forever. A flag on the config object
+// itself survives the merge, like the classic axios `_retry` pattern.
+const RETRIED_AFTER_REFRESH = '__payuRetriedAfterRefresh';
+
+function hasRetriedAfterRefresh(config: unknown): boolean {
+  return (
+    typeof config === 'object' &&
+    config !== null &&
+    (config as Record<string, unknown>)[RETRIED_AFTER_REFRESH] === true
+  );
+}
+
+function markRetriedAfterRefresh(config: unknown): void {
+  if (typeof config === 'object' && config !== null) {
+    (config as Record<string, unknown>)[RETRIED_AFTER_REFRESH] = true;
+  }
+}
 
 // SESSION-STORM-001: once a refresh has failed the session is dead until the
 // user signs in again. Without this window every re-render/remount re-fires
@@ -94,6 +115,19 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    if (error.response?.status === 401 && hasRetriedAfterRefresh(originalRequest)) {
+      // This request already consumed its one refresh and the gateway still
+      // rejects the token. The refresh endpoint saying OK is not proof the
+      // token works (it may skip rotation for a "fresh" token), so treat the
+      // session as dead: fail fast for the cooldown instead of refreshing
+      // again on every retry cycle.
+      markSessionDead();
+      if (typeof window !== 'undefined') {
+        dispatchSessionExpired('id');
+      }
+      return Promise.reject(error);
+    }
+
     if (error.response?.status === 401 && Date.now() < sessionDeadUntil) {
       return Promise.reject(error);
     }
@@ -103,10 +137,14 @@ api.interceptors.response.use(
       if (tokenRefreshManager.getIsRefreshing()) {
         return new Promise((resolve, reject) => {
           tokenRefreshManager.addToQueue(resolve, reject);
-        }).then(() => api(originalRequest));
+        }).then(() => {
+          markRetriedAfterRefresh(originalRequest);
+          return api(originalRequest);
+        });
       }
 
       retriedRequests.add(originalRequest);
+      markRetriedAfterRefresh(originalRequest);
       tokenRefreshManager.setIsRefreshing(true);
 
       try {

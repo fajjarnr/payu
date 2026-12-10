@@ -196,6 +196,20 @@ spec:
               access.token.claim: "true"
               claim.name: nik
               jsonType.label: String
+          # SESSION-STORM-002: gateway AuthorizationFilter requires the `sub`
+          # claim; realm access tokens were issued without it, so every
+          # authenticated request failed gateway validation (INVALID_TOKEN).
+          - name: sub
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-property-mapper
+            consentRequired: false
+            config:
+              userinfo.token.claim: "true"
+              user.attribute: id
+              id.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: sub
+              jsonType.label: String
 
       - clientId: payu-backend
         name: PayU Backend Services

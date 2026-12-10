@@ -64,3 +64,47 @@ describe('SESSION-STORM-001: failed refresh stops the 401 storm', () => {
     expect(onExpired).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('refresh succeeds but retry still 401', () => {
+  beforeEach(async () => {
+    // Module-level cooldown from the previous describe would leak without a
+    // fresh import; stubAdapter/fetch are (re)installed per test below.
+    vi.resetModules();
+    ({ default: api } = await import('@/lib/api'));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('refreshes once, retries once, then fails fast instead of looping', async () => {
+    // BFF refresh returns 200 (e.g. token reported still fresh) but the
+    // gateway keeps rejecting the token, so the retry also returns 401.
+    // The adapter caps calls at 10 (then 500) so a looping interceptor
+    // fails the assertions instead of hanging the suite.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200 }) as Response),
+    );
+    const calls: InternalAxiosRequestConfig[] = [];
+    api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      calls.push(config);
+      const status = calls.length > 10 ? 500 : 401;
+      return Promise.reject(
+        Object.assign(new Error(`Request failed with status code ${status}`), {
+          config,
+          response: { status, headers: {}, data: {}, config },
+        }),
+      );
+    };
+
+    await expect(api.get('/wallets/1/balance')).rejects.toBeDefined();
+    await expect(api.get('/wallets/1/balance')).rejects.toBeDefined();
+    await expect(api.get('/wallets/1/balance')).rejects.toBeDefined();
+
+    // One refresh for the whole burst: after the post-refresh retry 401s,
+    // the session is treated as dead and later 401s fail fast.
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+    expect(calls.length).toBeLessThanOrEqual(5);
+  });
+});
