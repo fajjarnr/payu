@@ -17,7 +17,7 @@ spec:
   selector:
     matchLabels:
       gateway.networking.k8s.io/gateway-name: payu-public-gateway
-  url: oci://default-route-openshift-image-registry.apps.payu.ocp.fajjjar.my.id/payu-mesh-gateway/coraza-wasm:0.3.0
+  url: oci://image-registry.openshift-image-registry.svc:5000/payu-mesh-gateway/coraza-wasm:0.3.0
   phase: AUTHN
   priority: 10
   # Istio WasmPlugin v1alpha1 on OSSM 3.4 has NO failStrategy enum in schema:
