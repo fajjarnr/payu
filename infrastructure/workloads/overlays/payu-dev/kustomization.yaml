@@ -115,7 +115,7 @@ images:
     newTag: "1.18.131"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/investment-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/investment-service
-    newTag: "1.18.133"
+    newTag: "1.18.134"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/kyc-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/kyc-service
     newTag: "1.18.74"
