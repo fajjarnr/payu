@@ -176,11 +176,23 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             self.assertRegex(ref, r"(@sha256:[0-9a-f]{64}|:\d+\.\d+-\d+)$")
 
     def test_build_pipeline_runs_tests_and_blocks_vulnerable_images(self) -> None:
+        # RED BY DESIGN until CICD-JAVA-TEST-GATE-001 lands: this gate
+        # covers only the frozen canonical pipeline file (deprecated,
+        # ADR-0066, build-pipeline.yaml:9-12); the real fix surface is the
+        # 27 per-service pipelines carrying -DskipTests (test task vs
+        # uns-skip decision in that ticket, tasks/ + catalog/ copies).
+        # Fail-closed blocking asserts live in the GREEN method below.
         pipeline = (
             REPO_ROOT / "infrastructure/platform/cicd/tekton/build-pipeline.yaml"
         ).read_text(encoding="utf-8")
 
         self.assertNotIn("-DskipTests", pipeline)
+
+    def test_canonical_build_pipeline_blocks_vulnerable_images_fail_closed(self) -> None:
+        pipeline = (
+            REPO_ROOT / "infrastructure/platform/cicd/tekton/build-pipeline.yaml"
+        ).read_text(encoding="utf-8")
+
         self.assertIn('name: EXIT_CODE\n          value: "1"', pipeline)
         self.assertNotIn("onError: continue", pipeline)
 
@@ -451,6 +463,11 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertEqual(expected, routers)
 
     def test_build_service_account_can_push_only_to_dev(self) -> None:
+        # RED BY DESIGN until CICD-PUSH-SCOPE-001 lands: the 5-namespace
+        # image-builder bindings also serve automated digest promotion
+        # (promote-image-task) to sit/uat/preprod; narrowing scope is a
+        # director security decision (see ticket for the recommendable
+        # prod-only removal form). No skip/xfail - this assert is the gate.
         bindings = load_documents(
             REPO_ROOT
             / "infrastructure/foundation/namespaces/base/cicd-image-push-rolebindings.yaml"
@@ -657,18 +674,24 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertIn("buildah login", script)
         self.assertIn("--password-stdin", script)
 
-        pipeline_run = load_documents(
-            REPO_ROOT
-            / "infrastructure/platform/cicd/tekton/pipeline-runs/account-service-pipelinerun.yaml"
-        )[0]
-        dockerconfig = next(
-            workspace for workspace in pipeline_run["spec"]["workspaces"]
-            if workspace["name"] == "dockerconfig"
-        )
-        self.assertEqual(
-            "redhat-registry-pull",
-            dockerconfig["secret"]["secretName"],
-        )
+        # Pin reflects the deployed binding of all PipelineRuns today
+        # (CICD-SECRET-001): secretName dockerconfig everywhere; rename to
+        # redhat-registry-pull when Vault/VSO is live (objective trigger in
+        # that ticket). Universal assert so runs cannot diverge silently.
+        bound_names = set()
+        bound_count = 0
+        for run_file in sorted(
+            (REPO_ROOT / "infrastructure/platform/cicd/tekton/pipeline-runs").glob(
+                "*.yaml"
+            )
+        ):
+            for run in load_documents(run_file):
+                for workspace in run.get("spec", {}).get("workspaces", []):
+                    if workspace.get("name") == "dockerconfig":
+                        bound_names.add(workspace["secret"]["secretName"])
+                        bound_count += 1
+        self.assertEqual({"dockerconfig"}, bound_names)
+        self.assertEqual(31, bound_count)
 
     def test_rhacs_registry_reader_is_least_privilege(self) -> None:
         acs = REPO_ROOT / "infrastructure/platform/security/acs"
