@@ -10,7 +10,7 @@ components:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/web-app
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/web-app
-    newTag: "1.18.145"
+    newTag: "1.18.146"
 patches:
   # OVERLAY-STRUCT-001: dev-only runtime key (promoted from the root overlay
   # so per-service apply carries the same contract). Base points at the
