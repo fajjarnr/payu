@@ -44,6 +44,7 @@ import static org.hamcrest.Matchers.*;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ContextConfiguration(initializers = AuthIntegrationTest.KeycloakInitializer.class)
+@org.testcontainers.junit.jupiter.Testcontainers(disabledWithoutDocker = true)
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Auth Service Integration Tests with Keycloak")
@@ -57,6 +58,7 @@ public class AuthIntegrationTest {
     private static final String TEST_EMAIL = "testuser@payu.fajjjar.my.id";
 
     static KeycloakContainer keycloak;
+    static org.testcontainers.containers.PostgreSQLContainer<?> postgres;
     private static RestTemplate restTemplate = new RestTemplate();
 
     @LocalServerPort
@@ -74,6 +76,12 @@ public class AuthIntegrationTest {
                     .withAdminPassword("admin");
             keycloak.start();
 
+            postgres = new org.testcontainers.containers.PostgreSQLContainer<>("postgres:16-alpine")
+                    .withDatabaseName("auth_test")
+                    .withUsername("test")
+                    .withPassword("test");
+            postgres.start();
+
             String keycloakUrl = keycloak.getAuthServerUrl();
             
             TestPropertySourceUtils.addInlinedPropertiesToEnvironment(ctx,
@@ -83,7 +91,11 @@ public class AuthIntegrationTest {
                     "payu.keycloak.client-secret=" + CLIENT_SECRET,
                     "payu.keycloak.admin.username=admin",
                     "payu.keycloak.admin.password=admin",
-                    "spring.security.oauth2.resourceserver.jwt.issuer-uri=" + keycloakUrl + "/realms/" + REALM_NAME
+                    "spring.security.oauth2.resourceserver.jwt.issuer-uri=" + keycloakUrl + "/realms/" + REALM_NAME,
+                    "spring.datasource.url=" + postgres.getJdbcUrl(),
+                    "spring.datasource.username=" + postgres.getUsername(),
+                    "spring.datasource.password=" + postgres.getPassword(),
+                    "spring.datasource.driver-class-name=org.postgresql.Driver"
             );
         }
     }
@@ -239,47 +251,21 @@ public class AuthIntegrationTest {
     }
 
     @Test
-    @DisplayName("Login endpoint should be accessible without authentication")
-    void loginEndpointShouldBeAccessible() {
-        LoginRequest loginRequest = new LoginRequest("anyuser", "anypassword");
-
-        // Login endpoint should be public and return 400 for invalid credentials
-        // (not 401/403 which would indicate security misconfiguration)
+    @DisplayName("Password login endpoint removed by design (LOGIN-003) — unauthenticated 401")
+    void passwordLoginEndpointRemovedByDesign() {
+        // POST /api/v1/auth/login was deliberately removed in be378b84e
+        // (LOGIN-003 OIDC auth-code + PKCE; /callback is the login path).
+        // /login is absent from PUBLIC_ENDPOINTS (SecurityConfig), so the
+        // request falls through to the authenticated JWT chain -> 401.
+        // Exact-401 is the pin: re-adding permitAll flips to 404,
+        // reviving a password controller flips to 400/200.
         given()
             .contentType(ContentType.JSON)
-            .body(loginRequest)
+            .body(new LoginRequest(TEST_USERNAME, TEST_PASSWORD))
         .when()
             .post("/login")
         .then()
-            .statusCode(400);
-    }
-
-    @Test
-    @DisplayName("Should return 400 for invalid credentials")
-    void shouldFailLoginWithInvalidCredentials() {
-        LoginRequest loginRequest = new LoginRequest(TEST_USERNAME, "wrongpassword");
-
-        given()
-            .contentType(ContentType.JSON)
-            .body(loginRequest)
-        .when()
-            .post("/login")
-        .then()
-            .statusCode(400);
-    }
-
-    @Test
-    @DisplayName("Should return 400 for non-existent user")
-    void shouldFailLoginForNonExistentUser() {
-        LoginRequest loginRequest = new LoginRequest("nonexistent", "somepassword");
-
-        given()
-            .contentType(ContentType.JSON)
-            .body(loginRequest)
-        .when()
-            .post("/login")
-        .then()
-            .statusCode(400);
+            .statusCode(401);
     }
 
     @Test
@@ -293,52 +279,4 @@ public class AuthIntegrationTest {
                 .contains(".");  // JWT format
     }
 
-    @Test
-    @DisplayName("Should lock account after multiple failed attempts")
-    void shouldLockAccountAfterMultipleFailedAttempts() throws Exception {
-        String lockedUsername = "locktest_" + System.currentTimeMillis();
-        String keycloakUrl = keycloak.getAuthServerUrl();
-        String adminToken = getAdminToken(keycloakUrl);
-        
-        String createUrl = keycloakUrl + "/admin/realms/" + REALM_NAME + "/users";
-        
-        HttpHeaders createHeaders = new HttpHeaders();
-        createHeaders.setContentType(MediaType.APPLICATION_JSON);
-        createHeaders.setBearerAuth(adminToken);
-        
-        Map<String, Object> userConfig = new HashMap<>();
-        userConfig.put("username", lockedUsername);
-        userConfig.put("email", lockedUsername + "@payu.fajjjar.my.id");
-        userConfig.put("enabled", true);
-        userConfig.put("emailVerified", true);
-        userConfig.put("requiredActions", List.of());
-        userConfig.put("credentials", List.of(Map.of(
-                "type", "password",
-                "value", TEST_PASSWORD,
-                "temporary", false
-        )));
-        
-        HttpEntity<Map<String, Object>> createRequest = new HttpEntity<>(userConfig, createHeaders);
-        restTemplate.postForEntity(createUrl, createRequest, String.class);
-
-        // Attempt 5 failed logins (max attempts configured in application)
-        for (int i = 0; i < 5; i++) {
-            given()
-                .contentType(ContentType.JSON)
-                .body(new LoginRequest(lockedUsername, "wrongpassword"))
-            .when()
-                .post("/login")
-            .then()
-                .statusCode(400);
-        }
-
-        // 6th attempt should still fail (account locked even with correct password)
-        given()
-            .contentType(ContentType.JSON)
-            .body(new LoginRequest(lockedUsername, TEST_PASSWORD))
-        .when()
-            .post("/login")
-        .then()
-            .statusCode(400);
-    }
 }
