@@ -16,6 +16,9 @@ quarkus:
         public-health:
           paths: "/public/health,/q/health/*"
           policy: permit
+        status-public:
+          paths: "/status,/status.html"
+          policy: permit
   oidc:
     auth-server-url: ${KEYCLOAK_URL:http://localhost:8099}/realms/${KEYCLOAK_REALM:payu}
     client-id: ${OIDC_CLIENT_ID:api-portal-service}
