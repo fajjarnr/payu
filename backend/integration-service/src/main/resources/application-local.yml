@@ -36,6 +36,13 @@ payu:
     hotrod:
       server-list: ${PAYU_CACHE_HOTROD_SERVER_LIST:localhost:11222}
       cache-name: payu
+# OJK report timers target the real regulator endpoint; disabled outside prod.
+  integration:
+    ojk:
+      daily-report:
+        enabled: false
+      monthly-report:
+        enabled: false
 
 management:
   otlp:
@@ -45,11 +52,3 @@ management:
     tracing:
       endpoint: ${OTEL_ENDPOINT:http://localhost:4317}/v1/spans
 
-# OJK report timers target the real regulator endpoint; disabled outside prod.
-payu:
-  integration:
-    ojk:
-      daily-report:
-        enabled: false
-      monthly-report:
-        enabled: false

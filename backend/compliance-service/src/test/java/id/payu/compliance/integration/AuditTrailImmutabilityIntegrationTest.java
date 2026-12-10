@@ -52,6 +52,17 @@ class AuditTrailImmutabilityIntegrationTest {
     @ServiceConnection
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
+    // Sibling parity (ComplianceIntegrationTest:522): main application.yml sets
+    // spring.datasource.url=${DATABASE_URL} (no default) which beats the
+    // @ServiceConnection fallback — pin plain spring.datasource.* explicitly.
+    @org.springframework.test.context.DynamicPropertySource
+    static void configureProperties(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+        registry.add("spring.flyway.enabled", () -> "true");
+    }
+
     @Autowired
     private DataSource dataSource;
 
