@@ -1,7 +1,7 @@
 # PayU Backend Services Status
 
 > **Last Updated**: 10 December 2026 (sinkronisasi docs — status live dari PROGRESS)
-> **Total Services**: 28 (23 microservices + 5 simulators) + 1 frontend (web-app)
+> **Total Services**: 29 (24 microservices + 5 simulators) + 1 frontend (web-app)
 > **OpenShift Status**: 🟢 Cluster OCP **5.0.4** (`payu`): `payu-dev` (32 deployment) serta `payu-sit` + `payu-uat` (33 deployment/env) **live** — CNPG 3/3 healthy + WAL archiving, Kafka Ready, Keycloak per-env, Service Mesh Sail (STRICT dev/uat, PERMISSIVE sit), Argo CD per-service Synced. `payu-preprod` baru namespace (bootstrap pending); prod belum ter-bootstrap (gate eksternal). Snapshot 2026-08-24 (5 env v1.18.8) adalah cluster lama — riwayatnya di `PROGRESS.md`.
 >
 > **Sumber kebenaran status kerja**: [`TODOS.md`](./TODOS.md) + [`PROGRESS.md`](./PROGRESS.md) — file ini ringkasan arsitektur; tabel test di bawah snapshot historis 2026-08-11.
@@ -80,6 +80,7 @@
 | **support-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | Support training mgmt                                       |
 | **investment-service**      | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Deposits, Funds, Gold                                       |
 | **lending-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Loans, PayLater                                             |
+| **loan-origination-process** | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Loan origination multi-step approval — manual state machine (BPMN deferred), tests |
 | **promotion-service**       | Java 25     | Quarkus 3.33.3    | ✅ Complete | Rewards, Cashback                                           |
 | **backoffice-service**      | Java 25     | Quarkus 3.33.3    | ✅ Complete | Admin, Fraud Ops                                            |
 | **partner-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | SNAP BI Basic                                               |
