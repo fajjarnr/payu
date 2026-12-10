@@ -156,7 +156,7 @@ spec:
       source:
         repoURL: https://github.com/fajjarnr/payu.git
         targetRevision: main
-        path: "{{.path}}/overlays/{{.name}}"
+        path: "{{.path}}/overlays/{{if and (eq .name \"dev\") (eq .component \"messaging\")}}payu-dev{{else}}{{.name}}{{end}}"
       destination:
         namespace: "{{.namespace}}"
         server: https://kubernetes.default.svc
