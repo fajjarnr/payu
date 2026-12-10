@@ -58,6 +58,20 @@ patches:
       - op: replace
         path: /spec/plugins/0/enabled
         value: true
+  # Dev-only CNPG upgrade trial (2026-12-10, Jalur B): minor image upgrade
+  # 16.8 -> 16.10 to test whether the newer operand image carries the
+  # cnpg.synchronous_standby_names_metadata GUC required for failoverQuorum.
+  # Sit/uat keep 16.8 from the shared base. Revert this patch if SHOW of the
+  # GUC still fails after rollout.
+  - target:
+      group: postgresql.cnpg.io
+      version: v1
+      kind: Cluster
+      name: payu-database
+    patch: |-
+      - op: replace
+        path: /spec/imageName
+        value: ghcr.io/cloudnative-pg/postgresql:16.10
   - target:
       group: infinispan.org
       version: v1
