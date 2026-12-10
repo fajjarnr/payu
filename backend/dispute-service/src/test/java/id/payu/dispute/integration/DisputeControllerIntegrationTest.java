@@ -74,7 +74,8 @@ class DisputeControllerIntegrationTest {
         @Primary
         TransactionLookupPort transactionLookupPort() {
             return transactionId -> java.util.Optional.of(
-                    new TransactionDetails(new BigDecimal("100000.00"), "IDR"));
+                    new TransactionDetails(new BigDecimal("100000.00"), "IDR",
+                            "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"));
         }
     }
 

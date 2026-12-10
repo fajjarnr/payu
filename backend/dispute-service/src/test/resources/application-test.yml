@@ -20,6 +20,15 @@ spring:
         jwt:
           issuer-uri: http://localhost:8080/realms/payu
           jwk-set-uri: http://localhost:8080/realms/payu/protocol/openid-connect/certs
+  kafka:
+    bootstrap-servers: localhost:9092
+
+payu:
+  refund-event:
+    hmac-secret: test-hmac-secret
+  outbox:
+    publisher:
+      enabled: false
 
 logging:
   level:
