@@ -13,7 +13,7 @@ components:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/account-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/account-service
-    newTag: "1.18.138"
+    newTag: "1.18.139"
 
 patches:
   - target:
