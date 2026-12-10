@@ -161,9 +161,9 @@ describe("ANT guideline fixes", () => {
         <div>Child</div>
       </DashboardLayout>,
     );
-    expect(
-      screen.getByTestId("search-input").querySelector("input")?.getAttribute("aria-label"),
-    ).toBe("Pencarian cerdas (desktop)");
+    expect(screen.getByTestId("search-input").getAttribute("aria-label")).toBe(
+      "Pencarian cerdas (desktop)",
+    );
     fireEvent.click(screen.getByTestId("search-trigger"));
     expect(
       screen.getByTestId("search-input-mobile").querySelector("input")?.getAttribute("aria-label"),

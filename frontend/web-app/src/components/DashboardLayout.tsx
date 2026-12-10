@@ -284,14 +284,24 @@ export default function DashboardLayout({
                 // target floor (WCAG 2.5.8) — and it is the only nav on mobile.
                 style={{ width: 44, height: 44, flexShrink: 0 }}
               />
-              <div className="hidden flex-col justify-center sm:flex">
+              <div className="hidden min-w-0 flex-col justify-center sm:flex">
                 <PersonalizedGreeting
                   showTimeBased={true}
                   showSegment={true}
                   className="text-lg font-semibold leading-tight"
                 />
-                <p className="ml-0.5 mt-1 text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: token.colorTextSecondary }}>
-                  {t("aiForecaster")}
+                <p
+                  className="ml-0.5 truncate text-xs"
+                  style={{ color: token.colorTextSecondary, lineHeight: 1.4, margin: 0 }}
+                >
+                  {mounted
+                    ? new Date().toLocaleDateString("id-ID", {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "\u00A0"}
                 </p>
               </div>
             </div>
@@ -303,14 +313,37 @@ export default function DashboardLayout({
                 <ThemeToggle />
               </span>
 
-              <Input.Search
+              <Input
                 aria-label={t("smartSearchDesktop")}
                 id="header-search"
                 name="q"
                 data-testid="search-input"
                 placeholder="Pencarian cerdas..."
                 allowClear
-                className="hidden w-80 xl:flex"
+                prefix={<Search className="h-4 w-4" aria-hidden="true" />}
+                suffix={
+                  <kbd
+                    style={{
+                      border: `1px solid ${token.colorBorderSecondary}`,
+                      borderRadius: 6,
+                      padding: "2px 6px",
+                      fontSize: 11,
+                      fontWeight: 600,
+                      color: token.colorTextSecondary,
+                      background: token.colorFillQuaternary,
+                    }}
+                  >
+                    ⌘K
+                  </kbd>
+                }
+                className="hidden xl:block"
+                style={{
+                  width: "min(320px, 30vw)",
+                  height: 40,
+                  borderRadius: 9999,
+                  background: token.colorBgContainer,
+                  borderColor: token.colorBorderSecondary,
+                }}
               />
 
               {/* Below xl the inline search collapses; keyboard users reach it
