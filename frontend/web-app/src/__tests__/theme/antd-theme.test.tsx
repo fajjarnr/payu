@@ -205,5 +205,8 @@ describe('AntdProvider rendered tokens satisfy WCAG 2.2 AA in both themes', () =
       </AntdProvider>,
     );
     assertTheme(await renderedVars(), 'dark');
+    // Distinct CSS-variable namespace per theme, or stale light rules keep
+    // winning after a runtime toggle (see AntdProvider cssVar.key).
+    expect(document.querySelector('style[data-token-hash="payu-dark"]')).not.toBeNull();
   });
 });
