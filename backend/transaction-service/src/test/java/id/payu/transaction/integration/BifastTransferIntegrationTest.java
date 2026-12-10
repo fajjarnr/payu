@@ -21,6 +21,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.UUID;
 
@@ -36,8 +39,35 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = {"payu.grpc.server.port=0", "spring.jpa.hibernate.ddl-auto=none"})
 @Import(TestcontainersConfig.class)
+@Testcontainers(disabledWithoutDocker = true)
 @DisplayName("QAMVP-009 — BI-FAST transfer journey (real PostgreSQL + outbox)")
 class BifastTransferIntegrationTest {
+
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        // App binds spring.datasource.primary.hikari.*; plain spring.datasource.url is ignored.
+        registry.add("spring.datasource.primary.hikari.jdbc-url", () -> {
+            if (!TestcontainersConfig.POSTGRESQL.isRunning()) {
+                TestcontainersConfig.POSTGRESQL.start();
+            }
+            return TestcontainersConfig.POSTGRESQL.getJdbcUrl();
+        });
+        registry.add("spring.datasource.primary.hikari.username", TestcontainersConfig.POSTGRESQL::getUsername);
+        registry.add("spring.datasource.primary.hikari.password", TestcontainersConfig.POSTGRESQL::getPassword);
+        registry.add("spring.datasource.primary.hikari.driver-class-name", () -> "org.postgresql.Driver");
+    }
+
+    @org.junit.jupiter.api.BeforeEach
+    void allowVelocity() {
+        // No Redis in IT: VelocityGuard is fail-secure (deny on outage), so
+        // stub the allow path; velocity behavior itself is unit-tested.
+        org.mockito.Mockito.when(velocityGuard.isAllowed(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(true);
+        // Analytics scoring unavailable in IT: real adapter fails closed to
+        // HOLD (score 80); stub low risk so the transfer path proceeds.
+        org.mockito.Mockito.when(riskEvaluationPort.score(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(10);
+    }
 
     @Autowired
     private InitiateTransferCommandHandler handler;
@@ -56,6 +86,12 @@ class BifastTransferIntegrationTest {
 
     @MockitoBean
     private SknServicePort sknServicePort;
+
+    @MockitoBean
+    private id.payu.transaction.application.service.VelocityGuard velocityGuard;
+
+    @MockitoBean
+    private id.payu.transaction.domain.port.out.RiskEvaluationPort riskEvaluationPort;
 
     @MockitoBean
     private RgsServicePort rgsServicePort;

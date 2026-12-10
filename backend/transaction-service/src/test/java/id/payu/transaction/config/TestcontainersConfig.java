@@ -12,12 +12,14 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfig {
 
+    public static final PostgreSQLContainer<?> POSTGRESQL = new PostgreSQLContainer<>("postgres:16-alpine")
+            .withDatabaseName("transaction_test")
+            .withUsername("test")
+            .withPassword("test");
+
     @Bean
     @ServiceConnection
     public PostgreSQLContainer<?> postgreSQLContainer() {
-        return new PostgreSQLContainer<>("postgres:16-alpine")
-                .withDatabaseName("transaction_test")
-                .withUsername("test")
-                .withPassword("test");
+        return POSTGRESQL;
     }
 }
