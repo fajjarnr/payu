@@ -222,7 +222,7 @@ export default function ExchangePage() {
         <Row gutter={[24, 24]}>
           {/* Main Exchange Form */}
           <Col xs={24} lg={16}>
-            <Card style={{ position: "relative", overflow: "hidden" }}>
+            <Card style={{ position: "relative", overflow: "hidden", borderRadius: 20 }}>
               {/* Ambient glow effect */}
               <div
                 style={{

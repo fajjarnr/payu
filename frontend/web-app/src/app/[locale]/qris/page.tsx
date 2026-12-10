@@ -11,7 +11,9 @@ import {
   Image as ImageIcon,
   ShieldCheck,
   Info,
+  Wallet,
 } from "@/components/icons";
+import PageHeader from "@/components/PageHeader";
 import { notify as toast } from "@/lib/notify";
 import { useAuthStore } from "@/stores/authStore";
 import { useProcessQrisPayment, useTransactions } from "@/hooks";
@@ -26,6 +28,7 @@ import {
   Modal,
   Row,
   Space,
+  Tag,
   theme,
   Typography,
 } from "antd";
@@ -138,12 +141,16 @@ export default function QRISPage() {
           />
 
           {/* Header */}
-          <Space orientation="vertical" size={4}>
-            <Typography.Title level={1} style={{ marginBottom: 0 }}>
-              {t("title")}
-            </Typography.Title>
-            <Typography.Text type="secondary">{t("subtitle")}</Typography.Text>
-          </Space>
+          <PageHeader
+            title={t("title")}
+            subtitle={t("subtitle")}
+            actions={
+              <Button href="/pockets" type="text">
+                <Wallet style={{ width: 16, height: 16, marginRight: 6 }} />
+                {t("mainBalance")}
+              </Button>
+            }
+          />
 
           <Row gutter={[16, 16]}>
             {/* Main Scanner Column (16 units) */}
@@ -193,6 +200,33 @@ export default function QRISPage() {
                       filter: "blur(80px)",
                     }}
                   />
+
+                  <div
+                    style={{
+                      position: "relative",
+                      zIndex: 10,
+                      width: "100%",
+                      maxWidth: 400,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      marginBottom: 20,
+                      textAlign: "left",
+                    }}
+                  >
+                    <div>
+                      <Typography.Text strong style={{ display: "block", fontSize: 16 }}>
+                        {t("scanTitle")}
+                      </Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                        {t("scanSubtitle")}
+                      </Typography.Text>
+                    </div>
+                    <Tag color="success" style={{ marginInlineEnd: 0, fontWeight: 600 }}>
+                      QRIS
+                    </Tag>
+                  </div>
 
                   <div
                     style={{

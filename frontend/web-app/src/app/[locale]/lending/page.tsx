@@ -170,7 +170,7 @@ export default function LendingPage() {
   return (
     <DashboardLayout>
       <SkipLink />
-      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={24} style={{ width: "100%" }}>
         <Row justify="space-between" align="bottom" gutter={[16, 16]}>
           <div>
             <Typography.Title level={1} style={{ marginBottom: 0 }}>

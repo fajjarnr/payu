@@ -127,7 +127,7 @@ describe("AnalyticsPage", () => {
     });
     renderWithProviders(<AnalyticsPage />);
     expect(screen.getByText("Rp 5.000.000")).toBeInTheDocument();
-    expect(screen.getByText("Makanan")).toBeInTheDocument();
+    expect(screen.getAllByText("Makanan").length).toBeGreaterThan(0);
   });
 
   it("queries analytics by accountId, the event key (FE-AUDIT-006)", () => {

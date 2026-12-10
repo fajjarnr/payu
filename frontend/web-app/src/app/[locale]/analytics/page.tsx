@@ -114,7 +114,7 @@ export default function AnalyticsPage() {
   return (
     <DashboardLayout>
       <SkipLink />
-      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={24} style={{ width: "100%" }}>
         <Row justify="space-between" align="bottom">
           <div>
             <Typography.Title level={1} style={{ marginBottom: 0 }}>
@@ -171,51 +171,58 @@ export default function AnalyticsPage() {
             },
           ].map((stat, i) => (
             <Col xs={24} sm={12} lg={6} key={i}>
-              <Card>
-                <Row justify="space-between" align="top">
-                  <div
+              <Card
+                style={{ height: "100%", borderRadius: 20 }}
+                styles={{ body: { padding: "18px 20px" } }}
+              >
+                <Row justify="space-between" align="middle">
+                  <Typography.Text
+                    strong
                     style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 24,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      border: `1px solid ${token.colorBorderSecondary}`,
+                      fontSize: 13,
+                      fontWeight: 500,
+                      color: token.colorTextSecondary,
                     }}
                   >
-                    <stat.icon
-                      style={{
-                        width: 24,
-                        height: 24,
-                        color: stat.isPos
-                          ? token.colorPrimaryText
-                          : token.colorError,
-                      }}
-                    />
-                  </div>
+                    {stat.label}
+                  </Typography.Text>
+                  <span
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 10,
+                      display: "grid",
+                      placeItems: "center",
+                      flexShrink: 0,
+                      background: stat.isPos
+                        ? token.colorPrimaryBg
+                        : token.colorErrorBg,
+                      color: stat.isPos
+                        ? token.colorPrimaryText
+                        : token.colorError,
+                    }}
+                  >
+                    <stat.icon style={{ width: 18, height: 18 }} />
+                  </span>
+                </Row>
+                <Typography.Title
+                  level={2}
+                  style={{
+                    margin: "12px 0 6px",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {formatCurrency(stat.amount)}
+                </Typography.Title>
+                <Space size={8} align="center">
                   <Tag color={stat.isPos ? "success" : "error"}>
                     {stat.change > 0 ? "+" : ""}
                     {stat.change}%
                   </Tag>
-                </Row>
-                <Typography.Text
-                  strong
-                  style={{
-                    fontSize: 12,
-                    letterSpacing: "0.2em",
-                    display: "block",
-                    marginTop: 24,
-                  }}
-                >
-                  {stat.label}
-                </Typography.Text>
-                <Typography.Title
-                  level={2}
-                  style={{ marginBottom: 0, fontVariantNumeric: "tabular-nums" }}
-                >
-                  {formatCurrency(stat.amount)}
-                </Typography.Title>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    vs periode lalu
+                  </Typography.Text>
+                </Space>
               </Card>
             </Col>
           ))}
@@ -400,6 +407,59 @@ export default function AnalyticsPage() {
             </Card>
           </Col>
         </Row>
+
+        <Card style={{ borderRadius: 20 }}>
+          <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
+            <div>
+              <Typography.Title level={2} style={{ margin: 0 }}>
+                {t("categories")}
+              </Typography.Title>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Dibanding periode sebelumnya
+              </Typography.Text>
+            </div>
+          </Row>
+          <Space orientation="vertical" size={14} style={{ width: "100%" }}>
+            {analyticsData.spendingBreakdown.map((cat, i) => (
+              <div key={i}>
+                <Row justify="space-between" align="middle">
+                  <Typography.Text strong style={{ fontSize: 13 }}>
+                    {cat.label}
+                  </Typography.Text>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}
+                  >
+                    {formatCurrency(cat.amount, { compact: true })} ·{" "}
+                    {cat.percentage}%
+                  </Typography.Text>
+                </Row>
+                <div
+                  role="progressbar"
+                  aria-valuenow={cat.percentage}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={cat.label}
+                  style={{
+                    height: 8,
+                    borderRadius: 999,
+                    background: token.colorFillTertiary,
+                    overflow: "hidden",
+                    marginTop: 6,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${cat.percentage}%`,
+                      height: "100%",
+                      background: cat.color,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </Space>
+        </Card>
 
         <Card>
           <Row gutter={[16, 16]} align="middle" justify="space-between">

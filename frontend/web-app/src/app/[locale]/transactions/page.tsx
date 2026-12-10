@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import DashboardLayout from '@/components/DashboardLayout';
+import PageHeader from '@/components/PageHeader';
 import { useAuthStore } from '@/stores';
 import { useTransactions, useCancelTransaction } from '@/hooks';
 import {
@@ -54,6 +55,66 @@ const isCreditType = (type: string, t?: Transaction, currentAccountId?: string |
   if (t && currentAccountId && t.recipientAccountId === currentAccountId) return true;
   return false;
 };
+
+interface StatCardProps {
+  label: string;
+  value: React.ReactNode;
+  icon: React.ComponentType<{ style?: React.CSSProperties }>;
+  tone?: 'default' | 'danger' | 'info';
+}
+
+function StatCard({ label, value, icon: Icon, tone = 'default' }: StatCardProps) {
+  const { token } = theme.useToken();
+  const toneStyle = {
+    default: {
+      backgroundColor: token.colorPrimaryBg,
+      borderColor: token.colorPrimaryBorder,
+      color: token.colorPrimaryText,
+    },
+    danger: {
+      backgroundColor: token.colorErrorBg,
+      borderColor: token.colorErrorBorder,
+      color: token.colorError,
+    },
+    info: {
+      backgroundColor: token.colorInfoBg,
+      borderColor: token.colorInfoBorder,
+      color: token.colorPrimaryText,
+    },
+  }[tone];
+
+  return (
+    <Card styles={{ body: { padding: 20, height: '100%' } }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 500 }}>
+          {label}
+        </Typography.Text>
+        <div
+          aria-hidden="true"
+          style={{
+            width: 40,
+            height: 40,
+            flex: 'none',
+            borderRadius: 12,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            border: '1px solid',
+            ...toneStyle,
+          }}
+        >
+          <Icon style={{ width: 20, height: 20 }} />
+        </div>
+      </div>
+      <Typography.Title
+        level={2}
+        style={{ margin: '12px 0 0', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}
+      >
+        {value}
+      </Typography.Title>
+    </Card>
+  );
+}
 
 export default function TransactionsPage() {
   const t = useTranslations('transactions');
@@ -218,15 +279,11 @@ export default function TransactionsPage() {
       <SkipLink />
       <Space orientation="vertical" size={16} style={{ width: '100%' }}>
         {/* Header */}
-        <Row gutter={[16, 16]} align="middle" justify="space-between">
-          <Col>
-            <Space orientation="vertical" size={4}>
-              <Typography.Title level={1} style={{ margin: 0 }}>{t('transactionHistory')}</Typography.Title>
-              <Typography.Text type="secondary">{t('pageSubtitle')}</Typography.Text>
-            </Space>
-          </Col>
-          <Col>
-            <Space size={12}>
+        <PageHeader
+          title={t('transactionHistory')}
+          subtitle={t('pageSubtitle')}
+          actions={
+            <Space size={12} wrap>
               {(filters.status || filters.type) && (
                 <Button
                   type="text"
@@ -283,103 +340,40 @@ export default function TransactionsPage() {
                 </Button>
               </Dropdown>
             </Space>
-          </Col>
-        </Row>
+          }
+        />
 
         {/* Stats Cards */}
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12} md={6}>
-            <Card>
-              <Space size={16}>
-                <div style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: token.colorPrimaryBg,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: `1px solid ${token.colorPrimaryBorder}`
-                }}>
-                  <ArrowDownLeft style={{ width: 24, height: 24, color: token.colorPrimaryText }} />
-                </div>
-                <div>
-                  <Typography.Text strong type="secondary" className="text-xs tracking-widest uppercase">{t('totalIn')}</Typography.Text>
-                  <Typography.Title level={2} style={{ margin: 0, fontVariantNumeric: "tabular-nums" }}>
-                    {isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : formatAmount(totalIn, 'IDR')}
-                  </Typography.Title>
-                </div>
-              </Space>
-            </Card>
+            <StatCard
+              label={t('totalIn')}
+              icon={ArrowDownLeft}
+              value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : formatAmount(totalIn, 'IDR')}
+            />
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <Card>
-              <Space size={16}>
-                <div style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: token.colorErrorBg,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  <ArrowUpRight style={{ width: 24, height: 24, color: token.colorError }} />
-                </div>
-                <div>
-                  <Typography.Text strong type="secondary" className="text-xs tracking-widest uppercase">{t('totalOut')}</Typography.Text>
-                  <Typography.Title level={2} style={{ margin: 0, fontVariantNumeric: "tabular-nums" }}>
-                    {isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : formatAmount(totalOut, 'IDR')}
-                  </Typography.Title>
-                </div>
-              </Space>
-            </Card>
+            <StatCard
+              label={t('totalOut')}
+              icon={ArrowUpRight}
+              tone="danger"
+              value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : formatAmount(totalOut, 'IDR')}
+            />
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <Card>
-              <Space size={16}>
-                <div style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: token.colorPrimaryBg,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  <Clock style={{ width: 24, height: 24, color: token.colorPrimaryText }} />
-                </div>
-                <div>
-                  <Typography.Text strong type="secondary" className="text-xs tracking-widest uppercase">{t('statusPending')}</Typography.Text>
-                  <Typography.Title level={2} style={{ margin: 0 }}>
-                    {isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : String(pendingCount)}
-                  </Typography.Title>
-                </div>
-              </Space>
-            </Card>
+            <StatCard
+              label={t('statusPending')}
+              icon={Clock}
+              value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : String(pendingCount)}
+            />
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <Card>
-              <Space size={16}>
-                <div style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: token.colorInfoBg,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  <CheckCircle2 style={{ width: 24, height: 24, color: token.colorPrimaryText }} />
-                </div>
-                <div>
-                  <Typography.Text strong type="secondary" className="text-xs tracking-widest uppercase">{t('statusCompleted')}</Typography.Text>
-                  <Typography.Title level={2} style={{ margin: 0 }}>
-                    {isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : String(completedCount)}
-                  </Typography.Title>
-                </div>
-              </Space>
-            </Card>
+            <StatCard
+              label={t('statusCompleted')}
+              icon={CheckCircle2}
+              tone="info"
+              value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : String(completedCount)}
+            />
           </Col>
         </Row>
 

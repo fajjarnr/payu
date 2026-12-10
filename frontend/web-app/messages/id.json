@@ -827,7 +827,9 @@
     "cancelModalTitle": "Batalkan Transfer",
     "cancelModalDescription": "Apakah Anda yakin ingin membatalkan transfer terjadwal ini? Tindakan ini tidak dapat dibatalkan.",
     "cancelError": "Gagal membatalkan transfer. Silakan coba lagi.",
-    "cancelConfirm": "Batalkan Transfer"
+    "cancelConfirm": "Batalkan Transfer",
+    "weekTitle": "Minggu ini",
+    "weekEmpty": "Tidak ada jadwal dalam 7 hari ke depan."
   },
   "splitBill": {
     "title": "Split Bill",
@@ -1414,7 +1416,10 @@
     "amountMustBeNumber": "Nominal harus angka",
     "amountAriaLabel": "Nominal pembayaran",
     "paymentProcessing": "Pembayaran QRIS diterima dan sedang diproses",
-    "paymentFailed": "Pembayaran QRIS gagal"
+    "paymentFailed": "Pembayaran QRIS gagal",
+    "mainBalance": "Saldo utama",
+    "scanTitle": "Scan QR",
+    "scanSubtitle": "Arahkan kamera ke kode merchant"
   },
   "promos": {
     "forYou": "Promo Untuk Anda",

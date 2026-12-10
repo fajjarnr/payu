@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import DashboardLayout from "@/components/DashboardLayout";
+import PageHeader from "@/components/PageHeader";
 import {
   Calendar,
   Clock,
@@ -19,7 +20,7 @@ import {
 } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/lib/navigation';
-import { Alert, Button, Card, Col, Empty, Input, List, Modal, Row, Select, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Col, Empty, Input, List, Modal, Row, Select, Space, Tag, Typography, theme } from 'antd';
 import {
   useScheduledTransfers,
   useUpdateScheduledTransfer,
@@ -34,8 +35,64 @@ import { SkipLink } from "@/lib/a11y";
 
 const { Title, Text } = Typography;
 
+interface ScheduledStatProps {
+  label: string;
+  value: React.ReactNode;
+  icon: React.ComponentType<{ style?: React.CSSProperties }>;
+  tone?: 'default' | 'warning' | 'muted';
+}
+
+function ScheduledStat({ label, value, icon: Icon, tone = 'default' }: ScheduledStatProps) {
+  const { token } = theme.useToken();
+  const toneStyle = {
+    default: {
+      backgroundColor: token.colorPrimaryBg,
+      borderColor: token.colorPrimaryBorder,
+      color: token.colorPrimaryText,
+    },
+    warning: {
+      backgroundColor: token.colorWarningBg,
+      borderColor: token.colorWarningBorder,
+      color: token.colorWarningText,
+    },
+    muted: {
+      backgroundColor: token.colorFillTertiary,
+      borderColor: token.colorBorderSecondary,
+      color: token.colorTextTertiary,
+    },
+  }[tone];
+
+  return (
+    <Card styles={{ body: { padding: 20, height: '100%' } }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Text type="secondary" style={{ fontSize: 13, fontWeight: 500 }}>{label}</Text>
+        <div
+          aria-hidden="true"
+          style={{
+            width: 40,
+            height: 40,
+            flex: 'none',
+            borderRadius: 12,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            border: '1px solid',
+            ...toneStyle,
+          }}
+        >
+          <Icon style={{ width: 20, height: 20 }} />
+        </div>
+      </div>
+      <Title level={2} style={{ margin: '12px 0 0', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+        {value}
+      </Title>
+    </Card>
+  );
+}
+
 export default function ScheduledTransfersPage() {
   const t = useTranslations("scheduledTransfers");
+  const { token } = theme.useToken();
   const { accountId: storeAccountId } = useAuthStore();
   const accountId = storeAccountId ?? '';
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
@@ -133,76 +190,47 @@ export default function ScheduledTransfersPage() {
     return labels[type] || type;
   };
 
+  const upcomingTransfers = transfers
+    .filter((tr) => tr.status === 'ACTIVE')
+    .sort(
+      (a, b) =>
+        new Date(a.nextExecutionDate).getTime() -
+        new Date(b.nextExecutionDate).getTime(),
+    )
+    .slice(0, 4);
+
   return (
     <DashboardLayout>
       <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-        {/* Header */}
-        <Row justify="space-between" align="bottom" gutter={[16, 16]}>
-          <Col>
-            <Title level={1} style={{ margin: 0 }}>{t("title")}</Title>
-            <Text type="secondary" style={{ display: 'block', marginTop: 4 }}>
-              {t("subtitle")}
-            </Text>
-          </Col>
-          <Col>
+        <PageHeader
+          title={t("title")}
+          subtitle={t("subtitle")}
+          actions={
             <Link href="/transfer">
               <Button type="primary">
                 <Plus style={{ marginRight: 8 }} /> {t('newTransfer')}
               </Button>
             </Link>
+          }
+        />
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={12} lg={6}>
+            <ScheduledStat label={t('statTotalTransfer')} icon={ArrowRightLeft} value={transfers.length} />
+          </Col>
+          <Col xs={24} sm={12} lg={6}>
+            <ScheduledStat label={t('statActive')} icon={CheckCircle2} value={transfers.filter((tr) => tr.status === 'ACTIVE').length} />
+          </Col>
+          <Col xs={24} sm={12} lg={6}>
+            <ScheduledStat label={t('statPaused')} icon={Pause} tone="warning" value={transfers.filter((tr) => tr.status === 'PAUSED').length} />
+          </Col>
+          <Col xs={24} sm={12} lg={6}>
+            <ScheduledStat label={t('statCompleted')} icon={Calendar} tone="muted" value={transfers.filter((tr) => tr.status === 'COMPLETED').length} />
           </Col>
         </Row>
-
-        {/* Stats Cards */}
-        <Row gutter={[16, 16]}>
-          {[
-            {
-              label: t('statTotalTransfer'),
-              value: transfers?.length || 0,
-              icon: ArrowRightLeft,
-              color: 'var(--ant-color-primary-bg)',
-              iconColor: 'var(--ant-color-primary-text)',
-            },
-            {
-              label: t('statActive'),
-              value: transfers?.filter((t) => t.status === 'ACTIVE').length || 0,
-              icon: CheckCircle2,
-              color: 'var(--ant-color-primary-bg)',
-              iconColor: 'var(--ant-color-primary-text)',
-            },
-            {
-              label: t('statPaused'),
-              value: transfers?.filter((t) => t.status === 'PAUSED').length || 0,
-              icon: Pause,
-              color: 'var(--ant-color-warning-bg)',
-              iconColor: 'var(--ant-color-warning)',
-            },
-            {
-              label: t('statCompleted'),
-              value: transfers?.filter((t) => t.status === 'COMPLETED').length || 0,
-              icon: Calendar,
-              color: 'var(--ant-color-fill-tertiary)',
-              iconColor: 'var(--ant-color-text-tertiary)',
-            },
-          ].map((stat, i) => (
-            <Col xs={24} sm={12} lg={6} key={i}>
-              <Card>
-                <Row justify="space-between" align="middle">
-                  <div>
-                    <Text type="secondary" strong style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{stat.label}</Text>
-                    <Title level={2} style={{ margin: '4px 0 0' }}>{stat.value}</Title>
-                  </div>
-                  <div style={{ width: 48, height: 48, backgroundColor: stat.color, borderRadius: 24, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <stat.icon style={{ width: 24, height: 24, color: stat.iconColor }} />
-                  </div>
-                </Row>
-              </Card>
-            </Col>
-          ))}
-        </Row>
-
         {/* Transfers List */}
+        <Row gutter={[16, 16]} align="stretch">
+          <Col xs={24} lg={16}>
         <Card>
           <Title level={2} style={{ margin: '0 0 16px' }}>{t('listTitle')}</Title>
 
@@ -319,6 +347,81 @@ export default function ScheduledTransfersPage() {
             />
           )}
         </Card>
+          </Col>
+          <Col xs={24} lg={8}>
+            <Card
+              style={{ height: '100%' }}
+              title={
+                <Title level={2} style={{ margin: 0, fontSize: 18 }}>
+                  {t('weekTitle')}
+                </Title>
+              }
+            >
+              {upcomingTransfers.length === 0 ? (
+                <Text type="secondary">{t('weekEmpty')}</Text>
+              ) : (
+                <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                  {upcomingTransfers.map((transfer) => (
+                    <div
+                      key={transfer.id}
+                      style={{ display: 'flex', alignItems: 'center', gap: 12 }}
+                    >
+                      <div
+                        style={{
+                          width: 36,
+                          height: 36,
+                          flex: 'none',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 600,
+                          fontSize: 12,
+                          backgroundColor: token.colorPrimaryBg,
+                          border: `1px solid ${token.colorPrimaryBorder}`,
+                          color: token.colorPrimaryText,
+                        }}
+                      >
+                        {new Date(transfer.nextExecutionDate).getDate()}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <Text
+                          strong
+                          style={{
+                            display: 'block',
+                            fontSize: 13,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {transfer.description || t('defaultDescription')}
+                        </Text>
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          {new Date(transfer.nextExecutionDate).toLocaleDateString(
+                            bcp47Locale,
+                            { day: 'numeric', month: 'short' },
+                          )}{' '}
+                          · {getScheduleTypeLabel(transfer.scheduleType)}
+                        </Text>
+                      </div>
+                      <Text
+                        strong
+                        style={{
+                          fontSize: 13,
+                          whiteSpace: 'nowrap',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {formatCurrency(transfer.amount, { locale: bcp47Locale })}
+                      </Text>
+                    </div>
+                  ))}
+                </Space>
+              )}
+            </Card>
+          </Col>
+        </Row>
       </Space>
 
       {/* Edit Modal */}

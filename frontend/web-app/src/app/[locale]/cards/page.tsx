@@ -214,7 +214,7 @@ export default function CardsPage() {
           <Row gutter={[16, 16]} align="stretch">
             {/* Left: Digital Card & Primary Actions */}
             <Col xs={24} lg={16}>
-              <Card style={{ height: "100%" }}>
+              <Card style={{ height: "100%", borderRadius: 20 }}>
                 <Space
                   orientation="vertical"
                   size={24}

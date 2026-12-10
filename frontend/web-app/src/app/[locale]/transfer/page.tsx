@@ -1610,101 +1610,114 @@ export default function TransferPage() {
                     style={{ marginBottom: 24 }}
                   >
                     <Typography.Text strong>Penerima Favorit</Typography.Text>
-                    <div
-                      style={{
-                        height: 4,
-                        width: 32,
-                        backgroundColor: token.colorPrimary,
-                        borderRadius: "9999px",
-                      }}
-                    />
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {recentContacts.length}
+                    </Typography.Text>
                   </Row>
 
-                  <Row gutter={[16, 16]}>
-                    {recentContacts.map((c) => (
-                      <Col xs={12} sm={8} lg={12} key={c.accountId}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    {recentContacts.map((c) => {
+                      const isActive = selectedContact === c.accountId;
+                      return (
                         <Button
+                          key={c.accountId}
                           type="text"
                           htmlType="button"
                           onClick={() => handleContactSelect(c)}
                           data-testid={`favorite-contact-${c.name.toLowerCase()}`}
                           style={{
                             display: "flex",
-                            flexDirection: "column",
                             alignItems: "center",
-                            gap: 16,
-                            padding: 24,
-                            borderRadius: 24,
-                            border:
-                              selectedContact === c.accountId
-                                ? `1px solid ${token.colorPrimaryText}`
-                                : "1px solid transparent",
-                            transition: "all 0.2s",
-                            ...(selectedContact === c.accountId
+                            gap: 12,
+                            height: "auto",
+                            padding: "10px 8px",
+                            borderRadius: 12,
+                            textAlign: "left",
+                            ...(isActive
                               ? { backgroundColor: token.colorPrimaryBg }
-                              : { backgroundColor: token.colorFillTertiary }),
+                              : {}),
                           }}
                         >
-                          <div
+                          <span
+                            aria-hidden="true"
                             style={{
-                              width: 56,
-                              height: 56,
-                              borderRadius: 24,
+                              width: 40,
+                              height: 40,
+                              flex: "none",
+                              borderRadius: 12,
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
                               fontWeight: 600,
-                              fontSize: "1.5rem",
                               backgroundColor: token.colorPrimaryBg,
-                              color: token.colorText,
+                              color: token.colorPrimaryText,
                             }}
                           >
                             {c.initial}
-                          </div>
-                          <Typography.Text type="secondary" strong>
-                            {c.name}
-                          </Typography.Text>
+                          </span>
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <Typography.Text
+                              strong
+                              style={{ display: "block", fontSize: 14 }}
+                            >
+                              {c.name}
+                            </Typography.Text>
+                            <Typography.Text
+                              type="secondary"
+                              style={{ fontSize: 12 }}
+                            >
+                              {c.accountId}
+                            </Typography.Text>
+                          </span>
+                          <ChevronRight
+                            aria-hidden="true"
+                            style={{
+                              width: 16,
+                              height: 16,
+                              color: token.colorTextTertiary,
+                            }}
+                          />
                         </Button>
-                      </Col>
-                    ))}
-                    <Col xs={12} sm={8} lg={12}>
-                      <Button
-                        type="text"
-                        htmlType="button"
-                        onClick={() => setShowBeneficiaryModal(true)}
-                        aria-label="Tambah penerima"
-                        data-testid="add-beneficiary-button"
+                      );
+                    })}
+                    <Button
+                      type="text"
+                      htmlType="button"
+                      onClick={() => setShowBeneficiaryModal(true)}
+                      aria-label="Tambah penerima"
+                      data-testid="add-beneficiary-button"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        height: "auto",
+                        padding: "10px 8px",
+                        borderRadius: 12,
+                        textAlign: "left",
+                        border: `1px dashed ${token.colorBorderSecondary}`,
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
                         style={{
+                          width: 40,
+                          height: 40,
+                          flex: "none",
+                          borderRadius: 12,
                           display: "flex",
-                          flexDirection: "column",
                           alignItems: "center",
-                          gap: 16,
-                          padding: 24,
-                          borderRadius: 24,
-                          border: `1px dashed ${token.colorBorderSecondary}`,
-                          transition: "all 0.2s",
+                          justifyContent: "center",
+                          backgroundColor: token.colorFillTertiary,
+                          color: token.colorTextSecondary,
                         }}
                       >
-                        <div
-                          style={{
-                            width: 56,
-                            height: 56,
-                            borderRadius: 24,
-                            backgroundColor: token.colorFillTertiary,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: token.colorTextSecondary,
-                          }}
-                        >
-                          <PlusCircle style={{ width: 24, height: 24 }} />
-                        </div>
-                        <Typography.Text type="secondary" strong>
-                          Tambah
-                        </Typography.Text>
-                      </Button>
-                    </Col>
-                  </Row>
+                        <PlusCircle style={{ width: 20, height: 20 }} />
+                      </span>
+                      <Typography.Text type="secondary" strong>
+                        Tambah
+                      </Typography.Text>
+                    </Button>
+                  </div>
 
                   <div style={{ marginTop: "auto", paddingTop: 40 }}>
                     <div
