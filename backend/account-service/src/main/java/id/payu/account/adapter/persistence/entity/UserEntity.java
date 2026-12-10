@@ -31,12 +31,15 @@ public class UserEntity {
     @Sensitive
     private String username;
 
-    @Column(name = "email", unique = true, nullable = false, length = 512)
+    // ACCOUNT-ENTITY-UNIQUE-DRIFT-001 (loop 27): no unique=true — V6 dropped the
+    // global ciphertext-column uniques (random-IV encryption makes them inert);
+    // uniqueness lives in V105 composite partial indexes on (tenant_id, *_hash).
+    @Column(name = "email", nullable = false, length = 512)
     @Sensitive
     @Convert(converter = EncryptedStringConverter.class)
     private String email;
 
-    @Column(name = "phone_number", unique = true, length = 512)
+    @Column(name = "phone_number", length = 512)
     @Sensitive
     @Convert(converter = EncryptedStringConverter.class)
     private String phoneNumber;

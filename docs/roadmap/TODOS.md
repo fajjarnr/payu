@@ -98,8 +98,7 @@ No open gate — PARTNER-PROD-007..011 ✅ Selesai 1.18.9–1.18.21 → `CHANGEL
 | CICD-CHAIN-TLOG-001 | Aktifkan Tekton Chains transparency (`pipelines.yaml` `transparency.enabled:false` sejak `2743a9f2d` — tanpa host Rekor menyebabkan InternalError) setelah TAS/Rekor ter-deploy & terjangkau di URL ter-pin `rekor-server.trusted-artifact-signer.svc` dalam bootstrap 5.0.4; enablement satu commit dengan deployment-nya. Strict verification gap: DEVSECOPS_ARCHITECTURE.md:699. Ref: L-529. |
 | PROD-READINESS | — | Argo Rollouts, production storage, Vault HA/DR, approvals, and signed-image admission evidence | `docs/operations/INFRASTRUCTURE_DEPLOYMENT.md#Current Known Gates` |
 | ACCOUNT-TENANT-USERNAME-001 | — | Username masih global-unique (V1, tak pernah di-drop) → `existsByUsername` adalah oracle eksistensi lintas-tenant dan menghalangi username sama di tenant lain. Per-tenant username butuh Flyway composite `(tenant_id, username)` + predikat eksplisit seperti blind-index (loop 25). Keputusan produk: apakah username memang identifier platform-global? Ref: L-544 (F2). |
-| ACCOUNT-ENTITY-UNIQUE-DRIFT-001 | — | `UserEntity.username/external_id/email/phone_number` masih `unique=true` di anotasi padahal Flyway V6/V105 sudah composite — `ddl-auto: validate` tak menangkap unique drift. Bersihkan anotasi agar entity = schema (loop 25 F4). |
-
+| ACCOUNT-PROFILE-NIK-PARITY-001 | — | `ProfileEntity.nik` unique=true cocok DB, tapi DB-nya salah: V5 bermaksud drop unique NIK dengan nama index `uq_profiles_nik` yang tak pernah dibuat migration mana pun (V1 inline → `profiles_nik_key`) dan teks V5 menyatakan constraint dipertahankan — global unique di atas ciphertext random-IV praktis inert namun salah tempat. Skema paritas blind-index: drop `profiles_nik_key` + `nik_hash` + composite `(tenant_id, nik_hash)` + cek service (loop 27, C3). |
 ---
 
 ## 📋 Open Findings — Sisa OPEN Only (FIXED → CHANGELOG/PROGRESS)
