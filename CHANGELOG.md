@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Fase-1 gaps 1-3 ditutup di sit/uat — 2026-12-10)
+
+- **`customer1` ter-seed di realm sit/uat** (sebelumnya 0 user karena common `users: []`): dibuat via Admin API dari seed repo + role `USER/KYC_VERIFIED/PREMIUM`; password-grant + `client_credentials` HTTP 200 kedua env; definisi kini di patch realm overlay sit/uat. `notification-service` sit/uat `/q/health` 503→**200**: broker Artemis tak pernah terbuat (Argo SA `forbidden` grup `broker.amq.io`) — supplement RBAC kini mencakup broker/console; `health-check-all.sh` sit 13✅/5⚠️, uat 3✅/15⚠️ (401 massal uat = tindak lanjut terbuka). Host terkoordinasi: `NEXT_PUBLIC_BASE_URL` + redirect URI `payu-web-app` → `https://app-{sit,uat}.apps.payu.ocp.fajjjar.my.id` (pod env terverifikasi pasca rollout-restart; probe authorize 200 form login).
+- **Secret generator sit/uat di-pin** `Periodic 8760h` (sebelumnya rotasi ±1 jam meng-desync KC). Commit `95f943ea35`. KEDA tetap BLOCKED (`ClusterSecretStore payu-vault` absent). Lesson L-514.
 ### Changed (Fase 1 bootstrap sit/uat live di cluster OCP 5.0.4 — 2026-12-09)
 
 - **payu-sit/payu-uat 33/33 Ready** (payu-dev 32/32), CNPG 3/3 healthy + Kafka Ready per env (dev/sit/uat). Akar masalah: overlay sit/uat mem-pin digest/tag registry cluster lama (`ImagePullBackOff`, 0 ImageStream) → image dev di-`oc tag` cross-namespace + overlay di-re-pin (`75942ba35`); host SSO basi `sso-{sit,uat}.apps.fajjjar.my.id` di-repoint ke `*.apps.payu.ocp.fajjjar.my.id` di overlay + `scripts/e2e/env.sh` (`fd35e16b3`, `ad4a22c19`); sekaligus fix simulator crash `OTEL_ENDPOINT`, analytics duplicate `KEYCLOAK_URL`, UAT api-portal JWK URI internal (`71b79ccfc`).
