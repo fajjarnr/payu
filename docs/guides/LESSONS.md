@@ -7832,4 +7832,11 @@ ACCOUNT-006's `verify` gate kept failing even after gate-facing coverage hit 80.
 **Fix**: tidak ada fix di sesi ini (stop-rule 2 hipotesis). Scratch dibersihkan total di kedua percobaan; backup dan plugin live tak disentuh.
 
 **Pelajaran**: (1) pesan error adalah peta hipotesis — perubahan pesan (`no backup found` → `Expected empty archive`) membuktikan separuh diagnosis (catalog ditemukan via serverName) sebelum mentok di guard berikutnya; (2) `isWALArchiver` pada cluster restore membuat plugin memeriksa destinationPath sebagai arsipnya sendiri dan menolak bila tidak kosong — restore dan archiving tidak boleh berbagi ObjectStore yang sama dengan cluster asal yang masih hidup; pola drill yang sah = salinan backup ke prefix terpisah atau restore in-place; (3) struktur bucket (`<destinationPath>/<serverName>/...`) adalah sumber kebenaran serverName — baca dari sana, bukan menebak dari nama CR objectstore.
+## L-517: SA chart yang dirender ≠ SA yang di-binding — binding yatim membuat semua pod ditolak SCC (2026-12-10)
+
+**Context**: Wazuh (morgoved chart 1.0.22) di OCP 5.0.4. Manifest repo terlihat benar (rbac.yaml membinding SA `wazuh-indexer`/`wazuh-dashboard` ke anyuid, SCC manager menunjuk SA `wazuh-manager`) — tetapi render membuktikan semua workload memakai SA `default`: chart mengabaikan `values.serviceAccount.name` saat `create: false`. Hasilnya predictable dari event-nya: `unable to validate against any security context constraint` untuk setiap pod, ditambah fsGroup 1000 indexer yang tak cocok restricted.
+
+**Fix**: buat SA bernama di rbac.yaml + patch kustomization yang menyelaraskan `serviceAccountName` hasil render ke nama ter-binding (bukan menebak dari values). Verifikasi selalu dari render: `serviceAccountName` tiap workload vs subjects binding — keduanya harus bertemu sebelum apply.
+
+**Pelajaran**: (1) identitas yang dipakai workload adalah yang ada di render, bukan yang dijanjikan values/comments — binding RBAC/SCC untuk SA yang tidak pernah dirender adalah yatim yang senyap sampai admission menolak; (2) `can-i use scc/<name> --as=system:serviceaccount:<ns>:<sa>` adalah bukti murah yang membedakan "binding hilang" dari "SCC salah"; (3) pesan error berubah bertahap (timeout → TLS) adalah kemajuan terukur — catat perubahan pesannya sebagai bukti hipotesis mana yang gugur.
 
