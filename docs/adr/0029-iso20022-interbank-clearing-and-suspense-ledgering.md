@@ -7,6 +7,9 @@
 **Related**: [ADR-0006](0006-postgresql-primary-database.md) (PostgreSQL Primary Database), [ADR-0010](0010-security-standards.md) (Security Standards), [ADR-0022](0022-money-idempotency-standard.md) (Money & Idempotency Standard), [ADR-0025](0025-snap-bi-and-partner-gateway-security-standard.md) (SNAP-BI Standard), [ADR-0028](0028-step-up-authentication-and-dynamic-linking-standard.md) (Step-Up Auth), [FLOWS.md](../product/FLOWS.md) (IMP-9), [PRD.md](../product/PRD.md) (§16.3), ARCH-GLOBAL-003
 
 ---
+>
+> **Amendment 2026-12-10 (Fase 2)**: `WalletClearingService`/`WalletClearingUseCase` dihapus — jalur suspense paralel itu tidak punya caller non-test dan men-duplikasi jalur reserve/commit/release yang hidup. Jalur kanonik kini: pacs.008 via outbox (`payu.transaction.pacs008.v1`, commit `3f66de6ded`) + pacs.002 mapping ACCP/ACSC→commit, RJCT→release di `InitiateTransferCommandHandler.settleFromPacs002` (inbox dedup + requireReservation). COA 1500-series (V115) tetap sebagai data historis/seed; `JournalPersistencePort` tetap dipakai jalur GL hidup. Invariant double-entry jalur hidup ditanggung `LedgerInvariantTest` + trigger DB (V112/V118/V119).
+
 
 ## Context
 
