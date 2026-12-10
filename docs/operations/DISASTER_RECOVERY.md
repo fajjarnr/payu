@@ -11,18 +11,19 @@
 1. [Executive Summary](#executive-summary)
 2. [Recovery Objectives (RTO/RPO)](#recovery-objectives-rtorpo)
 3. [DR Architecture Overview](#dr-architecture-overview)
-4. [Incident Response Procedures](#incident-response-procedures)
-5. [Component-Specific Recovery Procedures](#component-specific-recovery-procedures)
+4. [Retention Policies](#retention-policies)
+5. [Incident Response Procedures](#incident-response-procedures)
+6. [Component-Specific Recovery Procedures](#component-specific-recovery-procedures)
    - [PostgreSQL (Crunchy PGO)](#postgresql-crunchy-pgo)
    - [Kafka (AMQ Streams KRaft)](#kafka-amq-streams-kraft)
    - [Vault (HashiCorp with VSO)](#vault-hashicorp-with-vso)
    - [DataGrid (Infinispan)](#datagrid-infinispan)
    - [Keycloak (RHBK)](#keycloak-rhbk)
-6. [Service Degradation Scenarios](#service-degradation-scenarios)
-7. [Complete Platform Restore](#complete-platform-restore)
-8. [DR Testing Procedures](#dr-testing-procedures)
-9. [Escalation Matrix](#escalation-matrix)
-10. [Appendix](#appendix)
+7. [Service Degradation Scenarios](#service-degradation-scenarios)
+8. [Complete Platform Restore](#complete-platform-restore)
+9. [DR Testing Procedures](#dr-testing-procedures)
+10. [Escalation Matrix](#escalation-matrix)
+11. [Appendix](#appendix)
 
 ---
 
@@ -126,6 +127,14 @@ This Disaster Recovery (DR) Runbook provides comprehensive procedures for recove
 | Kafka          | Topic replication + MM2           | Continuous | Secondary cluster            |
 | Vault          | Raft snapshot                     | Hourly     | S3 + encrypted volume        |
 | Config/Secrets | GitOps + VSO                      | On change  | Git + Vault                  |
+
+## Retention Policies
+
+Retention differs per layer — do not merge into a single policy:
+
+- **Deployed CNPG/barman (pgBackRest)**: 30 days retention (`retentionPolicy: 30d` in `infrastructure/platform/data/cnpg/objectstore.yaml`, same in dev/sit/uat overlays).
+- **Local scripts (`scripts/backup-dr/`)**: PostgreSQL cleanup is invoked by the orchestrator with default retention 7 days (daily) / 365 days (weekly) (`backup_postgres.sh` defaults).
+- **Redis/Kafka local files**: retained until an operator runs the explicit `cleanup` subcommand (default 7 days when invoked); `run_backup.sh` does not enforce Redis/Kafka retention.
 
 ---
 

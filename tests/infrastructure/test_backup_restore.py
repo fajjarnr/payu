@@ -19,7 +19,7 @@ class BackupRestoreTest:
 
     def __init__(self):
         self.project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        self.script_dir = os.path.join(self.project_root, "scripts")
+        self.script_dir = os.path.join(self.project_root, "scripts", "backup-dr")
         self.backup_dir = "/backups"
 
     def run_command(self, cmd: List[str], cwd: str | None = None) -> Tuple[int, str, str]:
@@ -394,9 +394,6 @@ class TestOrchestrationScript:
     def test_orchestration_help(self, backup_test):
         """Test that orchestration script help works"""
         script_path = os.path.join(backup_test.script_dir, "run_backup.sh")
-        # Set LOG_FILE to /tmp to avoid permission errors
-        env = os.environ.copy()
-        env['LOG_FILE'] = '/tmp/payu_backup_test.log'
         code, stdout, stderr = backup_test.run_command([script_path, "--help"])
         assert code == 0, f"Failed to get help: {stderr}"
         assert "Usage:" in stdout, "Help output not found"
@@ -424,10 +421,10 @@ class TestDisasterRecoveryDocumentation:
         required_sections = [
             "Executive Summary",
             "Recovery Objectives",
-            "Backup Strategy",
-            "Backup Procedures",
-            "Restore Procedures",
-            "Testing & Verification",
+            "Backup Architecture",
+            "Component-Specific Recovery Procedures",
+            "Complete Platform Restore",
+            "DR Testing Procedures",
             "Incident Response"
         ]
 
@@ -449,7 +446,7 @@ class TestDisasterRecoveryDocumentation:
         with open(drp_path, 'r') as f:
             content = f.read()
 
-        assert "Contact Information" in content or "Contacts" in content, "Contact information not found in DRP"
+        assert "On-Call Escalation" in content, "On-call escalation contacts not found in DRP"
 
 
 class TestBackupFileStructure:
