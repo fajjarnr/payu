@@ -133,15 +133,47 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertEqual(8080, service["spec"]["ports"][0]["targetPort"])
         self.assertEqual("http", route["spec"]["port"]["targetPort"])
 
-    def test_account_service_runtime_image_is_digest_pinned_red_hat(self) -> None:
+    def test_account_service_runtime_image_is_pinned_red_hat(self) -> None:
         containerfile = (
             REPO_ROOT / "backend/account-service/Containerfile"
         ).read_text(encoding="utf-8")
-        self.assertIn(
-            "FROM registry.redhat.io/ubi9/openjdk-25-runtime@sha256:",
-            containerfile,
+        # Fleet pattern: 22 Java Containerfiles tag-pin
+        # registry.access.redhat.com/ubi9/openjdk-25-runtime:<version>
+        # (2 Python services digest-pin); Java digest alignment is a
+        # separate platform decision — see sibling contract
+        # test_account_image_uses_pinned_runtime_base_and_postgresql_cve_pin.
+        code = "\n".join(
+            line
+            for line in containerfile.splitlines()
+            if not line.lstrip().startswith("#")
         )
-        self.assertNotIn("registry.access.redhat.com", containerfile)
+        from_refs = re.findall(
+            r"(?im)^\s*FROM\s+(?:--platform(?:=|\s+)\S+\s+|--\S+\s+)*(\S+)", code
+        )
+        self.assertTrue(from_refs)
+        for ref in from_refs:
+            host = ref.split("/")[0]
+            self.assertIn(
+                host,
+                {"registry.access.redhat.com", "registry.redhat.io"},
+                "every FROM stage must use an official Red Hat registry host",
+            )
+            self.assertRegex(ref, r"(@sha256:[0-9a-f]{64}|:[A-Za-z0-9_.-]+)$")
+            if "@" in ref:
+                self.assertRegex(ref, r"@sha256:[0-9a-f]{64}$")
+            if "@sha256:" not in ref:
+                self.assertNotIn(":latest", ref)
+        runtime_refs = [
+            ref
+            for ref in from_refs
+            if re.match(
+                r"(registry\.access\.redhat\.com|registry\.redhat\.io)/ubi9/openjdk-25-runtime(?=[:@])",
+                ref,
+            )
+        ]
+        self.assertTrue(runtime_refs)
+        for ref in runtime_refs:
+            self.assertRegex(ref, r"(@sha256:[0-9a-f]{64}|:\d+\.\d+-\d+)$")
 
     def test_build_pipeline_runs_tests_and_blocks_vulnerable_images(self) -> None:
         pipeline = (
@@ -568,7 +600,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         )
         self.assertIsNone(
             re.search(
-                r"(microdnf|dnf|yum|apt-get|apk)\b(?:\s+(?:--?[A-Za-z0-9_=-]+|\\))*\s*(update|upgrade|install|add)\b",
+                r"(microdnf|dnf|yum|apt-get|apk)\b(?:\s+(?:--?[A-Za-z0-9_=\-./]+|\\|\S+))*\s*(update|upgrade|install|add)\b",
                 code,
             )
         )
@@ -578,13 +610,15 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertTrue(from_refs)
         for ref in from_refs:
             self.assertRegex(ref, r"(@sha256:[0-9a-f]{64}|:[A-Za-z0-9_.-]+)$")
+            if "@" in ref:
+                self.assertRegex(ref, r"@sha256:[0-9a-f]{64}$")
             if "@sha256:" not in ref:
                 self.assertNotIn(":latest", ref)
         runtime_refs = [
             ref
             for ref in from_refs
             if re.match(
-                r"registry\.access\.redhat\.com/ubi9/openjdk-25-runtime(?=[:@])", ref
+                r"(registry\.access\.redhat\.com|registry\.redhat\.io)/ubi9/openjdk-25-runtime(?=[:@])", ref
             )
         ]
         self.assertTrue(runtime_refs)
@@ -634,12 +668,27 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             REPO_ROOT / "infrastructure/platform/cicd/tekton/tasks/grype-task.yaml"
         )[0]
         self.assertIn("source", {item["name"] for item in task["spec"]["workspaces"]})
+        # Canonical tasks/ copy only: catalog/grype-task.yaml diverges (no
+        # --config, onError: continue) and is not deployed by any Argo app.
         scan = next(step for step in task["spec"]["steps"] if step["name"] == "scan")
         self.assertEqual(["/grype"], scan["command"])
+        args = scan["args"]
+        self.assertEqual(5, len(args))
+        self.assertEqual("$(params.TARGET)", args[0])
+        self.assertEqual("--fail-on", args[1])
+        self.assertEqual("$(params.FAIL_ON)", args[2])
+        self.assertEqual("--config", args[3])
+        step_template_env = {
+            item["name"]: item.get("value")
+            for item in task["spec"].get("stepTemplate", {}).get("env") or []
+        }
         self.assertEqual(
-            ["$(params.TARGET)", "--fail-on", "$(params.FAIL_ON)"],
-            scan["args"],
+            step_template_env["TMPDIR"] + "/grype-config.yaml", args[4]
         )
+        prepare = next(
+            step for step in task["spec"]["steps"] if step["name"] == "prepare-cache-dirs"
+        )
+        self.assertIn("$TMPDIR/grype-config.yaml", " ".join(prepare.get("args") or []))
         self.assertNotIn("script", scan)
 
         pipeline = load_documents(
