@@ -12,7 +12,6 @@ import id.payu.security.crypto.BlindIndexService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -96,6 +95,11 @@ class BlindIndexAndTenantIsolationIntegrationTest {
          registry.add("spring.datasource.primary.hikari.driver-class-name", () -> "org.postgresql.Driver");
          registry.add("spring.jpa.properties.hibernate.dialect", () -> "org.hibernate.dialect.PostgreSQLDialect");
          registry.add("spring.flyway.enabled", () -> "true");
+        // Prove the Flyway schema (V105 composite uniques), not a
+        // Hibernate-generated one: application-test.yml still says create-drop.
+        // (TC superuser bypasses V107 FORCE RLS; isolation proven here is the
+        // explicit tenant predicate + composite uniques, not RLS.)
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
     }
 
     @AfterEach
@@ -139,9 +143,6 @@ class BlindIndexAndTenantIsolationIntegrationTest {
     }
 
     @Test
-    @Disabled("ACCOUNT-003-RLS: cross-tenant uniqueness not enforced yet — tenant "
-            + "filter/RLS pending; same-tenant duplicate rejection is covered by "
-            + "duplicateEmailRejectedInSameTenant")
     @DisplayName("the same email may exist in a different tenant (tenant-scoped uniqueness)")
     void sameEmailAllowedInDifferentTenant() throws Exception {
         String email = uniqueEmail();
@@ -156,20 +157,16 @@ class BlindIndexAndTenantIsolationIntegrationTest {
     }
 
     @Test
-    @Disabled("ACCOUNT-003-RLS: cross-tenant phone lookup isolation not enforced "
-            + "yet — tenant filter/RLS pending")
     @DisplayName("phone lookup is isolated across tenants")
     void phoneLookupIsolatedAcrossTenants() throws Exception {
         TenantContext.setTenantId("tenant-a");
         register(uniqueEmail(), PHONE, "tenant-a-phone-user");
 
         TenantContext.setTenantId("tenant-b");
-        assertThat(userRepository.findByPhoneNumberHash(
-                blindIndexService.index(PHONE.trim()))).isEmpty();
+        assertThat(userPersistencePort.findByPhoneNumber(PHONE)).isEmpty();
 
         TenantContext.setTenantId("tenant-a");
-        assertThat(userRepository.findByPhoneNumberHash(
-                blindIndexService.index(PHONE.trim()))).isPresent();
+        assertThat(userPersistencePort.findByPhoneNumber(PHONE)).isPresent();
     }
 
     private User register(String email, String phone, String username) throws Exception {

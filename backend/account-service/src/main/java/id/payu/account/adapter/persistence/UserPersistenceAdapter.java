@@ -7,6 +7,7 @@ import id.payu.account.domain.model.User;
 import id.payu.account.domain.port.out.UserPersistencePort;
 import id.payu.account.adapter.persistence.entity.ProfileEntity;
 import id.payu.security.crypto.BlindIndexService;
+import id.payu.security.multitenancy.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -56,7 +57,7 @@ public class UserPersistenceAdapter implements UserPersistencePort {
 
     @Override
     public boolean existsByEmail(String email) {
-        return userRepository.existsByEmailHash(indexEmail(email));
+        return userRepository.existsByEmailHashAndTenantId(indexEmail(email), TenantContext.getTenantId());
     }
 
     @Override
@@ -74,11 +75,11 @@ public class UserPersistenceAdapter implements UserPersistencePort {
         String hash = indexPhone(phoneNumber);
         return hash == null
                 ? Optional.empty()
-                : userRepository.findByPhoneNumberHash(hash).map(this::toDomain);
+                : userRepository.findByPhoneNumberHashAndTenantId(hash, TenantContext.getTenantId()).map(this::toDomain);
     }
 
     private Optional<User> findByEmailHash(String emailHash) {
-        return emailHash == null ? Optional.empty() : userRepository.findByEmailHash(emailHash).map(this::toDomain);
+        return emailHash == null ? Optional.empty() : userRepository.findByEmailHashAndTenantId(emailHash, TenantContext.getTenantId()).map(this::toDomain);
     }
 
     private String indexEmail(String email) {

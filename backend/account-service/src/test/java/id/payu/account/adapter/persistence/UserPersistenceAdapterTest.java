@@ -94,19 +94,19 @@ class UserPersistenceAdapterTest {
     @Test
     void findByEmailUsesHash() {
         when(blindIndexService.index("a@b.id")).thenReturn("hash");
-        when(userRepository.findByEmailHash("hash")).thenReturn(Optional.of(entity()));
+        when(userRepository.findByEmailHashAndTenantId("hash", "default")).thenReturn(Optional.of(entity()));
         assertThat(adapter.findByEmail("a@b.id")).isPresent();
 
         assertThat(adapter.findByEmail("  ")).isEmpty();
         when(blindIndexService.index("c@d.id")).thenReturn("h2");
-        when(userRepository.findByEmailHash("h2")).thenReturn(Optional.empty());
+        when(userRepository.findByEmailHashAndTenantId("h2", "default")).thenReturn(Optional.empty());
         assertThat(adapter.findByEmail("c@d.id")).isEmpty();
     }
 
     @Test
     void existsByEmailAndUsername() {
         when(blindIndexService.index("a@b.id")).thenReturn("h");
-        when(userRepository.existsByEmailHash("h")).thenReturn(true);
+        when(userRepository.existsByEmailHashAndTenantId("h", "default")).thenReturn(true);
         when(userRepository.existsByUsername("user")).thenReturn(false);
 
         assertThat(adapter.existsByEmail("a@b.id")).isTrue();
@@ -119,7 +119,7 @@ class UserPersistenceAdapterTest {
         assertThat(adapter.findByPhoneNumber("  ")).isEmpty();
 
         when(blindIndexService.index("0811")).thenReturn("ph");
-        when(userRepository.findByPhoneNumberHash("ph")).thenReturn(Optional.of(entity()));
+        when(userRepository.findByPhoneNumberHashAndTenantId("ph", "default")).thenReturn(Optional.of(entity()));
         assertThat(adapter.findByPhoneNumber("0811")).isPresent();
     }
 

@@ -1,13 +1,10 @@
 package id.payu.security.multitenancy;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 import org.hibernate.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
-import org.springframework.stereotype.Component;
 
 /**
  * Enables and manages the Hibernate tenant filter on the current session.
@@ -20,9 +17,13 @@ import org.springframework.stereotype.Component;
  *
  * @see TenantAware
  * @see TenantContext
+ * ACCOUNT-003-RLS (loop 25): registered as a bean by {@code TenantConfiguration},
+ * not component-scanned — consumer apps scan only their own packages, so the
+ * former {@code @Component} + {@code @ConditionalOnBean(EntityManagerFactory)}
+ * registration never materialized in any service and tenant-filter enablement
+ * silently no-opped. The {@code @PersistenceContext} shared proxy resolves
+ * lazily at runtime, so no EMF bean condition is needed.
  */
-@Component("tenantInterceptor")
-@ConditionalOnBean(EntityManagerFactory.class)
 public class TenantInterceptor {
 
     private static final Logger log = LoggerFactory.getLogger(TenantInterceptor.class);

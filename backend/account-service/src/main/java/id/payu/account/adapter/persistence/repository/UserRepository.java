@@ -10,9 +10,11 @@ import java.util.UUID;
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     Optional<UserEntity> findByExternalId(String externalId);
-    Optional<UserEntity> findByUsername(String username);
-    Optional<UserEntity> findByEmailHash(String emailHash);
-    Optional<UserEntity> findByPhoneNumberHash(String phoneNumberHash);
-    boolean existsByEmailHash(String emailHash);
+    // ACCOUNT-003-RLS (loop 25): blind-index lookups are tenant-scoped by
+    // explicit predicate — the Hibernate session filter proved unreliable
+    // (enablement raced session binding), so PII isolation must not rely on it.
+    Optional<UserEntity> findByEmailHashAndTenantId(String emailHash, String tenantId);
+    Optional<UserEntity> findByPhoneNumberHashAndTenantId(String phoneNumberHash, String tenantId);
+    boolean existsByEmailHashAndTenantId(String emailHash, String tenantId);
     boolean existsByUsername(String username);
 }

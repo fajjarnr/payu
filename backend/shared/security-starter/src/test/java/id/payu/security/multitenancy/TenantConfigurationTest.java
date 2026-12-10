@@ -21,6 +21,17 @@ class TenantConfigurationTest {
         });
     }
 
+    @Test
+    void registersLazyTenantInterceptorBean() {
+        // Loop 25: bean must exist (consumer apps don't scan the starter) but
+        // stay un-instantiated in non-JPA contexts (@PersistenceContext EM
+        // only resolves when JPA is present).
+        contextRunner.run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context.getBeanFactory().getBeanDefinition("tenantInterceptor").isLazyInit()).isTrue();
+        });
+    }
+
     @Configuration(proxyBeanMethods = false)
     static class ServiceTenantConfiguration {
         private static final Object FILTER = new Object();

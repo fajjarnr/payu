@@ -4,6 +4,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Lazy;
 
 /**
  * Auto-configuration for multi-tenancy components.
@@ -13,7 +14,7 @@ import org.springframework.context.annotation.Bean;
  * Registers:
  * <ul>
  *   <li>{@link TenantFilter} — extracts tenant from HTTP headers</li>
- *   <li>{@link TenantInterceptor} — enables Hibernate tenant filter (registered separately via @Component)</li>
+ *   <li>{@link TenantInterceptor} — enables Hibernate tenant filter (bean below)</li>
  * </ul>
  */
 @AutoConfiguration
@@ -24,6 +25,21 @@ public class TenantConfiguration {
     @ConditionalOnMissingBean(name = "tenantFilter")
     public TenantFilter tenantFilter() {
         return new TenantFilter();
+    }
+
+    /**
+     * ACCOUNT-003-RLS (loop 25): consumer apps component-scan only their own
+     * packages, so the former @Component on TenantInterceptor never registered
+     * in any service. Register explicitly here (auto-configured with starter).
+     * {@code @Lazy}: the interceptor's {@code @PersistenceContext} EM only
+     * resolves in JPA contexts; lazy creation keeps non-JPA consumers (and
+     * plain-context tests) from failing at startup.
+     */
+    @Bean
+    @Lazy
+    @ConditionalOnMissingBean(TenantInterceptor.class)
+    public TenantInterceptor tenantInterceptor() {
+        return new TenantInterceptor();
     }
 
     /**
