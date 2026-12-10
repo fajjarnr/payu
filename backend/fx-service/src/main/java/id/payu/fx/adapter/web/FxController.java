@@ -292,4 +292,11 @@ public class FxController extends BaseController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.error("FX_404", ex.getMessage()));
     }
+
+    @ExceptionHandler(id.payu.fx.application.service.FxConversionNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleFxConversionNotFound(
+            id.payu.fx.application.service.FxConversionNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error("FX_CONV_404", ex.getMessage()));
+    }
 }

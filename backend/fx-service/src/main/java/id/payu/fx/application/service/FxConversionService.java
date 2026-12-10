@@ -177,7 +177,8 @@ public class FxConversionService implements FxConversionUseCase {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                || ex instanceof FxConversionNotFoundException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for getConversion: {}", ex.getMessage());
@@ -201,7 +202,8 @@ public class FxConversionService implements FxConversionUseCase {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                || ex instanceof FxConversionNotFoundException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for reverseConversion: {}", ex.getMessage());

@@ -214,6 +214,9 @@ public class FxRateService implements FxRateUseCase {
     }
 
     private void validateCurrencyPair(String fromCurrency, String toCurrency) {
+        if (fromCurrency != null && fromCurrency.equalsIgnoreCase(toCurrency)) {
+            throw new IllegalArgumentException("Source and target currency must differ");
+        }
         if (!SUPPORTED_CURRENCIES.contains(fromCurrency)) {
             throw new FxRateNotFoundException("Unsupported from currency: " + fromCurrency);
         }

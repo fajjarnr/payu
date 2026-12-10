@@ -29,6 +29,7 @@ import static org.mockito.Mockito.when;
  * Uses H2 in-memory database with mock JWT authentication.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 @ActiveProfiles("test")
 @Tag("integration")
 @DisplayName("FX Service Integration Tests")
@@ -43,11 +44,16 @@ class FxServiceIntegrationTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
+    @MockitoBean
+    private id.payu.fx.domain.port.out.WalletServicePort walletServicePort;
+
     private static final String TEST_ACCOUNT_ID = UUID.randomUUID().toString();
 
     @BeforeEach
     void setUp() {
         when(jwtDecoder.decode(anyString())).thenReturn(buildTestJwt(TEST_ACCOUNT_ID));
+        when(walletServicePort.debit(anyString(), anyString(), org.mockito.ArgumentMatchers.any(java.math.BigDecimal.class), anyString())).thenReturn(true);
+        when(walletServicePort.credit(anyString(), anyString(), org.mockito.ArgumentMatchers.any(java.math.BigDecimal.class), anyString())).thenReturn(true);
     }
 
     private Jwt buildTestJwt(String accountId) {
@@ -68,7 +74,7 @@ class FxServiceIntegrationTest {
     }
 
     private String baseUrl() {
-        return "http://localhost:" + port + "/fx-api/v1";
+        return "http://localhost:" + port + "/v1";
     }
 
     private HttpHeaders authHeaders() {
@@ -187,12 +193,9 @@ class FxServiceIntegrationTest {
                     String.class
             );
 
-            // May succeed or fail depending on rate availability
-            assertThat(response.getStatusCode()).isIn(
-                    HttpStatus.OK, HttpStatus.CREATED,
-                    HttpStatus.NOT_FOUND,
-                    HttpStatus.TOO_MANY_REQUESTS, HttpStatus.SERVICE_UNAVAILABLE
-            );
+            // Deterministic after wallet mock: conversion executes synchronously.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            assertThat(response.getBody()).contains("\"COMPLETED\"");
         }
 
         @Test
@@ -254,13 +257,15 @@ class FxServiceIntegrationTest {
     @Test
     @DisplayName("Health endpoint should be accessible")
     void healthEndpointShouldBeAccessible() {
-        ResponseEntity<String> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/fx-api/actuator/health",
+        // Test-profile Boot chain requires auth even for actuator (starter
+        // chain is @Profile("!test")); send the mock Bearer and assert exact 200.
+        ResponseEntity<String> response = restTemplate.exchange(
+                "http://localhost:" + port + "/actuator/health",
+                HttpMethod.GET,
+                new HttpEntity<>(authHeaders()),
                 String.class
         );
 
-        assertThat(response.getStatusCode()).isIn(
-                HttpStatus.OK, HttpStatus.NOT_FOUND
-        );
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 }

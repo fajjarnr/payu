@@ -29,6 +29,7 @@ import static org.mockito.Mockito.when;
  * Tests conversion execution, retrieval, and reversal scenarios.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 @ActiveProfiles("test")
 @Tag("integration")
 @DisplayName("FX Conversion Flow Integration Tests")
@@ -43,11 +44,16 @@ class FxConversionFlowIntegrationTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
+    @MockitoBean
+    private id.payu.fx.domain.port.out.WalletServicePort walletServicePort;
+
     private static final String TEST_ACCOUNT_ID = UUID.randomUUID().toString();
 
     @BeforeEach
     void setUp() {
         when(jwtDecoder.decode(anyString())).thenReturn(buildTestJwt(TEST_ACCOUNT_ID));
+        when(walletServicePort.debit(anyString(), anyString(), org.mockito.ArgumentMatchers.any(java.math.BigDecimal.class), anyString())).thenReturn(true);
+        when(walletServicePort.credit(anyString(), anyString(), org.mockito.ArgumentMatchers.any(java.math.BigDecimal.class), anyString())).thenReturn(true);
     }
 
     private Jwt buildTestJwt(String accountId) {
@@ -68,7 +74,7 @@ class FxConversionFlowIntegrationTest {
     }
 
     private String baseUrl() {
-        return "http://localhost:" + port + "/fx-api/v1";
+        return "http://localhost:" + port + "/v1";
     }
 
     private HttpHeaders authHeaders() {
@@ -99,13 +105,9 @@ class FxConversionFlowIntegrationTest {
                     String.class
             );
 
-            // Success path: accept CREATED or OK; also accept 429/503 from rate limiting
-            assertThat(response.getStatusCode()).isIn(
-                    HttpStatus.CREATED,
-                    HttpStatus.OK,
-                    HttpStatus.TOO_MANY_REQUESTS,
-                    HttpStatus.SERVICE_UNAVAILABLE
-            );
+            // Deterministic after wallet mock: conversion executes synchronously.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            assertThat(response.getBody()).contains("\"COMPLETED\"");
         }
 
         @Test
