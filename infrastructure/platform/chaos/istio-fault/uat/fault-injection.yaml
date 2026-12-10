@@ -1,0 +1,34 @@
+# ADR-0024 UAT-only Istio fault injection (Fase 4, 2026-12-10).
+# Scope: namespace payu-uat ONLY. Never apply to dev/sit/preprod/prod.
+# Target edge: transaction-service -> analytics-service (mesh sidecar-to-sidecar;
+# external Route traffic is unaffected by design — fault applies to mesh HTTP).
+# Fault: HTTP abort 500 on analytics host, percentage 100, window-bound.
+#
+# TTL / cleanup (MANDATORY after the proof window, max ~15 minutes):
+#   oc delete -f infrastructure/platform/chaos/istio-fault/uat/fault-injection.yaml
+#   oc delete -f infrastructure/platform/chaos/istio-fault/uat/fault-injection.yaml --ignore-not-found
+# Verify removal: oc get virtualservice -n payu-uat (expect: No resources found)
+# and re-probe the target edge expecting the pre-fault status.
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: analytics-fault-uat
+  namespace: payu-uat
+  labels:
+    app.kubernetes.io/part-of: payu
+    payu.io/chaos: istio-fault
+    payu.io/expires: "2026-12-10T06:00:00Z"
+spec:
+  hosts:
+    - analytics-service.payu-uat.svc.cluster.local
+  http:
+    - fault:
+        abort:
+          httpStatus: 500
+          percentage:
+            value: 100
+      route:
+        - destination:
+            host: analytics-service.payu-uat.svc.cluster.local
+            port:
+              number: 8080
