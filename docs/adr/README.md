@@ -164,7 +164,7 @@ This directory contains the historical record of architectural decisions made fo
 | 0063 | Partial | `DataAccessAudit`, `ComplianceAuditService`, REVOKE V5; WORM/S3 KMS deferred |
 | 0064 | Partial | `RateLimitFilter` + `PartnerRateLimitService`; 3scale APIManager dikomentari di kustomization — edge prod belum live |
 | 0065 | Implemented | `api-portal-service` `ApiPortalService` agregasi OpenAPI + cache |
-| 0066 | Partial | 31 pipeline per-service Tekton ada; repo tetap monorepo — split polyrepo 0 bukti |
+| 0066 | Implemented (monorepo) | Monorepo dipertahankan + 31 pipeline per-service Tekton (Amendment 2026-12-10); split polyrepo ditunda dengan pemicu eksplisit |
 | 0067 | Deferred | 0 artefak LLM (`LlmAssistPort`/`vllm`/`python-llm-proxy` 0 hits); hanya README mlops/pgvector — lihat Amendment di file ADR |
 | 0068 | Implemented (manifest) | `infrastructure/platform/keda/base/scaledobject-core.yaml` + `scaledobject-sim.yaml`; live pending bootstrap |
 | 0069 | Doc-only | Standar platform 4.22; cluster aktual OCP 5.0.4 bare — 4.22 tidak terpasang |

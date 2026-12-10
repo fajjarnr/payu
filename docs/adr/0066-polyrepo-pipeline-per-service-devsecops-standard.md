@@ -4,6 +4,7 @@
 **Date**: 2026-08-22  
 **Deciders**: Platform Engineering, Core Banking Engineering  
 **Relates to**: ADR-0045 (GitOps CD), ADR-0042 (ShedLock), `docs/architecture/DEVSECOPS_ARCHITECTURE.md:1` (PRD 1.4.0), `TODOS.md:152` DEVSECOPS-017
+**Amended**: 2026-12-10 — lihat bagian Amendment di akhir dokumen
 
 ---
 
@@ -60,3 +61,9 @@ Target bank/e-wallet global (Wise/JPM `Backstage catalog` + `3scale` + `DORA` IC
 
 ---
 *Created for polyrepo split — pondasi kuat prerequisite per user request — refs `DEVSECOPS_ARCHITECTURE.md:4` + CodeGraph `buildah-task.yaml`, `argocd-sync-task.yaml`*
+
+## Amendment 2026-12-10 — Monorepo dipertahankan (polyrepo ditunda)
+
+Keputusan Decision di atas diamendemen: **monorepo `fajjarnr/payu` adalah standar**, dengan pipeline per-service Tekton (31 pipeline/trigger per service di `.tekton/` + catalog bersama `infrastructure/platform/cicd/tekton/catalog/`) di dalam satu repo. Split ke polyrepo **ditunda** — bukti live 2026-12-10: seluruh fleet (dev/sit/uat 32–33 deployment/env) di-build, di-tag, dan di-deliver dari monorepo ini dengan pipeline per-service + ArgoCD ApplicationSet per-service yang sudah jalan; biaya operasional memelihara ±30 repo (template sync, CODEOWNERS per repo, katalog task di-submodule) tidak terbayar oleh manfaat yang terbukti saat ini.
+
+**Pemicu eksplisit peninjauan ulang** (salah satu cukup): (1) tim terpisah per service dengan kebutuhan merge-queue/policy berbeda yang tidak bisa dilayani branch protection monorepo; (2) kebutuhan release-cadence per-service yang terbukti terhambat monorepo (antrian build lintas-service melebihi SLO pipeline, bukan sekadar resource quota cluster); (3) kebutuhan compliance yang mewajibkan isolasi repo per service (mis. audit boundary per tim). Sampai pemicu terpenuhi, item `DEVSECOPS-017` (split per service) tetap **ditunda** dan bukan pekerjaan aktif.
