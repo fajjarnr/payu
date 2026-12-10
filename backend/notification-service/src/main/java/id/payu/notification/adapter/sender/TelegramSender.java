@@ -6,12 +6,16 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+
 /**
- * Zero-cost lab sender via Telegram Bot API (ADR-0027).
- * Uses {@code payu.telegram.bot-token} and sends to recipient as chatId.
- * In lab, if token is missing, it still logs and returns true so OTP flow is testable
- * without real provider credentials.
- * ponytail: no retry/backoff, no parseMode markdown — add when template rendering needed
+ * Telegram Bot API sender (ADR-0027): POST {base}/bot{token}/sendMessage with
+ * recipient as chat_id. Config: NOTIFICATION_TELEGRAM_BOT_TOKEN (payu.telegram.*).
+ * Empty token -> fail-closed (false), never log-only success.
  */
 @ApplicationScoped
 public class TelegramSender {
@@ -21,20 +25,38 @@ public class TelegramSender {
     @ConfigProperty(name = "payu.telegram.bot-token")
     java.util.Optional<String> botToken;
 
+    @ConfigProperty(name = "payu.telegram.api-base-url", defaultValue = "https://api.telegram.org")
+    String apiBaseUrl = "https://api.telegram.org";
+
     public boolean send(Notification notification) {
+        String token = botToken != null && botToken.isPresent() ? botToken.get() : null;
+        if (token == null || token.isBlank() || "not-configured".equals(token)) {
+            LOG.errorf("Telegram not delivered: payu.telegram.bot-token not configured — fail-closed");
+            return false;
+        }
+        String body = "{\"chat_id\":\"" + jsonEscape(notification.getRecipient()) + "\",\"text\":\""
+                + jsonEscape(notification.getTitle() + "\n" + notification.getBody()) + "\"}";
         try {
-            String maskedRecipient = RecipientMasker.mask(notification.getRecipient());
-            String token = botToken != null && botToken.isPresent() ? botToken.get() : null;
-            if (token == null || token.isBlank() || "not-configured".equals(token)) {
-                LOG.infof("[TELEGRAM-SIM] To %s | %s — %s (no bot-token, lab mode)", maskedRecipient, notification.getTitle(), notification.getBody());
+            HttpResponse<String> resp = HttpClient.newHttpClient().send(
+                    HttpRequest.newBuilder(URI.create(apiBaseUrl + "/bot" + token + "/sendMessage"))
+                            .timeout(Duration.ofSeconds(10))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(body))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                LOG.infof("Telegram sent to: %s", RecipientMasker.mask(notification.getRecipient()));
                 return true;
             }
-            // ponytail: real HTTP call to https://api.telegram.org/bot<token>/sendMessage would go here with chatId=recipient
-            LOG.infof("[TELEGRAM] To %s | %s — %s", maskedRecipient, notification.getTitle(), notification.getBody());
-            return true;
+            LOG.errorf("Telegram provider returned HTTP %d for %s", resp.statusCode(), RecipientMasker.mask(notification.getRecipient()));
+            return false;
         } catch (Exception e) {
             LOG.errorf("Telegram send failed: %s", e.getMessage());
             return false;
         }
+    }
+
+    private static String jsonEscape(String s) {
+        return s == null ? "" : s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
     }
 }

@@ -17,6 +17,41 @@ patches:
         value:
           name: SPRINGDOC_API_DOCS_ENABLED
           value: "true"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: NOTIFICATION_WHATSAPP_ACCESS_TOKEN
+          value: ""
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: NOTIFICATION_WHATSAPP_PHONE_NUMBER_ID
+          value: ""
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: NOTIFICATION_TELEGRAM_BOT_TOKEN
+          value: ""
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: NOTIFICATION_FCM_PROJECT_ID
+          value: ""
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: NOTIFICATION_FCM_ACCESS_TOKEN
+          value: ""
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: NOTIFICATION_SMS_PROVIDER_URL
+          value: ""
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: NOTIFICATION_SMS_API_KEY
+          value: ""
   - patch: |-
       apiVersion: apps/v1
       kind: Deployment
