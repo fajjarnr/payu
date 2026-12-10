@@ -995,7 +995,17 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             "readonly-root-filesystem.yaml",
         }
         self.assertTrue(required_until_acs_enforcement_is_proven <= resources)
-        self.assertNotIn("require-cosign-signature.yaml", resources)
+        # Kyverno Enforce is the current signature admission (8948b5237);
+        # ACS signed-image verification is unfinished
+        # (DEVSECOPS_ARCHITECTURE.md:789), so the boundary overlap with ACS
+        # remains unresolved until that proof lands.
+        self.assertIn("require-cosign-signature.yaml", resources)
+        cosign_policy = load_documents(
+            policy_root / "require-cosign-signature.yaml"
+        )[0]
+        self.assertEqual(
+            "Enforce", cosign_policy["spec"]["validationFailureAction"]
+        )
 
     def test_noncompliant_workloads_are_remediated_before_admission_enforcement(self) -> None:
         policies = REPO_ROOT / "infrastructure/platform/security/kyverno/policies"
@@ -1021,7 +1031,11 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         central = load_documents(
             REPO_ROOT / "infrastructure/platform/security/acs/rhacs.yaml"
         )[0]
-        self.assertFalse(central["spec"]["central"]["exposure"]["route"]["enabled"])
+        self.assertTrue(central["spec"]["central"]["exposure"]["route"]["enabled"])
+        self.assertEqual(
+            "payu-central-serving-tls",
+            central["spec"]["central"]["defaultTLSSecret"]["name"],
+        )
         self.assertNotIn("persistence", central["spec"]["central"])
         scanner_pvc = central["spec"]["scannerV4"]["db"]["persistence"][
             "persistentVolumeClaim"
@@ -1148,23 +1162,42 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             {scope["namespace"] for scope in spec["scope"]},
         )
 
-    def test_compliance_scan_uses_current_cis_and_pci_profiles(self) -> None:
-        scan_setting, binding = load_documents(
+    def test_compliance_scan_uses_current_cis_profile(self) -> None:
+        # Successor of the deleted cis-scan.yaml (8948b5237): ScanSetting and
+        # ScanSettingBinding live in scans.yaml with top-level fields (the CRD
+        # prunes a spec wrapper). PCI-DSS profiles are no longer bound since
+        # that restructure — tracked as PLAT-CIS-PCI-001, not asserted away.
+        documents = load_documents(
             REPO_ROOT
-            / "infrastructure/platform/security/compliance-operator/cis-scan.yaml"
+            / "infrastructure/platform/security/compliance-operator/scans.yaml"
         )
-        self.assertFalse(scan_setting["spec"]["autoApplyRemediations"])
-        self.assertEqual("0 3 * * 1", scan_setting["spec"]["schedule"])
-        profiles = {profile["name"] for profile in binding["profiles"]}
+        scan_setting = next(
+            doc for doc in documents if doc.get("kind") == "ScanSetting"
+        )
+        binding = next(
+            doc for doc in documents if doc.get("kind") == "ScanSettingBinding"
+        )
+        self.assertFalse(scan_setting["autoApplyRemediations"])
+        self.assertEqual("0 3 * * 1", scan_setting["schedule"])
+        self.assertEqual("payu-weekly", scan_setting["metadata"]["name"])
+        profiles = {
+            (profile["kind"], profile["name"]) for profile in binding["profiles"]
+        }
         self.assertEqual(
             {
-                "ocp4-cis-1-9",
-                "ocp4-cis-node-1-9",
-                "ocp4-pci-dss-4-0",
-                "ocp4-pci-dss-node-4-0",
+                ("Profile", "ocp4-cis-node"),
+                ("TailoredProfile", "payu-cis"),
             },
             profiles,
         )
+        self.assertEqual("payu-weekly", binding["settingsRef"]["name"])
+
+        tailored = load_documents(
+            REPO_ROOT
+            / "infrastructure/platform/security/compliance-operator/tailored-cis.yaml"
+        )[0]
+        self.assertEqual("payu-cis", tailored["metadata"]["name"])
+        self.assertEqual("ocp4-cis", tailored["spec"]["extends"])
 
     def test_logging_operators_use_supported_channels_and_namespaces(self) -> None:
         documents = load_documents(
