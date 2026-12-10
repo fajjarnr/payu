@@ -86,6 +86,7 @@ No open gate — PARTNER-PROD-007..011 ✅ Selesai 1.18.9–1.18.21 → `CHANGEL
 | PLAT-DRIFT-001 | P3 | Env convergence | ✅ **dev/sit/uat converged di OCP 5.0.4** (bootstrap MOP selesai 2026-12-09/10: operator→data→messaging→identity→images→workloads→GitOps→mesh; sit/uat 33/33, dev 32 deployment + KEDA). Sisa: bootstrap `payu-preprod` (namespace saja) + prod (namespace + backing-store + approval `PROD-READINESS`). Riwayat cluster lama 4.22 di PROGRESS. |
 | DEPLOY-010 | — | Deploy 3scale APIManager after external backing-store/Vault secrets exist | `docs/operations/INFRASTRUCTURE_DEPLOYMENT.md#Current Known Gates` |
 | SEC-020 | — | Remediate CIS platform failures | `docs/operations/INFRASTRUCTURE_DEPLOYMENT.md#Current Known Gates` |
+| PLAT-CIS-PCI-001 | Profil PCI-DSS (`ocp4-pci-dss-4-0`, `ocp4-pci-dss-node-4-0`) sudah tidak ter-bind sejak restrukturisasi `scans.yaml` (8948b5237) — binding kini hanya CIS + TailoredProfile `payu-cis`. Keputusan: re-bind profil PCI atau terima cakupan CIS-only secara eksplisit (dashboard PCI Wazuh bukan pengganti). Terkait SEC-020. Ref: L-527. |
 | PROD-READINESS | — | Argo Rollouts, production storage, Vault HA/DR, approvals, and signed-image admission evidence | `docs/operations/INFRASTRUCTURE_DEPLOYMENT.md#Current Known Gates` |
 
 ---
