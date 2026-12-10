@@ -303,6 +303,8 @@ export default function DashboardLayout({
 
               <Input.Search
                 aria-label={t("smartSearchDesktop")}
+                id="header-search"
+                name="q"
                 data-testid="search-input"
                 placeholder="Pencarian cerdas..."
                 allowClear

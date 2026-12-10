@@ -66,6 +66,7 @@ export default function ForgotPasswordPage() {
               </label>
               <Input
                 id="email"
+                autoComplete="email"
                 type="email"
                 placeholder="nama@email.com"
                 value={email}
