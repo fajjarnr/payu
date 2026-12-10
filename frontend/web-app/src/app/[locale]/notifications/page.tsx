@@ -229,7 +229,7 @@ export default function NotificationsPage() {
                   shape="square"
                   style={{
                     flex: "none",
-                    borderRadius: 11,
+                    borderRadius: 12,
                     background: token.colorFillTertiary,
                     border: `1px solid ${token.colorBorderSecondary}`,
                     display: "flex",

@@ -119,7 +119,7 @@ export default function BalanceCard({
                     alignItems: "center",
                     gap: 4,
                     padding: "2px 10px",
-                    borderRadius: 999,
+                    borderRadius: 9999,
                     background: "rgba(159, 232, 112, 0.16)",
                     color: LIME_ACCENT,
                     fontWeight: 600,

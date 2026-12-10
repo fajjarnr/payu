@@ -266,7 +266,7 @@ export default function RewardsPage() {
                     <Col xs={24} lg={12}>
                       <Card
                         style={{
-                          borderRadius: 20,
+                          borderRadius: 24,
                           background:
                             "linear-gradient(135deg, var(--ant-color-primary), var(--ant-color-primary-active))",
                           border: "none",

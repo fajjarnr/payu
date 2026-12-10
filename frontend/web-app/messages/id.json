@@ -1021,7 +1021,10 @@
     "unauthorized": "Anda tidak memiliki akses",
     "notFound": "Halaman tidak ditemukan",
     "validation": "Validasi gagal",
-    "server": "Terjadi kesalahan pada server"
+    "server": "Terjadi kesalahan pada server",
+    "notFoundDescription": "Tautan ini mungkin sudah dipindahkan atau tidak pernah ada.",
+    "backDashboard": "Ke Dashboard",
+    "backHome": "Ke Beranda"
   },
   "validation": {
     "required": "Bidang ini wajib diisi",
@@ -1314,7 +1317,9 @@
       "marketing": "Standar Baru Perbankan."
     },
     "footer": {
-      "tagline": "Solusi finansial modern untuk individu dan bisnis."
+      "tagline": "Solusi finansial modern untuk individu dan bisnis.",
+      "product": "Produk",
+      "help": "Bantuan"
     },
     "ticker": {
       "label": "Dipercaya oleh Pemimpin:"
@@ -1368,12 +1373,14 @@
       "step3": {
         "title": "Mulai bertransaksi",
         "desc": "Kirim uang, bayar tagihan, dan kelola keuangan tanpa batas."
-      }
+      },
+      "stepLabel": "Langkah {n}"
     },
     "secure": {
       "item1": "Enkripsi end-to-end",
       "item2": "Verifikasi biometrik",
-      "item3": "Berlisensi & diaudit"
+      "item3": "Berlisensi & diaudit",
+      "cta": "Pelajari keamanan"
     }
   },
   "lending": {

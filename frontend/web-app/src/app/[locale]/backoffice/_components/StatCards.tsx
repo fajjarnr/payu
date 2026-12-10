@@ -37,7 +37,7 @@ export default function StatCards({ stats }: { stats: StatItem[] }) {
         return (
           <Col key={i} xs={24} sm={12} xl={6}>
             <Card
-              style={{ height: '100%', borderRadius: 20 }}
+              style={{ height: '100%', borderRadius: 16 }}
               styles={{ body: { padding: '18px 20px' } }}
             >
               <Flex vertical gap={8}>
@@ -56,7 +56,7 @@ export default function StatCards({ stats }: { stats: StatItem[] }) {
                     style={{
                       width: 34,
                       height: 34,
-                      borderRadius: 10,
+                      borderRadius: 8,
                       display: 'grid',
                       placeItems: 'center',
                       flexShrink: 0,

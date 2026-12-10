@@ -3,34 +3,78 @@
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { Link } from '@/lib/navigation';
-import { FileQuestion } from '@/components/icons';
-import { Button, Card, Result, Typography } from "antd";
+import { Button, Space, Typography } from 'antd';
 import DashboardLayout from '@/components/DashboardLayout';
 import { usesAppShell } from '@/lib/app-shell-routes';
 
 /**
- * QAMVP-019: 404 page for unknown routes.
+ * QAMVP-019: 404 page for unknown routes. Composition follows
+ * figcraft/web/not-found.html: centered brand mark, oversized status,
+ * title, lead and a primary/secondary action pair.
  */
 export default function NotFoundPage() {
   const t = useTranslations('errors');
   const pathname = usePathname();
 
   const card = (
-    <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
-      <Card style={{ width: '100%', maxWidth: 420 }}>
-        <Result
-          icon={<FileQuestion style={{ width: 64, height: 64, color: 'var(--ant-color-text-tertiary)' }} />}
-          title={<Typography.Title level={2} style={{ margin: 0 }}>404</Typography.Title>}
-          subTitle={<Typography.Text type="secondary">{t('notFound')}</Typography.Text>}
-          extra={
-            <Link href="/dashboard">
-              <Button type="primary" size="large" block>
-                Kembali ke Dasbor
-              </Button>
-            </Link>
-          }
-        />
-      </Card>
+    <div
+      style={{
+        minHeight: '60vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+        background: 'var(--ant-color-bg-layout)',
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: 460, textAlign: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em' }}>PayU</span>
+            <span
+              aria-hidden="true"
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: 'var(--ant-color-primary)',
+                display: 'inline-block',
+              }}
+            />
+          </span>
+        </div>
+
+        <div
+          aria-hidden="true"
+          style={{
+            fontSize: 'clamp(4rem, 12vw, 7rem)',
+            fontWeight: 600,
+            letterSpacing: '-0.06em',
+            lineHeight: 1,
+            color: 'var(--ant-color-primary-text)',
+          }}
+        >
+          404
+        </div>
+
+        <Typography.Title level={1} style={{ marginTop: 16, marginBottom: 8 }}>
+          {t('notFound')}
+        </Typography.Title>
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 24 }}>
+          {t('notFoundDescription')}
+        </Typography.Paragraph>
+
+        <Space size={12} wrap style={{ justifyContent: 'center' }}>
+          <Link href="/dashboard">
+            <Button type="primary" size="large">
+              {t('backDashboard')}
+            </Button>
+          </Link>
+          <Link href="/">
+            <Button size="large">{t('backHome')}</Button>
+          </Link>
+        </Space>
+      </div>
     </div>
   );
 

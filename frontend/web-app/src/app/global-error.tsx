@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertOctagon, RefreshCw, Mail, Phone } from '@/components/icons';
+import { RefreshCw, Mail, Phone } from '@/components/icons';
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
@@ -29,12 +29,29 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           />
 
           <div className="relative z-10">
-            <div className="h-24 w-24 bg-destructive/10 rounded-2xl flex items-center justify-center mx-auto mb-8 border border-destructive/20">
-              <AlertOctagon className="h-12 w-12 text-destructive" aria-hidden="true" />
+            <div className="flex items-center justify-center gap-1.5 mb-8">
+              <span className="text-xl font-bold tracking-tight">PayU</span>
+              <span
+                aria-hidden="true"
+                className="inline-block w-2 h-2 rounded-full"
+                style={{ background: 'var(--ant-color-primary)' }}
+              />
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="font-semibold leading-none"
+              style={{
+                fontSize: 'clamp(4rem, 12vw, 7rem)',
+                letterSpacing: '-0.06em',
+                color: 'var(--ant-color-error)',
+              }}
+            >
+              500
             </div>
 
             <h1
-              className="text-3xl font-bold mb-4 font-heading"
+              className="text-2xl font-bold mt-4 mb-4 font-heading"
               style={{ color: 'var(--ant-color-text)' }}
             >
               Kesalahan Kritis

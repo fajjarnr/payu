@@ -172,7 +172,7 @@ export default function AnalyticsPage() {
           ].map((stat, i) => (
             <Col xs={24} sm={12} lg={6} key={i}>
               <Card
-                style={{ height: "100%", borderRadius: 20 }}
+                style={{ height: "100%", borderRadius: 24 }}
                 styles={{ body: { padding: "18px 20px" } }}
               >
                 <Row justify="space-between" align="middle">
@@ -190,7 +190,7 @@ export default function AnalyticsPage() {
                     style={{
                       width: 34,
                       height: 34,
-                      borderRadius: 10,
+                      borderRadius: 12,
                       display: "grid",
                       placeItems: "center",
                       flexShrink: 0,
@@ -408,7 +408,7 @@ export default function AnalyticsPage() {
           </Col>
         </Row>
 
-        <Card style={{ borderRadius: 20 }}>
+        <Card style={{ borderRadius: 24 }}>
           <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
             <div>
               <Typography.Title level={2} style={{ margin: 0 }}>
@@ -442,7 +442,7 @@ export default function AnalyticsPage() {
                   aria-label={cat.label}
                   style={{
                     height: 8,
-                    borderRadius: 999,
+                    borderRadius: 9999,
                     background: token.colorFillTertiary,
                     overflow: "hidden",
                     marginTop: 6,

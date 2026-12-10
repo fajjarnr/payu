@@ -168,6 +168,8 @@ export const CARD_ART_GRADIENT =
 export const BRAND_PANEL_BG = '#054d28';
 export const BRAND_PANEL_FG = '#e8ebe6';
 export const BRAND_PANEL_MUTED = '#e2f6d5';
+export const ON_BRAND = '#f2fbea';
+export const ON_LIME = '#12330d';
 
 // Danger panel (the security "panic protocol" card). A fixed deep maroon
 // keeps the white label at 17.96:1 in both themes.

@@ -339,7 +339,7 @@ export default function PocketsPage() {
             {/* Main wallet card */}
             <Col xs={24} lg={16}>
               <Card
-                style={{ borderRadius: 20 }}
+                style={{ borderRadius: 24 }}
                 styles={{
                   body: {
                     minHeight: 240,

@@ -18,6 +18,6 @@ describe('NotFoundPage', () => {
 
   it('should render a back-to-dashboard link', () => {
     renderWithIntl(<NotFoundPage />);
-    expect(screen.getByRole('link', { name: 'Kembali ke Dasbor' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ke Dashboard' })).toBeInTheDocument();
   });
 });

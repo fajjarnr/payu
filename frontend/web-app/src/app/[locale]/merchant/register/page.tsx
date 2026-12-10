@@ -183,7 +183,7 @@ export default function MerchantRegisterPage() {
                     textAlign: 'left',
                     cursor: 'pointer',
                     padding: 16,
-                    borderRadius: 20,
+                    borderRadius: 16,
                     borderWidth: 2,
                     borderStyle: 'solid',
                     borderColor: selected ? 'var(--ant-color-primary)' : 'var(--ant-color-border)',

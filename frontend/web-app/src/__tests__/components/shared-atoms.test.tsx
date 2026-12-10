@@ -30,12 +30,12 @@ describe('shared atoms (foundation)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('RouteError renders L2 title with retry, no hardcoded #FF4757', async () => {
+  it('RouteError renders L1 title with retry, no hardcoded #FF4757', async () => {
     const onRetry = () => {};
     const { container } = renderWithIntl(
       <RouteError error={new Error('boom')} reset={onRetry} />
     );
-    expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Terjadi kesalahan' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /coba lagi/i })).toBeInTheDocument();
     expect(container.innerHTML).not.toMatch(/#FF4757/i);
     expect(await axe(container)).toHaveNoViolations();
@@ -43,10 +43,11 @@ describe('shared atoms (foundation)', () => {
 
   it('RouteError is localized and offers back + home next to the retry', async () => {
     renderWithIntl(<RouteError error={new Error('boom')} reset={() => {}} />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Terjadi kesalahan' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Terjadi kesalahan' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /coba lagi/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /kembali/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /beranda/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /hubungi tim dukungan/i })).toBeInTheDocument();
     // Localized copy only — the English boilerplate it replaced is gone.
     expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
   });
