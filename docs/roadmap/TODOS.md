@@ -33,6 +33,8 @@
 | PROD-035 | Mobile idempotency durability (SecureStore 2048B limit) — deferred bersama mobile |
 | PROD-038 | Mobile money precision (JS `number` untuk amount) — deferred bersama mobile |
 | LLM-HARDEN-001 | LLM/RAG + guardrails ([ADR-0067](../adr/0067-llm-integration-for-payu-services-standard.md) DEFERRED NO-GO, B4.6 2026-08-24) — no code; re-evaluasi saat GPU quota `payu-mlops` + demand tervalidasi + pgvector approved. |
+| AUTH-REALM-ROLES-002 | Client `payu-mobile` belum membawa scope `roles` — assign scope yang sama saat mobile diaktifkan kembali (READY-061). `payu-gateway` dikecualikan: client-nya tak pernah menerima token user (flow mati; gateway memvalidasi `realm_access` dari token web yang melintas). `payu-backend` dikecualikan permanen: client service, role user realm tidak boleh menunggangi token service. Ref: AUTH-REALM-ROLES-001 (L-520). |
+| AUTH-REALM-ROLES-003 | Seed journey-user sit/uat belum lengkap: user KC ada, tapi account-service tak punya user/account/wallet dan atribut KC `accountId` kosong — dashboard sit memakai path `account-<sub>` fallback dan wallet/analytics 403. Lengkapi seed (V113-equivalent per-env + atribut `accountId`) agar data dashboard sit/uat termuat. Ref: L-520. |
 | PITR-DRILL-001 | Drill lintas-arsip **SUDAH terbukti dev** (2026-12-10, barman plugin 0.14.0 — L-519); sisa deferred = quorum `synchronous_commit` (RPO=0) menunggu CNPG 1.31 masuk channel stable katalog; pantau `ContinuousArchiving` dev/sit/uat; jangan restore in-place pada cluster live untuk drill. | ADR-0031 |
 
 ---
