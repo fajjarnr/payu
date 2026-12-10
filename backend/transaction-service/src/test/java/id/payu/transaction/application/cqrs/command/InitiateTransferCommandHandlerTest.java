@@ -165,6 +165,87 @@ class InitiateTransferCommandHandlerTest {
     }
 
     @Test
+    void settlesInterbankTransferFromPacs002Status() {
+        UUID transactionId = UUID.randomUUID();
+        UUID senderAccountId = UUID.randomUUID();
+        TransactionEntity transaction = TransactionEntity.builder()
+                .id(transactionId)
+                .referenceNumber("TXN-PACS-001")
+                .senderAccountId(senderAccountId)
+                .amount(Money.idr("100000"))
+                .type(TransactionType.SKN_TRANSFER)
+                .status(TransactionStatus.PENDING)
+                .reservationId("reservation-pacs-001")
+                .build();
+        when(transactionPersistencePort.findByReferenceNumberForUpdate("TXN-PACS-001"))
+                .thenReturn(List.of(transaction));
+        when(transactionPersistencePort.save(transaction)).thenReturn(transaction);
+
+        var pacs002 = new id.payu.transaction.adapter.messaging.Pacs002Status(
+                "TXN-PACS-001", "ACSC", null);
+        TransactionEntity result = handler.settleFromPacs002(pacs002);
+
+        assertThat(result.getStatus()).isEqualTo(TransactionStatus.COMPLETED);
+        verify(walletServicePort).commitBalance(
+                eq(senderAccountId), eq(transactionId.toString()), eq("reservation-pacs-001"), eq(Money.idr("100000").getAmount()));
+        verify(eventPublisherPort).publishTransactionCompleted(transaction, null);
+    }
+
+    @Test
+    void rejectsInterbankTransferFromPacs002Rjct() {
+        UUID transactionId = UUID.randomUUID();
+        UUID senderAccountId = UUID.randomUUID();
+        TransactionEntity transaction = TransactionEntity.builder()
+                .id(transactionId)
+                .referenceNumber("TXN-PACS-002")
+                .senderAccountId(senderAccountId)
+                .amount(Money.idr("100000"))
+                .type(TransactionType.SKN_TRANSFER)
+                .status(TransactionStatus.PENDING)
+                .reservationId("reservation-pacs-002")
+                .build();
+        when(transactionPersistencePort.findByReferenceNumberForUpdate("TXN-PACS-002"))
+                .thenReturn(List.of(transaction));
+        when(transactionPersistencePort.save(transaction)).thenReturn(transaction);
+
+        var pacs002 = new id.payu.transaction.adapter.messaging.Pacs002Status(
+                "TXN-PACS-002", "RJCT", "AM04 insufficient funds");
+        TransactionEntity result = handler.settleFromPacs002(pacs002);
+
+        assertThat(result.getStatus()).isEqualTo(TransactionStatus.FAILED);
+        verify(walletServicePort).releaseBalance(
+                eq(senderAccountId), eq(transactionId.toString()), eq("reservation-pacs-002"), eq(Money.idr("100000").getAmount()));
+        verify(eventPublisherPort).publishTransactionFailed(transaction, "AM04 insufficient funds");
+    }
+
+    @Test
+    void duplicatePacs002IsIdempotent() {
+        UUID transactionId = UUID.randomUUID();
+        UUID senderAccountId = UUID.randomUUID();
+        TransactionEntity transaction = TransactionEntity.builder()
+                .id(transactionId)
+                .referenceNumber("TXN-PACS-003")
+                .senderAccountId(senderAccountId)
+                .amount(Money.idr("100000"))
+                .type(TransactionType.SKN_TRANSFER)
+                .status(TransactionStatus.PENDING)
+                .reservationId("reservation-pacs-003")
+                .build();
+        when(transactionPersistencePort.findByReferenceNumberForUpdate("TXN-PACS-003"))
+                .thenReturn(List.of(transaction));
+        when(transactionPersistencePort.save(transaction)).thenReturn(transaction);
+
+        var pacs002 = new id.payu.transaction.adapter.messaging.Pacs002Status(
+                "TXN-PACS-003", "ACSC", null);
+        handler.settleFromPacs002(pacs002);
+        handler.settleFromPacs002(pacs002);
+
+        verify(walletServicePort, times(1)).commitBalance(
+                eq(senderAccountId), eq(transactionId.toString()), eq("reservation-pacs-003"), eq(Money.idr("100000").getAmount()));
+        verify(eventPublisherPort, times(1)).publishTransactionCompleted(eq(transaction), org.mockito.ArgumentMatchers.isNull());
+    }
+
+    @Test
     void submitsSknTransferToClearingAdapter() {
         UUID transactionId = UUID.randomUUID();
         InitiateTransferCommand command = new InitiateTransferCommand(

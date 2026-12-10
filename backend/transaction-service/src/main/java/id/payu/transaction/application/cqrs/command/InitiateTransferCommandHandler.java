@@ -351,7 +351,7 @@ public class InitiateTransferCommandHandler implements CommandHandler<InitiateTr
 
         String normalizedStatus = status.toUpperCase(Locale.ROOT);
         switch (normalizedStatus) {
-            case "COMPLETED", "SUCCESS", "SETTLED" -> {
+            case "COMPLETED", "SUCCESS", "SETTLED", "ACCP", "ACSC" -> {
                 requireReservation(transaction);
                 walletServicePort.commitBalance(
                         transaction.getSenderAccountId(),
@@ -363,7 +363,7 @@ public class InitiateTransferCommandHandler implements CommandHandler<InitiateTr
                 // Bank callback carries no user context; consumer attributes by sender account fallback.
                 eventPublisherPort.publishTransactionCompleted(transaction, null);
             }
-            case "FAILED", "REJECTED", "CANCELLED" -> {
+            case "FAILED", "REJECTED", "CANCELLED", "RJCT" -> {
                 requireReservation(transaction);
                 walletServicePort.releaseBalance(
                         transaction.getSenderAccountId(),
@@ -374,7 +374,7 @@ public class InitiateTransferCommandHandler implements CommandHandler<InitiateTr
                 transaction.setFailureReason(failureReason != null ? failureReason : "Interbank transfer failed");
                 eventPublisherPort.publishTransactionFailed(transaction, transaction.getFailureReason());
             }
-            case "PENDING", "PROCESSING", "ACCEPTED" -> transaction.setStatus(TransactionStatus.PENDING);
+            case "PENDING", "PROCESSING", "ACCEPTED", "PDNG" -> transaction.setStatus(TransactionStatus.PENDING);
             default -> throw new IllegalArgumentException("Unsupported interbank status: " + status);
         }
 
@@ -384,6 +384,17 @@ public class InitiateTransferCommandHandler implements CommandHandler<InitiateTr
         aggregateResultService.saveResult(referenceNumber,
                 "{\"status\":\"" + status + "\",\"transactionStatus\":\"" + saved.getStatus().name() + "\"}", fanoutOrder);
         return saved;
+    }
+
+    /**
+     * ISO 20022 pacs.002 entry point (ADR-0029): ACCP/ACSC settle, RJCT rejects.
+     * Delegates to {@link #settleInterbankTransfer} so inbox dedup, row lock,
+     * reservation checks and wallet commit/release are shared — exactly once.
+     */
+    public TransactionEntity settleFromPacs002(
+            id.payu.transaction.adapter.messaging.Pacs002Status pacs002) {
+        String reason = pacs002.reasonCode() != null ? pacs002.reasonCode() : "pacs.002 RJCT";
+        return settleInterbankTransfer(pacs002.originalReference(), pacs002.statusCode(), reason);
     }
 
     private void requireReservation(TransactionEntity transaction) {
@@ -527,6 +538,8 @@ public class InitiateTransferCommandHandler implements CommandHandler<InitiateTr
             }
 
             transaction.setStatus(TransactionStatus.PENDING);
+            // ADR-0029: pacs.008 outbox emit for the clearing simulator/rail (reference = UETR)
+            eventPublisherPort.publishPacs008(transaction);
             log.info("{} transfer submitted for clearing: {}", command.type(), transaction.getId());
         } catch (Exception e) {
             try {

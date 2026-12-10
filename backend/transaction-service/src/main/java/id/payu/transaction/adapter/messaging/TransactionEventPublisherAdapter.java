@@ -27,8 +27,10 @@ public class TransactionEventPublisherAdapter implements TransactionEventPublish
 
     private final DeferredOutboxService deferredOutboxService;
 
-    public TransactionEventPublisherAdapter(DeferredOutboxService deferredOutboxService) {
+    public TransactionEventPublisherAdapter(DeferredOutboxService deferredOutboxService,
+                                            Pacs008MessageBuilder pacs008MessageBuilder) {
         this.deferredOutboxService = deferredOutboxService;
+        this.pacs008MessageBuilder = pacs008MessageBuilder;
     }
 
     private static final String AGGREGATE_TYPE = "TransactionEntity";
@@ -148,6 +150,33 @@ public class TransactionEventPublisherAdapter implements TransactionEventPublish
                 TOPIC_TRANSACTION + ".failed.v1"
         );
         log.info("Created CloudEvent outbox event for transaction-failed: {} - Reason: {}", transaction.getId(), reason);
+    }
+
+    private final Pacs008MessageBuilder pacs008MessageBuilder;
+
+    @Override
+    public void publishPacs008(TransactionEntity transaction) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("transactionId", transaction.getId().toString());
+        payload.put("referenceNumber", transaction.getReferenceNumber());
+        payload.put("uetr", transaction.getReferenceNumber());
+        payload.put("amount", transaction.getAmount().getAmount());
+        payload.put("currency", transaction.getAmount().getCurrency().getCurrencyCode());
+        payload.put("type", transaction.getType().name());
+        payload.put("pacs008Xml", pacs008MessageBuilder.build(transaction));
+        CloudEventEnvelope<Map<String, Object>> envelope = CloudEventBuilder
+                .<Map<String, Object>>forService(SERVICE_NAME)
+                .type("id.payu.transaction.pacs008")
+                .subject(transaction.getId().toString())
+                .data(payload)
+                .build();
+        deferredOutboxService.publishAfterCommit(
+                AGGREGATE_TYPE,
+                transaction.getId().toString(),
+                "TransactionPacs008",
+                envelopeToMap(envelope),
+                TOPIC_TRANSACTION + ".pacs008.v1");
+        log.info("Created pacs.008 outbox event for transaction: {}", transaction.getId());
     }
 
     /**

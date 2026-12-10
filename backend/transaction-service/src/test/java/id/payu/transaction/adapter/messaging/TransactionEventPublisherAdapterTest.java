@@ -36,7 +36,7 @@ class TransactionEventPublisherAdapterTest {
                 .createdAt(Instant.parse("2026-08-04T00:00:00Z"))
                 .build();
 
-        new TransactionEventPublisherAdapter(deferredOutboxService).publishTransactionInitiated(transaction, "user-001");
+        new TransactionEventPublisherAdapter(deferredOutboxService, new Pacs008MessageBuilder()).publishTransactionInitiated(transaction, "user-001");
 
         verify(deferredOutboxService).publishAfterCommit(
                 eq("TransactionEntity"),
@@ -47,5 +47,31 @@ class TransactionEventPublisherAdapterTest {
                                 && "user-001".equals(data.get("user_id"))
                                 && transaction.getSenderAccountId().toString().equals(data.get("senderAccountId"))),
                 eq("payu.transaction.initiated.v1"));
+    }
+
+    @Test
+    void publishesPacs008XmlToVersionedClearingTopic() {
+        UUID transactionId = UUID.randomUUID();
+        TransactionEntity transaction = TransactionEntity.builder()
+                .id(transactionId)
+                .referenceNumber("TXN-PACS8-001")
+                .senderAccountId(UUID.randomUUID())
+                .amount(Money.idr("250000"))
+                .type(TransactionType.SKN_TRANSFER)
+                .status(TransactionStatus.PENDING)
+                .createdAt(Instant.parse("2026-12-10T00:00:00Z"))
+                .build();
+        new TransactionEventPublisherAdapter(deferredOutboxService, new Pacs008MessageBuilder())
+                .publishPacs008(transaction);
+        verify(deferredOutboxService).publishAfterCommit(
+                eq("TransactionEntity"),
+                eq(transactionId.toString()),
+                eq("TransactionPacs008"),
+                argThat(envelope ->
+                        envelope.get("data") instanceof java.util.Map<?, ?> data
+                                && "TXN-PACS8-001".equals(data.get("uetr"))
+                                && String.valueOf(data.get("pacs008Xml")).contains("<UETR>TXN-PACS8-001</UETR>")
+                                && String.valueOf(data.get("pacs008Xml")).contains("pacs.008.001.08")),
+                eq("payu.transaction.pacs008.v1"));
     }
 }

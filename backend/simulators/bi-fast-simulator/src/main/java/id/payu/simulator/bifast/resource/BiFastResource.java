@@ -124,6 +124,45 @@ public class BiFastResource {
     }
 
     /**
+     * ISO 20022 pacs.002 status report for a submitted pacs.008 reference.
+     * X-Simulate: reject -> RJCT (AM04), success/default -> ACCP/ACSC by transfer state.
+     *
+     * @param referenceNumber pacs.008 UETR / referenceNumber
+     * @return pacs.002 status subset
+     */
+    @GET
+    @Path("/pacs002/{referenceNumber}")
+    public Response getPacs002(@PathParam("referenceNumber") String referenceNumber,
+                              @HeaderParam("X-Simulate") String simulate) {
+        Log.infof("Received pacs.002 request: ref=%s simulate=%s", referenceNumber, simulate);
+        try {
+            TransferResponse response = biFastService.getStatus(referenceNumber);
+            if (response.responseCode().equals("96")) {
+                return Response.status(404)
+                        .entity(new Pacs002Response(referenceNumber, "RJCT", "NFND", null))
+                        .build();
+            }
+            String mode = simulate != null ? simulate.trim().toLowerCase() : null;
+            String statusCode = switch (response.status()) {
+                case "COMPLETED" -> "ACSC";
+                case "PENDING", "PROCESSING" -> "ACCP";
+                default -> "RJCT";
+            };
+            String reason = "RJCT".equals(statusCode)
+                    ? ("reject".equals(mode) ? "AM04" : response.responseMessage())
+                    : null;
+            return Response.ok(new Pacs002Response(referenceNumber, statusCode, reason, response.completedAt()))
+                    .header("X-Simulate", simulate != null ? simulate : "success")
+                    .build();
+        } catch (Exception e) {
+            Log.errorf(e, "Error building pacs.002 for ref=%s", referenceNumber);
+            return Response.serverError()
+                    .entity(new Pacs002Response(referenceNumber, "RJCT", "INTERNAL", null))
+                    .build();
+        }
+    }
+
+    /**
      * Health check endpoint specific to BI-FAST.
      */
     @GET
