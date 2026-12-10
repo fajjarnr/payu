@@ -70,10 +70,33 @@ const tokenRefreshManager = new TokenRefreshManager();
 // Track retried requests to prevent infinite retry loops
 const retriedRequests = new WeakSet<object>();
 
+// SESSION-STORM-001: once a refresh has failed the session is dead until the
+// user signs in again. Without this window every re-render/remount re-fires
+// its queries, each 401 triggers another refresh attempt, and one expired
+// session turns into hundreds of doomed requests.
+const SESSION_DEAD_MS = 30_000;
+const EXPIRED_EVENT_DEBOUNCE_MS = 5_000;
+let sessionDeadUntil = 0;
+let lastExpiredEventAt = 0;
+
+function markSessionDead(): void {
+  sessionDeadUntil = Date.now() + SESSION_DEAD_MS;
+}
+
+function dispatchSessionExpired(locale: string): void {
+  if (Date.now() - lastExpiredEventAt < EXPIRED_EVENT_DEBOUNCE_MS) return;
+  lastExpiredEventAt = Date.now();
+  window.dispatchEvent(new CustomEvent('auth:session-expired', { detail: { locale } }));
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+
+    if (error.response?.status === 401 && Date.now() < sessionDeadUntil) {
+      return Promise.reject(error);
+    }
 
     if (error.response?.status === 401 && !retriedRequests.has(originalRequest)) {
       // Queue concurrent requests while a refresh is in-flight
@@ -96,18 +119,15 @@ api.interceptors.response.use(
         if (!refreshRes.ok) throw new Error('Refresh failed');
 
         tokenRefreshManager.processQueue(null);
+        sessionDeadUntil = 0;
         return api(originalRequest); // retry with fresh cookie
       } catch (refreshError) {
         tokenRefreshManager.processQueue(refreshError);
+        markSessionDead();
         if (typeof window !== 'undefined') {
-          // Single-locale app (Indonesian only).
-          const locale = 'id';
-          // BUG-FE-010 FIX: Dispatch event for graceful handling, with fallback redirect
-          window.dispatchEvent(new CustomEvent('auth:session-expired', { detail: { locale } }));
-          // Fallback: hard redirect if event is not handled within 100ms
-          setTimeout(() => {
-            // BUG-FE-010 FIX: Navigation handled by auth store, not hard redirect
-          }, 100);
+          // Single-locale app (Indonesian only). BUG-FE-010: graceful event,
+          // debounced so a burst of 401s dispatches it once.
+          dispatchSessionExpired('id');
         }
         return Promise.reject(refreshError);
       } finally {
