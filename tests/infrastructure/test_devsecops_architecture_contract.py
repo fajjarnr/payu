@@ -1124,40 +1124,51 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             {task["name"] for task in pipeline["spec"]["tasks"]},
         )
 
-        # Consumer-visible contract: every per-service pipeline binding the
-        # cosign-sign task must resolve to a Task deployed by the root or
-        # catalog kustomization, otherwise submission fails CouldntGetTask.
         tekton_root = REPO_ROOT / "infrastructure/platform/cicd/tekton"
+        # Deployed webhook entrypoint must not carry keypair signing
+        # secrets; example PipelineRuns legitimately bind signing-secrets
+        # under the ADR-0066 per-service model.
+        trigger = load_documents(
+            tekton_root / "triggers/git-webhook-trigger.yaml"
+        )[0]
+        run_spec = trigger["spec"]["resourcetemplates"][0]["spec"]
+        self.assertNotIn(
+            "signing-secrets",
+            {workspace["name"] for workspace in run_spec["workspaces"]},
+        )
+
+        # Consumer-visible contract: every per-service Pipeline binds the
+        # cosign-sign task, and the root kustomization (which deploys those
+        # pipelines) must deploy the Task definition — otherwise submission
+        # fails CouldntGetTask. The catalog copy alone is not deployed by
+        # any Argo application, so it does not count as resolution.
         consumers = []
+        pipeline_count = 0
         for path in sorted((tekton_root / "pipelines/per-service").glob("*.yaml")):
             for document in load_documents(path):
                 if document.get("kind") != "Pipeline":
                     continue
+                pipeline_count += 1
                 for task in document.get("spec", {}).get("tasks") or []:
                     if (task.get("taskRef") or {}).get("name") == "cosign-sign":
                         consumers.append(path.name)
-        self.assertTrue(
-            consumers, "expected per-service pipelines binding cosign-sign"
+        self.assertEqual(
+            pipeline_count,
+            len(set(consumers)),
+            "every per-service Pipeline must bind cosign-sign",
         )
 
-        defined_in = []
         root_kustomization = load_documents(tekton_root / "kustomization.yaml")[0]
-        if "tasks/cosign-task.yaml" in (root_kustomization.get("resources") or []):
-            defined_in.append(tekton_root / "tasks/cosign-task.yaml")
-        catalog_kustomization = load_documents(
-            tekton_root / "catalog/kustomization.yaml"
-        )[0]
-        if "cosign-task.yaml" in (catalog_kustomization.get("resources") or []):
-            defined_in.append(tekton_root / "catalog/cosign-task.yaml")
-        self.assertTrue(
-            defined_in,
-            "cosign-sign task not deployed by root or catalog kustomization",
+        self.assertIn(
+            "tasks/cosign-task.yaml",
+            root_kustomization.get("resources") or [],
+            "root kustomization must deploy the cosign-sign task",
         )
-        task_names = set()
-        for path in defined_in:
-            for document in load_documents(path):
-                if document.get("kind") == "Task":
-                    task_names.add((document.get("metadata") or {}).get("name"))
+        task_names = {
+            (document.get("metadata") or {}).get("name")
+            for document in load_documents(tekton_root / "tasks/cosign-task.yaml")
+            if document.get("kind") == "Task"
+        }
         self.assertIn("cosign-sign", task_names)
 
     def test_unauthenticated_webhook_trigger_is_not_deployed(self) -> None:
