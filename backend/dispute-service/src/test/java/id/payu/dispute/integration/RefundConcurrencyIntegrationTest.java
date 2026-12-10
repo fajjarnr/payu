@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * transaction (advisory lock), not just read-then-write.
  */
 @SpringBootTest(classes = DisputeServiceApplication.class)
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @ActiveProfiles("test")
 @Tag("integration")
 @Import(RefundConcurrencyIntegrationTest.TestLookupConfiguration.class)

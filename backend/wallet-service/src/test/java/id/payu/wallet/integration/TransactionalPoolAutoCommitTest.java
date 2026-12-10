@@ -26,7 +26,7 @@ import java.math.BigDecimal;
  * Regression: the datasource-starter pool (spring.datasource.primary.hikari.*)
  * must bind auto-commit: false in every profile.
  */
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
 @ActiveProfiles("test")
 @TestPropertySource(properties = {

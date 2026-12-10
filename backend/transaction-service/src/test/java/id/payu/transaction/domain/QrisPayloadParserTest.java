@@ -1,6 +1,6 @@
 package id.payu.transaction.domain;
 
-import id.payu.transaction.application.service.QrisPayloadParser;
+import id.payu.transaction.domain.model.QrisPayloadParser;
 import id.payu.transaction.domain.model.QrisPayload;
 import org.junit.jupiter.api.Test;
 

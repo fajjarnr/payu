@@ -18,7 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * while entities map recipient_type / settled_at — hand-patched live DBs hid the
  * gap; fresh installs fail schema validation.
  */
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
 @ActiveProfiles("test")
 @TestPropertySource(properties = {

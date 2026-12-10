@@ -43,7 +43,7 @@ import static org.mockito.BDDMockito.given;
  * PostgreSQL, and cross-tenant isolation through the enforced tenant filter.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @ActiveProfiles("test")
 @DisplayName("Blind index and tenant isolation integration")
 @org.junit.jupiter.api.Tag("integration")

@@ -40,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * provisioning); V4 must then strip UPDATE and DELETE, leaving INSERT/SELECT.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @DisplayName("Audit trail immutability (ADR-0063 append-only)")
 @Tag("integration")
 class AuditTrailImmutabilityIntegrationTest {

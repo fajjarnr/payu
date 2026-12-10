@@ -45,7 +45,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author PayU Backend Team
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @DisplayName("Compliance Service Integration Tests")
 @Tag("integration")
 class ComplianceIntegrationTest {

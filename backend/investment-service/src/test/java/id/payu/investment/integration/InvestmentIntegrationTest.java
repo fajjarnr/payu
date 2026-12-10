@@ -41,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
 )
 @ContextConfiguration(initializers = InvestmentIntegrationTest.ContainerInitializer.class)
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Investment Service Integration Tests")

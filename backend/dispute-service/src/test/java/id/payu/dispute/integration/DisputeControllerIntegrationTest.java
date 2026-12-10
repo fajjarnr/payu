@@ -49,7 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(classes = DisputeServiceApplication.class)
 @AutoConfigureMockMvc(addFilters = false)
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @ActiveProfiles("test")
 @Tag("integration")
 @Import(DisputeControllerIntegrationTest.TestSecurityConfiguration.class)

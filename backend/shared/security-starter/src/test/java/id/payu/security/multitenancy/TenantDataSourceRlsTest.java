@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * postgres superuser, which bypasses RLS entirely and would make this test
  * vacuously green (the exact blind spot that let the original defect ship).
  */
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 class TenantDataSourceRlsTest {
 
     @Container

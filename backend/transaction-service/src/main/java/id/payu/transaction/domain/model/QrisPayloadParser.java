@@ -1,6 +1,4 @@
-package id.payu.transaction.application.service;
-
-import id.payu.transaction.domain.model.QrisPayload;
+package id.payu.transaction.domain.model;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;

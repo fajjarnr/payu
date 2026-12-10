@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Runs real PostgreSQL via Testcontainers, applies Flyway (incl. V10 FORCE),
  * then proves fail-closed isolation with SET LOCAL app.tenant_id.
  */
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @Tag("integration")
 @DisplayName("Tenant isolation RLS (billing) — FORCE proof")
 class TenantIsolationRlsIntegrationTest {
