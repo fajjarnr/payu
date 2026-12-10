@@ -486,7 +486,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             contract_task["when"],
         )
 
-    def test_supply_chain_controls_consume_builder_digest(self) -> None:
+    def test_supply_chain_controls_consume_builder_digest_and_pin_chains_transparency_posture(self) -> None:
         pipeline = load_documents(
             REPO_ROOT / "infrastructure/platform/cicd/tekton/build-pipeline.yaml"
         )[0]
@@ -548,7 +548,12 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         tekton_config = load_documents(
             REPO_ROOT / "infrastructure/platform/cicd/tekton/pipelines.yaml"
         )[0]
-        self.assertEqual("true", tekton_config["spec"]["chain"]["transparency.enabled"])
+        # Chains transparency pinned OFF until TAS/Rekor deployed (2743a9f2d:
+        # enabling without a Rekor host caused InternalError no such host;
+        # previously enabled on the old cluster in f2c769909). Strict
+        # verification gap recorded in DEVSECOPS_ARCHITECTURE.md; promotion
+        # tracked by CICD-CHAIN-TLOG-001.
+        self.assertEqual("false", tekton_config["spec"]["chain"]["transparency.enabled"])
         self.assertEqual(
             "http://rekor-server.trusted-artifact-signer.svc",
             tekton_config["spec"]["chain"]["transparency.url"],
@@ -1108,14 +1113,19 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         )[1]
         self.assertNotIn("registrationSecret", secured_cluster["spec"])
 
-    def test_rhacs_admission_is_fail_closed_and_operator_native(self) -> None:
+    def test_rhacs_admission_is_audit_first_until_policy_validation(self) -> None:
+        # Interim posture declared in rhacs.yaml (audit-first rollout
+        # 2026-09-11, commit 02e916bfe): promote to Enabled/Fail only after
+        # policy-validation evidence on dev/sit. This pin is a drift guard,
+        # not a security approval - promotion tracked by
+        # PLAT-RHACS-ADMISSION-001 (must flip manifest + this test together).
         documents = load_documents(
             REPO_ROOT / "infrastructure/platform/security/acs/rhacs.yaml"
         )
         secured_cluster = next(item for item in documents if item["kind"] == "SecuredCluster")
         admission = secured_cluster["spec"]["admissionControl"]
-        self.assertEqual("Enabled", admission["enforcement"])
-        self.assertEqual("Fail", admission["failurePolicy"])
+        self.assertEqual("Disabled", admission["enforcement"])
+        self.assertEqual("Ignore", admission["failurePolicy"])
         self.assertEqual("BreakGlassAnnotation", admission["bypass"])
         self.assertNotIn("listenOnCreates", admission)
         self.assertNotIn("listenOnUpdates", admission)
