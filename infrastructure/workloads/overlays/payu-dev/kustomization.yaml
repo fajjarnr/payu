@@ -106,7 +106,7 @@ images:
     newTag: "1.18.128"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/fx-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/fx-service
-    newTag: "1.18.133"
+    newTag: "1.18.134"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/gateway-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/gateway-service
     newTag: "1.18.136"
