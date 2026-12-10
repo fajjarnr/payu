@@ -41,6 +41,22 @@ patches:
       - op: replace
         path: /spec/affinity/podAntiAffinityType
         value: preferred
+  # Dev-only PITR (Fase 2, 2026-12-10): enable barman-cloud WAL archiving +
+  # object-store backups ONLY here. The shared base keeps enabled:false because
+  # sit/uat/preprod/prod have no payu-backup-s3 secret yet — enabling there would
+  # fail archiving and pile up WAL (10Gi disk full incident in cluster comments).
+  # Dev secret payu-backup-s3 + bucket payu-backups-368694075944 (ap-southeast-1,
+  # versioning on) verified live; ObjectStore payu-database-backup renders from cnpg/.
+  # Promote per env only together with that namespace's payu-backup-s3 secret.
+  - target:
+      group: postgresql.cnpg.io
+      version: v1
+      kind: Cluster
+      name: payu-database
+    patch: |-
+      - op: replace
+        path: /spec/plugins/0/enabled
+        value: true
   - target:
       group: infinispan.org
       version: v1
