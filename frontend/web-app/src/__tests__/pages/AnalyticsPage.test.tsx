@@ -96,7 +96,7 @@ describe("AnalyticsPage", () => {
     expect(screen.getByText("Pemasukan")).toBeInTheDocument();
     expect(screen.getByText("Pengeluaran")).toBeInTheDocument();
     expect(screen.getByText("Rasio tabungan")).toBeInTheDocument();
-    expect(screen.getByText("Transaksi")).toBeInTheDocument();
+    expect(screen.getAllByText("Transaksi").length).toBeGreaterThan(0);
   });
 
   it("should render chart sections", () => {

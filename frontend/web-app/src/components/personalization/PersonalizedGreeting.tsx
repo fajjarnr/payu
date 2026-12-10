@@ -1,24 +1,27 @@
 'use client';
 
 import { Progress, Typography, theme } from 'antd';
-import { Sun, Moon, Sparkles, Crown } from '@/components/icons';
+import { Sparkles, Crown } from '@/components/icons';
 import { useUserSegment } from '@/hooks/useUserSegment';
-import { useAuthStore } from '@/stores';
+import { useAuthStore, useUIStore } from '@/stores';
 import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
 import {
   BRAND_PANEL_FG,
   ON_BRAND,
+  ON_LIME,
 } from '@/theme/tokens';
 interface PersonalizedGreetingProps {
   showTimeBased?: boolean;
   showSegment?: boolean;
+  username?: string;
   className?: string;
 }
 
 export default function PersonalizedGreeting({
   showTimeBased = true,
   showSegment = true,
+  username,
   className,
 }: PersonalizedGreetingProps) {
   const t = useTranslations('dashboard');
@@ -26,16 +29,18 @@ export default function PersonalizedGreeting({
   const { token } = theme.useToken();
   const { currentTier, isVIP } = useUserSegment(user?.id);
 
+  // FigCraft topbar: "Selamat <waktu>, <nama>" in sentence case.
   const getTimeBasedGreeting = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return { text: t('welcome_morning'), icon: Sun };
-    if (hour < 15) return { text: t('welcome_afternoon'), icon: Sun };
-    if (hour < 18) return { text: t('welcome_evening'), icon: Sun };
-    return { text: t('welcome_night'), icon: Moon };
+    if (hour < 12) return t('welcome_morning');
+    if (hour < 15) return t('welcome_afternoon');
+    if (hour < 18) return t('welcome_evening');
+    return t('welcome_night');
   };
 
-  const timeGreeting = getTimeBasedGreeting();
-  const TimeIcon = timeGreeting.icon;
+  // The catalog title-cases the time word; the design uses sentence case.
+  const timeLabel = getTimeBasedGreeting().replace(/\s\S+$/, (word) => word.toLowerCase());
+  const firstName = user?.fullName?.trim().split(' ')[0] || username?.trim().split(' ')[0] || 'User';
 
   const getSegmentGreeting = () => {
     if (!currentTier) return '';
@@ -54,30 +59,13 @@ export default function PersonalizedGreeting({
 
   return (
     <div className={clsx('space-y-1', className)}>
-      <div
-        className="flex items-center gap-2"
-      >
-        {showTimeBased && (
-          <>
-            <TimeIcon className="h-4 w-4" style={{ color: token.colorTextSecondary }} aria-hidden="true" />
-            <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              {timeGreeting.text}
-            </Typography.Text>
-          </>
-        )}
-      </div>
-
-      <div
-        className="flex items-center gap-3 flex-wrap"
-      >
-        <div
-          className="text-2xl font-semibold tracking-tight"
-          style={{ color: token.colorText }}
-          role="text"
-          aria-label={`${user?.fullName?.split(' ')[0] || 'User'}!`}
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <Typography.Text
+          className="truncate"
+          style={{ color: token.colorText, fontSize: 'inherit', fontWeight: 'inherit' }}
         >
-          {user?.fullName?.split(' ')[0] || 'User'}!
-        </div>
+          {showTimeBased ? `${timeLabel}, ` : ''}{firstName}
+        </Typography.Text>
 
         {showSegment && isVIP && (
           <span
@@ -104,6 +92,7 @@ export function PersonalizedWelcomeBanner({ className }: PersonalizedWelcomeBann
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
   const user = useAuthStore((state) => state.user);
+  const onPrimary = useUIStore((s) => s.theme === 'dark') ? ON_LIME : ON_BRAND;
   const { currentTier, isVIP, progressToNext, nextTier } = useUserSegment(user?.id);
   const firstName = user?.fullName?.split(' ')[0];
   const getWelcomeMessage = () => {
@@ -130,7 +119,7 @@ export function PersonalizedWelcomeBanner({ className }: PersonalizedWelcomeBann
         ? t('welcomeProgress', { percent: progressToNext.toFixed(0), tier: nextTier })
         : t('welcomeOffers'),
       gradient: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimaryActive})`,
-      onColor: ON_BRAND,
+      onColor: onPrimary,
     };
   };
 

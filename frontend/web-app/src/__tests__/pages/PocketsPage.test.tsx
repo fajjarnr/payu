@@ -65,8 +65,10 @@ describe('PocketsPage', () => {
     expect(screen.getByText('Kantong Utama Cair')).toBeInTheDocument();
   });
 
-  it('should render add pocket button', () => {
+  it('should render add pocket actions', () => {
     renderWithIntl(<PocketsPage />);
-    expect(screen.getByText('Pocket baru')).toBeInTheDocument();
+    expect(screen.getByTestId('pocket-total-balance-card')).toHaveTextContent('Total di Pocket');
+    expect(screen.getAllByText('Pocket baru').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Isi Pocket').length).toBeGreaterThan(0);
   });
 });

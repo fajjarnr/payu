@@ -1,6 +1,7 @@
 'use client';
 
 import { RefreshCw, Mail, Phone } from '@/components/icons';
+import { BRAND, BODY, CANVAS_SOFT, INK, NEGATIVE, lightTokens } from '@/theme/tokens';
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
@@ -16,16 +17,16 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     <html lang="id">
       <body
         className="antialiased min-h-screen flex items-center justify-center px-6 sm:px-10 lg:px-12 font-sans"
-        style={{ backgroundColor: 'var(--ant-color-bg-layout)', color: 'var(--ant-color-text)' }}
+        style={{ backgroundColor: CANVAS_SOFT, color: INK }}
       >
         <div
           className="max-w-md w-full rounded-2xl p-5 sm:p-6 lg:p-8 border shadow-2xl text-center relative overflow-hidden"
-          style={{ backgroundColor: 'var(--ant-color-bg-container)', borderColor: 'var(--ant-color-border-secondary)' }}
+          style={{ backgroundColor: lightTokens.colorBgContainer, borderColor: CANVAS_SOFT }}
         >
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-destructive/10 rounded-full blur-3xl" />
           <div
             className="absolute bottom-0 right-0 w-40 h-40 rounded-full blur-3xl"
-            style={{ backgroundColor: 'color-mix(in srgb, var(--ant-color-primary) 5%, transparent)' }}
+            style={{ backgroundColor: `color-mix(in srgb, ${BRAND} 5%, transparent)` }}
           />
 
           <div className="relative z-10">
@@ -34,7 +35,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               <span
                 aria-hidden="true"
                 className="inline-block w-2 h-2 rounded-full"
-                style={{ background: 'var(--ant-color-primary)' }}
+                style={{ background: BRAND }}
               />
             </div>
 
@@ -44,7 +45,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               style={{
                 fontSize: 'clamp(4rem, 12vw, 7rem)',
                 letterSpacing: '-0.06em',
-                color: 'var(--ant-color-error)',
+                color: NEGATIVE,
               }}
             >
               500
@@ -52,14 +53,14 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
 
             <h1
               className="text-2xl font-bold mt-4 mb-4 font-heading"
-              style={{ color: 'var(--ant-color-text)' }}
+              style={{ color: INK }}
             >
               Kesalahan Kritis
             </h1>
 
             <p
               className="text-sm font-medium mb-8 leading-relaxed"
-              style={{ color: 'var(--ant-color-text-secondary)' }}
+              style={{ color: BODY }}
             >
               Aplikasi mengalami kesalahan yang tidak dapat dipulihkan secara otomatis. Silakan muat ulang aplikasi atau hubungi dukungan jika masalah berlanjut.
             </p>
@@ -75,14 +76,14 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                 {error.digest && (
                   <p
                     className="text-xs font-mono mt-2"
-                    style={{ color: 'var(--ant-color-text-secondary)' }}
+                    style={{ color: BODY }}
                   >
                     Digest: {error.digest}
                   </p>
                 )}
                 <p
                   className="text-xs font-mono mt-1"
-                  style={{ color: 'var(--ant-color-text-secondary)' }}
+                  style={{ color: BODY }}
                 >
                   Stack: {error.stack?.split('\n').slice(0, 3).join(' | ')}
                 </p>
@@ -93,7 +94,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               {/* ink (#0e0f0c, Button primaryColor) keeps AA on the lime hover fill (F-01) */}
               <button
                 onClick={handleReload}
-                className="payu-focus-ring w-full py-4 rounded-xl font-bold text-xs tracking-widest bg-[var(--ant-color-text)] text-[var(--ant-color-bg-layout)] hover:bg-[var(--ant-color-primary)] hover:text-[#0e0f0c] transition-all active:scale-95 shadow-xl flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="payu-focus-ring w-full py-4 rounded-xl font-bold text-xs tracking-widest hover:brightness-110 transition-all active:scale-95 shadow-xl flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                style={{ backgroundColor: INK, color: CANVAS_SOFT }}
                 aria-label="Muat ulang seluruh aplikasi"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -102,8 +104,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
 
               <button
                 onClick={() => reset()}
-                className="payu-focus-ring w-full border py-4 rounded-xl font-bold text-xs tracking-widest transition-all active:scale-95 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:bg-[var(--ant-color-fill-secondary)]"
-                style={{ borderColor: 'var(--ant-color-border-secondary)', color: 'var(--ant-color-text)', backgroundColor: 'color-mix(in srgb, var(--ant-color-text) 8%, transparent)' }}
+                className="payu-focus-ring w-full border py-4 rounded-xl font-bold text-xs tracking-widest transition-all active:scale-95 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:brightness-95"
+                style={{ borderColor: CANVAS_SOFT, color: INK, backgroundColor: `color-mix(in srgb, ${INK} 8%, transparent)` }}
                 aria-label="Coba pulihkan aplikasi"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -111,21 +113,27 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               </button>
             </div>
 
+            {error.digest ? (
+              <p className="text-xs font-mono mt-4" style={{ color: BODY }}>
+                Kode referensi: {error.digest}
+              </p>
+            ) : null}
+
             <div
               className="mt-8 pt-6 border-t"
-              style={{ borderColor: 'var(--ant-color-border-secondary)' }}
+              style={{ borderColor: CANVAS_SOFT }}
             >
               <p
                 className="text-xs font-bold tracking-widest mb-4"
-                style={{ color: 'var(--ant-color-text-secondary)' }}
+                style={{ color: BODY }}
               >
                 Butuh bantuan?
               </p>
               <div className="flex justify-center gap-6">
                 <a
                   href="mailto:support@payu.id"
-                  className="flex items-center gap-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl px-3 py-3 min-h-[44px] hover:text-[var(--ant-color-primary)]"
-                  style={{ color: 'var(--ant-color-text-secondary)' }}
+                  className="flex items-center gap-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl px-3 py-3 min-h-[44px] hover:underline"
+                  style={{ color: BODY }}
                   aria-label="Kirim email ke tim dukungan"
                 >
                   <Mail className="h-4 w-4" aria-hidden="true" />
@@ -133,8 +141,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                 </a>
                 <a
                   href="tel:+6280012345678"
-                  className="flex items-center gap-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl px-3 py-3 min-h-[44px] hover:text-[var(--ant-color-primary)]"
-                  style={{ color: 'var(--ant-color-text-secondary)' }}
+                  className="flex items-center gap-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl px-3 py-3 min-h-[44px] hover:underline"
+                  style={{ color: BODY }}
                   aria-label="Hubungi tim dukungan melalui telepon"
                 >
                   <Phone className="h-4 w-4" aria-hidden="true" />

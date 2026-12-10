@@ -13,7 +13,7 @@ import {
   LifeBuoy,
   Bell,
   Menu as MenuIcon,
-  User,
+  Store,
   LogOut,
   QrCode,
   Receipt,
@@ -28,7 +28,7 @@ import {
   Search,
 } from "@/components/icons";
 import { useTranslations } from "next-intl";
-import { useUIStore, useNotificationStore } from "@/stores";
+import { useUIStore, useNotificationStore, useAuthStore } from "@/stores";
 import {
   Layout,
   Menu,
@@ -46,7 +46,10 @@ import ThemeToggle from "./ThemeToggle";
 import { PersonalizedGreeting } from "./personalization";
 import { SkipLink } from "@/lib/a11y";
 import {
+  BRAND_PANEL_BG,
+  LIME_ACCENT,
   ON_BRAND,
+  ON_LIME,
 } from "@/theme/tokens";
 import { useLogout } from "@/hooks";
 
@@ -80,6 +83,19 @@ export default function DashboardLayout({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
+  const user = useAuthStore((state) => state.user);
+  const displayName = user?.fullName?.trim() || username;
+  const initials =
+    displayName
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0] ?? "")
+      .join("")
+      .toUpperCase() || "P";
+  const darkSidebar = mounted && mode === "dark";
+  const activeBg = darkSidebar ? LIME_ACCENT : BRAND_PANEL_BG;
+  const activeFg = darkSidebar ? ON_LIME : ON_BRAND;
   const overviewMenu = [
     { href: "/dashboard", icon: LayoutDashboard, label: t("dashboard") },
     { href: "/analytics", icon: BarChart3, label: t("analytics") },
@@ -87,15 +103,15 @@ export default function DashboardLayout({
 
   const transactionMenu = [
     { href: "/transfer", icon: ArrowRightLeft, label: t("transfers") },
-    { href: "/transactions", icon: History, label: t("history") },
-    { href: "/scheduled-transfers", icon: Calendar, label: t("scheduled") },
-    { href: "/qris", icon: QrCode, label: t("qrPayment") },
+    { href: "/transactions", icon: History, label: t("sidebarHistory") },
+    { href: "/scheduled-transfers", icon: Calendar, label: t("sidebarScheduled") },
+    { href: "/qris", icon: QrCode, label: t("sidebarQris") },
     { href: "/bills", icon: Receipt, label: t("bills") },
     { href: "/split-bill", icon: Partition, label: t("splitBill") },
   ];
 
   const financeMenu = [
-    { href: "/pockets", icon: Wallet, label: t("accounts") },
+    { href: "/pockets", icon: Wallet, label: t("sidebarPocket") },
     { href: "/cards", icon: CreditCard, label: t("cards") },
     { href: "/investments", icon: TrendingUp, label: t("investments") },
     { href: "/exchange", icon: Landmark, label: t("exchange") },
@@ -106,9 +122,10 @@ export default function DashboardLayout({
   const otherMenu = [
     { href: "/security", icon: ShieldCheck, label: t("security") },
     { href: "/settings", icon: Settings, label: t("settings") },
-    { href: "/notifications", icon: Bell, label: t("notificationsMenu") },
+    { href: "/notifications", icon: Bell, label: t("sidebarNotifications") },
     { href: "/statements", icon: FileSearch, label: t("statements") },
     { href: "/support", icon: LifeBuoy, label: t("support") },
+    { href: "/merchant", icon: Store, label: t("sidebarMerchant") },
   ];
 
   const allMenus = [...overviewMenu, ...transactionMenu, ...financeMenu, ...otherMenu];
@@ -144,10 +161,10 @@ export default function DashboardLayout({
     }));
 
   const menuItems: MenuProps["items"] = [
-    { type: "group", label: t("overview"), children: toMenuItems(overviewMenu) },
-    { type: "group", label: t("transactions"), children: toMenuItems(transactionMenu) },
-    { type: "group", label: t("finance"), children: toMenuItems(financeMenu) },
-    { type: "group", label: t("others"), children: toMenuItems(otherMenu) },
+    { type: "group", label: t("groupUtama"), children: toMenuItems(overviewMenu) },
+    { type: "group", label: t("groupUang"), children: toMenuItems(transactionMenu) },
+    { type: "group", label: t("groupAset"), children: toMenuItems(financeMenu) },
+    { type: "group", label: t("groupAkun"), children: toMenuItems(otherMenu) },
   ];
 
   const profileItems: MenuProps["items"] = [
@@ -179,13 +196,32 @@ export default function DashboardLayout({
     },
   ];
 
-  const logoMark = (
-    <div
-      className="flex h-11 w-11 shrink-0 items-center justify-center text-2xl font-semibold"
-      style={{ backgroundColor: "var(--ant-color-primary)", color: ON_BRAND, borderRadius: 24 }}
+  // FigCraft `brandMark()`: lime U-like glyph on an emerald rounded square.
+  const brandMark = (
+    <span
+      aria-hidden="true"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+      style={{ backgroundColor: BRAND_PANEL_BG, color: LIME_ACCENT }}
     >
-      U
-    </div>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        className="h-[22px] w-[22px]"
+        aria-hidden="true"
+      >
+        <path
+          d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6"
+          stroke="currentColor"
+          strokeWidth={2.6}
+          strokeLinecap="round"
+        />
+        <path
+          d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z"
+          fill="currentColor"
+          opacity={0.85}
+        />
+      </svg>
+    </span>
   );
 
   const sidebarMenu = (label: string) => (
@@ -226,6 +262,28 @@ export default function DashboardLayout({
           .payu-content-inner { padding-bottom: 24px !important; }
         }
         .payu-sidebar-menu .ant-menu-title-content { min-height: 44px; display: inline-flex; align-items: center; }
+        .payu-sidebar-menu .ant-menu-item { border-radius: 12px !important; }
+        /* FigCraft .side-link.is-active: solid brand fill, light label.
+           Dark theme swaps to lime with ink text (design dark-mode rule). */
+        .payu-sidebar-menu .ant-menu-item-selected,
+        .payu-sidebar-menu .ant-menu-item-selected:hover,
+        .payu-sidebar-menu .ant-menu-item-selected:focus {
+          background: ${activeBg} !important;
+          color: ${activeFg} !important;
+        }
+        .payu-sidebar-menu .ant-menu-item-selected::after { display: none; }
+        .payu-sidebar-menu .ant-menu-item-selected a,
+        .payu-sidebar-menu .ant-menu-item-selected .anticon { color: ${activeFg} !important; }
+        .payu-sidebar-menu .ant-menu-item:not(.ant-menu-item-selected):hover {
+          background: var(--ant-color-fill-tertiary) !important;
+          color: var(--ant-color-text) !important;
+        }
+        .payu-sidebar-menu .ant-menu-item:not(.ant-menu-item-selected):hover a { color: inherit !important; }
+        .payu-sidebar-menu .ant-menu-item:focus-visible,
+        .payu-sidebar-menu .ant-menu-item a:focus-visible {
+          outline: 2px solid ${activeBg};
+          outline-offset: 2px;
+        }
       `}</style>
       <Layout hasSider className="payu-full-h" style={{ overflow: "hidden" }}>
         <Sider
@@ -234,7 +292,7 @@ export default function DashboardLayout({
           collapsible
           trigger={null}
           width={288}
-          theme={mounted && mode === "dark" ? "dark" : "light"}
+          theme={darkSidebar ? "dark" : "light"}
           className="payu-full-h"
           style={{
             overflowY: "auto",
@@ -244,12 +302,23 @@ export default function DashboardLayout({
         >
           <Link
             href="/"
-            className="flex items-center gap-4 px-2 py-4"
+            className="flex items-center gap-3 px-2 py-4"
             aria-label={t("homeBrand")}
           >
-            {logoMark}
-            <span className="text-2xl font-semibold uppercase tracking-tighter" style={{ color: token.colorText }}>
-              PayU
+            {brandMark}
+            <span className="flex min-w-0 flex-col">
+              <span
+                className="text-2xl font-bold leading-none tracking-tighter"
+                style={{ color: token.colorText }}
+              >
+                PayU
+              </span>
+              <span
+                className="mt-1 truncate text-xs"
+                style={{ color: token.colorTextDescription }}
+              >
+                PayU Banking
+              </span>
             </span>
           </Link>
           <div className="payu-sidebar-menu">{sidebarMenu(t("sidebarNav"))}</div>
@@ -288,6 +357,7 @@ export default function DashboardLayout({
                 <PersonalizedGreeting
                   showTimeBased={true}
                   showSegment={true}
+                  username={username}
                   className="text-lg font-semibold leading-tight"
                 />
                 <p
@@ -313,38 +383,39 @@ export default function DashboardLayout({
                 <ThemeToggle />
               </span>
 
-              <Input
-                aria-label={t("smartSearchDesktop")}
-                id="header-search"
-                name="q"
-                data-testid="search-input"
-                placeholder="Pencarian cerdas..."
-                allowClear
-                prefix={<Search className="h-4 w-4" aria-hidden="true" />}
-                suffix={
-                  <kbd
-                    style={{
-                      border: `1px solid ${token.colorBorderSecondary}`,
-                      borderRadius: 6,
-                      padding: "2px 6px",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: token.colorTextSecondary,
-                      background: token.colorFillQuaternary,
-                    }}
-                  >
-                    ⌘K
-                  </kbd>
-                }
-                className="hidden xl:block"
-                style={{
-                  width: "min(320px, 30vw)",
-                  height: 40,
-                  borderRadius: 9999,
-                  background: token.colorBgContainer,
-                  borderColor: token.colorBorderSecondary,
-                }}
-              />
+              <div className="hidden shrink-0 xl:block">
+                <Input
+                  aria-label={t("smartSearchDesktop")}
+                  id="header-search"
+                  name="q"
+                  data-testid="search-input"
+                  placeholder="Pencarian cerdas..."
+                  allowClear
+                  prefix={<Search className="h-4 w-4" aria-hidden="true" />}
+                  suffix={
+                    <kbd
+                      style={{
+                        border: `1px solid ${token.colorBorderSecondary}`,
+                        borderRadius: 6,
+                        padding: "2px 6px",
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: token.colorTextSecondary,
+                        background: token.colorFillQuaternary,
+                      }}
+                    >
+                      ⌘K
+                    </kbd>
+                  }
+                  style={{
+                    width: "min(320px, 30vw)",
+                    height: 40,
+                    borderRadius: 9999,
+                    background: token.colorBgContainer,
+                    borderColor: token.colorBorderSecondary,
+                  }}
+                />
+              </div>
 
               {/* Below xl the inline search collapses; keyboard users reach it
                 through this 44px trigger and the drawer it opens. */}
@@ -385,13 +456,15 @@ export default function DashboardLayout({
                 >
                   <Avatar
                     size={40}
-                    icon={<User className="h-5 w-5" aria-hidden="true" />}
                     style={{
-                      background: token.colorPrimaryBg,
-                      // Deep positive-green: the lime on its own tint is unreadable.
-                      color: token.colorPrimaryText,
+                      background: BRAND_PANEL_BG,
+                      color: LIME_ACCENT,
+                      fontSize: 14,
+                      fontWeight: 700,
                     }}
-                  />
+                  >
+                    {initials}
+                  </Avatar>
                 </Button>
               </Dropdown>
             </div>
@@ -430,8 +503,24 @@ export default function DashboardLayout({
             // Drawer swaps places with the Sider below lg; its brand visual
             // stays out of the a11y tree so only one logo landmark exists.
             // The sr-only name gives the dialog its accessible name.
-            <span className="flex items-center gap-4 px-2 py-4">
-              <span aria-hidden="true">{logoMark}</span>
+            <span className="flex items-center gap-3 px-2 py-4">
+              <span aria-hidden="true" className="flex items-center gap-3">
+                {brandMark}
+                <span className="flex flex-col">
+                  <span
+                    className="text-xl font-bold leading-none"
+                    style={{ color: token.colorText }}
+                  >
+                    PayU
+                  </span>
+                  <span
+                    className="mt-1 text-xs"
+                    style={{ color: token.colorTextDescription }}
+                  >
+                    PayU Banking
+                  </span>
+                </span>
+              </span>
               <span className="sr-only">{t("mobileNavigation")}</span>
             </span>
           }

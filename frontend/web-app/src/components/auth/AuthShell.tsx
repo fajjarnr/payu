@@ -1,13 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Image from "next/image";
 import { Link } from "@/lib/navigation";
-import { Col, Row, Space, Typography, theme } from "antd";
-import { CheckCircle2, ShieldCheck } from "@/components/icons";
+import { Col, Row, Space, Typography } from "antd";
+import { CheckCircle2 } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import { BRAND_PANEL_BG, BRAND_PANEL_FG, LIME_ACCENT } from "@/theme/tokens";
 import { SkipLink } from "@/lib/a11y";
+
 const { Title, Text } = Typography;
 
 export interface AuthShellProps {
@@ -24,10 +24,10 @@ export interface AuthShellProps {
 }
 
 /**
- * Shared auth frame (login / forgot password / onboarding family): a centered
- * card on the sage canvas with an emerald brand column and a white form
- * column, matching the FigCraft UI design. The brand column is hidden below
- * `lg`; the form column is always full width there.
+ * Shared auth frame (login / forgot password / onboarding family): a
+ * full-viewport split — fixed emerald brand column and a form panel — matching
+ * the FigCraft auth screens. The brand column is hidden below `lg`; the form
+ * panel is full width there.
  */
 export default function AuthShell({
   title,
@@ -37,7 +37,6 @@ export default function AuthShell({
   children,
 }: AuthShellProps) {
   const t = useTranslations("auth");
-  const { token } = theme.useToken();
 
   return (
     <>
@@ -45,118 +44,103 @@ export default function AuthShell({
       <main
         id="main-content"
         style={{
-          minHeight: "100vh",
-          background: "var(--ant-color-bg-layout)",
+          minHeight: "100dvh",
           display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 24,
+          background: "var(--ant-color-bg-container)",
         }}
       >
         <Row
           style={{
             width: "100%",
-            maxWidth: 1180,
-            minHeight: 680,
-            borderRadius: 24,
-            overflow: "hidden",
-            background: "var(--ant-color-bg-container)",
-            boxShadow: "0 34px 80px -34px rgba(4, 46, 24, 0.38)",
+            minHeight: "100dvh",
+            flexWrap: "nowrap",
+            alignItems: "stretch",
           }}
         >
-          {/* Left Panel - Branding (Hidden on mobile) */}
+          {/* Brand column — fixed emerald in both themes (design surface). */}
           <Col
             className="payu-lg-only"
             xs={0}
             lg={12}
             style={{
-              // Always emerald in both themes: fixed brand surface, not a theme role.
-              background: BRAND_PANEL_BG,
-              borderRight: `1px solid color-mix(in srgb, ${token.colorTextLightSolid} 10%, transparent)`,
-              padding: "48px 40px",
               // No inline `display`: .payu-lg-only owns it (none below lg, flex above).
+              flex: "1.05 1 0%",
               flexDirection: "column",
               justifyContent: "space-between",
-              gap: 32,
+              gap: 48,
+              padding: "clamp(2rem, 4vw, 3.5rem)",
+              background: BRAND_PANEL_BG,
+              color: BRAND_PANEL_FG,
               position: "relative",
               overflow: "hidden",
-              color: BRAND_PANEL_FG,
             }}
           >
-            {/* Background Effects */}
             <div
               style={{
                 position: "absolute",
-                top: 0,
-                right: 0,
-                width: 800,
-                maxWidth: "100%",
-                height: 800,
-                background: `color-mix(in srgb, ${token.colorPrimary} 10%, transparent)`,
-                borderRadius: "50%",
-                filter: "blur(120px)",
-                transform: "translate(50%, -50%)",
+                top: "-20%",
+                right: "-20%",
+                width: 620,
+                height: 620,
+                borderRadius: 9999,
+                background: `radial-gradient(circle at 40% 40%, color-mix(in srgb, ${LIME_ACCENT} 45%, transparent), transparent 62%)`,
+                pointerEvents: "none",
               }}
               aria-hidden="true"
             />
             <div
               style={{
                 position: "absolute",
-                bottom: 0,
-                left: 0,
-                width: 600,
-                maxWidth: "100%",
-                height: 600,
-                background: `color-mix(in srgb, ${token.colorPrimary} 90%, transparent)`,
-                borderRadius: "50%",
-                filter: "blur(100px)",
-                transform: "translate(-25%, 50%)",
+                bottom: "-35%",
+                left: "-25%",
+                width: 560,
+                height: 560,
+                borderRadius: 9999,
+                border: `1px solid color-mix(in srgb, ${LIME_ACCENT} 30%, transparent)`,
+                boxShadow: `0 0 0 60px color-mix(in srgb, ${LIME_ACCENT} 5%, transparent), 0 0 0 120px color-mix(in srgb, ${LIME_ACCENT} 4%, transparent)`,
+                pointerEvents: "none",
               }}
               aria-hidden="true"
             />
 
-            {/* Pattern Overlay */}
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                opacity: 0.03,
-                backgroundImage: "url(/textures/noise.svg)",
-              }}
-              aria-hidden="true"
-            />
-
-            <div style={{ position: "relative", zIndex: 10 }}>
+            <div style={{ position: "relative", zIndex: 1 }}>
               <Link
                 href="/"
                 className="payu-focus-ring"
                 style={{
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
                   gap: 12,
-                  width: "fit-content",
-                  margin: 0,
+                  color: BRAND_PANEL_FG,
                 }}
               >
-                <div
+                <span
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: 44,
+                    height: 44,
                     borderRadius: 12,
+                    background: LIME_ACCENT,
+                    color: BRAND_PANEL_BG,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    overflow: "hidden",
                   }}
+                  aria-hidden="true"
                 >
-                  <Image
-                    src="/logo.svg"
-                    alt="PayU Brand Logo"
-                    width={40}
-                    height={40}
-                    priority
-                  />
-                </div>
+                  <svg viewBox="0 0 24 24" fill="none" style={{ width: 24, height: 24 }}>
+                    <path
+                      d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6"
+                      stroke="currentColor"
+                      strokeWidth={2.6}
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z"
+                      fill="currentColor"
+                      opacity={0.85}
+                    />
+                  </svg>
+                </span>
                 <span
                   style={{
                     display: "flex",
@@ -167,9 +151,8 @@ export default function AuthShell({
                   <span
                     style={{
                       fontSize: 24,
-                      fontWeight: 600,
-                      letterSpacing: "-0.025em",
-                      color: BRAND_PANEL_FG,
+                      fontWeight: 700,
+                      letterSpacing: "-0.04em",
                     }}
                   >
                     PayU
@@ -179,7 +162,7 @@ export default function AuthShell({
                       style={{
                         fontSize: 12,
                         fontWeight: 500,
-                        color: `color-mix(in srgb, ${token.colorTextLightSolid} 70%, transparent)`,
+                        color: `color-mix(in srgb, ${BRAND_PANEL_FG} 70%, transparent)`,
                       }}
                     >
                       {tagline}
@@ -189,44 +172,15 @@ export default function AuthShell({
               </Link>
             </div>
 
-            <div
-              style={{
-                position: "relative",
-                zIndex: 10,
-                maxWidth: 512,
-                textAlign: "left",
-              }}
-            >
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "4px 12px",
-                  borderRadius: 9999,
-                  background: `color-mix(in srgb, ${token.colorPrimaryActive} 70%, transparent)`,
-                  border: `1px solid ${token.colorPrimaryBorder}`,
-                  color: BRAND_PANEL_FG,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                  marginBottom: 16,
-                }}
-              >
-                <ShieldCheck style={{ width: 16, height: 16 }} />
-                <span>{t("branding.tag")}</span>
-              </div>
+            <div style={{ position: "relative", zIndex: 1, maxWidth: "30ch" }}>
               <Title
-                level={1}
+                level={2}
                 style={{
-                  fontSize: 40,
+                  fontSize: "clamp(1.9rem, 3.4vw, 3rem)",
                   fontWeight: 700,
-                  lineHeight: 1.1,
-                  letterSpacing: "-0.025em",
+                  letterSpacing: "-0.04em",
+                  lineHeight: 1.02,
                   margin: 0,
-                  // The brand panel is always dark: antd's heading colour would
-                  // render dark-on-dark here, so the panel's ink is explicit.
                   color: BRAND_PANEL_FG,
                 }}
               >
@@ -234,72 +188,67 @@ export default function AuthShell({
               </Title>
               <Text
                 style={{
+                  display: "block",
+                  marginTop: 16,
+                  maxWidth: "42ch",
                   fontSize: 18,
-                  color: `color-mix(in srgb, ${token.colorTextLightSolid} 75%, transparent)`,
                   lineHeight: 1.6,
+                  color: `color-mix(in srgb, ${BRAND_PANEL_FG} 75%, transparent)`,
                 }}
               >
                 {description}
               </Text>
 
-              <div style={{ paddingTop: 32 }}>
-                <Space orientation="vertical" size={16}>
-                  {(
-                    features ?? [
-                      t("branding.features.encryption"),
-                      t("branding.features.monitoring"),
-                      t("branding.features.qris"),
-                    ]
-                  ).map((feature, i) => (
-                    <div
-                      key={i}
+              <Space orientation="vertical" size={12} style={{ marginTop: 32 }}>
+                {(features ?? [
+                  t("features.endToEnd"),
+                  t("features.noAdminFee"),
+                  t("features.ojk"),
+                ]).map((feature) => (
+                  <div
+                    key={feature}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      fontSize: 13,
+                      color: `color-mix(in srgb, ${BRAND_PANEL_FG} 86%, transparent)`,
+                    }}
+                  >
+                    <span
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 12,
-                        color: BRAND_PANEL_FG,
+                        width: 22,
+                        height: 22,
+                        borderRadius: 9999,
+                        background: `color-mix(in srgb, ${LIME_ACCENT} 18%, transparent)`,
+                        color: LIME_ACCENT,
+                        display: "grid",
+                        placeItems: "center",
+                        flexShrink: 0,
                       }}
+                      aria-hidden="true"
                     >
-                      <CheckCircle2
-                        style={{
-                          width: 20,
-                          height: 20,
-                          color: LIME_ACCENT,
-                          flexShrink: 0,
-                        }}
-                      />
-                      <span style={{ fontWeight: 500 }}>{feature}</span>
-                    </div>
-                  ))}
-                </Space>
-              </div>
-            </div>
-
-            <div
-              style={{
-                position: "relative",
-                zIndex: 10,
-                color: token.colorTextSecondary,
-                fontSize: 12,
-                fontFamily: "monospace",
-                textAlign: "center",
-              }}
-            >
-              {t("branding.footer")}
+                      <CheckCircle2 style={{ width: 13, height: 13 }} />
+                    </span>
+                    <span>{feature}</span>
+                  </div>
+                ))}
+              </Space>
             </div>
           </Col>
 
-          {/* Right Panel - the screen's form */}
+          {/* Form panel — centred column on the design's white surface. */}
           <Col
             xs={24}
             lg={12}
             style={{
               display: "flex",
+              flex: "1 1 0%",
+              flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",
-              padding: "48px 40px",
+              padding: "clamp(1.5rem, 4vw, 4rem)",
               background: "var(--ant-color-bg-container)",
-              position: "relative",
             }}
           >
             <div style={{ width: "100%", maxWidth: 420 }}>{children}</div>

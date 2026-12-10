@@ -20,10 +20,11 @@ import { Alert, Button, Card, Col, Descriptions, Divider, Dropdown, Modal, Row, 
 const { Title, Text } = Typography;
 
 import { useTransactions, useCancelTransaction } from "@/hooks";
-import { useAuthStore } from "@/stores";
+import { useAuthStore, useUIStore } from "@/stores";
 import { notify as toast } from "@/lib/notify";
 import {
   ON_BRAND,
+  ON_LIME,
 } from "@/theme/tokens";
 import { formatCurrency } from "@/lib/currency";
 import type { Transaction } from "@/services/TransactionService";
@@ -108,6 +109,7 @@ export default function TransferActivity({
   className = "",
 }: TransferActivityProps) {
   const t = useTranslations("dashboard");
+  const onPrimary = useUIStore((s) => s.theme === 'dark') ? ON_LIME : ON_BRAND;
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
   const accountId = useAuthStore((state) => state.accountId);
   const {
@@ -284,7 +286,7 @@ export default function TransferActivity({
               lineHeight: "48px",
               borderRadius: 24,
               background: "var(--ant-color-primary)",
-              color: ON_BRAND,
+              color: onPrimary,
             }}
           >
             {t("sendNow")}

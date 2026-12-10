@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
+import PageHeader from "@/components/PageHeader";
 import {
   Users,
   Plus,
@@ -58,7 +59,7 @@ export default function SplitBillPage() {
   const addParticipant = useAddParticipant();
   const activateBill = useActivateSplitBill();
 
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(true);
   const [newBillName, setNewBillName] = useState("");
   const [newBillAmount, setNewBillAmount] = useState("");
   const [participants, setParticipants] = useState<
@@ -207,25 +208,19 @@ export default function SplitBillPage() {
       <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
         {/* Header */}
-        <Row justify="space-between" align="bottom" gutter={[16, 16]}>
-          <Col>
-            <Title level={1} style={{ margin: 0 }}>
-              {t("title")}
-            </Title>
-            <Text type="secondary" style={{ display: 'block', marginTop: 4 }}>
-              {t("subtitle")}
-            </Text>
-          </Col>
-          <Col>
+        <PageHeader
+          title={t("title")}
+          subtitle={t("subtitle")}
+          actions={
             <Button
               type="primary"
-              size="large"
+              size="small"
               onClick={() => setShowCreateModal(true)}
             >
               <Plus style={{ marginRight: 8 }} /> {t("newSplitBill")}
             </Button>
-          </Col>
-        </Row>
+          }
+        />
 
         {/* Stats */}
         <Row gutter={[16, 16]}>
@@ -359,13 +354,23 @@ export default function SplitBillPage() {
           </Col>
         </Row>
 
-        {/* Create Modal */}
+        {/* Create bill panel */}
         {showCreateModal && (
-          <Card>
-            <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-              <Title level={2} style={{ margin: 0 }}>
-                {t("createTitle")}
-              </Title>
+          <Row gutter={[16, 16]} align="stretch" id="split-bill-create">
+            <Col xs={24} lg={16}>
+              <Card
+                title={
+                  <div>
+                    <Title level={2} style={{ margin: 0, fontSize: 18 }}>
+                      {t("createPanelTitle")}
+                    </Title>
+                    <Text type="secondary" style={{ fontSize: 13 }}>
+                      {t("createPanelSubtitle")}
+                    </Text>
+                  </div>
+                }
+              >
+                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
               <Row gutter={[24, 24]}>
                 <Col xs={24} md={12}>
                   <Space
@@ -513,8 +518,44 @@ export default function SplitBillPage() {
                 </Button>
                 <Button onClick={() => setShowCreateModal(false)}>{t("cancelButton")}</Button>
               </Space>
-            </Space>
-          </Card>
+                </Space>
+              </Card>
+            </Col>
+            <Col xs={24} lg={8}>
+              <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                <Card title={<Title level={2} style={{ margin: 0, fontSize: 18 }}>{t("summaryTitle")}</Title>}>
+                  <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                    <Row justify="space-between">
+                      <Text type="secondary">{t("summaryTotalLabel")}</Text>
+                      <Text strong>{formatCurrency(parseCurrencyExact(newBillAmount || "0"), { locale: "id-ID" })}</Text>
+                    </Row>
+                    <Row justify="space-between">
+                      <Text type="secondary">{t("summaryParticipantsLabel")}</Text>
+                      <Text strong>{t("participantCountPeople", { count: participants.length })}</Text>
+                    </Row>
+                    <Row justify="space-between">
+                      <Text type="secondary">{t("summaryPerPersonLabel")}</Text>
+                      <Text strong>{formatCurrency(divideCurrency(parseCurrencyExact(newBillAmount || "0"), participants.length || 1), { locale: "id-ID" })}</Text>
+                    </Row>
+                  </Space>
+                </Card>
+                <Card title={<Title level={2} style={{ margin: 0, fontSize: 18 }}>{t("recentTitle")}</Title>}>
+                  {settledBills.length === 0 ? (
+                    <Text type="secondary">{t("emptyTitle")}</Text>
+                  ) : (
+                    <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                      {settledBills.slice(0, 3).map((bill) => (
+                        <Row key={bill.id} justify="space-between" align="middle" gutter={[8, 8]}>
+                          <Text ellipsis style={{ maxWidth: 160 }}>{bill.description}</Text>
+                          <Text strong style={{ fontVariantNumeric: "tabular-nums" }}>{formatCurrency(bill.totalAmount)}</Text>
+                        </Row>
+                      ))}
+                    </Space>
+                  )}
+                </Card>
+              </Space>
+            </Col>
+          </Row>
         )}
 
         {/* Active Split Bills */}

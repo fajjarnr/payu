@@ -39,7 +39,7 @@ describe('BalanceCard', () => {
    renderWithIntl(<BalanceCard balance={1000000} percentage={45.2} />);
 
    expect(screen.getByText('Rp 1.000.000')).toBeInTheDocument();
-   expect(screen.getByText('+45.2%')).toBeInTheDocument();
+  expect(screen.getByText('+45,2%')).toBeInTheDocument();
    expect(screen.getAllByText('vs bulan lalu').length).toBeGreaterThan(0);
  });
 
@@ -75,12 +75,4 @@ describe('BalanceCard', () => {
    expect(screen.getByTestId('net-worth-card')).toHaveTextContent('Rp 0');
  });
 
- it('shows correct date display', () => {
-   const now = new Date();
-   const expectedDate = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-
-   renderWithIntl(<BalanceCard balance={1000000} />);
-
-   expect(screen.getByText(expectedDate)).toBeInTheDocument();
- });
 });

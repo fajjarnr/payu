@@ -160,7 +160,7 @@ export default function QRISPage() {
             title={t("title")}
             subtitle={t("subtitle")}
             actions={
-              <Button href="/pockets" type="text">
+              <Button href="/pockets" type="text" size="small">
                 <Wallet style={{ width: 16, height: 16, marginRight: 6 }} />
                 {t("mainBalance")}
               </Button>
@@ -168,8 +168,8 @@ export default function QRISPage() {
           />
 
           <Row gutter={[16, 16]}>
-            {/* Main Scanner Column (16 units) */}
-            <Col xs={24} lg={16}>
+            {/* QR payment stage (7 of 12 columns) */}
+            <Col xs={24} lg={14}>
               <Space orientation="vertical" size={16}>
                 {/* Scanner Card */}
                 <Card
@@ -448,8 +448,7 @@ export default function QRISPage() {
 
                   <div
                     style={{
-                      width: "100%",
-                      maxWidth: 340,
+                      width: "min(280px, 78vw)",
                       margin: "24px auto 0",
                       textAlign: "center",
                     }}
@@ -642,8 +641,8 @@ export default function QRISPage() {
               </Space>
             </Col>
 
-            {/* Right Sidebar Column (8 units) */}
-            <Col xs={24} lg={8}>
+            {/* Scan / supporting cards (5 of 12 columns) */}
+            <Col xs={24} lg={10}>
               <Space orientation="vertical" size={16}>
                 {/* Security Status Card */}
                 <Card>

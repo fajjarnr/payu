@@ -64,9 +64,9 @@ describe('DashboardLayout', () => {
     const { getAllByText } = within(desktopSidebar);
 
     expect(getAllByText('Transfer').length).toBeGreaterThan(0);
-    expect(getAllByText('Riwayat Transaksi').length).toBeGreaterThan(0);
-    expect(getAllByText('Transfer Terjadwal').length).toBeGreaterThan(0);
-    expect(getAllByText('Bayar QRIS').length).toBeGreaterThan(0);
+    expect(getAllByText('Riwayat').length).toBeGreaterThan(0);
+    expect(getAllByText('Terjadwal').length).toBeGreaterThan(0);
+    expect(getAllByText('QRIS').length).toBeGreaterThan(0);
     expect(getAllByText('Tagihan').length).toBeGreaterThan(0);
     expect(getAllByText('Split Bill').length).toBeGreaterThan(0);
   });
@@ -77,7 +77,7 @@ describe('DashboardLayout', () => {
     const desktopSidebar = screen.getByRole('menu');
     const { getAllByText } = within(desktopSidebar);
 
-    expect(getAllByText('Akun').length).toBeGreaterThan(0);
+    expect(getAllByText('Pocket').length).toBeGreaterThan(0);
     expect(getAllByText('Kartu').length).toBeGreaterThan(0);
     expect(getAllByText('Investasi').length).toBeGreaterThan(0);
     expect(getAllByText('Valas').length).toBeGreaterThan(0);
@@ -91,12 +91,24 @@ describe('DashboardLayout', () => {
     const desktopSidebar = screen.getByRole('menu');
     const { getAllByText } = within(desktopSidebar);
 
-    expect(getAllByText('Lainnya').length).toBeGreaterThan(0);
+    expect(getAllByText('Akun').length).toBeGreaterThan(0);
     expect(getAllByText('Keamanan').length).toBeGreaterThan(0);
     expect(getAllByText('Pengaturan').length).toBeGreaterThan(0);
-    expect(getAllByText('Notifikasi (menu)').length).toBeGreaterThan(0);
+    expect(getAllByText('Notifikasi').length).toBeGreaterThan(0);
     expect(getAllByText('Laporan').length).toBeGreaterThan(0);
     expect(getAllByText('Bantuan').length).toBeGreaterThan(0);
+  });
+
+  it('should render design sidebar groups and the merchant route', () => {
+    renderWithIntl(<DashboardLayout {...defaultProps} />);
+
+    const desktopSidebar = screen.getByRole('menu');
+    const { getAllByText, getByRole } = within(desktopSidebar);
+    for (const group of ['Utama', 'Uang', 'Aset', 'Akun']) {
+      expect(getAllByText(group).length).toBeGreaterThan(0);
+    }
+    const merchant = getByRole('menuitem', { name: 'Merchant' });
+    expect(merchant.querySelector('a')).toHaveAttribute('href', '/id/merchant');
   });
 
   it('should render header with search input', () => {
@@ -123,8 +135,8 @@ describe('DashboardLayout', () => {
     const profileButton = screen.getByLabelText('Menu profil pengguna');
     expect(profileButton).toBeInTheDocument();
     expect(profileButton).toHaveAttribute('aria-label', 'Menu profil pengguna');
+    expect(screen.getByText('TU')).toBeInTheDocument();
   });
-
   it('should open mobile sidebar when menu button is clicked', () => {
     renderWithIntl(<DashboardLayout {...defaultProps} />);
 
@@ -215,7 +227,7 @@ describe('DashboardLayout', () => {
   it('renders sidebar items as real links to the correct routes', () => {
     renderWithIntl(<DashboardLayout {...defaultProps} />);
 
-    for (const [name, href] of [['Dasbor', '/dashboard'], ['Akun', '/pockets'], ['Transfer', '/transfer'], ['Bayar QRIS', '/qris']] as const) {
+    for (const [name, href] of [['Dasbor', '/dashboard'], ['Pocket', '/pockets'], ['Transfer', '/transfer'], ['QRIS', '/qris']] as const) {
       const item = screen.getByRole('menuitem', { name });
       const link = item.querySelector('a') ?? item.closest('a');
       expect(link?.getAttribute('href')).toMatch(new RegExp(`${href}$`));

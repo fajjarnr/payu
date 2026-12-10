@@ -19,7 +19,7 @@ export default function StatementsPage() {
   return (
     <DashboardLayout>
       <SkipLink />
-      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <Space orientation="vertical" size={24} style={{ width: '100%' }}>
         <PageHeader title={t('pageTitle')} subtitle={t('pageSubtitle')} />
         <StatementDownloader />
       </Space>

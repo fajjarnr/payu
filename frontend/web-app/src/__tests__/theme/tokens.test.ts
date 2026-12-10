@@ -54,8 +54,8 @@ describe('theme token configuration', () => {
     expect(darkComponentTokens.Table?.headerColor).toBe('#e8ebe6');
     // On-brand cream labels on the emerald primary (design .btn).
     expect(darkComponentTokens.Button?.dangerColor).toBe('#000000');
+    expect(darkComponentTokens.Button?.primaryColor).toBe('#12330d');
     expect(lightComponentTokens.Button?.primaryColor).toBe('#f2fbea');
-    expect(darkComponentTokens.Button?.primaryColor).toBe('#f2fbea');
     // Tag text-on-tint (badge-positive/negative): deep text on pale tints.
     expect(lightComponentTokens.Tag?.colorText).toBe('#054d28');
     expect(lightComponentTokens.Tag?.colorErrorText).toBeUndefined();
@@ -68,11 +68,10 @@ describe('theme token configuration', () => {
     expect(darkTokens.colorWarningTextActive).toBe('#e8b727');
     expect(darkTokens.colorWarningBorder).toBe('#e8b727');
     expect(darkTokens.colorErrorBorder).toBe('#ff8a8a');
-    // Dark mode shares the emerald brand seed; antd's dark algorithm derives
-    // the fills from it.
-    expect(darkTokens.colorPrimary).toBe('#054d28');
-    expect(darkTokens.colorPrimaryHover).toBe('#0b6b3a');
-    expect(darkTokens.colorPrimaryActive).toBe('#043a1e');
+    // Dark follows figcraft/web/styles.css: lime brand with ink labels.
+    expect(darkTokens.colorPrimary).toBe('#9fe870');
+    expect(darkTokens.colorPrimaryHover).toBe('#7fd94b');
+    expect(darkTokens.colorPrimaryActive).toBe('#c7f5a8');
     // The dark algorithm derives a 3.84:1 link-hover; pin the pale tint.
     expect(darkTokens.colorLinkHover).toBe('#e2f6d5');
     expect(darkTokens.colorLinkActive).toBe('#9fe870');

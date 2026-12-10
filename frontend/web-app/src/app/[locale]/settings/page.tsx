@@ -7,12 +7,10 @@ import {
   Button,
   Card,
   Col,
-  Divider,
   Input,
   Row,
   Space,
   Tabs,
-  Tag,
   Typography,
   theme,
 } from "antd";
@@ -20,12 +18,12 @@ import {
   CheckCircle,
   Loader2,
   Trash2,
-  User,
 } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
 import PageHeader from "@/components/PageHeader";
 import { useAuthStore } from "@/stores/authStore";
+import { useUIStore } from '@/stores';
 import { useUpdateUser, useLogout } from "@/hooks";
 import { notify as toast } from "@/lib/notify";
 import BeneficiaryManager from "@/components/account/BeneficiaryManager";
@@ -33,6 +31,7 @@ import StatementDownloader from "@/components/settings/statement-downloader";
 import { SkipLink } from "@/lib/a11y";
 import {
   ON_BRAND,
+  ON_LIME,
 } from '@/theme/tokens';
 
 const { Title, Text } = Typography;
@@ -45,16 +44,15 @@ interface FormData {
 
 const fieldLabelStyle: React.CSSProperties = {
   display: "block",
-  marginBottom: 6,
-  fontSize: 12,
-  fontWeight: 600,
-  textTransform: "uppercase",
-  letterSpacing: "0.08em",
+  marginBottom: 8,
+  fontSize: 13,
+  fontWeight: 500,
 };
 
 export default function SettingsPage() {
   const t = useTranslations("settings");
   const { token } = theme.useToken();
+  const onPrimary = useUIStore((s) => s.theme === 'dark') ? ON_LIME : ON_BRAND;
   const { user, accountId } = useAuthStore();
   const updateUser = useUpdateUser();
   const logoutMutation = useLogout();
@@ -102,6 +100,18 @@ export default function SettingsPage() {
     });
   };
 
+  const displayName = formData.fullName || t("profileNameFallback");
+  const initials =
+    displayName
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("") || "P";
+  const maskedNik = user?.nik
+    ? `•••• •••• •••• ${user.nik.replace(/\D/g, "").slice(-4)}`
+    : "";
+
 
   const profileTab = (
     <Space orientation="vertical" size={24} style={{ width: "100%" }}>
@@ -133,111 +143,30 @@ export default function SettingsPage() {
         />
       )}
 
-      {/* Identity row: avatar, name, membership, account meta */}
+      {/* Identity row: avatar, name, membership tier and contact email */}
       <Row gutter={[16, 16]} align="middle">
         <Col flex="none">
           <Avatar
-            size={56}
-            shape="square"
+            size={52}
             style={{
               backgroundColor: token.colorPrimary,
-              color: ON_BRAND,
-              fontSize: 22,
+              color: onPrimary,
+              fontSize: 17,
               fontWeight: 600,
-              borderRadius: 16,
             }}
           >
-            {formData.fullName
-              ? formData.fullName.charAt(0).toUpperCase()
-              : "P"}
+            {initials}
           </Avatar>
         </Col>
         <Col flex="auto" style={{ minWidth: 0 }}>
           <Space orientation="vertical" size={2} style={{ width: "100%" }}>
-            <Text strong style={{ fontSize: 18 }}>
-              {formData.fullName || t("profileNameFallback")}
+            <Text strong style={{ display: "block", fontSize: 16 }}>
+              {displayName}
             </Text>
-            <Space size={8} wrap>
-              <Tag color="success" style={{ marginInlineEnd: 0 }}>
-                {t("premiumMember")}
-              </Tag>
-              {formData.email ? (
-                <Text type="secondary" style={{ fontSize: 13 }}>
-                  {formData.email}
-                </Text>
-              ) : null}
-            </Space>
+            <Text type="secondary" style={{ fontSize: 13 }}>
+              {`${t("premiumMember")}${formData.email ? ` · ${formData.email}` : ""}`}
+            </Text>
           </Space>
-        </Col>
-      </Row>
-
-      <Row gutter={[16, 8]}>
-        <Col xs={24} sm={12}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-              padding: "10px 0",
-              borderBottom: `1px solid ${token.colorBorderSecondary}`,
-            }}
-          >
-            <Text type="secondary" style={{ fontSize: 13 }}>
-              {t("accountId")}
-            </Text>
-            <Text strong style={{ fontFamily: "monospace", fontSize: 13 }}>
-              {user?.id?.slice(0, 12) || t("accountIdUnavailable")}
-            </Text>
-          </div>
-        </Col>
-        <Col xs={24} sm={12}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-              padding: "10px 0",
-              borderBottom: `1px solid ${token.colorBorderSecondary}`,
-            }}
-          >
-            <Text type="secondary" style={{ fontSize: 13 }}>
-              {t("status")}
-            </Text>
-            <Text strong style={{ color: token.colorSuccessText, fontSize: 13 }}>
-              {t("ekycVerified")}
-            </Text>
-          </div>
-        </Col>
-      </Row>
-
-      <Divider style={{ margin: 0 }} />
-
-      {/* Profile credentials */}
-      <Row gutter={[16, 16]} align="middle">
-        <Col flex="none">
-          <div
-            aria-hidden="true"
-            style={{
-              width: 48,
-              height: 48,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: token.borderRadiusLG,
-              backgroundColor: token.colorPrimaryBg,
-              border: `1px solid ${token.colorPrimaryBorder}`,
-              color: token.colorPrimaryText,
-            }}
-          >
-            <User style={{ width: 22, height: 22 }} />
-          </div>
-        </Col>
-        <Col flex="auto">
-          <Title level={2} style={{ margin: 0, fontSize: 20 }}>
-            {t("profileCredentials")}
-          </Title>
         </Col>
       </Row>
 
@@ -289,41 +218,59 @@ export default function SettingsPage() {
             />
           </Space>
         </Col>
+        <Col xs={24} md={12}>
+          <Space orientation="vertical" size={0} style={{ width: "100%" }}>
+            <label htmlFor="settings-nik" style={fieldLabelStyle}>
+              {t("nik")}
+            </label>
+            <Input
+              id="settings-nik"
+              type="text"
+              value={maskedNik}
+              disabled
+              aria-describedby="settings-nik-hint"
+            />
+            <Text
+              id="settings-nik-hint"
+              type="secondary"
+              style={{ fontSize: 12, marginTop: 6, display: "block" }}
+            >
+              {t("ekycVerified")}
+            </Text>
+          </Space>
+        </Col>
       </Row>
 
-      <Row justify="end" gutter={[12, 12]}>
+      <Row justify="space-between" align="middle" gutter={[12, 12]}>
         <Col>
-          <Button danger onClick={handleClearSession}>
+          <Button type="text" danger onClick={handleClearSession}>
             <Trash2 style={{ width: 18, height: 18, marginRight: 6 }} />
             {t("clearSession")}
           </Button>
         </Col>
         <Col>
-          <Button onClick={handleCancel} disabled={updateUser.isPending}>
-            {t("cancel")}
-          </Button>
-        </Col>
-        <Col>
-          <Button
-            type="primary"
-            onClick={handleSubmit}
-            disabled={updateUser.isPending || !user?.id}
-          >
-            {updateUser.isPending ? (
-              <>
-                <Loader2
-                  // F-07: the class variant is what globals.css
-                  // disables under prefers-reduced-motion; an inline
-                  // animation would keep spinning.
-                  className="animate-spin"
-                  style={{ width: 16, height: 16, marginRight: 8 }}
-                />
-                {t("saving")}
-              </>
-            ) : (
-              t("syncProfile")
-            )}
-          </Button>
+          <Space size={12}>
+            <Button onClick={handleCancel} disabled={updateUser.isPending}>
+              {t("cancel")}
+            </Button>
+            <Button
+              type="primary"
+              onClick={handleSubmit}
+              disabled={updateUser.isPending || !user?.id}
+            >
+              {updateUser.isPending ? (
+                <>
+                  <Loader2
+                    className="animate-spin"
+                    style={{ width: 16, height: 16, marginRight: 8 }}
+                  />
+                  {t("saving")}
+                </>
+              ) : (
+                t("syncProfile")
+              )}
+            </Button>
+          </Space>
         </Col>
       </Row>
     </Space>

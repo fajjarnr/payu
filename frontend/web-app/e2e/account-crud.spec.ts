@@ -107,7 +107,7 @@ test.describe('Account CRUD Operations', () => {
 
     test('should display account information', async ({ authPage }) => {
       await expect(authPage.getByText('Ekosistem Akun')).toBeVisible();
-      await expect(authPage.getByText('Kredensial Profil')).toBeVisible();
+      await expect(authPage.getByText('NIK')).toBeVisible();
       await expect(authPage.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
       await expect(authPage.getByText('Email Kontak')).toBeVisible();
       await expect(authPage.getByText('Protokol Telepon')).toBeVisible();
@@ -134,7 +134,7 @@ test.describe('Account CRUD Operations', () => {
     });
 
     test('should update account profile information', async ({ authPage }) => {
-      await expect(authPage.getByText('Kredensial Profil')).toBeVisible();
+      await expect(authPage.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
 
       const nameInput = authPage.locator('input[placeholder="Nama lengkap"]');
       await nameInput.fill('Updated Name');
@@ -142,22 +142,22 @@ test.describe('Account CRUD Operations', () => {
       const phoneInput = authPage.locator('input[placeholder="+62 812-3456-7890"]');
       await phoneInput.fill('+6281234567890');
 
-      // Verify the "Sinkronisasi Profil" button exists (it may be disabled until validation passes)
-      const submitButton = authPage.getByText('Sinkronisasi Profil');
+      // Verify the "Simpan profil" button exists (it may be disabled until validation passes)
+      const submitButton = authPage.getByText('Simpan profil');
       await expect(submitButton).toBeVisible();
     });
 
     test('should validate email format on update', async ({ authPage }) => {
-      await expect(authPage.getByText('Kredensial Profil')).toBeVisible();
+      await expect(authPage.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
 
       const emailInput = authPage.locator('input[placeholder="email@contoh.com"]');
       await emailInput.fill('invalid-email');
 
-      // Verify the "Sinkronisasi Profil" button is visible (it stays disabled for invalid input)
-      const submitButton = authPage.getByText('Sinkronisasi Profil');
+      // Verify the "Simpan profil" button is visible (it stays disabled for invalid input)
+      const submitButton = authPage.getByText('Simpan profil');
       await expect(submitButton).toBeVisible();
 
-      await expect(authPage.getByText('Kredensial Profil')).toBeVisible();
+      await expect(authPage.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
     });
 
     test('should update account security settings', async ({ authPage }) => {
@@ -198,7 +198,7 @@ test.describe('Account CRUD Operations', () => {
       const deleteSessionButton = authPage.getByText('Hapus Sesi');
       await expect(deleteSessionButton).toBeVisible();
 
-      await expect(authPage.getByText('Kredensial Profil')).toBeVisible();
+      await expect(authPage.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
     });
   });
 

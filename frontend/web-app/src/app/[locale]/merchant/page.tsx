@@ -8,9 +8,11 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Alert, Button, Card, Col, Input, Row, Space, Tag, Typography } from 'antd';
 import { Building2, Key, Mail, ShieldCheck, Loader2, Store } from '@/components/icons';
 import { useAuthStore } from '@/stores/authStore';
+import { useUIStore } from '@/stores';
 import { SkipLink } from "@/lib/a11y";
 import {
   ON_BRAND,
+  ON_LIME,
 } from '@/theme/tokens';
 
 const labelStyle: React.CSSProperties = {
@@ -71,6 +73,7 @@ function StatCard({
 
 export default function MerchantDashboard() {
   const t = useTranslations('merchant');
+  const onPrimary = useUIStore((s) => s.theme === 'dark') ? ON_LIME : ON_BRAND;
   const { user: _user } = useAuthStore();
   const [partner, setPartner] = useState<Partner | null>(null);
   const [loading, setLoading] = useState(true);
@@ -154,7 +157,7 @@ export default function MerchantDashboard() {
                   padding: '0 24px',
                   borderRadius: 24,
                   backgroundColor: 'var(--ant-color-primary)',
-                  color: ON_BRAND,
+                  color: onPrimary,
                   fontSize: 12,
                   fontWeight: 600,
                   textTransform: 'uppercase',
@@ -179,7 +182,7 @@ export default function MerchantDashboard() {
         <Row justify="space-between" align="top" gutter={[16, 16]}>
           <Col>
             <Space orientation="vertical" size={4}>
-              <Typography.Title level={1} style={{ margin: 0, fontSize: 32, fontWeight: 600, letterSpacing: '-0.025em' }}>{t('dashboard')}</Typography.Title>
+              <Typography.Title level={1} style={{ margin: 0, fontSize: 32, fontWeight: 600, letterSpacing: '-0.025em' }}>{t('pageTitle')}</Typography.Title>
               <Typography.Text type="secondary">{t('subtitle')}</Typography.Text>
             </Space>
           </Col>

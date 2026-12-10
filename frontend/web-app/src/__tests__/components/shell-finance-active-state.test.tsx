@@ -45,7 +45,7 @@ describe("shell active-state matching", () => {
       </DashboardLayout>,
     );
     const history = screen.getByRole("menuitem", {
-      name: "Riwayat Transaksi",
+      name: "Riwayat",
     });
     expect(history).toHaveClass("ant-menu-item-selected");
   });
@@ -71,7 +71,7 @@ describe("shell active-state matching", () => {
   it("MobileNav: dashboard keeps its special-case highlight", () => {
     mockPathname = "/dashboard";
     renderWithIntl(<MobileNav />);
-    const link = screen.getByText("Dasbor").closest("a");
+    const link = screen.getByText("Beranda").closest("a");
     expect(link).toHaveAttribute("aria-current", "page");
   });
 });

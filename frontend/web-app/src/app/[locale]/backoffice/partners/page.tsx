@@ -170,7 +170,19 @@ export default function PartnersPage() {
 
   return (
     <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-      <PageHeader title="Partners" subtitle="Integrator, merchant, dan mitra pembiayaan." />
+      <PageHeader
+        title="Partners"
+        subtitle="Integrator, merchant, dan mitra pembiayaan."
+        actions={
+          <Button
+            type="primary"
+            icon={<Plus style={{ fontSize: 16 }} />}
+            onClick={() => setIsModalOpen(true)}
+          >
+            Mitra baru
+          </Button>
+        }
+      />
       <StatCards
         stats={[
           {
@@ -209,15 +221,6 @@ export default function PartnersPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{ flex: 1, minWidth: 200, maxWidth: 384 }}
           />
-          <Flex gap={16} wrap>
-            <Button
-              type="primary"
-              icon={<Plus style={{ fontSize: 16 }} />}
-              onClick={() => setIsModalOpen(true)}
-            >
-              Mitra baru
-            </Button>
-          </Flex>
         </Flex>
       </Card>
 

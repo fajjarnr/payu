@@ -4,7 +4,7 @@ import { Button, Flex } from "antd";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { ConverterCard } from "@/components/landing/ConverterCard";
 import { LandingIcon, type LandingIconName } from "@/components/landing/LandingIcon";
-import { INK_SURFACE, LIME_ACCENT, ON_BRAND, ON_LIME } from "@/theme/tokens";
+import { INK_SURFACE, LIME_ACCENT, ON_LIME } from "@/theme/tokens";
 import type { CSSProperties, ReactNode } from "react";
 
 const CONTENT_WIDTH = 1200;
@@ -29,7 +29,7 @@ interface FeatureProps {
 function Feature({ span, tone = "plain", icon, title, desc, children }: FeatureProps) {
   const surface: CSSProperties =
     tone === "brand"
-      ? { background: "var(--ant-color-primary)", borderColor: "var(--ant-color-primary)", color: ON_BRAND }
+      ? { background: "var(--ant-color-primary)", borderColor: "var(--ant-color-primary)", color: "var(--ant-color-bg-container)" }
       : tone === "lime"
         ? { background: LIME_ACCENT, borderColor: LIME_ACCENT, color: ON_LIME }
         : {};
@@ -77,7 +77,7 @@ function Feature({ span, tone = "plain", icon, title, desc, children }: FeatureP
           style={{
             margin: "8px 0 0",
             maxWidth: "44ch",
-            fontSize: 14,
+            fontSize: 13,
             color:
               tone === "brand"
                 ? BRAND_MUTED
@@ -147,9 +147,27 @@ export default async function LandingPage() {
   ];
 
   const brandMark = (
-    <Flex align="center" gap={6}>
-      <span style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.02em" }}>
-        Pay<span style={{ color: "var(--ant-color-primary-text)" }}>U</span>
+    <Flex align="center" gap={10}>
+      <span
+        aria-hidden="true"
+        style={{
+          display: "grid",
+          placeItems: "center",
+          width: 40,
+          height: 40,
+          flex: "none",
+          borderRadius: 12,
+          background: "var(--ant-color-primary)",
+          color: LIME_ACCENT,
+        }}
+      >
+        <svg viewBox="0 0 24 24" fill="none" style={{ width: 22, height: 22 }}>
+          <path d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z" fill="currentColor" opacity="0.85" />
+        </svg>
+      </span>
+      <span style={{ fontWeight: 700, fontSize: 22, letterSpacing: "-0.04em", lineHeight: 1 }}>
+        Pay<span style={{ color: "var(--ant-color-primary-hover)" }}>U</span>
       </span>
     </Flex>
   );
@@ -160,10 +178,18 @@ export default async function LandingPage() {
     </svg>
   );
 
+  const arrowSvg = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ width: 18, height: 18 }}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+
   return (
-    <Flex vertical style={{ minHeight: "100vh", background: "var(--ant-color-bg-container)", color: "var(--ant-color-text)" }}>
+    <Flex vertical style={{ minHeight: "100vh", background: "var(--ant-color-bg-layout)", color: "var(--ant-color-text)", fontSize: 15 }}>
       <style>{`
         .payu-mkt-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+        .payu-mkt-container { max-width: ${CONTENT_WIDTH + 40}px; margin-inline: auto; padding-inline: 20px; }
         .payu-mkt-grid > .payu-mkt-feature { grid-column: span 12; }
         .payu-mkt-steps { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--ant-color-border-secondary); }
         .payu-mkt-step { padding: 24px 0 0; border-bottom: 1px solid var(--ant-color-border-secondary); }
@@ -189,7 +215,7 @@ export default async function LandingPage() {
 
       <main style={{ flex: 1 }}>
         {/* Hero: display headline, CTA, trust note, converter. */}
-        <section style={{ position: "relative", padding: "clamp(32px, 5vw, 72px) 0 clamp(40px, 5vw, 64px)", overflow: "hidden" }}>
+        <section style={{ position: "relative", padding: "clamp(32px, 5vw, 72px) 0 clamp(40px, 5vw, 64px)", overflowX: "clip" }}>
           <div
             aria-hidden="true"
             style={{
@@ -202,11 +228,9 @@ export default async function LandingPage() {
             }}
           />
           <div
+            className="payu-mkt-container"
             style={{
               position: "relative",
-              maxWidth: CONTENT_WIDTH,
-              margin: "0 auto",
-              padding: "0 16px",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -226,7 +250,7 @@ export default async function LandingPage() {
               }}
             >
               {t("hero.title")}{" "}
-              <em style={{ fontStyle: "normal", color: "var(--ant-color-primary-text)", whiteSpace: "nowrap" }}>
+              <em style={{ fontStyle: "normal", color: "var(--ant-color-primary-hover)", whiteSpace: "nowrap" }}>
                 {t("hero.titleEm")}
               </em>
             </h1>
@@ -241,10 +265,17 @@ export default async function LandingPage() {
             >
               {t("hero.subtitle")}
             </p>
-            <Flex wrap justify="center" gap={10} style={{ marginTop: 28 }}>
+            <Flex wrap justify="center" style={{ marginTop: 28 }}>
               <Link href={"/onboarding"} style={{ textDecoration: "none" }}>
-                <Button type="primary" size="large">
-                  {t("hero.cta")}
+                <Button
+                  type="primary"
+                  size="large"
+                  style={{ height: 54, padding: "0 26px", borderRadius: 9999, fontSize: 15 }}
+                >
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    {t("hero.cta")}
+                    {arrowSvg}
+                  </span>
                 </Button>
               </Link>
             </Flex>
@@ -254,7 +285,7 @@ export default async function LandingPage() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 7,
-                fontSize: 14,
+                fontSize: 13,
                 color: "var(--ant-color-text-tertiary)",
               }}
             >
@@ -272,7 +303,7 @@ export default async function LandingPage() {
 
         {/* Features: bento grid. */}
         <section id="fitur" style={{ scrollMarginTop: 96, padding: "clamp(48px, 7vw, 96px) 0" }}>
-          <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
+          <div className="payu-mkt-container">
             <div style={{ maxWidth: 720, marginBottom: "clamp(28px, 4vw, 48px)" }}>
               <h2 style={{ margin: 0, fontSize: "clamp(30px, 3.4vw, 48px)", letterSpacing: "-0.045em", lineHeight: 1.02 }}>
                 {t("features.title")}
@@ -336,15 +367,15 @@ export default async function LandingPage() {
               <Feature span={4} icon="wallet" title={t("features.pockets.title")} desc={t("features.pockets.desc")}>
                 <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
                   <Flex justify="space-between" gap={16}>
-                    <span style={{ fontSize: 14, color: "var(--ant-color-text-secondary)" }}>{t("features.pockets.emergency")}</span>
-                    <strong style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{t("features.pockets.emergencyAmount")}</strong>
+                    <span style={{ fontSize: 13, color: "var(--ant-color-text-secondary)" }}>{t("features.pockets.emergency")}</span>
+                    <strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{t("features.pockets.emergencyAmount")}</strong>
                   </Flex>
                   <div style={{ height: 8, borderRadius: 9999, background: "var(--ant-color-fill-secondary)", overflow: "hidden" }}>
                     <span style={{ display: "block", height: "100%", width: "70%", background: "var(--ant-color-primary-text)" }} />
                   </div>
                   <Flex justify="space-between" gap={16}>
-                    <span style={{ fontSize: 14, color: "var(--ant-color-text-secondary)" }}>{t("features.pockets.holiday")}</span>
-                    <strong style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{t("features.pockets.holidayAmount")}</strong>
+                    <span style={{ fontSize: 13, color: "var(--ant-color-text-secondary)" }}>{t("features.pockets.holiday")}</span>
+                    <strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{t("features.pockets.holidayAmount")}</strong>
                   </Flex>
                   <div style={{ height: 8, borderRadius: 9999, background: "var(--ant-color-fill-secondary)", overflow: "hidden" }}>
                     <span style={{ display: "block", height: "100%", width: "53%", background: LIME_ACCENT }} />
@@ -371,10 +402,10 @@ export default async function LandingPage() {
                       <LandingIcon name="receiptText" />
                     </span>
                     <span style={{ minWidth: 0, flex: 1 }}>
-                      <span style={{ display: "block", fontSize: 14, fontWeight: 600 }}>{t("features.bills.electric")}</span>
+                      <span style={{ display: "block", fontSize: 13, fontWeight: 600 }}>{t("features.bills.electric")}</span>
                       <span style={{ display: "block", fontSize: 12, color: "var(--ant-color-text-secondary)" }}>{t("features.bills.electricDue")}</span>
                     </span>
-                    <strong style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{t("features.bills.electricAmount")}</strong>
+                    <strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{t("features.bills.electricAmount")}</strong>
                   </Flex>
                   <Flex align="center" gap={10}>
                     <span
@@ -393,10 +424,10 @@ export default async function LandingPage() {
                       <LandingIcon name="globe" />
                     </span>
                     <span style={{ minWidth: 0, flex: 1 }}>
-                      <span style={{ display: "block", fontSize: 14, fontWeight: 600 }}>{t("features.bills.internet")}</span>
+                      <span style={{ display: "block", fontSize: 13, fontWeight: 600 }}>{t("features.bills.internet")}</span>
                       <span style={{ display: "block", fontSize: 12, color: "var(--ant-color-text-secondary)" }}>{t("features.bills.internetDue")}</span>
                     </span>
-                    <strong style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{t("features.bills.internetAmount")}</strong>
+                    <strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{t("features.bills.internetAmount")}</strong>
                   </Flex>
                 </div>
               </Feature>
@@ -413,7 +444,7 @@ export default async function LandingPage() {
 
         {/* How it works: three-step ruled row. */}
         <section id="cara-kerja" style={{ scrollMarginTop: 96, paddingBottom: "clamp(48px, 7vw, 96px)" }}>
-          <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
+          <div className="payu-mkt-container">
             <div style={{ maxWidth: 720, marginBottom: "clamp(28px, 4vw, 48px)" }}>
               <h2 style={{ margin: 0, fontSize: "clamp(30px, 3.4vw, 48px)", letterSpacing: "-0.045em", lineHeight: 1.02 }}>
                 {t("steps.title")}
@@ -427,7 +458,7 @@ export default async function LandingPage() {
                 <div key={step.title} className="payu-mkt-step">
                   <span
                     style={{
-                      fontSize: 14,
+                      fontSize: 13,
                       fontWeight: 600,
                       color: "var(--ant-color-primary-text)",
                       fontVariantNumeric: "tabular-nums",
@@ -436,7 +467,7 @@ export default async function LandingPage() {
                     {t("steps.kicker", { n: index + 1 })}
                   </span>
                   <h3 style={{ margin: "12px 0 0", fontSize: 18 }}>{step.title}</h3>
-                  <p style={{ margin: "8px 0 0", maxWidth: "34ch", fontSize: 14, color: "var(--ant-color-text-secondary)" }}>
+                  <p style={{ margin: "8px 0 0", maxWidth: "34ch", fontSize: 13, color: "var(--ant-color-text-secondary)" }}>
                     {step.desc}
                   </p>
                 </div>
@@ -447,7 +478,7 @@ export default async function LandingPage() {
 
         {/* Security band. */}
         <section id="keamanan" style={{ scrollMarginTop: 96, paddingBottom: "clamp(48px, 7vw, 96px)" }}>
-          <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
+          <div className="payu-mkt-container">
             <div
               className="payu-mkt-security"
               style={{
@@ -457,7 +488,7 @@ export default async function LandingPage() {
                 padding: "clamp(24px, 4vw, 48px)",
                 borderRadius: 24,
                 background: "var(--ant-color-primary)",
-                color: ON_BRAND,
+                color: "var(--ant-color-bg-container)",
               }}
             >
               <div
@@ -481,13 +512,19 @@ export default async function LandingPage() {
                   <Button
                     style={{
                       marginTop: 20,
+                      height: 44,
+                      padding: "0 18px",
+                      borderRadius: 9999,
                       background: LIME_ACCENT,
                       borderColor: "transparent",
                       color: ON_LIME,
                       fontWeight: 600,
                     }}
                   >
-                    {t("security.cta")}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      {t("security.cta")}
+                      {arrowSvg}
+                    </span>
                   </Button>
                 </Link>
               </div>
@@ -503,7 +540,7 @@ export default async function LandingPage() {
                       borderRadius: 12,
                       background: "rgba(255, 255, 255, 0.07)",
                       border: "1px solid rgba(255, 255, 255, 0.1)",
-                      fontSize: 14,
+                      fontSize: 13,
                     }}
                   >
                     <span
@@ -530,7 +567,7 @@ export default async function LandingPage() {
 
         {/* Lime CTA band. */}
         <section style={{ paddingBottom: "clamp(48px, 7vw, 96px)" }}>
-          <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
+          <div className="payu-mkt-container">
             <div
               style={{
                 display: "flex",
@@ -554,13 +591,20 @@ export default async function LandingPage() {
                 <Button
                   size="large"
                   style={{
+                    height: 54,
+                    padding: "0 26px",
+                    borderRadius: 9999,
                     background: INK_SURFACE,
                     color: LIME_ACCENT,
                     borderColor: "transparent",
                     fontWeight: 600,
+                    fontSize: 15,
                   }}
                 >
-                  {t("cta.button")}
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    {t("cta.button")}
+                    {arrowSvg}
+                  </span>
                 </Button>
               </Link>
             </div>
@@ -575,25 +619,25 @@ export default async function LandingPage() {
           borderTop: "1px solid var(--ant-color-border-secondary)",
         }}
       >
-        <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
+        <div className="payu-mkt-container">
           <div className="payu-mkt-footer">
             <div>
               <Link href={"/"} style={{ textDecoration: "none", color: "inherit" }}>
                 {brandMark}
               </Link>
-              <p style={{ margin: "12px 0 0", maxWidth: "32ch", fontSize: 14, color: "var(--ant-color-text-secondary)" }}>
+              <p style={{ margin: "12px 0 0", maxWidth: "32ch", fontSize: 13, color: "var(--ant-color-text-secondary)" }}>
                 {t("footer.tagline")}
               </p>
             </div>
             {footerGroups.map((group) => (
               <div key={group.title}>
-                <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 600 }}>{group.title}</h4>
+                <h4 style={{ margin: "0 0 12px", fontSize: 13, fontWeight: 600 }}>{group.title}</h4>
                 <Flex vertical gap={8} component="ul" style={{ margin: 0, padding: 0, listStyle: "none" }}>
                   {group.links.map((link) => (
                     <li key={`${group.title}-${link.label}`}>
                       <Link
                         href={link.href}
-                        style={{ textDecoration: "none", color: "var(--ant-color-text-secondary)", fontSize: 14 }}
+                        style={{ textDecoration: "none", color: "var(--ant-color-text-secondary)", fontSize: 13 }}
                       >
                         {link.label}
                       </Link>
@@ -612,7 +656,7 @@ export default async function LandingPage() {
               flexWrap: "wrap",
               gap: 16,
               justifyContent: "space-between",
-              fontSize: 14,
+              fontSize: 13,
               color: "var(--ant-color-text-tertiary)",
             }}
           >

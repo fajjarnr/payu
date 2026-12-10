@@ -44,7 +44,16 @@ export default function EmptyState({
       </Typography.Title>
       <Typography.Text type="secondary">{description}</Typography.Text>
       {actionLabel && onAction ? (
-        <Button type="primary" onClick={onAction} style={{ marginTop: token.marginXS }}>
+        <Button
+          type="default"
+          onClick={onAction}
+          style={{
+            marginTop: token.marginXS,
+            backgroundColor: 'transparent',
+            borderColor: token.colorTextSecondary,
+            color: token.colorText,
+          }}
+        >
           {actionLabel}
         </Button>
       ) : null}

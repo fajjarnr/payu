@@ -241,6 +241,8 @@ export default function RewardsPage() {
     },
   ];
 
+  const [activeTab, setActiveTab] = React.useState("points");
+
   return (
     <DashboardLayout>
       <SkipLink />
@@ -252,7 +254,8 @@ export default function RewardsPage() {
           <Typography.Text type="secondary">{t("subtitle")}</Typography.Text>
         </Space>
         <Tabs
-          defaultActiveKey="points"
+          activeKey={activeTab}
+          onChange={(key) => setActiveTab(String(key))}
           items={[
             {
               key: "points",
@@ -263,7 +266,7 @@ export default function RewardsPage() {
               children: (
                 <Space orientation="vertical" size={24} style={{ width: "100%" }}>
                   <Row gutter={[24, 24]}>
-                    <Col xs={24} lg={12}>
+                    <Col xs={24} lg={14}>
                       <Card
                         style={{
                           borderRadius: 24,
@@ -330,6 +333,12 @@ export default function RewardsPage() {
                           >
                             {t("redeemPointsHint")}
                           </Typography.Text>
+                          <Button
+                            onClick={() => setActiveTab("cashback")}
+                            style={{ background: ON_PRIMARY, color: LIME_ACCENT, borderColor: ON_PRIMARY }}
+                          >
+                            {t("redeem")}
+                          </Button>
                           <Row gutter={24}>
                             <Col span={12}>
                               <Typography.Text
@@ -433,7 +442,7 @@ export default function RewardsPage() {
                       </Card>
                     </Col>
 
-                    <Col xs={24} lg={12}>
+                    <Col xs={24} lg={10}>
                       <Card style={{ height: "100%" }}>
                         <Typography.Title
                           level={2}

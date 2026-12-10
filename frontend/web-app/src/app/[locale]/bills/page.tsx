@@ -42,7 +42,7 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import { idempotencyKeyFor } from "@/lib/utils";
 import { notify as toast } from "@/lib/notify";
-import { formatCurrency, parseCurrencyExact } from "@/lib/currency";
+import { addCurrency, asMoney, divideCurrency, formatCurrency, parseCurrencyExact } from "@/lib/currency";
 import { ON_PRIMARY } from "@/theme/tokens";
 
 type BillerIcon = React.ComponentType<{ style?: React.CSSProperties }>;
@@ -212,7 +212,14 @@ export default function BillsPage() {
     paymentMutation.mutate(data);
   };
 
-  const recentBills = recentPayments?.content || [];
+  const recentBills: PaymentResponse[] = recentPayments?.content || [];
+  const billingTotal = recentBills.reduce(
+    (sum, bill: PaymentResponse) => addCurrency(sum, bill.amount),
+    asMoney("0"),
+  );
+  const billingAverage = recentBills.length
+    ? divideCurrency(billingTotal, recentBills.length)
+    : asMoney("0");
 
   const historyColumns: TableColumnsType<PaymentResponse> = [
     {
@@ -638,7 +645,7 @@ export default function BillsPage() {
             title={t("title")}
             subtitle={t("subtitle")}
             actions={
-              <Button
+              <Button type="primary" size="small"
                 onClick={() =>
                   document
                     .getElementById("bills-categories")
@@ -650,6 +657,62 @@ export default function BillsPage() {
             }
           />
 
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={12} md={8}>
+            <Card styles={{ body: { padding: 20, height: "100%" } }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 500 }}>
+                  {t("statTotal")}
+                </Typography.Text>
+                <div aria-hidden="true" style={{ width: 40, height: 40, flex: "none", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: token.colorPrimaryBg, color: token.colorPrimaryText }}>
+                  <Zap style={{ width: 20, height: 20 }} />
+                </div>
+              </div>
+              <Typography.Title level={2} style={{ margin: "12px 0 0", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>
+                {formatCurrency(billingTotal)}
+              </Typography.Title>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {t("statRecentPaymentsFoot", { count: recentBills.length })}
+              </Typography.Text>
+            </Card>
+          </Col>
+          <Col xs={24} sm={12} md={8}>
+            <Card styles={{ body: { padding: 20, height: "100%" } }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 500 }}>
+                  {t("statPaymentCount")}
+                </Typography.Text>
+                <div aria-hidden="true" style={{ width: 40, height: 40, flex: "none", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: token.colorSuccessBg, color: token.colorSuccessText }}>
+                  <CheckCircle2 style={{ width: 20, height: 20 }} />
+                </div>
+              </div>
+              <Typography.Title level={2} style={{ margin: "12px 0 0", fontVariantNumeric: "tabular-nums" }}>
+                {recentBills.length}
+              </Typography.Title>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {t("statPaymentCountFoot")}
+              </Typography.Text>
+            </Card>
+          </Col>
+          <Col xs={24} sm={12} md={8}>
+            <Card styles={{ body: { padding: 20, height: "100%" } }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 500 }}>
+                  {t("statAverage")}
+                </Typography.Text>
+                <div aria-hidden="true" style={{ width: 40, height: 40, flex: "none", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: token.colorFillTertiary, color: token.colorTextSecondary }}>
+                  <CreditCard style={{ width: 20, height: 20 }} />
+                </div>
+              </div>
+              <Typography.Title level={2} style={{ margin: "12px 0 0", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>
+                {formatCurrency(billingAverage)}
+              </Typography.Title>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {t("statAverageFoot")}
+              </Typography.Text>
+            </Card>
+          </Col>
+        </Row>
           <Row gutter={[16, 16]} align="stretch">
             <Col xs={24} lg={16}>
               <Card

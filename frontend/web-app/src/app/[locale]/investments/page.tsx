@@ -55,13 +55,22 @@ export default function InvestmentsPage() {
     <DashboardLayout>
       <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-        <div>
-          <Typography.Title level={1} style={{ marginBottom: 4 }}>{t('title')}</Typography.Title>
-          <Typography.Text type="secondary">{t('subtitle')}</Typography.Text>
-        </div>
+        <Row justify="space-between" align="bottom" gutter={[16, 16]}>
+          <div>
+            <Typography.Title level={1} style={{ marginBottom: 4 }}>{t('title')}</Typography.Title>
+            <Typography.Text type="secondary">{t('subtitle')}</Typography.Text>
+          </div>
+          <Button
+            type="primary"
+            onClick={handleBuy}
+            disabled={buyDeposit.isPending || createAccount.isPending}
+          >
+            {t('newInvestment')}
+          </Button>
+        </Row>
 
         <Row gutter={[16, 16]}>
-          <Col xs={24} lg={16}>
+          <Col xs={24} lg={14}>
             <Card
               data-testid="portfolio-overview-card"
               style={{
@@ -75,7 +84,7 @@ export default function InvestmentsPage() {
                 strong
                 style={{ fontSize: 13, color: BRAND_PANEL_MUTED }}
               >
-                {t('accountBalance')}
+                {t('portfolioValueLabel')}
               </Typography.Text>
               <Typography.Title
                 level={2}
@@ -140,7 +149,18 @@ export default function InvestmentsPage() {
             </Card>
           </Col>
 
-          <Col xs={24} lg={8}>
+          <Col xs={24} lg={10}>
+            <Card data-testid="investment-allocation-empty" style={{ height: '100%' }}>
+              <Typography.Title level={3} style={{ marginBottom: 4 }}>
+                {t('allocation')}
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                {t('allocationUnavailable')}
+              </Typography.Text>
+            </Card>
+          </Col>
+
+          <Col xs={24} lg={16}>
             <Card data-testid="investment-performance-empty" style={{ height: '100%' }}>
               <Typography.Title level={3} style={{ marginBottom: 4 }}>
                 {t('performance')}
@@ -155,28 +175,6 @@ export default function InvestmentsPage() {
           </Col>
 
           <Col xs={24} lg={8}>
-            <Card data-testid="investment-risk-empty" style={{ height: '100%' }}>
-              <Typography.Title level={3} style={{ marginBottom: 4 }}>
-                {t('riskLevel')}
-              </Typography.Title>
-              <Typography.Text type="secondary">
-                {t('riskUnavailable')}
-              </Typography.Text>
-            </Card>
-          </Col>
-
-          <Col xs={24} lg={8}>
-            <Card data-testid="investment-allocation-empty" style={{ height: '100%' }}>
-              <Typography.Title level={3} style={{ marginBottom: 4 }}>
-                {t('allocation')}
-              </Typography.Title>
-              <Typography.Text type="secondary">
-                {t('allocationUnavailable')}
-              </Typography.Text>
-            </Card>
-          </Col>
-
-          <Col xs={24} lg={16}>
             <Card data-testid="investment-products-empty" style={{ height: '100%' }}>
               <Typography.Title level={3} style={{ marginBottom: 4 }}>
                 {t('portfolio')}

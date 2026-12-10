@@ -202,7 +202,7 @@ test.describe('Profile & Settings CRUD', () => {
 
     await expect(authPage.getByText('Ekosistem Akun')).toBeVisible();
 
-    await expect(authPage.getByText('Kredensial Profil')).toBeVisible();
+    await expect(authPage.getByText('NIK')).toBeVisible();
 
     await expect(authPage.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
     await expect(authPage.getByText('Email Kontak')).toBeVisible();
@@ -212,13 +212,13 @@ test.describe('Profile & Settings CRUD', () => {
     await authPage.goto('/settings');
     await authPage.waitForLoadState('domcontentloaded');
 
-    await expect(authPage.getByText('Kredensial Profil')).toBeVisible();
+    await expect(authPage.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
 
     const nameInput = authPage.locator('input[placeholder="Nama lengkap"]');
     await expect(nameInput).toBeVisible();
     await nameInput.fill('Updated Name E2E');
 
-    await expect(authPage.getByText('Sinkronisasi Profil')).toBeVisible();
+    await expect(authPage.getByText('Simpan profil')).toBeVisible();
   });
 
   test('UPDATE - Change security settings', async ({ authPage }) => {

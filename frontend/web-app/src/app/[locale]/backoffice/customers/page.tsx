@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -6,13 +7,14 @@ import { BackofficeService, CustomerCaseStatus, CustomerCasePriority } from '@/s
 import type { CustomerCaseResponse } from '@/services';
 import { Link } from '@/lib/navigation';
 import { Search, ChevronLeft, ChevronRight, MessageSquare, Clock, AlertTriangle, BarChart3 } from '@/components/icons';
-import { Button, Card, Divider, Flex, Input, Select, Space, Table, Tag, Typography } from 'antd';
+import { Button, Card, Col, Divider, Empty, Flex, Input, Row, Select, Space, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
 import PageHeader from '@/components/PageHeader';
 import StatCards from '../_components/StatCards';
 import PanelTitle from '../_components/PanelTitle';
 
 export default function CustomerCasesPage() {
+ const t = useTranslations('backoffice');
  const [status, setStatus] = useState<string>('');
  const [priority, setPriority] = useState<string>('');
  const [page, setPage] = useState(0);
@@ -117,6 +119,8 @@ export default function CustomerCasesPage() {
         </Flex>
       </Card>
 
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={16}>
       <Card
         title={<PanelTitle title="Antrean tiket" subtitle="Prioritas: SLA dan dampak dana" />}
         style={{ borderRadius: 24 }}
@@ -149,6 +153,19 @@ export default function CustomerCasesPage() {
           </Button>
         </Flex>
       </Card>
+        </Col>
+        <Col xs={24} xl={8}>
+          <Card
+            title={<PanelTitle title={t('customers.supportChannelTitle')} />}
+            style={{ borderRadius: 24, height: '100%' }}
+          >
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={t('customers.supportChannelEmpty')}
+            />
+          </Card>
+        </Col>
+      </Row>
     </Space>
   );
 }

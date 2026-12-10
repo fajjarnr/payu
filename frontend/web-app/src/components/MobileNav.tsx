@@ -4,7 +4,7 @@ import type { ElementType } from "react";
 
 import { usePathname, Link } from "@/lib/navigation";
 import { useTranslations } from "next-intl";
-import { Home, Repeat, QrCode, CreditCard, Settings } from "@/components/icons";
+import { Home, Repeat, QrCode, History, Settings } from "@/components/icons";
 import { theme } from "antd";
 import { useIsAuthenticated } from "@/stores";
 export interface MobileNavItem {
@@ -20,11 +20,11 @@ export default function MobileNav({ items }: { items?: MobileNavItem[] }) {
   const { token } = theme.useToken();
 
   const navItems: MobileNavItem[] = items ?? [
-    { href: "/dashboard", icon: Home, label: t("dashboard") },
+    { href: "/dashboard", icon: Home, label: t("mobileHome") },
     { href: "/transfer", icon: Repeat, label: t("transfers") },
-    { href: "/qris", icon: QrCode, label: t("qrPayment") },
-    { href: "/cards", icon: CreditCard, label: t("cards") },
-    { href: "/settings", icon: Settings, label: t("settings") },
+    { href: "/qris", icon: QrCode, label: t("sidebarQris") },
+    { href: "/transactions", icon: History, label: t("sidebarHistory") },
+    { href: "/settings", icon: Settings, label: t("groupAkun") },
   ];
 
   // Don't show nav on login or onboarding

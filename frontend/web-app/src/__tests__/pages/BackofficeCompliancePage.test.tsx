@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../../../messages/id.json";
 import CompliancePage from "@/app/[locale]/backoffice/compliance/page";
 
 const searchAuditReports = vi.fn(async () => []);
@@ -29,9 +31,11 @@ function renderPage() {
     defaultOptions: { queries: { retry: false } },
   });
   return render(
-    <QueryClientProvider client={queryClient}>
-      <CompliancePage />
-    </QueryClientProvider>,
+    <NextIntlClientProvider locale="id" messages={messages}>
+      <QueryClientProvider client={queryClient}>
+        <CompliancePage />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 

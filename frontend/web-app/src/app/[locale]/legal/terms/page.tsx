@@ -3,11 +3,9 @@
 import React from 'react';
 import DashboardLayout from "@/components/DashboardLayout";
 import { Card, Divider, Space, Typography, theme } from 'antd';
-import { FileText, Shield, AlertCircle, CheckCircle2 } from '@/components/icons';
+import { Shield, AlertCircle, CheckCircle2 } from '@/components/icons';
+import PageHeader from "@/components/PageHeader";
 import { SkipLink } from "@/lib/a11y";
-import {
-  ON_BRAND,
-} from '@/theme/tokens';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -21,15 +19,10 @@ export default function TermsPage() {
     <DashboardLayout>
       <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-        <Space size={16}>
-          <div style={{ width: 56, height: 56, background: token.colorPrimary, borderRadius: 24, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <FileText style={{ width: 28, height: 28, color: ON_BRAND }} />
-          </div>
-          <div>
-            <Title level={1} style={{ margin: 0, fontWeight: 600 }}>Syarat dan Ketentuan</Title>
-            <Text type="secondary">Versi 1.0 - Terakhir diperbarui: Januari 2026</Text>
-          </div>
-        </Space>
+        <PageHeader
+          title="Syarat dan Ketentuan"
+          subtitle="Versi 1.0 - Terakhir diperbarui: Januari 2026"
+        />
 
         <Card style={{ borderRadius: 24 }}>
           <Space orientation="vertical" size={24} style={{ width: '100%' }}>

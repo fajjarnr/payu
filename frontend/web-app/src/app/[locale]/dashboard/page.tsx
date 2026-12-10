@@ -10,7 +10,7 @@ import {
   useSpendingTrends,
   useCashFlow,
 } from "@/hooks";
-import { useAuthStore } from "@/stores";
+import { useAuthStore, useUIStore } from "@/stores";
 import DashboardLayout from "@/components/DashboardLayout";
 import BalanceCard from "@/components/dashboard/BalanceCard";
 import QuickActions from "@/components/dashboard/QuickActions";
@@ -26,6 +26,8 @@ import {
   theme,
 } from "antd";
 import { formatCurrency } from "@/lib/currency";
+import { ArrowRightLeft, Download } from "@/components/icons";
+import { ON_BRAND, ON_LIME } from "@/theme/tokens";
 import { Link } from "@/lib/navigation";
 import { SkipLink } from "@/lib/a11y";
 
@@ -70,6 +72,7 @@ function Dashboard({
 }) {
   const accountId = useAuthStore((state) => state.accountId);
   const t = useTranslations();
+  const onPrimary = useUIStore((s) => s.theme === 'dark') ? ON_LIME : ON_BRAND;
   // FE-AUDIT-006: analytics events are keyed by account_id (backend BUG-AUTH-013),
   // so queries must use accountId — Keycloak sub returns zero rows.
   const { data: balance, isLoading: balanceLoading } = useBalance(
@@ -117,14 +120,17 @@ function Dashboard({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  minHeight: 44,
-                  padding: '0 18px',
+                  minHeight: 40,
+                  padding: '0 16px',
                   borderRadius: 9999,
-                  border: '1px solid var(--ant-color-border)',
+                  border: '1px solid var(--ant-color-primary)',
+                  background: 'var(--ant-color-primary)',
+                  color: onPrimary,
                   fontWeight: 600,
                   fontSize: 14,
                 }}
               >
+                <ArrowRightLeft aria-hidden="true" style={{ width: 16, height: 16, marginRight: 8 }} />
                 {t("dashboard.transfer")}
               </Link>
               <Link
@@ -133,14 +139,15 @@ function Dashboard({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  minHeight: 44,
-                  padding: '0 18px',
+                  minHeight: 40,
+                  padding: '0 16px',
                   borderRadius: 9999,
                   border: '1px solid var(--ant-color-border-secondary)',
                   fontWeight: 600,
                   fontSize: 14,
                 }}
               >
+                <Download aria-hidden="true" style={{ width: 16, height: 16, marginRight: 8 }} />
                 {t("nav.statements")}
               </Link>
             </Space>

@@ -139,15 +139,10 @@ export default function NotificationsPage() {
         subtitle={t("subtitle")}
         actions={
           <Space size={8} wrap>
-            <Button type="text" onClick={handleMarkAllRead} style={metaCaps}>
+            <Button size="small" onClick={handleMarkAllRead}>
               {t("markAllRead")}
             </Button>
-            <Button
-              type="text"
-              danger
-              onClick={handleClearAll}
-              style={metaCaps}
-            >
+            <Button size="small" danger onClick={handleClearAll}>
               {t("clearAll")}
             </Button>
           </Space>
@@ -164,23 +159,6 @@ export default function NotificationsPage() {
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
           }}
         >
-          <Col flex="auto" style={{ minWidth: 200 }}>
-            <Input
-              aria-label={t("searchLabel")}
-              placeholder={t("searchPlaceholder")}
-              prefix={
-                <Search
-                  style={{
-                    width: 16,
-                    height: 16,
-                    color: token.colorTextSecondary,
-                  }}
-                />
-              }
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </Col>
           <Col>
             <Segmented
               value={filter}
@@ -210,6 +188,23 @@ export default function NotificationsPage() {
               </Tag>
             </Col>
           ) : null}
+          <Col flex="auto" style={{ minWidth: 160 }}>
+            <Input
+              aria-label={t("searchLabel")}
+              placeholder={t("searchPlaceholder")}
+              prefix={
+                <Search
+                  style={{
+                    width: 16,
+                    height: 16,
+                    color: token.colorTextSecondary,
+                  }}
+                />
+              }
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </Col>
         </Row>
 
         {/* Notifications feed */}
@@ -237,12 +232,9 @@ export default function NotificationsPage() {
                   display: "flex",
                   alignItems: "flex-start",
                   gap: 14,
-                  padding: "18px 20px",
+                  padding: "14px 20px",
                   cursor: "pointer",
                   borderBottom: `1px solid ${token.colorBorderSecondary}`,
-                  borderLeft: !n.read
-                    ? `3px solid ${token.colorPrimary}`
-                    : "3px solid transparent",
                 }}
               >
                 <Avatar
@@ -262,63 +254,49 @@ export default function NotificationsPage() {
                 </Avatar>
 
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <Space size={10} align="center" wrap>
-                    <Tag
-                      variant="filled"
-                      color="green"
-                      style={{
-                        ...metaCaps,
-                        marginInlineEnd: 0,
-                        padding: "0 8px",
-                        border: `1px solid ${token.colorPrimaryBorder}`,
-                        color: token.colorPrimaryText,
-                      }}
-                    >
-                      {n.type}
-                    </Tag>
-                    <Text type="secondary" style={metaCaps}>
-                      {new Date(n.timestamp).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </Text>
-                  </Space>
-                  <div style={{ marginTop: 6 }}>
-                    <Text
-                      strong
-                      style={{
-                        display: "block",
-                        fontSize: 16,
-                        color: !n.read ? token.colorPrimaryText : undefined,
-                      }}
-                    >
-                      {n.title}
-                    </Text>
-                    <Text
-                      type="secondary"
-                      style={{ fontSize: 14, lineHeight: 1.6 }}
-                    >
-                      {n.content}
-                    </Text>
-                  </div>
+                  <Text strong style={{ display: "block", fontSize: 14 }}>
+                    {n.title}
+                    {!n.read ? (
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          display: "inline-block",
+                          width: 6,
+                          height: 6,
+                          borderRadius: 9999,
+                          backgroundColor: token.colorPrimary,
+                          marginLeft: 8,
+                          verticalAlign: "0.15em",
+                        }}
+                      />
+                    ) : null}
+                  </Text>
+                  <Text
+                    type="secondary"
+                    style={{ display: "block", fontSize: 13, marginTop: 2 }}
+                  >
+                    {n.content}
+                  </Text>
                 </div>
 
-                <Space size={4} align="center" style={{ flex: "none" }}>
-                  <Button
-                    type="link"
-                    disabled={n.read}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      markRead.mutate(n.id);
-                    }}
-                    style={{
-                      ...metaCaps,
-                      paddingInline: 4,
-                      color: token.colorPrimaryText,
-                    }}
+                <div
+                  style={{
+                    flex: "none",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-end",
+                    gap: 4,
+                  }}
+                >
+                  <Text
+                    type="secondary"
+                    style={{ fontSize: 12, whiteSpace: "nowrap" }}
                   >
-                    {n.read ? t("alreadyRead") : t("markRead")}
-                  </Button>
+                    {new Date(n.timestamp).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </Text>
                   <Button
                     type="text"
                     shape="circle"
@@ -331,7 +309,7 @@ export default function NotificationsPage() {
                     icon={<Trash2 style={{ width: 16, height: 16 }} />}
                     aria-label={t("deleteLabel")}
                   />
-                </Space>
+                </div>
               </div>
             ))}
           </div>

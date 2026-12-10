@@ -77,7 +77,7 @@ describe('MerchantDashboard', () => {
       clientId: 'test-client-id',
     });
     renderMerchant();
-    expect(await screen.findByText('Dasbor Merchant')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Merchant', level: 1 })).toBeInTheDocument();
     await waitFor(() => {
       // The name appears in the page-head pill and the profile stat card.
       expect(screen.getAllByText('Test Merchant').length).toBeGreaterThan(0);

@@ -106,7 +106,7 @@ describe("ANT guideline fixes", () => {
 
   it("F-01: BalanceCard eyebrow must not use colorPrimary text", () => {
     renderWithIntl(<BalanceCard balance={1000000} />);
-    const eyebrow = screen.getByText("Saldo Utama");
+    const eyebrow = screen.getByText("Saldo utama");
     expect(eyebrow).not.toHaveStyle({ color: "var(--ant-color-primary)" });
   });
 
@@ -250,7 +250,7 @@ describe("ANT guideline fixes", () => {
     expect(nav.tagName).toBe("NAV");
     expect(nav.querySelector(".ant-menu")).toBeNull();
     expect(nav.querySelector("ul")).toBeInTheDocument();
-    const activeLink = screen.getByText("Dasbor").closest("a");
+    const activeLink = screen.getByText("Beranda").closest("a");
     expect(activeLink).toHaveAttribute("aria-current", "page");
     expect(
       activeLink?.querySelector('[data-testid="mobile-nav-active-indicator"]'),

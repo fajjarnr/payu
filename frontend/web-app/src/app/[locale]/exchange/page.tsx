@@ -211,14 +211,23 @@ export default function ExchangePage() {
     <DashboardLayout>
       <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-        <div>
-          <Typography.Title level={1} style={{ marginTop: 0, marginBottom: 4 }}>
-            {tx("title")}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            {tx("subtitle")}
-          </Typography.Text>
-        </div>
+        <Row justify="space-between" align="bottom" gutter={[16, 16]}>
+          <div>
+            <Typography.Title level={1} style={{ marginTop: 0, marginBottom: 4 }}>
+              {tx("title")}
+            </Typography.Title>
+            <Typography.Text type="secondary">
+              {tx("subtitle")}
+            </Typography.Text>
+          </div>
+          <Button
+            type="text"
+            href="/transactions"
+            icon={<Clock style={{ width: 16, height: 16 }} />}
+          >
+            {tx("history")}
+          </Button>
+        </Row>
 
         <Row gutter={[24, 24]}>
           {/* Main Exchange Form */}
@@ -625,12 +634,43 @@ export default function ExchangePage() {
                 </Form>
               </div>
             </Card>
+
+            {/* FigCraft .panel below the converter: trend detail stays honest without chart data. */}
+            <Card style={{ marginTop: 24 }}>
+              <Typography.Title level={2} style={{ marginTop: 0, marginBottom: 4 }}>
+                {tx("rateMovement")}
+              </Typography.Title>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {tx("last30Days")}
+              </Typography.Text>
+              <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0 }}>
+                {tx("chartUnavailable")}
+              </Typography.Paragraph>
+            </Card>
           </Col>
 
           {/* Sidebar - Recent Conversions & Info */}
           <Col xs={24} lg={8}>
             <Space orientation="vertical" size={24} style={{ width: "100%" }}>
               {/* Rate Updates Card */}
+
+              {/* Design's "Kurs hari ini": only the live pair is available from the API. */}
+              <Card>
+                <Typography.Title level={2} style={{ marginTop: 0, marginBottom: 4 }}>
+                  {tx("todayRate")}
+                </Typography.Title>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {tx("unitInIdr")}
+                </Typography.Text>
+                <Typography.Paragraph style={{ marginTop: 16, marginBottom: 8, fontVariantNumeric: "tabular-nums" }}>
+                  {fxRate
+                    ? `${fromCurrency} ${formatExactDecimal(fxRate.rate, 4, bcp47Locale)} ${toCurrency}`
+                    : tx("ratesUnavailable")}
+                </Typography.Paragraph>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {tx("rateDisclaimer")}
+                </Typography.Text>
+              </Card>
               <Card>
                 <Row
                   justify="space-between"
@@ -898,40 +938,6 @@ export default function ExchangePage() {
             </Space>
           </Col>
 
-          {/* Design sections without an API in this app stay honest empty states. */}
-          <Col xs={24}>
-            <Row gutter={[24, 24]}>
-              <Col xs={24} lg={12}>
-                <Card style={{ height: "100%" }}>
-                  <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>
-                    {tx("rateMovement")}
-                  </Typography.Title>
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    {tx("last30Days")}
-                  </Typography.Text>
-                  <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0 }}>
-                    {tx("chartUnavailable")}
-                  </Typography.Paragraph>
-                </Card>
-              </Col>
-              <Col xs={24} lg={12}>
-                <Card style={{ height: "100%" }}>
-                  <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>
-                    {tx("todayRate")}
-                  </Typography.Title>
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    {tx("unitInIdr")}
-                  </Typography.Text>
-                  <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 8 }}>
-                    {tx("ratesUnavailable")}
-                  </Typography.Paragraph>
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    {tx("rateDisclaimer")}
-                  </Typography.Text>
-                </Card>
-              </Col>
-            </Row>
-          </Col>
         </Row>
       </Space>
     </DashboardLayout>

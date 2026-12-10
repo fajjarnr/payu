@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   Users,
   ShieldCheck,
+  FileText,
 } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import {
@@ -44,7 +45,7 @@ import { compareCurrency, parseCurrencyExact } from "@/lib/currency";
 import { generateUUID } from "@/lib/utils";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useBalance, useInitiateTransfer, useTransactions } from "@/hooks";
-import { useAuthStore } from "@/stores";
+import { useAuthStore, useUIStore } from "@/stores";
 import {
   useBeneficiaries,
   useCreateBeneficiary,
@@ -56,6 +57,7 @@ import { id } from "date-fns/locale";
 import { formatCurrency, formatCurrencyWithoutSymbol } from "@/lib/currency";
 import {
   ON_BRAND,
+  ON_LIME,
 } from "@/theme/tokens";
 import { Link, useRouter } from "@/lib/navigation";
 
@@ -165,6 +167,7 @@ export default function TransferPage() {
   const t = useTranslations("transfers");
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
   const { token } = theme.useToken();
+  const onPrimary = useUIStore((s) => s.theme === 'dark') ? ON_LIME : ON_BRAND;
   const TRANSFER_TYPES = TRANSFER_TYPE_META.map((m) => ({
     ...m,
     label: t(TRANSFER_TYPE_I18N[m.type].labelKey),
@@ -970,7 +973,7 @@ export default function TransferPage() {
             title={t("title")}
             subtitle={t("subtitle")}
             actions={
-              <Button
+              <Button type="text" size="small"
                 onClick={() =>
                   document
                     .getElementById("transfer-saved-recipients")
@@ -983,8 +986,8 @@ export default function TransferPage() {
           />
 
           <Row gutter={[16, 16]}>
-            <Col xs={24} lg={16}>
-              <Space orientation="vertical" size={16}>
+            <Col xs={24} lg={14}>
+              <Space orientation="vertical" size={16} style={{ width: "100%" }}>
                 <Form
                   form={form}
                   onFinish={onValid}
@@ -1069,10 +1072,10 @@ export default function TransferPage() {
                               data-testid={`transfer-type-${t.type.toLowerCase()}`}
                               style={{
                                 display: "flex",
-                                flexDirection: "column",
-                                gap: 16,
-                                padding: 24,
-                                borderRadius: 24,
+                                flexDirection: "row",
+                                alignItems: "center",
+                                gap: 8,
+                                borderRadius: 12,
                                 width: "100%",
                                 height: "auto",
                                 border: isSelected
@@ -1087,9 +1090,9 @@ export default function TransferPage() {
                               <Row justify="space-between" align="top">
                                 <div
                                   style={{
-                                    width: 48,
-                                    height: 48,
-                                    borderRadius: 12,
+                                    width: 32,
+                                    height: 32,
+                                    borderRadius: 8,
                                     display: "flex",
                                     alignItems: "center",
                                     ...(isSelected
@@ -1105,15 +1108,15 @@ export default function TransferPage() {
                                 >
                                   <div
                                     style={{
-                                      width: 24,
-                                      height: 24,
+                                      width: 20,
+                                      height: 20,
                                       display: "flex",
                                       alignItems: "center",
                                       justifyContent: "center",
                                     }}
                                   >
-                                    <Icon className="h-6 w-6" />
-                                  </div>
+                                    <Icon className="h-5 w-5" />
+                                </div>
                                 </div>
                                 {isSelected && (
                                   <div
@@ -1191,10 +1194,11 @@ export default function TransferPage() {
                               data-testid={`schedule-type-${s.type.toLowerCase()}`}
                               style={{
                                 display: "flex",
-                                flexDirection: "column",
-                                gap: 12,
-                                padding: 24,
-                                borderRadius: 24,
+                                flexDirection: "row",
+                                alignItems: "center",
+                                gap: 8,
+                                padding: 16,
+                                borderRadius: 12,
                                 width: "100%",
                                 height: "auto",
                                 border: isSelected
@@ -1392,7 +1396,7 @@ export default function TransferPage() {
                                   ...(recurringDay === d
                                     ? {
                                         backgroundColor: token.colorPrimary,
-                                        color: ON_BRAND,
+                                        color: onPrimary,
                                       }
                                     : {
                                         backgroundColor: token.colorBgContainer,
@@ -1497,7 +1501,7 @@ export default function TransferPage() {
                                   ...(recurringMonth === val
                                     ? {
                                         backgroundColor: token.colorPrimary,
-                                        color: ON_BRAND,
+                                        color: onPrimary,
                                       }
                                     : {
                                         backgroundColor: token.colorBgContainer,
@@ -1645,18 +1649,10 @@ export default function TransferPage() {
                             fontSize: "2rem",
                             fontWeight: 600,
                           }}
-                          variant="borderless"
+                          prefix={<Typography.Text type="secondary" style={{ fontWeight: 600 }}>Rp</Typography.Text>}
                         />
                       </Form.Item>
 
-                    <Card style={{ position: "relative", zIndex: 10 }}>
-                      <Typography.Text
-                        type="secondary"
-                        strong
-                        style={{ display: "block", marginBottom: 12 }}
-                      >
-                        Memo Transaksi
-                      </Typography.Text>
                       <Form.Item
                         name="description"
                         label={
@@ -1678,7 +1674,6 @@ export default function TransferPage() {
                           }}
                         />
                       </Form.Item>
-                    </Card>
                     </Space>
                   </Card>
 
@@ -1708,9 +1703,18 @@ export default function TransferPage() {
               </Space>
             </Col>
 
-            <Col xs={24} lg={8}>
-              <Space orientation="vertical" size={16}>
-                <Card title={t("summaryTitle")}>
+            <Col xs={24} lg={10}>
+              <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                <Card
+                  title={
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                      <Typography.Text strong style={{ fontSize: 18 }}>
+                        {t("summaryTitle")}
+                      </Typography.Text>
+                      <FileText aria-hidden="true" style={{ width: 20, height: 20, color: token.colorTextTertiary }} />
+                    </div>
+                  }
+                >
                   <div
                     style={{ display: "flex", flexDirection: "column", gap: 12 }}
                   >
@@ -1904,7 +1908,7 @@ export default function TransferPage() {
                           level={3}
                           style={{
                             marginBottom: 8,
-                            color: token.colorPrimary,
+                            color: token.colorBgLayout, // inverse of the colorText panel in both themes
                           }}
                         >
                           Bantuan?

@@ -6,11 +6,9 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import React from "react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Link } from "@/lib/navigation";
 import {
   TrendingUp,
   TrendingDown,
-  Calendar,
   ArrowUpRight,
   Activity,
   Wifi,
@@ -27,7 +25,8 @@ const Column = dynamic(
 const Pie = dynamic(() => import("@ant-design/plots").then((m) => m.Pie), {
   ssr: false,
 });
-import { Button, Card, Space, Row, Col, Typography, Tag, Segmented, theme } from "antd";
+import { Button, Card, Space, Row, Col, Typography, Tag, Segmented, Table, theme } from "antd";
+import type { TableColumnsType } from "antd";
 import { formatCurrency } from "@/lib/currency";
 import { SkipLink } from "@/lib/a11y";
 
@@ -75,9 +74,7 @@ export default function AnalyticsPage() {
         }
       : null;
 
-  // The hooks query a fixed 30-day window; label the window that was actually
-  // queried instead of a hardcoded month name.
-  const periodLabel = t("last30Days");
+  // The hooks query a fixed 30-day window; the chart subtitle names it.
   // BUG-FE-062: Replace hardcoded fallback data with zeros/empty state
   const analyticsData = analytics ??
     restData ?? {
@@ -119,6 +116,19 @@ export default function AnalyticsPage() {
     fill: palette.series[i % palette.series.length],
   }));
 
+type MerchantRow = { key: number; name: string; count: string; total: string };
+const merchantRows: MerchantRow[] = merchants.map((merchant, index) => ({
+  key: index,
+  name: String(merchant.merchant_id ?? "-"),
+  count: String(merchant.transaction_count ?? 0),
+  total: formatCurrency((merchant.total_amount as string | number) ?? 0),
+}));
+const merchantColumns: TableColumnsType<MerchantRow> = [
+  { title: t("merchant"), dataIndex: "name", key: "name" },
+  { title: t("transactionsLabel"), dataIndex: "count", key: "count" },
+  { title: t("total"), dataIndex: "total", key: "total", align: "right" },
+];
+
   return (
     <DashboardLayout>
       <SkipLink />
@@ -132,6 +142,7 @@ export default function AnalyticsPage() {
           </div>
           <Space size={16}>
             <Button
+              type="text"
               href="/statements"
               icon={<Download style={{ width: 16, height: 16 }} />}
             >
@@ -146,9 +157,6 @@ export default function AnalyticsPage() {
               <Typography.Text strong>
                 {isConnected ? t("liveUpdate") : t("offline")}
               </Typography.Text>
-            </Tag>
-            <Tag variant="filled">
-              <Calendar style={{ width: 16, height: 16 }} /> {periodLabel}
             </Tag>
           </Space>
         </Row>
@@ -310,7 +318,7 @@ export default function AnalyticsPage() {
                 </Space>
               </Row>
 
-              <div style={{ height: 400, marginTop: 24 }}>
+              <div style={{ height: 280, marginTop: 24 }}>
                 <Column
                   data={trajectoryData.flatMap((d) => [
                     { day: d.day, type: t("inflow"), amount: Number(d.masuk) },
@@ -444,6 +452,8 @@ export default function AnalyticsPage() {
           </Col>
         </Row>
 
+        <Row gutter={[16, 16]}>
+          <Col xs={24} lg={12}>
         <Card style={{ borderRadius: 24 }}>
           <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
             <div>
@@ -496,6 +506,8 @@ export default function AnalyticsPage() {
             ))}
           </Space>
         </Card>
+          </Col>
+          <Col xs={24} lg={12}>
 
         <Card style={{ borderRadius: 24 }}>
           <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
@@ -508,41 +520,18 @@ export default function AnalyticsPage() {
               </Typography.Text>
             </div>
           </Row>
-          {merchants.length > 0 ? (
-            <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-              <Row justify="space-between" align="middle">
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {t("merchant")}
-                </Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {t("transactionsLabel")}
-                </Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {t("total")}
-                </Typography.Text>
-              </Row>
-              {merchants.map((merchant, index) => (
-                <Row key={index} justify="space-between" align="middle" wrap={false}>
-                  <Typography.Text strong ellipsis style={{ maxWidth: 160 }}>
-                    {String(merchant.merchant_id ?? "-")}
-                  </Typography.Text>
-                  <Typography.Text>
-                    {String(merchant.transaction_count ?? 0)}
-                  </Typography.Text>
-                  <Typography.Text strong className="tabular-nums">
-                    {formatCurrency(
-                      (merchant.total_amount as string | number) ?? 0,
-                    )}
-                  </Typography.Text>
-                </Row>
-              ))}
-            </Space>
-          ) : (
-            <Typography.Text type="secondary">
-              {t("merchantsEmpty")}
-            </Typography.Text>
-          )}
+          <Table<MerchantRow>
+            size="small"
+            rowKey="key"
+            columns={merchantColumns}
+            dataSource={merchantRows}
+            pagination={false}
+            scroll={{ x: 320 }}
+            locale={{ emptyText: <Typography.Text type="secondary">{t("merchantsEmpty")}</Typography.Text> }}
+          />
         </Card>
+          </Col>
+        </Row>
 
         {trends?.monthOverMonthChange != null && (
           <Card
@@ -553,7 +542,7 @@ export default function AnalyticsPage() {
             }}
           >
             <Typography.Text>
-              <strong>Insight:</strong>{" "}
+              <strong>{t("insightPrefix")}</strong>{" "}
               {t("insight", {
                 direction:
                   trends.monthOverMonthChange <= 0
@@ -565,25 +554,6 @@ export default function AnalyticsPage() {
           </Card>
         )}
 
-        <Card>
-          <Row gutter={[16, 16]} align="middle" justify="space-between">
-            <div>
-              <Typography.Title level={2} style={{ marginBottom: 0 }}>
-                {t("savingsCtaTitle")}
-              </Typography.Title>
-              <Typography.Text type="secondary">
-                {t("savingsCtaPrefix")}{" "}
-                <Typography.Text strong style={{ color: token.colorPrimaryText }}>
-                  {formatCurrency(2500000)}
-                </Typography.Text>{" "}
-                {t("savingsCtaSuffix")}
-              </Typography.Text>
-            </div>
-            <Link href="/transactions">
-              <Button type="primary">{t("applyOptimization")}</Button>
-            </Link>
-          </Row>
-        </Card>
       </Space>
     </DashboardLayout>
   );

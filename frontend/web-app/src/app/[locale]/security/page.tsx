@@ -7,12 +7,9 @@ import PageHeader from "@/components/PageHeader";
 import { Link } from "@/lib/navigation";
 import {
   ShieldCheck,
-  Fingerprint,
-  Key,
   Monitor,
 } from "@/components/icons";
 import {
-  Avatar,
   Button,
   Card,
   Col,
@@ -155,26 +152,7 @@ export default function SecurityPage() {
   return (
     <DashboardLayout>
       <SkipLink />
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-        actions={
-          <Tag
-            color="success"
-            icon={<ShieldCheck style={{ fontSize: 14 }} />}
-            style={{
-              marginInlineEnd: 0,
-              padding: "6px 14px",
-              fontSize: 12,
-              fontWeight: 600,
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-            }}
-          >
-            {t("mfaBiometric")}
-          </Tag>
-        }
-      />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         {/* Protection status banner */}
@@ -219,36 +197,25 @@ export default function SecurityPage() {
             <Card
               title={
                 <div>
-                  <Title level={2} style={{ margin: 0, fontSize: 18 }}>
-                    {t("securitySettings")}
+                  <Title level={2} style={{ margin: 0, fontSize: 16 }}>
+                    {t("accountProtection")}
                   </Title>
                   <Text type="secondary" style={{ fontSize: 13 }}>
-                    {t("mfaBiometric")}
+                    {t("accountProtectionSub")}
                   </Text>
                 </div>
               }
               style={{ height: "100%" }}
             >
               <div style={{ ...rowStyle, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
-                <Space size={14} align="center">
-                  <Avatar
-                    size={40}
-                    icon={<Fingerprint style={{ fontSize: 20 }} />}
-                    style={{
-                      flex: "none",
-                      backgroundColor: token.colorPrimaryBg,
-                      color: token.colorPrimaryText,
-                    }}
-                  />
-                  <div style={{ minWidth: 0 }}>
-                    <Text strong style={{ display: "block" }}>
-                      {t("mfaBiometric")}
-                    </Text>
-                    <Text type="secondary" style={{ fontSize: 13 }}>
-                      {t("twoFactorAuth")}
-                    </Text>
-                  </div>
-                </Space>
+                <div style={{ minWidth: 0 }}>
+                  <Text strong style={{ display: "block", fontSize: 14 }}>
+                    {t("mfaBiometric")}
+                  </Text>
+                  <Text type="secondary" style={{ fontSize: 13 }}>
+                    {t("biometricDesc")}
+                  </Text>
+                </div>
                 <Switch
                   checked={hasBiometric}
                   onChange={handleBiometricToggle}
@@ -257,31 +224,20 @@ export default function SecurityPage() {
               </div>
 
               <div style={rowStyle}>
-                <Space size={14} align="center">
-                  <Avatar
-                    size={40}
-                    icon={<Key style={{ fontSize: 20 }} />}
-                    style={{
-                      flex: "none",
-                      backgroundColor: token.colorPrimaryBg,
-                      color: token.colorPrimaryText,
-                    }}
-                  />
-                  <div style={{ minWidth: 0 }}>
-                    <Text strong style={{ display: "block" }}>
-                      {t("deviceToken")}
-                    </Text>
-                    <Text type="secondary" style={{ fontSize: 13 }}>
-                      {t("hardwareEncryption")}
-                    </Text>
-                  </div>
-                </Space>
+                <div style={{ minWidth: 0 }}>
+                  <Text strong style={{ display: "block", fontSize: 14 }}>
+                    {t("deviceToken")}
+                  </Text>
+                  <Text type="secondary" style={{ fontSize: 13 }}>
+                    {t("hardwareEncryption")}
+                  </Text>
+                </div>
                 <a
                   href="https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu/account/#/security/signingin"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <Button>{t("setupSsoAuthenticator")}</Button>
+                  <Button size="small">{t("setupSsoAuthenticator")}</Button>
                 </a>
               </div>
             </Card>
@@ -293,7 +249,7 @@ export default function SecurityPage() {
               title={
                 <Row justify="space-between" align="middle" gutter={[8, 8]}>
                   <Col>
-                    <Title level={2} style={{ margin: 0, fontSize: 18 }}>
+                    <Title level={2} style={{ margin: 0, fontSize: 16 }}>
                       {t("authenticatedSessions")}
                     </Title>
                   </Col>

@@ -9,11 +9,13 @@ import { z } from 'zod';
 import { notify as toast } from '@/lib/notify';
 import { Button, Card, Input, Space, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
+import { useUIStore } from '@/stores';
 import {
   BRAND_PANEL_BG,
   BRAND_PANEL_FG,
   BRAND_PANEL_MUTED,
   ON_BRAND,
+  ON_LIME,
 } from '@/theme/tokens';
 import AuthShell from '@/components/auth/AuthShell';
 
@@ -45,6 +47,7 @@ const labelStyle: React.CSSProperties = {
 export default function MerchantRegisterPage() {
   const router = useRouter();
   const t = useTranslations('merchantRegister');
+  const onPrimary = useUIStore((s) => s.theme === 'dark') ? ON_LIME : ON_BRAND;
   const merchantSchema = buildMerchantSchema(t);
   const merchantTypes = [
     { value: 'RETAIL', label: t('typeRetail'), description: t('typeRetailDescription') },
@@ -199,7 +202,7 @@ export default function MerchantRegisterPage() {
                     <Space size={12} align="center" style={{ width: '100%', justifyContent: 'space-between' }}>
                       <Space size={12} align="center">
                         <span style={{ width: 36, height: 36, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? 'var(--ant-color-primary)' : 'var(--ant-color-fill-secondary)', flex: 'none' }}>
-                          <Building2 style={{ width: 18, height: 18, color: selected ? ON_BRAND : 'var(--ant-color-text-tertiary)' }} />
+                          <Building2 style={{ width: 18, height: 18, color: selected ? onPrimary : 'var(--ant-color-text-tertiary)' }} />
                         </span>
                         <Typography.Text strong>{type.label}</Typography.Text>
                       </Space>

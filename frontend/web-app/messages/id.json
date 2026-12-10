@@ -75,6 +75,17 @@
     "profileMenu": "Menu profil pengguna",
     "sidebarNav": "Navigasi utama",
     "notificationsMenu": "Notifikasi (menu)",
+    "groupUtama": "Utama",
+    "groupUang": "Uang",
+    "groupAset": "Aset",
+    "groupAkun": "Akun",
+    "sidebarHistory": "Riwayat",
+    "sidebarScheduled": "Terjadwal",
+    "sidebarQris": "QRIS",
+    "sidebarPocket": "Pocket",
+    "sidebarNotifications": "Notifikasi",
+    "sidebarMerchant": "Merchant",
+    "mobileHome": "Beranda",
     "exchangeHistoryEmpty": "Tidak ada riwayat penukaran",
     "exchangeHistoryEmptyDesc": "Penukaran yang Anda lakukan akan muncul di sini.",
     "exchangeLoginRequired": "Silakan masuk untuk melakukan penukaran mata uang",
@@ -135,7 +146,7 @@
     "income": "Pemasukan",
     "expense": "Pengeluaran",
     "recentActivity": "Aktivitas Terakhir",
-    "quickActions": "Aksi Cepat",
+    "quickActions": "Aksi cepat",
     "futureTitle": "Masa Depan Finansial Anda.",
     "futureDesc": "Bangun portofolio investasi yang kuat langsung dari satu aplikasi. Dari reksa dana hingga emas digital, kami menyediakan instrumen terbaik untuk pertumbuhan aset Anda.",
     "startInvesting": "Mulai Berinvestasi",
@@ -157,14 +168,14 @@
     "budgetRemaining": "Sisa Anggaran",
     "budgetUsed": "Terpakai",
     "budgetOver": "Melebihi",
-    "quickActionsTitle": "Aksi Cepat",
+    "quickActionsTitle": "Aksi cepat",
     "quickActionsSubtitle": "Akses cepat ke fitur favorit Anda",
     "quickActionsDragHint": "Seret untuk mengatur ulang",
     "viewAllAnalytics": "Lihat Semua Analitik",
     "manageBudgets": "Kelola Anggaran",
-    "primaryBalance": "Saldo Utama",
-    "netWorth": "Kekayaan Bersih",
-    "cardHolder": "Pemegang Kartu",
+    "primaryBalance": "Saldo utama",
+    "netWorth": "Kekayaan bersih",
+    "cardHolder": "Card holder",
     "cardHolderName": "Pengguna PayU",
     "growthFactor": "vs bulan lalu",
     "totalGrowth": "vs bulan lalu",
@@ -392,7 +403,8 @@
     "closeSuccess": "Kantong berhasil ditutup",
     "closeError": "Gagal menutup kantong",
     "reserveProgressLabel": "Proporsi saldo cadangan",
-    "pocketProgressLabel": "Progres target {name}"
+    "pocketProgressLabel": "Progres target {name}",
+    "pocketCountBadge": "{count} pocket"
   },
   "transactions": {
     "date": "Tanggal",
@@ -533,7 +545,8 @@
     "recipientVerifiedLabel": "Penerima tersimpan",
     "recipientUnverifiedLabel": "Belum terverifikasi",
     "snapBadge": "SNAP-BI",
-    "emptyRecent": "Belum ada transaksi terbaru."
+    "emptyRecent": "Belum ada transaksi terbaru.",
+    "pinVerificationNote": "Diverifikasi dengan PIN transaksi Anda."
   },
   "bills": {
     "title": "Tagihan",
@@ -588,7 +601,13 @@
     "tablePeriod": "Periode",
     "tableReference": "Referensi",
     "tableStatus": "Status",
-    "tableAmount": "Nominal"
+    "tableAmount": "Nominal",
+    "statTotal": "Total tagihan",
+    "statPaymentCount": "Jumlah pembayaran",
+    "statAverage": "Rata-rata tagihan",
+    "statRecentPaymentsFoot": "{count} pembayaran terakhir",
+    "statPaymentCountFoot": "dari data pembayaran terbaru",
+    "statAverageFoot": "per pembayaran"
   },
   "cards": {
     "title": "Kartu",
@@ -651,7 +670,8 @@
     "tagActive": "AKTIF",
     "operationAtm": "Tarik tunai",
     "operationAtmDescription": "ATM dan teller",
-    "tagBlocked": "BLOKIR"
+    "tagBlocked": "BLOKIR",
+    "cardTransactionsTitle": "Transaksi kartu"
   },
   "investments": {
     "title": "Investasi",
@@ -711,7 +731,8 @@
     "buyProduct": "Tambah investasi {amount}",
     "sellProduct": "Jual",
     "accountLoadError": "Gagal memuat akun investasi",
-    "retry": "Coba lagi"
+    "retry": "Coba lagi",
+    "portfolioValueLabel": "Nilai portofolio"
   },
   "exchange": {
     "title": "Valuta asing",
@@ -833,7 +854,8 @@
     "insight": "Pengeluaran Anda {direction} {change}% dibanding periode sebelumnya.",
     "insightDown": "turun",
     "insightUp": "naik",
-    "totalSpending": "Total Keluar"
+    "totalSpending": "Total Keluar",
+    "insightPrefix": "Insight:"
   },
   "security": {
     "title": "Keamanan",
@@ -851,7 +873,10 @@
     "loginHistory": "Riwayat Login",
     "protectionLevel": "Level Proteksi Aktif",
     "securitySettings": "Pengaturan Keamanan",
-    "authenticatedSessions": "Sesi Terautentikasi",
+    "authenticatedSessions": "Perangkat aktif",
+    "accountProtection": "Perlindungan akun",
+    "accountProtectionSub": "Lapisan keamanan yang aktif",
+    "biometricDesc": "Sidik jari untuk masuk dan transaksi besar",
     "biometricChallengeFailed": "Gagal mendapatkan challenge biometrik",
     "biometricDisableFailed": "Gagal menonaktifkan biometrik",
     "biometricEnableFailed": "Gagal mengaktifkan biometrik",
@@ -887,7 +912,7 @@
     "filterSecurity": "Keamanan",
     "filterUnread": "Belum Dibaca",
     "historyCleared": "Riwayat notifikasi telah dibersihkan",
-    "markAllRead": "Tandai Semua Dibaca",
+    "markAllRead": "Tandai dibaca",
     "markRead": "Tandai Dibaca",
     "notificationDeleted": "Notifikasi dihapus",
     "searchLabel": "Cari notifikasi",
@@ -988,13 +1013,21 @@
     "participantCount": "{count} peserta",
     "emptyTitle": "Belum ada Split Bill",
     "emptyDescription": "Buat split bill pertama Anda untuk membagi tagihan bersama teman.",
-    "startSplitBill": "Mulai Split Bill"
+    "startSplitBill": "Mulai Split Bill",
+    "createPanelTitle": "Buat tagihan baru",
+    "createPanelSubtitle": "Masukkan total dan pilih peserta",
+    "summaryTitle": "Rincian",
+    "recentTitle": "Terakhir",
+    "summaryTotalLabel": "Total",
+    "summaryParticipantsLabel": "Peserta",
+    "summaryPerPersonLabel": "Per orang",
+    "participantCountPeople": "{count} orang"
   },
   "support": {
     "title": "Bantuan",
     "subtitle": "Kami siap membantu, 24/7.",
     "contactUs": "Hubungi Kami",
-    "faqs": "Tanya Jawab",
+    "faqs": "Pertanyaan umum",
     "liveChat": "Bantuan Langsung",
     "liveChatDesc": "Obrolan real-time dengan agen dukungan kami",
     "email": "Protokol Email",
@@ -1013,12 +1046,32 @@
       "fraudPrevention": "Protokol Pencegahan Penipuan",
       "fraudPreventionDesc": "Langkah tindakan untuk aktivitas akun mencurigakan"
     },
-    "systemStatus": "Status Layanan",
-    "searchPlaceholder": "Cari topik bantuan",
+    "systemStatus": "Status layanan",
+    "searchPlaceholder": "Cari topik bantuan, mis. transfer tertunda",
     "noFaqs": "Tidak ada topik yang cocok.",
     "systemIntegrity": "Integritas Sistem Aktif.",
     "systemStatusUnavailable": "Status infrastruktur belum tersedia. Hubungi tim operasional untuk informasi real-time.",
-    "viewHealth": "Lihat Status Kesehatan"
+    "viewHealth": "Lihat Status Kesehatan",
+    "faqsSub": "Jawaban cepat untuk hal yang sering ditanyakan",
+    "activeTickets": "Tiket aktif",
+    "openTickets": "{count} terbuka",
+    "noActiveTickets": "Belum ada tiket aktif.",
+    "ticketsUnavailable": "Tiket aktif belum tersedia.",
+    "loadingTickets": "Memuat tiket…",
+    "subject": "Subjek",
+    "subjectPlaceholder": "Ringkas masalah Anda",
+    "message": "Pesan",
+    "messagePlaceholder": "Ceritakan detailnya...",
+    "send": "Kirim",
+    "messageSent": "Pesan terkirim.",
+    "messageSendFailed": "Gagal mengirim pesan.",
+    "ticketStatus": {
+      "OPEN": "Terbuka",
+      "IN_PROGRESS": "Diproses",
+      "WAITING_CUSTOMER": "Menunggu balasan Anda",
+      "RESOLVED": "Selesai",
+      "CLOSED": "Ditutup"
+    }
   },
   "legal": {
     "privacy": {
@@ -1140,6 +1193,8 @@
       },
       "registrationFailed": "Pendaftaran gagal. Silakan coba lagi.",
       "redirect": "Mengalihkan ke halaman login...",
+      "openAccount": "Buka rekening",
+      "openAccountLead": "Gratis, tanpa biaya admin bulanan.",
       "branding": {
         "quote": "Rekening dalam lima menit.",
         "desc": "Verifikasi identitas sekali, nikmati seluruh layanan PayU.",
@@ -1222,7 +1277,8 @@
     "accountId": "ID Akun",
     "status": "Status",
     "ekycVerified": "eKYC Terverifikasi",
-    "syncProfile": "Sinkronisasi Profil",
+    "nik": "NIK",
+    "syncProfile": "Simpan profil",
     "clearSession": "Hapus Sesi",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -1317,7 +1373,8 @@
     "publicKey": "Kunci Publik",
     "noPublicKey": "Kunci publik belum dikonfigurasi",
     "loadError": "Gagal memuat data merchant",
-    "retry": "Coba lagi"
+    "retry": "Coba lagi",
+    "pageTitle": "Merchant"
   },
   "merchantRegister": {
     "title": "Daftar Merchant Baru",
@@ -1481,7 +1538,8 @@
     "offersSubtitle": "Pre-approved, tanpa dokumen tambahan",
     "applyNow": "Ajukan",
     "activatePayLater": "Aktifkan PayLater",
-    "processing": "Memproses..."
+    "processing": "Memproses...",
+    "offersEmpty": "Belum ada penawaran pinjaman yang tersedia."
   },
   "qris": {
     "title": "Bayar QRIS",
@@ -1543,5 +1601,99 @@
     "claim": "Klaim",
     "codeCopied": "Kode promo disalin",
     "copyFailed": "Gagal menyalin kode promo"
+  },
+  "backoffice": {
+    "legal": {
+      "title": "Legal",
+      "subtitle": "Dokumen hukum dan versi yang berlaku.",
+      "publicTerms": "Ketentuan publik",
+      "documentsTitle": "Dokumen hukum",
+      "documentsSub": "Diperbarui tim legal",
+      "notAvailable": "Belum tersedia",
+      "documentsEmpty": "Belum ada dokumen hukum yang tersedia melalui API",
+      "documentsNoneShown": "Tidak ada dokumen yang ditampilkan",
+      "privacyPolicy": "Kebijakan privasi",
+      "approval": "Persetujuan",
+      "none": "Belum ada",
+      "approvalEmpty": "Belum ada dokumen yang menunggu persetujuan legal",
+      "columnDocument": "Dokumen",
+      "columnStatus": "Status",
+      "columnVersion": "Versi",
+      "columnAction": "Aksi"
+    },
+    "legalPrivacy": {
+      "title": "Legal Privacy",
+      "subtitle": "Kebijakan privasi, data pribadi, dan pelaporan kerentanan.",
+      "privacyPolicyTitle": "Kebijakan Privasi",
+      "noPublishedVersion": "Belum ada versi kebijakan yang dipublikasikan",
+      "dataCollectedTitle": "Data yang kami kumpulkan",
+      "purposeTitle": "Tujuan penggunaan",
+      "rightsTitle": "Hak Anda (UU PDP)",
+      "retentionTitle": "Retensi",
+      "policyTextEmpty": "Belum ada teks kebijakan yang dipublikasikan tim legal.",
+      "officialPolicyNote": "Kebijakan resmi hanya berlaku setelah dipublikasikan tim legal.",
+      "vulnerabilityTitle": "Pelaporan kerentanan",
+      "vulnerabilityEmpty": "Belum ada prosedur pelaporan kerentanan yang dipublikasikan",
+      "dataRequestsTitle": "Permintaan data",
+      "dataRequestsEmpty": "Belum ada permintaan data pribadi yang tercatat",
+      "mappingTitle": "Pemetaan data pribadi",
+      "mappingSub": "Data catalog · tier akses",
+      "columnField": "Field",
+      "columnClassification": "Klasifikasi",
+      "columnStorage": "Penyimpanan",
+      "columnRetention": "Retensi",
+      "columnEncryption": "Enkripsi",
+      "mappingEmpty": "Belum ada pemetaan data pribadi yang tercatat",
+      "download": "Unduh",
+      "proposeChange": "Usulkan perubahan",
+      "actionsHint": "Tersedia setelah dokumen dan alur persetujuan tersambung ke API."
+    },
+    "dashboard": {
+      "transactionVolumeTitle": "Volume transaksi",
+      "last7Days": "7 hari terakhir",
+      "transactionVolumeEmpty": "Data volume transaksi belum tersedia",
+      "serviceHealthTitle": "Kesehatan layanan",
+      "serviceHealthEmpty": "Status kesehatan layanan belum tersedia",
+      "todayActivityTitle": "Aktivitas hari ini",
+      "todayActivitySub": "Operator dan sistem",
+      "auditLogTitle": "Audit log",
+      "todayActivityEmpty": "Belum ada aktivitas operator yang tersedia"
+    },
+    "fraud": {
+      "scoreDistributionTitle": "Distribusi skor",
+      "topRulesTitle": "Aturan paling aktif",
+      "alertsEmpty": "Belum ada alert untuk didistribusikan",
+      "ruleStatsEmpty": "Statistik aturan fraud belum tersedia",
+      "severityLow": "Rendah",
+      "severityMedium": "Sedang",
+      "severityHigh": "Tinggi",
+      "severityCritical": "Kritis"
+    },
+    "campaigns": {
+      "performanceTitle": "Performa kampanye",
+      "dailyReachTitle": "Jangkauan harian",
+      "reachEmpty": "Metrik jangkauan kampanye belum tersedia",
+      "channel": "Kanal",
+      "channelDistributionEmpty": "Distribusi kanal kampanye belum tersedia"
+    },
+    "cms": {
+      "quickEditorTitle": "Editor cepat",
+      "quickEditorSub": "Isi konten disusun di editor sebelum dipublikasikan"
+    },
+    "compliance": {
+      "controlsTitle": "Kontrol kepatuhan",
+      "controlsEmpty": "Belum ada kontrol dari laporan audit yang dimuat",
+      "findingsTitle": "Temuan",
+      "findingsEmpty": "Belum ada temuan dari laporan audit yang dimuat"
+    },
+    "customers": {
+      "supportChannelTitle": "Kanal masuk",
+      "supportChannelEmpty": "Data kanal tiket belum tersedia"
+    },
+    "fx": {
+      "rateEditorTitle": "Editor kurs",
+      "manualAdjustmentEmpty": "Penyesuaian kurs manual belum tersedia",
+      "manualPublishNote": "Perubahan kurs dipublikasikan manual dan tercatat di audit log."
+    }
   }
 }

@@ -26,23 +26,25 @@ const FONT_FAMILY = 'Inter, system-ui, sans-serif';
  */
 
 // Wise core (wise/DESIGN.md colors.*)
-const BRAND = '#054d28'; // design --brand; primary seed for fills, buttons, links
-const BRAND_HOVER = '#0b6b3a'; // design --brand-2
+export const BRAND = '#054d28'; // design --brand; primary seed for fills, buttons, links
+export const BRAND_HOVER = '#0b6b3a'; // design --brand-2
 const BRAND_ACTIVE = '#043a1e'; // design --brand-3
 const LIME = '#9fe870'; // accent; 1.47:1 on white (fills only), 13.05:1 under ink labels
 const LIME_HOVER = '#cdffad'; // primary-active
+export const DARK_BRAND_HOVER = '#7fd94b'; // figcraft dark --brand-2 (status numerals)
+export const DARK_BRAND_ACTIVE = '#c7f5a8'; // figcraft dark --brand-3
 export const LIME_ACTIVE = '#c5edab'; // primary-neutral; exported for page accents
 const LIME_PALE = '#e2f6d5'; // primary-pale
-const INK = '#0e0f0c'; // text + dark surface; 19.23:1 on white
+export const INK = '#0e0f0c'; // text + dark surface; 19.23:1 on white
 const INK_DEEP = '#163300'; // 13.93:1 on white
-const BODY = '#454745'; // secondary text; 9.37:1 on white
-const CANVAS_SOFT = '#e8ebe6'; // sage layout surface
+export const BODY = '#454745'; // secondary text; 9.37:1 on white
+export const CANVAS_SOFT = '#e8ebe6'; // sage layout surface
 const POSITIVE = '#2ead4b'; // success seed (fills); 2.92:1 on white, never text
 const POSITIVE_DEEP = '#054d28'; // success/warning-safe text; 10.01:1 on white
 const INFO = '#38c8ff'; // info seed (fills); 1.93:1 on white, never text
 const WARNING = '#ffd11a'; // warning seed (fills); 1.46:1 on white, never text
 const WARNING_CONTENT = '#4a3b1c'; // text on warning surfaces; 7.44:1 on #ffd11a
-const NEGATIVE = '#d03238'; // 5.01:1 on white, both directions
+export const NEGATIVE = '#d03238'; // 5.01:1 on white, both directions
 const NEGATIVE_HOVER = '#a72027'; // 7.29:1 under white labels
 const NEGATIVE_ACTIVE = '#a7000d'; // 7.93:1 under white labels
 const NEGATIVE_BG = '#320707'; // dark maroon callouts; 17.96:1 under white
@@ -110,6 +112,9 @@ export const lightTokens: SeedTokens = {
 
 export const darkTokens: SeedTokens = {
   ...lightTokens,
+  colorPrimary: LIME,
+  colorPrimaryHover: DARK_BRAND_HOVER,
+  colorPrimaryActive: DARK_BRAND_ACTIVE,
   colorError: '#FF6B6B', // dark seed, maps to #dc5e5e (5.09:1 on #141414)
   colorWarning: '#FFB800', // dark seed, maps to #dc9f03 (7.90:1 on #141414)
   colorErrorHover: '#ff8a8a',
@@ -245,6 +250,7 @@ export const darkComponentTokens: ComponentTokens = {
   },
   Button: {
     ...sharedButtonTokens,
+    primaryColor: ON_LIME, // ink label on the dark lime fill
     // Danger labels only: white on the dark-mapped red fill (#dc5e5e) is
     // 3.62:1; black is 5.8:1. Primary buttons keep ink labels per F-01.
     dangerColor: '#000000',

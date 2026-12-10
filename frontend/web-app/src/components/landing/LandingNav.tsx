@@ -4,9 +4,12 @@ import { Link } from "@/lib/navigation";
 import { useTranslations } from "next-intl";
 import { Menu, X } from "@/components/icons";
 import { Button, Flex } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export const NAV_TARGETS = ["fitur", "cara-kerja", "keamanan"] as const;
+
+// Design hairline is `--line-strong`; derive it from the theme text colour.
+const HAIRLINE = "color-mix(in srgb, var(--ant-color-text) 25%, transparent)";
 
 export interface LandingNavProps {
   /** Brand mark rendered by the server (serializable node). */
@@ -14,13 +17,22 @@ export interface LandingNavProps {
 }
 
 /**
- * Landing nav-bar (figcraft/web/index.html `mkt-nav`): sticky bar, muted
- * 14/500 links, Masuk ghost + Buka rekening primary actions.
+ * Landing nav-bar (figcraft/web/index.html `mkt-nav`): transparent over the
+ * hero gradient, blurred hairline after scroll, 13/500 links, pill `Masuk`
+ * ghost + emerald `Buka rekening →` actions.
  * The ONLY client leaf in the landing header - everything else is server.
  */
 export function LandingNav({ brand }: LandingNavProps) {
   const t = useTranslations("landing");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const handleNavClick = (e: React.MouseEvent, targetId: string) => {
     e.preventDefault();
@@ -34,14 +46,22 @@ export function LandingNav({ brand }: LandingNavProps) {
     keamanan: t("nav.security"),
   };
 
+  const arrowSvg = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ width: 16, height: 16 }}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+
   return (
     <header
       style={{
         position: "sticky",
         top: 0,
         zIndex: 50,
-        borderBottom: `1px solid var(--ant-color-border-secondary)`,
-        background: "var(--ant-color-bg-container)",
+        borderBottom: `1px solid ${scrolled ? HAIRLINE : "transparent"}`,
+        background: scrolled ? "color-mix(in srgb, var(--ant-color-bg-layout) 86%, transparent)" : "transparent",
+        backdropFilter: scrolled ? "blur(16px)" : undefined,
       }}
     >
       <style>{`
@@ -51,7 +71,7 @@ export function LandingNav({ brand }: LandingNavProps) {
         @media (min-width: 640px) {
           .payu-landing-ctas { display: inline-flex !important; }
         }
-        @media (min-width: 768px) {
+        @media (min-width: 861px) {
           .payu-landing-links { display: inline-flex !important; }
           .payu-landing-burger { display: none !important; }
         }
@@ -61,9 +81,9 @@ export function LandingNav({ brand }: LandingNavProps) {
         justify="space-between"
         gap={16}
         className="payu-landing-bar"
-        style={{ maxWidth: 1200, margin: "0 auto", padding: "0 16px" }}
+        style={{ maxWidth: 1240, margin: "0 auto", padding: "0 20px" }}
       >
-        <Flex align="center" gap={32} style={{ minWidth: 0 }}>
+        <Flex align="center" gap={24} style={{ minWidth: 0 }}>
           <Link
             href={"/"}
             aria-label="PayU, beranda"
@@ -85,7 +105,7 @@ export function LandingNav({ brand }: LandingNavProps) {
                 type="text"
                 href={`#${target}`}
                 onClick={(e) => handleNavClick(e, target)}
-                style={{ fontWeight: 500, fontSize: 14, color: "var(--ant-color-text-secondary)", padding: 0 }}
+                style={{ fontWeight: 500, fontSize: 13, color: "var(--ant-color-text-secondary)", padding: 0 }}
               >
                 {navLabels[target]}
               </Button>
@@ -95,7 +115,7 @@ export function LandingNav({ brand }: LandingNavProps) {
               style={{
                 cursor: "pointer",
                 textDecoration: "none",
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 500,
                 color: "var(--ant-color-text-secondary)",
               }}
@@ -108,13 +128,26 @@ export function LandingNav({ brand }: LandingNavProps) {
         <Flex align="center" gap={8}>
           <span className="payu-landing-ctas" style={{ gap: 8, alignItems: "center" }}>
             <Link href={"/login"} style={{ cursor: "pointer", textDecoration: "none" }}>
-              <Button type="text">{t("nav.login")}</Button>
+              <Button
+                type="default"
+                style={{ height: 44, padding: "0 18px", borderRadius: 9999, borderColor: HAIRLINE, background: "transparent", fontSize: 13, fontWeight: 600 }}
+              >
+                {t("nav.login")}
+              </Button>
             </Link>
             <Link
               href={"/onboarding"}
               style={{ cursor: "pointer", textDecoration: "none" }}
             >
-              <Button type="primary">{t("nav.openAccount")}</Button>
+              <Button
+                type="primary"
+                style={{ height: 44, padding: "0 18px", borderRadius: 9999, fontSize: 13, fontWeight: 600 }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  {t("nav.openAccount")}
+                  {arrowSvg}
+                </span>
+              </Button>
             </Link>
           </span>
           <Button
@@ -139,7 +172,7 @@ export function LandingNav({ brand }: LandingNavProps) {
         <nav
           aria-label="Mobile"
           style={{
-            borderTop: `1px solid var(--ant-color-border-secondary)`,
+            borderTop: `1px solid ${HAIRLINE}`,
             background: "var(--ant-color-bg-container)",
           }}
         >
@@ -185,7 +218,7 @@ export function LandingNav({ brand }: LandingNavProps) {
                 href={"/login"}
                 style={{ cursor: "pointer", textDecoration: "none", flex: 1 }}
               >
-                <Button type="default" block>
+                <Button type="default" block style={{ borderRadius: 9999 }}>
                   {t("nav.login")}
                 </Button>
               </Link>
@@ -193,7 +226,7 @@ export function LandingNav({ brand }: LandingNavProps) {
                 href={"/onboarding"}
                 style={{ cursor: "pointer", textDecoration: "none", flex: 1 }}
               >
-                <Button type="primary" block>
+                <Button type="primary" block style={{ borderRadius: 9999 }}>
                   {t("nav.openAccount")}
                 </Button>
               </Link>

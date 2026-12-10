@@ -206,4 +206,13 @@ describe("SplitBillPage", () => {
     expect(request.participants[0].amountOwed).toBe("150000");
     expect(request.participants[1].amountOwed).toBe("150000");
   });
+  it('shows the design summary beside the create bill form', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SplitBillPage />);
+    await openCreateForm(user);
+
+    expect(screen.getByText('Buat tagihan baru')).toBeInTheDocument();
+    expect(screen.getByText('Rincian')).toBeInTheDocument();
+    expect(screen.getByText('Per orang')).toBeInTheDocument();
+  });
 });

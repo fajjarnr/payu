@@ -1,12 +1,14 @@
 'use client';
+import { useTranslations } from 'next-intl';
 
 import { Link } from '@/lib/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Users, AlertTriangle, Headphones, FileText, ClipboardCheck, ArrowUpRight, Gift, Store, TrendingUp, RefreshCw } from '@/components/icons';
 import { BackofficeService, BackofficeKycStatus, FraudCaseStatus, CustomerCaseStatus } from '@/services';
-import { Button, Space, Typography } from 'antd';
+import { Button, Card, Col, Empty, Row, Space, Typography } from 'antd';
 import PageHeader from '@/components/PageHeader';
 import StatCards from './_components/StatCards';
+import PanelTitle from './_components/PanelTitle';
 import type { CSSProperties } from 'react';
 
 const tileStyle: CSSProperties = {
@@ -19,6 +21,7 @@ const tileStyle: CSSProperties = {
 };
 
 export default function BackofficeDashboard() {
+  const t = useTranslations('backoffice');
   const { data: kyc, refetch: refetchKyc } = useQuery({
     queryKey: ['kyc-reviews', 'PENDING', 0],
     queryFn: () => BackofficeService.getKycReviews(BackofficeKycStatus.PENDING, 0),
@@ -82,10 +85,32 @@ export default function BackofficeDashboard() {
         ]}
       />
 
-      <div>
-        <Typography.Title level={3} style={{ margin: '0 0 12px' }}>
-          Akses cepat
-        </Typography.Title>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={16}>
+          <Card
+            style={{ borderRadius: 24, height: '100%' }}
+            title={<PanelTitle title={t('dashboard.transactionVolumeTitle')} subtitle={t('dashboard.last7Days')} />}
+          >
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={t('dashboard.transactionVolumeEmpty')}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} xl={8}>
+          <Card
+            style={{ borderRadius: 24, height: '100%' }}
+            title={<PanelTitle title={t('dashboard.serviceHealthTitle')} />}
+          >
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={t('dashboard.serviceHealthEmpty')}
+            />
+          </Card>
+        </Col>
+      </Row>
+
+      <Card title={<PanelTitle title="Akses cepat" />} style={{ borderRadius: 24 }}>
         <div
           style={{
             display: 'grid',
@@ -138,7 +163,22 @@ export default function BackofficeDashboard() {
             </Link>
           ))}
         </div>
-      </div>
+      </Card>
+
+      <Card
+        title={<PanelTitle title={t('dashboard.todayActivityTitle')} subtitle={t('dashboard.todayActivitySub')} />}
+        extra={
+          <Link href="/backoffice/compliance">
+            <Button type="link" size="small">{t('dashboard.auditLogTitle')}</Button>
+          </Link>
+        }
+        style={{ borderRadius: 24 }}
+      >
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={t('dashboard.todayActivityEmpty')}
+        />
+      </Card>
     </Space>
   );
 }

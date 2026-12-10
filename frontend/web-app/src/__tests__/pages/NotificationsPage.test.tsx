@@ -48,7 +48,7 @@ describe('NotificationsPage', () => {
 
   it('should render action buttons', () => {
     renderWithIntl(<NotificationsPage />);
-    expect(screen.getByText('Tandai Semua Dibaca')).toBeInTheDocument();
+    expect(screen.getByText('Tandai dibaca')).toBeInTheDocument();
   });
 
   it('should render empty state when no notifications', () => {

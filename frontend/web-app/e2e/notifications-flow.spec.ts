@@ -17,7 +17,7 @@ test.describe('Notifications Flow', () => {
   });
 
   test('should display action buttons', async ({ authPage: page }) => {
-    await expect(page.getByText('Tandai Semua Dibaca')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Tandai dibaca')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Hapus Semua')).toBeVisible();
   });
 

@@ -25,9 +25,10 @@ import {
   useResumeScheduledTransfer,
 } from '@/hooks';
 import { useAuthStore } from '@/stores/authStore';
+import { useUIStore } from '@/stores';
 import type { ScheduledTransfer } from '@/services/TransactionService';
 import { addCurrency, asMoney, formatCurrency, parseCurrencyExact } from '@/lib/currency';
-import { ON_BRAND } from '@/theme/tokens';
+import { ON_BRAND, ON_LIME } from '@/theme/tokens';
 import { SkipLink } from "@/lib/a11y";
 
 const { Title, Text } = Typography;
@@ -92,6 +93,7 @@ function ScheduledStat({ label, value, icon: Icon, tone = 'default', foot }: Sch
 export default function ScheduledTransfersPage() {
   const t = useTranslations("scheduledTransfers");
   const { token } = theme.useToken();
+  const onPrimary = useUIStore((s) => s.theme === 'dark') ? ON_LIME : ON_BRAND;
   const { accountId: storeAccountId } = useAuthStore();
   const accountId = storeAccountId ?? '';
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
@@ -257,7 +259,7 @@ export default function ScheduledTransfersPage() {
           subtitle={t("subtitle")}
           actions={
             <Link href="/transfer">
-              <Button type="primary">
+              <Button type="primary" size="small">
                 <Plus style={{ marginRight: 8 }} /> {t('newSchedule')}
               </Button>
             </Link>
@@ -435,7 +437,7 @@ export default function ScheduledTransfersPage() {
                           fontWeight: 600,
                           fontSize: 12,
                           ...(index === 0
-                            ? { backgroundColor: token.colorPrimary, color: ON_BRAND }
+                            ? { backgroundColor: token.colorPrimary, color: onPrimary }
                             : {
                                 backgroundColor: token.colorPrimaryBg,
                                 border: `1px solid ${token.colorPrimaryBorder}`,

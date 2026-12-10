@@ -14,7 +14,13 @@ vi.mock("next-intl", () => ({
       liveChat: "Bantuan Langsung",
       email: "Protokol Email",
       phone: "Panggilan Suara",
-      faqs: "Repositori Inteligensi",
+      faqs: "Pertanyaan umum",
+      activeTickets: "Tiket aktif",
+      noActiveTickets: "Belum ada tiket aktif.",
+      subject: "Subjek",
+      message: "Pesan",
+      send: "Kirim",
+      sendMessage: "Kirim Pesan",
     };
     return map[key] || key;
   },
@@ -37,8 +43,10 @@ vi.mock("@/hooks/useSupport", () => ({
   useTickets: () => ({
     data: [],
     isLoading: false,
+    isError: false,
   }),
   useCreateTicket: () => ({
+    mutate: vi.fn(),
     mutateAsync: vi.fn(),
     isPending: false,
   }),
@@ -106,10 +114,10 @@ describe("SupportPage", () => {
         <SupportPage />
       </QueryClientProvider>,
     );
-    expect(screen.getByText("Repositori Inteligensi")).toBeInTheDocument();
+    expect(screen.getByText("Pertanyaan umum")).toBeInTheDocument();
   });
 
-  it("should render system status", () => {
+  it("should render active tickets and message form", () => {
     render(
       <QueryClientProvider
         client={
@@ -119,7 +127,11 @@ describe("SupportPage", () => {
         <SupportPage />
       </QueryClientProvider>,
     );
-    expect(screen.getByText("Gateway: —")).toBeInTheDocument();
-    expect(screen.getByText("Backend: —")).toBeInTheDocument();
+    expect(screen.getByText("Tiket aktif")).toBeInTheDocument();
+    expect(screen.getByText("Belum ada tiket aktif.")).toBeInTheDocument();
+    expect(screen.getByText("Kirim Pesan")).toBeInTheDocument();
+    expect(screen.getByText("Subjek")).toBeInTheDocument();
+    expect(screen.getByText("Pesan")).toBeInTheDocument();
+    expect(screen.getByText("Kirim")).toBeInTheDocument();
   });
 });

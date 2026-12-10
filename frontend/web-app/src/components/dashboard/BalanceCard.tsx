@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { ArrowUpRight, ArrowDownRight } from "@/components/icons";
 import { Link } from "@/lib/navigation";
 import VIPBadge from "@/components/personalization/VIPBadge";
-import { Card, Col, Row, Skeleton, Space, Tag, Typography, theme } from "antd";
+import { Card, Col, Row, Skeleton, Space, Typography, theme } from "antd";
 import { formatCurrency } from "@/lib/currency";
 import { CARD_ART_GRADIENT, BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED, LIME_ACCENT, ON_PRIMARY } from "@/theme/tokens";
 
@@ -73,30 +73,10 @@ export default function BalanceCard({
           }}
         >
           <Row justify="space-between" align="top" wrap={false}>
-            <Space orientation="vertical" size={4} style={{ minWidth: 0 }}>
-              <Text strong style={{ fontSize: 13, color: BRAND_PANEL_MUTED }}>
-                {t("primaryBalance")}
-              </Text>
-              <Text style={{ fontSize: 12, color: BRAND_PANEL_MUTED }}>
-                {new Date().toLocaleDateString(bcp47Locale, {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                })}
-              </Text>
-            </Space>
-            <Space size={8} align="center">
-              <VIPBadge size="sm" variant="badge" />
-              <div
-                aria-hidden="true"
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
-                  backgroundColor: LIME_ACCENT,
-                }}
-              />
-            </Space>
+            <Text strong style={{ fontSize: 13, color: BRAND_PANEL_MUTED }}>
+              {t("primaryBalance")}
+            </Text>
+            <VIPBadge size="sm" variant="badge" />
           </Row>
 
           <Space orientation="vertical" size={12}>
@@ -114,42 +94,26 @@ export default function BalanceCard({
                 locale: bcp47Locale,
               })}
             </Title>
-            <Space size={12} align="center" wrap>
-              {percentage != null ? (
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                    padding: "2px 10px",
-                    borderRadius: 9999,
-                    background: "rgba(159, 232, 112, 0.16)",
-                    color: LIME_ACCENT,
-                    fontWeight: 600,
-                    fontSize: 12,
-                    fontVariantNumeric: "tabular-nums",
-                  }}
-                >
-                  {percentage < 0 ? (
-                    <ArrowDownRight style={{ width: 14, height: 14 }} />
-                  ) : (
-                    <ArrowUpRight style={{ width: 14, height: 14 }} />
-                  )}
-                  {percentage < 0 ? `${percentage}%` : `+${percentage}%`}
-                </span>
-              ) : (
-                <Text strong style={{ color: BRAND_PANEL_MUTED }}>
-                  --
-                </Text>
-              )}
+            <Space size={8} align="center" wrap>
               <Text
+                strong
                 style={{
-                  fontSize: 12,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                  color: BRAND_PANEL_MUTED,
+                  color: LIME_ACCENT,
+                  fontSize: 13,
+                  fontVariantNumeric: "tabular-nums",
                 }}
               >
+                {percentage == null
+                  ? "--"
+                  : `${percentage < 0 ? "" : "+"}${percentage.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`}
+                {percentage != null &&
+                  (percentage < 0 ? (
+                    <ArrowDownRight style={{ width: 14, height: 14, marginLeft: 4 }} />
+                  ) : (
+                    <ArrowUpRight style={{ width: 14, height: 14, marginLeft: 4 }} />
+                  ))}
+              </Text>
+              <Text style={{ fontSize: 12, color: BRAND_PANEL_MUTED }}>
                 {t("growthFactor")}
               </Text>
             </Space>
@@ -391,11 +355,7 @@ export default function BalanceCard({
               <Text
                 type="secondary"
                 strong
-                style={{
-                  fontSize: 12,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                }}
+                style={{ fontSize: 13 }}
               >
                 {t("netWorth")}
               </Text>
@@ -472,15 +432,7 @@ export default function BalanceCard({
                     --
                   </Text>
                 )}
-                <Text
-                  type="secondary"
-                  strong
-                  style={{
-                    fontSize: 12,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                  }}
-                >
+                <Text type="secondary" style={{ fontSize: 12 }}>
                   {t("totalGrowth")}
                 </Text>
               </Space>
@@ -516,15 +468,7 @@ function SummaryItem({
     <Card data-testid={testId} style={{ height: "100%" }}>
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Row justify="space-between" align="middle">
-          <Text
-            type="secondary"
-            strong
-            style={{
-              fontSize: 12,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-            }}
-          >
+          <Text type="secondary" strong style={{ fontSize: 13 }}>
             {label}
           </Text>
           <div
@@ -560,19 +504,23 @@ function SummaryItem({
             {formatCurrency(amount, { symbol: currency, locale: bcp47Locale })}
           </Title>
           <Space size={8} align="center">
-            <Tag variant="filled" color={isPositive ? "success" : "error"}>
-              {isPositive ? "+" : ""}
-              {change}%
-            </Tag>
             <Text
-              type="secondary"
               strong
               style={{
                 fontSize: 12,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
+                color: isPositive
+                  ? "var(--ant-color-success-text-active)"
+                  : "var(--ant-color-error)",
               }}
             >
+              {isPositive ? (
+                <ArrowUpRight style={{ width: 14, height: 14, marginRight: 4 }} />
+              ) : (
+                <ArrowDownRight style={{ width: 14, height: 14, marginRight: 4 }} />
+              )}
+              {`${change > 0 ? "+" : ""}${change.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`}
+            </Text>
+            <Text type="secondary" style={{ fontSize: 12 }}>
               {t("thisMonth")}
             </Text>
           </Space>

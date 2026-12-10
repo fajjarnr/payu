@@ -24,6 +24,7 @@ import {
   Tabs,
   Card,
   Space,
+  Flex,
   Row,
   Col,
   Divider,
@@ -47,15 +48,18 @@ import { asMoney, formatCurrency } from "@/lib/currency";
 import { notify as toast } from "@/lib/notify";
 import { SkipLink } from "@/lib/a11y";
 import { useTranslations } from "next-intl";
+import { useUIStore } from '@/stores';
 import {
   BRAND_PANEL_FG,
   ON_PRIMARY,
   ON_BRAND,
+  ON_LIME,
 } from '@/theme/tokens';
 
 export default function LendingPage() {
   const { token } = theme.useToken();
   const t = useTranslations("lending");
+  const onPrimary = useUIStore((s) => s.theme === 'dark') ? ON_LIME : ON_BRAND;
   const { user } = useAuthStore();
   const userId = user?.id ?? "";
   const { data: creditScoreData, isLoading: isLoadingScore } =
@@ -113,34 +117,10 @@ export default function LendingPage() {
     }
   };
 
-  const loanProducts = [
-    {
-      name: "Pinjaman Personal",
-      description:
-        "Pembiayaan fleksibel untuk kebutuhan pribadi dengan bunga kompetitif",
-      minAmount: "2000000",
-      maxAmount: "50000000",
-      interestRate: "12.5% p.a",
-      tenure: "6 - 36 bulan",
-      processingTime: "1-2 hari kerja",
-      icon: FileText,
-      color: token.colorPrimaryText,
-      bg: token.colorPrimaryBg,
-    },
-    {
-      name: "Pinjaman Multiguna",
-      description:
-        "Gunakan aset Anda sebagai jaminan untuk limit pinjaman lebih tinggi",
-      minAmount: "10000000",
-      maxAmount: "200000000",
-      interestRate: "10% p.a",
-      tenure: "12 - 60 bulan",
-      processingTime: "3-5 hari kerja",
-      icon: TrendingUp,
-      color: token.colorSuccessText,
-      bg: token.colorSuccessBg,
-    },
-  ];
+  // The API exposes approved offers, not marketing copy: show only real ones.
+  const loanProducts = (preApprovals ?? []).filter(
+    (offer) => offer.status === "APPROVED",
+  );
 
   const payLaterStats = {
     creditLimit: payLaterData?.creditLimit ?? "0",
@@ -207,7 +187,7 @@ export default function LendingPage() {
               children: (
                 <Space orientation="vertical" size={16} style={{ width: "100%" }}>
                   <Row gutter={[16, 16]}>
-                    <Col xs={24} lg={16}>
+                    <Col xs={24} lg={9}>
                       <Card
                         style={{
                           background: `linear-gradient(135deg, ${token.colorText}, ${token.colorTextSecondary})`,
@@ -352,7 +332,7 @@ export default function LendingPage() {
                         />
                       </Card>
                     </Col>
-                    <Col xs={24} lg={8}>
+                    <Col xs={24} lg={15}>
                       <Card style={{ height: "100%", borderRadius: 24 }}>
                         <div
                           style={{
@@ -424,126 +404,67 @@ export default function LendingPage() {
                       {t("offersSubtitle")}
                     </Typography.Text>
                     <Row gutter={[16, 16]}>
-                      {loanProducts.map((product, i) => (
-                        <Col xs={24} md={12} key={i}>
-                          <Card
-                            data-testid={`loan-product-${i}`}
-                            hoverable
-                            style={{ height: "100%", borderRadius: 24 }}
-                          >
-                            <Row
-                              justify="space-between"
-                              align="top"
-                              style={{ marginBottom: 24 }}
+                      {loanProducts.length === 0 ? (
+                        <Col xs={24}>
+                          <Card>
+                            <Typography.Text type="secondary">
+                              {t("offersEmpty")}
+                            </Typography.Text>
+                          </Card>
+                        </Col>
+                      ) : (
+                        loanProducts.map((offer, i) => (
+                          <Col xs={24} md={12} lg={8} key={offer.id}>
+                            <Card
+                              data-testid={`loan-product-${i}`}
+                              hoverable
+                              style={{ height: "100%", borderRadius: 24 }}
                             >
-                              <div
-                                style={{
-                                  width: 64,
-                                  height: 64,
-                                  borderRadius: 24,
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  background: product.bg,
-                                  color: product.color,
-                                }}
-                              >
-                                <product.icon
-                                  style={{ width: 32, height: 32 }}
-                                />
-                              </div>
-                              <div
-                                style={{
-                                  width: 40,
-                                  height: 40,
-                                  borderRadius: 12,
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  background: token.colorFillTertiary,
-                                  color: token.colorTextSecondary,
-                                }}
-                              >
-                                <Percent
-                                  style={{ width: 20, height: 20 }}
-                                />
-                              </div>
-                            </Row>
-                            <div>
-                              <Typography.Title
-                                level={3}
-                                style={{ marginBottom: 8 }}
-                              >
-                                {product.name}
+                              <Flex justify="space-between" align="center">
+                                <div
+                                  style={{
+                                    width: 40,
+                                    height: 40,
+                                    borderRadius: 12,
+                                    display: "grid",
+                                    placeItems: "center",
+                                    background: token.colorPrimaryBg,
+                                    color: token.colorPrimaryText,
+                                  }}
+                                >
+                                  <FileText style={{ width: 20, height: 20 }} />
+                                </div>
+                                <Percent style={{ width: 20, height: 20 }} />
+                              </Flex>
+                              <Typography.Title level={3} style={{ marginTop: 16, marginBottom: 8 }}>
+                                {formatCurrency(offer.maxAmount)}
                               </Typography.Title>
-                              <Typography.Paragraph type="secondary">
-                                {product.description}
-                              </Typography.Paragraph>
-                              <Space
-                                orientation="vertical"
-                                size={12}
-                                style={{ marginBottom: 24, width: "100%" }}
-                              >
+                              <Space orientation="vertical" size={8} style={{ width: "100%", marginBottom: 16 }}>
                                 <Row justify="space-between" align="middle">
-                                  <Typography.Text type="secondary">
-                                    Limit Pinjaman
-                                  </Typography.Text>
-                                  <Typography.Text strong>
-                                    {formatCurrency(product.minAmount)} -{" "}
-                                    {formatCurrency(product.maxAmount)}
+                                  <Typography.Text type="secondary">Bunga</Typography.Text>
+                                  <Typography.Text strong style={{ color: token.colorPrimaryText }}>
+                                    {offer.interestRate}
                                   </Typography.Text>
                                 </Row>
                                 <Row justify="space-between" align="middle">
-                                  <Typography.Text type="secondary">
-                                    Bunga
-                                  </Typography.Text>
-                                  <Typography.Text
-                                    strong
-                                    style={{ color: token.colorPrimaryText }}
-                                  >
-                                    {product.interestRate}
-                                  </Typography.Text>
-                                </Row>
-                                <Row justify="space-between" align="middle">
-                                  <Typography.Text type="secondary">
-                                    Tenor
-                                  </Typography.Text>
-                                  <Typography.Text strong>
-                                    {product.tenure}
-                                  </Typography.Text>
-                                </Row>
-                                <Row justify="space-between" align="middle">
-                                  <Typography.Text type="secondary">
-                                    Proses
-                                  </Typography.Text>
-                                  <Typography.Text strong>
-                                    {product.processingTime}
-                                  </Typography.Text>
+                                  <Typography.Text type="secondary">Tenor</Typography.Text>
+                                  <Typography.Text strong>{offer.maxTenureMonths} bulan</Typography.Text>
                                 </Row>
                               </Space>
                               <Button
                                 type="primary"
-                                size="large"
                                 block
-                                onClick={() => handleApplyLoan(product.name)}
+                                onClick={() => handleApplyLoan(offer.id)}
                                 disabled={applyLoan.isPending}
                                 data-testid={`apply-loan-${i}`}
                               >
-                                {applyLoan.isPending ? (
-                                  "Memproses..."
-                                ) : (
-                                  <>
-                                    {t("applyNow")}{" "}
-                                    <ArrowRight
-                                      style={{ width: 16, height: 16 }}
-                                    />
-                                  </>
-                                )}
+                                {applyLoan.isPending ? "Memproses..." : t("applyNow")}
+                                <ArrowRight style={{ width: 16, height: 16 }} />
                               </Button>
-                            </div>
-                          </Card>
-                        </Col>
-                      ))}
+                            </Card>
+                          </Col>
+                        ))
+                      )}
                     </Row>
                   </Space>
                 </Space>
@@ -561,7 +482,7 @@ export default function LendingPage() {
                       <Card
                         style={{
                           background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimaryActive})`,
-                          color: ON_BRAND, // F-01: ink on lime gradient, not white (2.00:1)
+                          color: onPrimary, // ink label on the dark lime gradient, cream on the light emerald fill
                           borderRadius: 24,
                         }}
                         styles={{ body: { padding: 24 } }}

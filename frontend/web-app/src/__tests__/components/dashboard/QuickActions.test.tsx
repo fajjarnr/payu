@@ -31,7 +31,7 @@ describe('QuickActions', () => {
   it('should render quick actions correctly', () => {
     renderWithIntl(<QuickActions actions={mockActions} />);
 
-    expect(screen.getByText('Aksi Cepat')).toBeInTheDocument();
+    expect(screen.getByText('Aksi cepat')).toBeInTheDocument();
     expect(screen.getByText('Transfer')).toBeInTheDocument();
     expect(screen.getByText('QRIS')).toBeInTheDocument();
   });
@@ -109,7 +109,7 @@ describe('QuickActions', () => {
     const region = screen.getByRole('region');
     expect(region).toHaveAttribute('aria-labelledby', 'quick-actions-title');
 
-    const title = screen.getByText('Aksi Cepat');
+    const title = screen.getByText('Aksi cepat');
     expect(title).toHaveAttribute('id', 'quick-actions-title');
   });
 

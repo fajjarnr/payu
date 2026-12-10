@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import {
   TrendingUp,
@@ -11,11 +12,15 @@ import {
   Lock,
 } from "@/components/icons";
 import {
+  Alert,
   Avatar,
   Card,
+  Col,
   Divider,
+  Empty,
   Flex,
   Input,
+  Row,
   Space,
   Table,
   Tag,
@@ -37,6 +42,7 @@ const labelStyle: CSSProperties = {
 };
 
 export default function FxRatesAdminPage() {
+  const t = useTranslations("backoffice");
   const [searchTerm, setSearchTerm] = useState("");
   const { data: fxRates, isLoading, error } = useAllFxRates();
   const filteredRates = (fxRates ?? []).filter((fx) =>
@@ -160,6 +166,8 @@ export default function FxRatesAdminPage() {
         </Flex>
       </Card>
 
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={16}>
       <Card
         title={<PanelTitle title="Kurs mata uang" subtitle="Kurs langsung dan override manual" />}
         style={{ borderRadius: 24 }}
@@ -206,6 +214,26 @@ export default function FxRatesAdminPage() {
           </Typography.Text>
         </Flex>
       </Card>
+        </Col>
+        <Col xs={24} xl={8}>
+          <Flex vertical gap={16} style={{ height: "100%" }}>
+            <Card
+              title={<PanelTitle title={t("fx.rateEditorTitle")} />}
+              style={{ borderRadius: 24 }}
+            >
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={t("fx.manualAdjustmentEmpty")}
+              />
+            </Card>
+            <Alert
+              type="warning"
+              showIcon
+              message={t("fx.manualPublishNote")}
+            />
+          </Flex>
+        </Col>
+      </Row>
     </Space>
   );
 }

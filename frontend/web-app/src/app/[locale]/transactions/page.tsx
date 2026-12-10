@@ -63,9 +63,10 @@ interface StatCardProps {
   value: React.ReactNode;
   icon: React.ComponentType<{ style?: React.CSSProperties }>;
   tone?: 'default' | 'danger' | 'info';
+  foot?: React.ReactNode;
 }
 
-function StatCard({ label, value, icon: Icon, tone = 'default' }: StatCardProps) {
+function StatCard({ label, value, icon: Icon, tone = 'default', foot }: StatCardProps) {
   const { token } = theme.useToken();
   const toneStyle = {
     default: {
@@ -114,6 +115,11 @@ function StatCard({ label, value, icon: Icon, tone = 'default' }: StatCardProps)
       >
         {value}
       </Typography.Title>
+      {foot ? (
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          {foot}
+        </Typography.Text>
+      ) : null}
     </Card>
   );
 }
@@ -166,7 +172,7 @@ export default function TransactionsPage() {
   };
 
   const formatAmount = (amount: string, currency: string) => {
-    return formatCurrency(amount, { symbol: currency || 'Rp', locale: bcp47Locale });
+    return formatCurrency(amount, { symbol: currency === 'IDR' ? 'Rp' : currency || 'Rp', locale: bcp47Locale });
   };
 
   const formatDate = (dateString: string) => {
@@ -297,8 +303,8 @@ export default function TransactionsPage() {
           title={t('transactionHistory')}
           subtitle={t('pageSubtitle')}
           actions={
-            <Space size={12} wrap>
-              <Button href="/statements" icon={<Download style={{ width: 16, height: 16 }} />}>
+            <Space size={8} wrap>
+              <Button type="text" size="small" href="/statements" icon={<Download style={{ width: 16, height: 16 }} />}>
                 {t('export')}
               </Button>
               {(filters.status || filters.type) && (
@@ -326,7 +332,7 @@ export default function TransactionsPage() {
                   ],
                 }}
               >
-                <Button>
+                <Button size="small">
                   <Space size={8}>
                     <Filter style={{ width: 16, height: 16 }} />
                     {filters.status ? t(statusConfig[filters.status].labelKey) : t('status')}
@@ -349,7 +355,7 @@ export default function TransactionsPage() {
                   ],
                 }}
               >
-                <Button>
+                <Button size="small">
                   <Space size={8}>
                     <ArrowLeftRight style={{ width: 16, height: 16 }} />
                     {filters.type ? t(typeConfig[filters.type]?.labelKey ?? 'typeTransfer') : t('type')}
@@ -362,14 +368,14 @@ export default function TransactionsPage() {
 
         {/* Stats Cards */}
         <Row gutter={[16, 16]}>
-          <Col xs={24} sm={12} md={6}>
+          <Col xs={24} sm={12} md={8}>
             <StatCard
               label={t('totalIn')}
               icon={ArrowDownLeft}
               value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : formatAmount(totalIn, 'IDR')}
             />
           </Col>
-          <Col xs={24} sm={12} md={6}>
+          <Col xs={24} sm={12} md={8}>
             <StatCard
               label={t('totalOut')}
               icon={ArrowUpRight}
@@ -377,26 +383,20 @@ export default function TransactionsPage() {
               value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : formatAmount(totalOut, 'IDR')}
             />
           </Col>
-          <Col xs={24} sm={12} md={6}>
+          <Col xs={24} sm={12} md={8}>
             <StatCard
               label={t('totalTransactions')}
               icon={ArrowLeftRight}
               value={metrics?.totalTransactions ?? 0}
-            />
-          </Col>
-          <Col xs={24} sm={12} md={6}>
-            <StatCard
-              label={t('statusPending')}
-              icon={Clock}
-              value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : String(pendingCount)}
+              foot={`${pendingCount} ${t('statusPending')}`}
             />
           </Col>
         </Row>
 
         {/* Transactions Table */}
         <Card
-          title={<Typography.Text strong className="text-lg tracking-widest uppercase">{t('transactionList')}</Typography.Text>}
-          extra={<Tag bordered className="font-mono">{t('pageNumber', { page: page + 1 })}</Tag>}
+          title={<Typography.Text strong style={{ fontSize: 18 }}>{t('transactionList')}</Typography.Text>}
+          extra={<Tag variant="filled" className="font-mono">{t('pageNumber', { page: page + 1 })}</Tag>}
         >
           <Row justify="space-between" align="middle" gutter={[12, 12]} style={{ marginBottom: 16 }}>
             <Col>

@@ -30,7 +30,6 @@ import {
   Progress,
   Row,
   Space,
-  Switch,
   Tag,
   Typography,
   theme,
@@ -45,7 +44,7 @@ import {
 } from "@/hooks";
 import { useAuthStore } from "@/stores/authStore";
 import { asMoney, formatCurrency, parseCurrencyExact } from "@/lib/currency";
-import { ON_PRIMARY } from "@/theme/tokens";
+import { CARD_ART_GRADIENT, ON_BRAND } from "@/theme/tokens";
 import type { VirtualCard } from "@/services/WalletService";
 
 // Extended card properties that may come from backend but aren't in the base interface yet
@@ -56,20 +55,22 @@ interface ExtendedCardData extends VirtualCard {
   internationalEnabled?: boolean;
   subscriptionEnabled?: boolean;
   atmEnabled?: boolean;
+  cardType?: string;
 }
-
 interface CardData {
   id: string;
   cardNumber: string;
   expiryDate: string;
   cardHolder: string;
   status: string;
+  dailyLimit?: string;
 }
 
 export default function CardsPage() {
   const t = useTranslations("cards");
   const { token } = theme.useToken();
   const { accountId: authAccountId, user } = useAuthStore();
+  const ta = useTranslations("accounts");
   const [showFullDetails, setShowFullDetails] = useState(false);
   const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -210,467 +211,223 @@ export default function CardsPage() {
             </Button>
           </Flex>
 
-          {/* Top Hero Section: Card Visualization & Limits */}
+          {/* FigCraft: a card visual and limit card for every real card. */}
           <Row gutter={[16, 16]} align="stretch">
-            {/* Left: Digital Card & Primary Actions */}
-            <Col xs={24} lg={16}>
-              <Card style={{ height: "100%", borderRadius: 24 }}>
-                <Space
-                  orientation="vertical"
-                  size={24}
-                  style={{ width: "100%" }}
-                  align="center"
-                >
-                  {/* Digital Card Visualization — flat solid surface */}
-                  <div
-                    style={{
-                      width: "100%",
-                      maxWidth: 440,
-                      aspectRatio: "1.586 / 1",
-                      borderRadius: 24,
-                      position: "relative",
-                      overflow: "hidden",
-                      backgroundColor: "var(--ant-color-primary)",
-                    }}
-                  >
-                    <Flex
-                      vertical
-                      justify="space-between"
-                      style={{
-                        position: "relative",
-                        zIndex: 1,
-                        height: "100%",
-                        padding: 24,
-                        // Ink on the lime card face: white measures 2.0:1.
-                        color: ON_PRIMARY,
-                      }}
-                    >
-                      <Flex justify="space-between" align="flex-start">
-                        <Flex align="center" gap={12}>
-                          <Flex
-                            align="center"
-                            justify="center"
-                            style={{
-                              width: 40,
-                              height: 40,
-                              borderRadius: 24,
-                              background: "rgba(255,255,255,0.2)",
-                              border: "1px solid rgba(255,255,255,0.2)",
-                              fontWeight: 600,
-                              fontSize: 20,
-                            }}
-                          >
-                            U
+            {cards.length === 0 ? (
+              <Col xs={24}>
+                <Card>
+                  <Typography.Text type="secondary">{t("cardDetails")}</Typography.Text>
+                </Card>
+              </Col>
+            ) : (
+              cards.map((card, index) => {
+                const number = card.cardNumber ?? "";
+                const last4 = number.slice(-4);
+                const isPrimary = index === 0;
+                const cardType = (card as unknown as ExtendedCardData).cardType ?? "Virtual";
+                const holder = (card as unknown as ExtendedCardData).cardHolderName ?? cardOwner;
+                return (
+                  <Col xs={24} md={12} lg={8} key={card.id}>
+                    <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+                      <div
+                        style={{
+                          width: "100%",
+                          aspectRatio: "1.586 / 1",
+                          borderRadius: 24,
+                          background: CARD_ART_GRADIENT,
+                          overflow: "hidden",
+                        }}
+                      >
+                        <Flex
+                          vertical
+                          justify="space-between"
+                          style={{ height: "100%", padding: 24, color: ON_BRAND }}
+                        >
+                          <Flex justify="space-between" align="flex-start">
+                            <Flex align="center" gap={8}>
+                              <span
+                                aria-hidden="true"
+                                style={{ fontWeight: 700, fontSize: 20 }}
+                              >
+                                U
+                              </span>
+                              <Typography.Text style={{ color: ON_BRAND, fontSize: 18, fontWeight: 600 }}>
+                                PayU
+                              </Typography.Text>
+                            </Flex>
+                            <Typography.Text style={{ color: ON_BRAND, fontSize: 12, fontWeight: 600 }}>
+                              {cardType}
+                            </Typography.Text>
                           </Flex>
                           <Typography.Text
                             style={{
-                              color: ON_PRIMARY,
+                              color: ON_BRAND,
                               fontSize: 20,
-                              fontWeight: 600,
-                              letterSpacing: "-0.02em",
+                              fontWeight: 700,
+                              letterSpacing: "0.2em",
+                              fontVariantNumeric: "tabular-nums",
                             }}
                           >
-                            PayU
+                            {showFullDetails && isPrimary
+                              ? cardNumber
+                              : `•••• •••• •••• ${last4}`}
+                          </Typography.Text>
+                          <Flex justify="space-between" align="flex-end">
+                            <Space orientation="vertical" size={0}>
+                              <Typography.Text style={{ color: ON_BRAND, fontSize: 10, textTransform: "uppercase" }}>
+                                {t("cardOwnerLabel")}
+                              </Typography.Text>
+                              <Typography.Text style={{ color: ON_BRAND, fontSize: 12, fontWeight: 600, textTransform: "uppercase" }}>
+                                {holder}
+                              </Typography.Text>
+                            </Space>
+                            <Space orientation="vertical" size={0} align="end">
+                              <Typography.Text style={{ color: ON_BRAND, fontSize: 10, textTransform: "uppercase" }}>
+                                {t("cardExpiryLabel")}
+                              </Typography.Text>
+                              <Typography.Text style={{ color: ON_BRAND, fontSize: 12, fontWeight: 600 }}>
+                                {isPrimary ? cardExpiry : card.expiryDate ?? "--/--"}
+                              </Typography.Text>
+                            </Space>
+                          </Flex>
+                        </Flex>
+                      </div>
+                      <Card style={{ height: "100%" }}>
+                        <Flex justify="space-between" align="center" gap={8} wrap>
+                          <Tag variant="filled" color={card.status === "ACTIVE" ? "success" : "default"} style={{ marginInlineEnd: 0 }}>
+                            {card.status === "ACTIVE" ? t("active") : t("inactive")}
+                          </Tag>
+                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                            {t("limitSummary", { amount: (Number(card.dailyLimit ?? "0") / 1000000).toFixed(1) })}
                           </Typography.Text>
                         </Flex>
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            width: 8,
-                            height: 8,
-                            borderRadius: "50%",
-                            background: ON_PRIMARY,
-                          }}
-                        />
-                      </Flex>
+                        {isPrimary && (
+                          <>
+                            <Progress
+                              percent={dailyLimitPercent}
+                              showInfo={false}
+                              size="small"
+                              aria-label={t("dailyLimit")}
+                              style={{ marginTop: 12 }}
+                            />
+                            <Flex justify="space-between" align="center" style={{ marginTop: 8 }}>
+                              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                {t("spentToday")}
+                              </Typography.Text>
+                              <Typography.Text strong style={{ fontSize: 12 }}>
+                                {formatCurrency(dailySpent)}
+                              </Typography.Text>
+                            </Flex>
+                          </>
+                        )}
+                      </Card>
+                    </Space>
+                  </Col>
+                );
+              })
+            )}
+          </Row>
 
-                      <Space orientation="vertical" size={16}>
-                        <Typography.Text
+          {/* Control rows mirror the design panel; flags are read-only until a backend exists. */}
+          <Row gutter={[16, 16]}>
+            <Col xs={24} lg={15}>
+              <Card style={{ height: "100%" }}>
+                <Typography.Title level={2} style={{ marginBottom: 0 }}>
+                  {t("operationalControls")}
+                </Typography.Title>
+                <Typography.Text type="secondary">
+                  {t("cardControlSubtitle", { last4: cardLast4 })}
+                </Typography.Text>
+                <div style={{ marginTop: 12 }}>
+                  {operations.map((item) => (
+                    <Flex
+                      key={item.label}
+                      justify="space-between"
+                      align="center"
+                      gap={12}
+                      style={{ padding: "12px 0", borderBottom: `1px solid ${token.colorBorderSecondary}` }}
+                    >
+                      <Flex align="center" gap={12} style={{ minWidth: 0 }}>
+                        <Flex
+                          align="center"
+                          justify="center"
                           style={{
-                            color: ON_PRIMARY,
-                            fontSize: 24,
-                            fontWeight: 700,
-                            letterSpacing: "0.25em",
-                            fontFamily: "monospace",
-                            lineHeight: 1,
-                            fontVariantNumeric: "tabular-nums",
+                            width: 32,
+                            height: 32,
+                            borderRadius: 12,
+                            flexShrink: 0,
+                            background: item.status ? token.colorPrimaryBg : token.colorFillTertiary,
+                            color: item.status ? token.colorPrimaryText : token.colorTextSecondary,
                           }}
                         >
-                          {showFullDetails
-                            ? cardNumber
-                            : `•••• •••• •••• ${cardLast4}`}
-                        </Typography.Text>
-                        <Flex justify="space-between" align="flex-end">
-                          <Space orientation="vertical" size={2}>
-                            <Typography.Text
-                              style={{
-                                color: ON_PRIMARY,
-                                fontSize: 12,
-                                fontWeight: 600,
-                                letterSpacing: "0.1em",
-                                textTransform: "uppercase",
-                              }}
-                            >
-                              {t("cardOwnerLabel")}
-                            </Typography.Text>
-                            <Typography.Text
-                              ellipsis
-                              style={{
-                                color: ON_PRIMARY,
-                                maxWidth: 150,
-                                fontSize: 12,
-                                fontWeight: 600,
-                                letterSpacing: "0.1em",
-                                textTransform: "uppercase",
-                              }}
-                            >
-                              {cardOwner}
-                            </Typography.Text>
-                          </Space>
-                          <Space orientation="vertical" size={2} align="end">
-                            <Typography.Text
-                              style={{
-                                color: ON_PRIMARY,
-                                fontSize: 12,
-                                fontWeight: 600,
-                                letterSpacing: "0.1em",
-                                textTransform: "uppercase",
-                              }}
-                            >
-                              {t("cardExpiryLabel")}
-                            </Typography.Text>
-                            <Typography.Text
-                              style={{
-                                color: ON_PRIMARY,
-                                fontFamily: "monospace",
-                                fontWeight: 700,
-                                fontSize: 12,
-                              }}
-                            >
-                              {cardExpiry}
-                            </Typography.Text>
-                          </Space>
+                          <item.icon style={{ width: 16, height: 16 }} />
                         </Flex>
-                      </Space>
+                        <Space orientation="vertical" size={0}>
+                          <Typography.Text strong style={{ fontSize: 13 }}>
+                            {item.label}
+                          </Typography.Text>
+                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                            {item.desc}
+                          </Typography.Text>
+                        </Space>
+                      </Flex>
+                      <Tag
+                        variant="filled"
+                        color={item.status ? "success" : "default"}
+                        style={{ marginInlineEnd: 0, flexShrink: 0 }}
+                      >
+                        {item.status ? t("active") : t("inactive")}
+                      </Tag>
                     </Flex>
-                  </div>
-
-                  {/* Centered Actions */}
-                  <Row
-                    gutter={[16, 16]}
-                    style={{ width: "100%", maxWidth: 440 }}
+                  ))}
+                </div>
+                <Space size={8} wrap style={{ marginTop: 16 }}>
+                  <Button
+                    onClick={() => setShowFullDetails(!showFullDetails)}
+                    icon={showFullDetails ? <EyeOff /> : <Eye />}
+                    aria-pressed={showFullDetails}
+                    aria-label={showFullDetails ? t("hideDetailsAria") : t("showDetailsAria")}
                   >
-                    <Col xs={24} sm={12}>
-                      <Button
-                        type="primary"
-                        block
-                        onClick={() => setShowFullDetails(!showFullDetails)}
-                        icon={showFullDetails ? <EyeOff /> : <Eye />}
-                        aria-pressed={showFullDetails}
-                        aria-label={
-                          showFullDetails
-                            ? t("hideDetailsAria")
-                            : t("showDetailsAria")
-                        }
-                      >
-                        {t("cardDetails")}
-                      </Button>
-                    </Col>
-                    <Col xs={24} sm={12}>
-                      <Button
-                        block
-                        onClick={() =>
-                          primaryCard?.id &&
-                          (isFrozen
-                            ? unfreezeCard.mutate(primaryCard.id)
-                            : freezeCard.mutate(primaryCard.id))
-                        }
-                        icon={<Lock />}
-                      >
-                        {isFrozen ? t("activate") : t("freeze")}
-                      </Button>
-                    </Col>
-                    <Col xs={24} sm={12}>
-                      <Button
-                        block
-                        onClick={handleOpenLimitModal}
-                        icon={<Settings />}
-                      >
-                        {t("changeLimit")}
-                      </Button>
-                    </Col>
-                    <Col xs={24} sm={12}>
-                      <Button
-                        block
-                        danger
-                        onClick={handleOpenDeleteModal}
-                        disabled={deleteCard.isPending}
-                        icon={
-                          deleteCard.isPending ? <Loader2 spin /> : <Trash2 />
-                        }
-                      >
-                        {t("deleteCard")}
-                      </Button>
-                    </Col>
-                  </Row>
+                    {t("cardDetails")}
+                  </Button>
+                  <Button
+                    icon={<Lock />}
+                    disabled={!primaryCard?.id}
+                    onClick={() =>
+                      primaryCard?.id &&
+                      (isFrozen
+                        ? unfreezeCard.mutate(primaryCard.id)
+                        : freezeCard.mutate(primaryCard.id))
+                    }
+                  >
+                    {isFrozen ? t("activate") : t("freeze")}
+                  </Button>
+                  <Button icon={<Settings />} onClick={handleOpenLimitModal} disabled={!primaryCard?.id}>
+                    {t("changeLimit")}
+                  </Button>
+                  <Button
+                    danger
+                    icon={<Trash2 />}
+                    onClick={handleOpenDeleteModal}
+                    disabled={deleteCard.isPending || !primaryCard?.id}
+                  >
+                    {t("deleteCard")}
+                  </Button>
                 </Space>
               </Card>
             </Col>
-
-            {/* Right: Daily Limit */}
-            <Col xs={24} lg={8}>
-              <Card
-                style={{
-                  height: "100%",
-                }}
-              >
-                <Flex justify="space-between" align="center">
-                  <Typography.Title
-                    level={2}
-                    style={{ marginBottom: 0 }}
-                  >
-                    {t("dailyLimit")}
-                  </Typography.Title>
-                  <Button
-                    shape="circle"
-                    style={{
-                      minWidth: 44,
-                      minHeight: 44,
-                    }}
-                    onClick={handleOpenLimitModal}
-                    aria-label={t("cardSettingsAria")}
-                    icon={<Sliders />}
-                  />
-                </Flex>
-
-                <Space
-                  orientation="vertical"
-                  size={24}
-                  style={{ width: "100%", marginTop: 24 }}
-                >
-                  <div>
-                    <Typography.Text
-                      type="secondary"
-                      style={{
-                        display: "block",
-                        fontSize: 12,
-                        fontWeight: 600,
-                        textTransform: "uppercase",
-                        marginBottom: 8,
-                      }}
-                    >
-                      {t("spentToday")}
-                    </Typography.Text>
-                    <Typography.Text
-                      strong
-                      style={{
-                        fontSize: 24,
-                        fontWeight: 600,
-                        fontVariantNumeric: "tabular-nums",
-                      }}
-                    >
-                      {primaryCard ? formatCurrency(dailySpent) : "\u2014"}
-                    </Typography.Text>
-                  </div>
-
-                  <Flex
-                    align="center"
-                    gap={12}
-                    style={{
-                      padding: 16,
-                      borderRadius: 24,
-                    }}
-                  >
-                    <Flex
-                      align="center"
-                      justify="center"
-                      style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 12,
-                        background: token.colorPrimaryBg,
-                        // Deep positive-green: the lime on its own tint is unreadable.
-                        color: token.colorPrimaryText,
-                      }}
-                    >
-                      <ShieldCheck />
-                    </Flex>
-                    <div>
-                      <Typography.Text
-                        strong
-                        style={{
-                          display: "block",
-                          fontSize: 12,
-                        }}
-                      >
-                        {t("activeStatus")}
-                      </Typography.Text>
-                      <Typography.Text
-                        type="secondary"
-                        style={{
-                          fontSize: 12,
-                        }}
-                      >
-                        {t("protectedBySecurity")}
-                      </Typography.Text>
-                    </div>
-                  </Flex>
-
-                  <Space
-                    orientation="vertical"
-                    size={16}
-                    style={{ width: "100%" }}
-                  >
-                    <Progress
-                      percent={dailyLimitPercent}
-                      showInfo={false}
-                      size="small"
-                      aria-label={t("dailyLimit")}
-                    />
-                    <Flex justify="space-between" align="flex-end">
-                      <Typography.Text
-                        strong
-                        style={{
-                          fontSize: 12,
-                        }}
-                      >
-                        {t("percentUsed", { percent: rawPercent })}
-                      </Typography.Text>
-                      <Typography.Text
-                        type="secondary"
-                        style={{
-                          fontSize: 12,
-                          fontVariantNumeric: "tabular-nums",
-                        }}
-                      >
-                        {t("limitSummary", {
-                          amount: (limitForm.dailyLimit / 1000000).toFixed(1),
-                        })}
-                      </Typography.Text>
-                    </Flex>
-                    <Button
-                      block
-                      onClick={handleOpenLimitModal}
-                    >
-                      {t("changeTransactionLimit")}
-                    </Button>
-                  </Space>
-                </Space>
+            <Col xs={24} lg={9}>
+              <Card style={{ height: "100%" }}>
+                <Typography.Title level={2} style={{ marginBottom: 8 }}>
+                  {t("cardTransactionsTitle")}
+                </Typography.Title>
+                <Typography.Text type="secondary">{ta("noActivityDescription")}</Typography.Text>
               </Card>
             </Col>
           </Row>
 
-          {/* Mid Section: Catalog Style Operations */}
-          <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-            <div>
-              <Typography.Title level={2} style={{ marginBottom: 0 }}>
-                {t("operationalControls")}
-              </Typography.Title>
-              <Typography.Text type="secondary">
-                {t("cardControlSubtitle", { last4: cardLast4 })}
-              </Typography.Text>
-            </div>
-            <Row gutter={[16, 16]}>
-              {operations.map((item, i) => (
-                <Col key={i} xs={24} sm={12} lg={6}>
-                  <Card style={{ height: "100%" }}>
-                    <Flex justify="space-between" align="flex-start">
-                      <Flex
-                        align="center"
-                        justify="center"
-                        style={{
-                          width: 40,
-                          height: 40,
-                          borderRadius: 24,
-                          background: item.status
-                            ? `${token.colorPrimary}1A`
-                            : token.colorFillTertiary,
-                          border: `1px solid ${
-                            item.status
-                              ? `${token.colorPrimary}33`
-                              : token.colorBorder
-                          }`,
-                          color: item.status
-                            ? token.colorPrimaryText
-                            : token.colorTextTertiary,
-                        }}
-                      >
-                        <item.icon />
-                      </Flex>
-                      <Tag
-                        variant="filled"
-                        // antd's `color` prop takes a preset, not a colour:
-                        // a colour string paints the whole tag as the fill.
-                        style={{
-                          color: item.status
-                            ? token.colorPrimaryText
-                            : token.colorTextDescription,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          letterSpacing: "0.1em",
-                          borderRadius: 9999,
-                          marginInlineEnd: 0,
-                        }}
-                      >
-                        {item.tag}
-                      </Tag>
-                    </Flex>
-                    <Space
-                      orientation="vertical"
-                      size={2}
-                      style={{ marginTop: 24, width: "100%" }}
-                    >
-                      <Typography.Text
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          letterSpacing: "0.1em",
-                          textTransform: "uppercase",
-                        }}
-                        type="secondary"
-                      >
-                        {item.status ? t("active") : t("inactive")}
-                      </Typography.Text>
-                      <Typography.Text strong>{item.label}</Typography.Text>
-                      <Typography.Text
-                        type="secondary"
-                        style={{ fontSize: 12 }}
-                      >
-                        {item.desc}
-                      </Typography.Text>
-                    </Space>
-                    <Flex
-                      justify="space-between"
-                      align="center"
-                      style={{
-                        marginTop: 24,
-                        paddingTop: 24,
-                        borderTop: `1px solid ${token.colorBorderSecondary}`,
-                      }}
-                    >
-                      <Typography.Text
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          letterSpacing: "0.1em",
-                          textTransform: "uppercase",
-                          color: token.colorPrimaryText,
-                        }}
-                      >
-                        {t("managePermission")}
-                      </Typography.Text>
-                      <Switch
-                        defaultChecked={item.status}
-                        aria-label={t("managePermissionFor", { name: item.label })}
-                      />
-                    </Flex>
-                  </Card>
-                </Col>
-              ))}
-            </Row>
-          </Space>
-
           {/* Bottom Banner Area */}
+
           <Card
             styles={{ body: { padding: 24 } }}
             style={{

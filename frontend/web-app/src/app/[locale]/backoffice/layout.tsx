@@ -12,19 +12,25 @@ import {
   Gift,
   TrendingUp,
   Store,
+  Globe,
+  Lock,
   LayoutDashboard,
   Search,
   Bell,
   Menu,
 } from "@/components/icons";
 import {
+  BRAND_PANEL_BG,
+  BRAND_PANEL_FG,
+  BRAND_PANEL_MUTED,
+  LIME_ACCENT,
   ON_BRAND,
+  ON_LIME,
 } from "@/theme/tokens";
 import ThemeToggle from "@/components/ThemeToggle";
 import MobileNav from "@/components/MobileNav";
 import {
   Avatar,
-  Badge,
   Button,
   Flex,
   Input,
@@ -100,6 +106,18 @@ export default function BackofficeLayout({
       group: "KEPATUHAN",
     },
     {
+      name: "Legal",
+      href: "/backoffice/legal",
+      icon: FileText,
+      group: "KEPATUHAN",
+    },
+    {
+      name: "Legal Privacy",
+      href: "/backoffice/legal/privacy",
+      icon: Lock,
+      group: "KEPATUHAN",
+    },
+    {
       name: "Partners",
       href: "/backoffice/partners",
       icon: Store,
@@ -107,11 +125,20 @@ export default function BackofficeLayout({
     },
   ];
 
-  const activeNav = navigation.find(
-    (item) =>
-      pathname === item.href ||
-      (item.href !== "/backoffice" && pathname.startsWith(item.href)),
-  );
+  // Match the MobileNav convention: segment-aware matching picks the longest
+  // href among matches so /backoffice/legal/privacy highlights Legal Privacy
+  // instead of its Legal parent.
+  const activeNav = navigation
+    .filter(
+      (item) =>
+        pathname === item.href ||
+        (item.href !== "/backoffice" && pathname.startsWith(`${item.href}/`)),
+    )
+    .reduce<(typeof navigation)[number] | undefined>(
+      (best, item) =>
+        !best || item.href.length > best.href.length ? item : best,
+      undefined,
+    );
   const selectedKey = activeNav?.href ?? "/backoffice";
 
   return (
@@ -120,6 +147,52 @@ export default function BackofficeLayout({
         .payu-header { height: 72px !important; line-height: 72px !important; padding: 0 16px !important; }
         .payu-backoffice-content { padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
         .payu-backoffice-search { display: none !important; }
+        .payu-backoffice-sider .ant-layout-sider-children,
+        .payu-backoffice-sider .ant-menu {
+          background: ${BRAND_PANEL_BG} !important;
+          color: ${BRAND_PANEL_FG} !important;
+        }
+        .payu-backoffice-sider .ant-menu-item,
+        .payu-backoffice-sider .ant-menu-item a,
+        .payu-backoffice-sider .ant-menu-item .anticon {
+          color: color-mix(in srgb, ${BRAND_PANEL_FG} 70%, ${BRAND_PANEL_BG}) !important;
+        }
+        .payu-backoffice-sider .ant-menu-item-group-title {
+          color: color-mix(in srgb, ${BRAND_PANEL_FG} 45%, ${BRAND_PANEL_BG}) !important;
+        }
+        .payu-backoffice-sider .ant-menu-item:hover {
+          background: color-mix(in srgb, ${BRAND_PANEL_FG} 8%, ${BRAND_PANEL_BG}) !important;
+        }
+        .payu-backoffice-sider .ant-menu-item:hover a,
+        .payu-backoffice-sider .ant-menu-item:hover .anticon {
+          color: ${BRAND_PANEL_FG} !important;
+        }
+        .payu-backoffice-sider .ant-menu-item-selected {
+          background: ${LIME_ACCENT} !important;
+        }
+        .payu-backoffice-sider .ant-menu-item-selected a,
+        .payu-backoffice-sider .ant-menu-item-selected .anticon {
+          color: ${ON_LIME} !important;
+          font-weight: 600;
+        }
+        .payu-backoffice-sider .ant-layout-sider-trigger {
+          background: ${BRAND_PANEL_BG} !important;
+          color: ${BRAND_PANEL_MUTED} !important;
+          border-top: 1px solid color-mix(in srgb, ${BRAND_PANEL_FG} 12%, ${BRAND_PANEL_BG}) !important;
+        }
+        .payu-backoffice-search {
+          border-radius: 9999px !important;
+          height: 40px;
+        }
+        .payu-backoffice-search kbd {
+          padding: 2px 6px;
+          border-radius: 6px;
+          border: 1px solid var(--ant-color-border-secondary);
+          font-size: 11px;
+          font-weight: 600;
+          color: var(--ant-color-text-secondary);
+          white-space: nowrap;
+        }
         @media (min-width: 640px) {
           .payu-header { padding: 0 32px !important; }
           .payu-backoffice-content { padding: 32px 32px calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
@@ -139,72 +212,147 @@ export default function BackofficeLayout({
         onCollapse={setCollapsed}
         breakpoint="lg"
         width={320}
-        style={{ background: "var(--ant-color-bg-container)" }}
+        style={{ background: BRAND_PANEL_BG, color: BRAND_PANEL_FG }}
       >
-        <Flex align="center" gap={16} style={{ padding: 32 }}>
-          <Avatar
-            shape="square"
-            size={48}
+        <Flex vertical style={{ minHeight: "100%" }}>
+          <Flex align="center" gap={12} style={{ padding: "24px 20px" }}>
+            <Avatar
+              shape="square"
+              size={40}
+              style={{
+                background: LIME_ACCENT,
+                color: ON_LIME,
+                fontSize: 22,
+                fontWeight: 700,
+                flexShrink: 0,
+              }}
+            >
+              U
+            </Avatar>
+            {!collapsed && (
+              <>
+                <Flex vertical style={{ minWidth: 0, lineHeight: 1.2 }}>
+                  <Typography.Text
+                    strong
+                    style={{ margin: 0, fontSize: 22, letterSpacing: "-0.04em", color: ON_BRAND }}
+                  >
+                    PayU
+                  </Typography.Text>
+                  <Typography.Text
+                    style={{
+                      margin: 0,
+                      fontSize: 12,
+                      color: `color-mix(in srgb, ${BRAND_PANEL_FG} 55%, ${BRAND_PANEL_BG})`,
+                    }}
+                  >
+                    Operations
+                  </Typography.Text>
+                </Flex>
+                <Typography.Text
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    height: 22,
+                    padding: "0 8px",
+                    marginLeft: "auto",
+                    borderRadius: 9999,
+                    background: `color-mix(in srgb, ${LIME_ACCENT} 16%, ${BRAND_PANEL_BG})`,
+                    color: LIME_ACCENT,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    letterSpacing: "0.04em",
+                  }}
+                >
+                  OP
+                </Typography.Text>
+              </>
+            )}
+          </Flex>
+          <AntMenu
+            mode="inline"
+            selectedKeys={[selectedKey]}
+            style={{ borderInlineEnd: "none" }}
+            items={GROUP_ORDER.flatMap((group) => {
+              const items = navigation.filter((n) => n.group === group);
+              if (items.length === 0) return [];
+              return [
+                {
+                  key: `group-${group}`,
+                  type: "group" as const,
+                  label: collapsed ? undefined : GROUP_LABELS[group] ?? group,
+                  children: items.map((item) => ({
+                    key: item.href,
+                    icon: <item.icon style={{ fontSize: 20 }} />,
+                    label: <Link href={item.href}>{item.name}</Link>,
+                  })),
+                },
+              ];
+            })}
+          />
+          <Flex
+            vertical
+            gap={12}
             style={{
-              background: "var(--ant-color-primary)",
-              // Ink on the lime fill: white is 1.99:1.
-              color: ON_BRAND,
-              fontSize: 24,
-              fontWeight: 700,
-              flexShrink: 0,
+              marginTop: "auto",
+              padding: "16px 20px 24px",
+              borderTop: `1px solid color-mix(in srgb, ${BRAND_PANEL_FG} 12%, ${BRAND_PANEL_BG})`,
             }}
           >
-            U
-          </Avatar>
-          {!collapsed && (
-            <Space orientation="vertical" size={4}>
-              <Typography.Text
-                strong
+            <Link
+              href="/"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                color: `color-mix(in srgb, ${BRAND_PANEL_FG} 70%, ${BRAND_PANEL_BG})`,
+                fontSize: 14,
+              }}
+            >
+              <Globe aria-hidden="true" style={{ fontSize: 18 }} />
+              {!collapsed && <span>Lihat situs utama</span>}
+            </Link>
+            <Flex align="center" gap={8}>
+              <Avatar
+                size={32}
                 style={{
-                  margin: 0,
-                  textTransform: "uppercase",
-                  fontSize: 18,
-                  letterSpacing: "-0.025em",
-                }}
-              >
-                PayU
-              </Typography.Text>
-              <Typography.Text
-                strong
-                style={{
+                  background: LIME_ACCENT,
+                  color: ON_LIME,
                   fontSize: 12,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                  // Lime as text is 1.47:1 on white — the deep positive-green.
-                  color: "var(--ant-color-primary-text)",
+                  fontWeight: 700,
                 }}
               >
-                Operations
-              </Typography.Text>
-            </Space>
-          )}
+                OP
+              </Avatar>
+              {!collapsed && (
+                <Flex vertical style={{ minWidth: 0, lineHeight: 1.4 }}>
+                  <Typography.Text
+                    strong
+                    style={{
+                      margin: 0,
+                      fontSize: 13,
+                      color: ON_BRAND,
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    Operator 12
+                  </Typography.Text>
+                  <Typography.Text
+                    type="secondary"
+                    style={{
+                      margin: 0,
+                      fontSize: 12,
+                      color: `color-mix(in srgb, ${BRAND_PANEL_FG} 55%, ${BRAND_PANEL_BG})`,
+                    }}
+                  >
+                    Super admin
+                  </Typography.Text>
+                </Flex>
+              )}
+            </Flex>
+          </Flex>
         </Flex>
-        <AntMenu
-          mode="inline"
-          selectedKeys={[selectedKey]}
-          style={{ borderInlineEnd: "none" }}
-          items={GROUP_ORDER.flatMap((group) => {
-            const items = navigation.filter((n) => n.group === group);
-            if (items.length === 0) return [];
-            return [
-              {
-                key: `group-${group}`,
-                type: "group" as const,
-                label: collapsed ? undefined : GROUP_LABELS[group] ?? group,
-                children: items.map((item) => ({
-                  key: item.href,
-                  icon: <item.icon style={{ fontSize: 20 }} />,
-                  label: <Link href={item.href}>{item.name}</Link>,
-                })),
-              },
-            ];
-          })}
-        />
       </Layout.Sider>
 
       <Layout>
@@ -223,34 +371,42 @@ export default function BackofficeLayout({
             gap={16}
             style={{ height: "100%" }}
           >
-            <Flex align="center" gap={24}>
+            <Flex align="center" gap={16}>
               <Button
                 type="text"
                 onClick={() => setCollapsed((c) => !c)}
                 icon={<Menu style={{ fontSize: 24 }} />}
-                aria-label="Buka menu navigasi"
+                aria-label="Buka menu"
               />
-              <Space orientation="vertical" size={4} style={{ lineHeight: 1.4 }}>
-                <Typography.Text strong style={{ margin: 0, fontSize: 18 }}>
-                  {activeNav?.name || "Dashboard"}
+              <Space
+                orientation="vertical"
+                size={2}
+                style={{ lineHeight: 1.3, minWidth: 0 }}
+              >
+                <Typography.Text
+                  strong
+                  style={{
+                    margin: 0,
+                    fontSize: 18,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {activeNav?.name ?? "Command Center"}
                 </Typography.Text>
                 <Typography.Text
                   type="secondary"
-                  strong
-                  style={{
-                    fontSize: 12,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                  }}
+                  style={{ fontSize: 12, whiteSpace: "nowrap" }}
                 >
                   PayU Operations · Production
                 </Typography.Text>
               </Space>
             </Flex>
 
-            <Flex align="center" gap={24}>
+            <Flex align="center" gap={16}>
               <Input
-                aria-label="Pencarian Universal Admin"
+                aria-label="Cari halaman admin..."
                 placeholder="Cari halaman admin..."
                 className="payu-backoffice-search"
                 prefix={
@@ -261,61 +417,47 @@ export default function BackofficeLayout({
                     }}
                   />
                 }
-                style={{ width: "100%", maxWidth: 320, minWidth: 200 }}
-              />
-              <Badge dot>
-                <Button
-                  type="text"
-                  icon={
-                    <Bell
-                      style={{
-                        fontSize: 20,
-                        color: "var(--ant-color-text-secondary)",
-                      }}
-                    />
-                  }
-                  aria-label="Notifikasi"
-                />
-              </Badge>
-              {/* The console is the one shell without a theme control, so a
-                  user who lands here directly could never reach dark mode. */}
-              <ThemeToggle />
-              <Flex align="center" gap={16}>
-                <Space
-                  orientation="vertical"
-                  size={0}
-                  style={{ textAlign: "right", lineHeight: 1.4 }}
-                >
-                  <Typography.Text
-                    strong
-                    style={{ fontSize: 12, textTransform: "uppercase" }}
-                  >
-                    Administrator
-                  </Typography.Text>
-                  <Typography.Text
-                    strong
+                suffix={
+                  <kbd
                     style={{
-                      fontSize: 12,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                      // Lime as text is 1.47:1 on white — the deep positive-green.
-                      color: "var(--ant-color-primary-text)",
+                      padding: "2px 6px",
+                      borderRadius: 6,
+                      border: "1px solid var(--ant-color-border-secondary)",
+                      fontSize: 11,
+                      fontWeight: 600,
+                      color: "var(--ant-color-text-secondary)",
+                      whiteSpace: "nowrap",
                     }}
                   >
-                    Super User
-                  </Typography.Text>
-                </Space>
-                <Avatar
-                  size={48}
-                  style={{
-                    background: "var(--ant-color-primary-bg)",
-                    color: "var(--ant-color-primary-text)",
-                    fontWeight: 700,
-                  }}
-                >
-                  AD
-                </Avatar>
-              </Flex>
+                    ⌘K
+                  </kbd>
+                }
+                style={{ width: "100%", maxWidth: 320, minWidth: 200 }}
+              />
+              <ThemeToggle />
+              <Button
+                type="text"
+                icon={
+                  <Bell
+                    style={{
+                      fontSize: 20,
+                      color: "var(--ant-color-text-secondary)",
+                    }}
+                  />
+                }
+                aria-label="Notifikasi"
+              />
+              <Avatar
+                size={36}
+                style={{
+                  background: BRAND_PANEL_BG,
+                  color: LIME_ACCENT,
+                  fontSize: 12,
+                  fontWeight: 700,
+                }}
+              >
+                OP
+              </Avatar>
             </Flex>
           </Flex>
         </Layout.Header>

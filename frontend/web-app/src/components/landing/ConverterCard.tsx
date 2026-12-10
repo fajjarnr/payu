@@ -3,22 +3,34 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/navigation";
 import { ArrowRightLeft } from "@/components/icons";
+import { LIME_ACCENT } from "@/theme/tokens";
 import { Button, Card, Flex, Input } from "antd";
 import { useState } from "react";
 
 /** Demo rate used by the hero simulation; the live converter is /exchange. */
 const DEMO_RATE = 16_250;
 
+// figcraft `--line-strong` and `--surface-3`, derived from theme colours.
+const HAIRLINE = "color-mix(in srgb, var(--ant-color-text) 25%, transparent)";
+const FIELD_BG = "color-mix(in srgb, var(--ant-color-bg-layout) 55%, var(--ant-color-bg-container))";
+
 type Direction = "usdToIdr" | "idrToUsd";
 
 const idr = new Intl.NumberFormat("id-ID");
 
 function formatMoney(currency: string, value: number): string {
-  return currency === "USD" ? value.toLocaleString("en-US") : `Rp ${idr.format(value)}`;
+  return currency === "IDR" ? `Rp ${idr.format(value)}` : idr.format(value);
 }
+
+const arrowSvg = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ width: 14, height: 14 }}>
+    <path d="M5 12h14" />
+    <path d="m13 6 6 6-6 6" />
+  </svg>
+);
 /**
- * Hero converter card (`mkt-converter` in figcraft/web/index.html): white
- * card on the hero band, two currency fields with a swap control.
+ * Hero converter card (`mkt-converter` in figcraft/web/index.html): tinted
+ * fields, pill currency chips, circular swap, lime `Cek kurs →` pill.
  * The ONLY interactive leaf in the hero - amounts are demo-local state;
  * the real converter lives on /exchange.
  */
@@ -40,33 +52,41 @@ export function ConverterCard() {
       aria-label={t("converter.title")}
       style={{
         borderRadius: 24,
+        border: `1px solid ${HAIRLINE}`,
         boxShadow: "0 34px 80px -34px rgba(4, 46, 24, 0.38)",
         textAlign: "left",
       }}
       styles={{ body: { padding: 20 } }}
     >
+      <style>{`
+        .payu-conv-field:focus-within {
+          border-color: var(--ant-color-primary-hover);
+          background: var(--ant-color-bg-container);
+        }
+      `}</style>
       <Flex align="center" justify="space-between" gap={12} style={{ marginBottom: 14 }}>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{t("converter.title")}</span>
-        <span style={{ fontSize: 14, color: "var(--ant-color-text-secondary)", fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ fontSize: 13, fontWeight: 600 }}>{t("converter.title")}</span>
+        <span style={{ fontSize: 13, color: "var(--ant-color-text-secondary)", fontVariantNumeric: "tabular-nums" }}>
           {t("converter.rate")}
         </span>
       </Flex>
 
       <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 8 }}>
         <label
+          className="payu-conv-field"
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             gap: 12,
-            padding: "10px 14px",
-            border: "1px solid var(--ant-color-border)",
-            borderRadius: 16,
-            background: "var(--ant-color-bg-container)",
+            padding: "12px 14px",
+            border: "1px solid transparent",
+            borderRadius: 12,
+            background: FIELD_BG,
           }}
         >
           <span style={{ minWidth: 0, flex: 1 }}>
-            <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--ant-color-text-secondary)" }}>
+            <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: "var(--ant-color-text-secondary)" }}>
               {t("converter.from")}
             </span>
             <Input
@@ -75,64 +95,117 @@ export function ConverterCard() {
               value={formatMoney(fromCurrency, input)}
               onChange={(e) => setAmount(e.target.value)}
               variant="borderless"
-              style={{ padding: 0, fontSize: 20, fontWeight: 600 }}
+              style={{ padding: 0, fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}
             />
           </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600, fontSize: 14 }}>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              height: 36,
+              flex: "none",
+              padding: "0 12px",
+              borderRadius: 9999,
+              border: `1px solid ${HAIRLINE}`,
+              background: "var(--ant-color-bg-container)",
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
             <span aria-hidden="true">{fromFlag}</span> {fromCurrency}
           </span>
         </label>
 
-        <Button
-          type="default"
+        <button
+          type="button"
           aria-label={t("converter.swap")}
           onClick={() => setDirection((d) => (d === "usdToIdr" ? "idrToUsd" : "usdToIdr"))}
-          icon={<ArrowRightLeft />}
           style={{
             position: "absolute",
-            left: "50%",
+            right: 16,
             top: "50%",
-            transform: "translate(-50%, -50%)",
+            transform: "translateY(-50%)",
+            display: "grid",
+            placeItems: "center",
             zIndex: 2,
             width: 36,
             height: 36,
             borderRadius: 9999,
+            background: "var(--ant-color-primary)",
+            color: LIME_ACCENT,
+            border: "3px solid var(--ant-color-bg-container)",
+            cursor: "pointer",
           }}
-        />
+        >
+          <ArrowRightLeft style={{ fontSize: 16 }} />
+        </button>
 
         <div
+          className="payu-conv-field"
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             gap: 12,
-            padding: "10px 14px",
-            border: "1px solid var(--ant-color-border)",
-            borderRadius: 16,
-            background: "var(--ant-color-fill-quaternary)",
+            padding: "12px 14px",
+            border: "1px solid transparent",
+            borderRadius: 12,
+            background: FIELD_BG,
           }}
         >
           <span style={{ minWidth: 0, flex: 1 }}>
-            <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--ant-color-text-secondary)" }}>
+            <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: "var(--ant-color-text-secondary)" }}>
               {t("converter.to")}
             </span>
             <span
               aria-live="polite"
-              style={{ display: "block", fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
+              style={{ display: "block", fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}
             >
               {formatMoney(toCurrency, output)}
             </span>
           </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600, fontSize: 14 }}>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              height: 36,
+              flex: "none",
+              padding: "0 12px",
+              borderRadius: 9999,
+              border: `1px solid ${HAIRLINE}`,
+              background: "var(--ant-color-bg-container)",
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
             <span aria-hidden="true">{toFlag}</span> {toCurrency}
           </span>
         </div>
       </div>
 
       <Flex align="center" justify="space-between" gap={12} style={{ marginTop: 12 }}>
-        <span style={{ fontSize: 12, color: "var(--ant-color-text-tertiary)" }}>{t("converter.foot")}</span>
+        <span style={{ fontSize: 13, color: "var(--ant-color-text-secondary)" }}>{t("converter.foot")}</span>
         <Link href="/exchange" style={{ textDecoration: "none" }}>
-          <Button size="small">{t("converter.check")}</Button>
+          <Button
+            size="small"
+            style={{
+              height: 36,
+              padding: "0 14px",
+              borderRadius: 9999,
+              background: "var(--ant-color-primary-bg)",
+              borderColor: "transparent",
+              color: "var(--ant-color-primary-text)",
+              fontWeight: 600,
+              fontSize: 13,
+            }}
+          >
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              {t("converter.check")}
+              {arrowSvg}
+            </span>
+          </Button>
         </Link>
       </Flex>
     </Card>

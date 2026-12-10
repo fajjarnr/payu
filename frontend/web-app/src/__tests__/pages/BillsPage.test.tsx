@@ -70,4 +70,11 @@ describe('BillsPage', () => {
     render(<BillsPage />);
     expect(screen.getByText('Riwayat pembayaran')).toBeInTheDocument();
   });
+
+  it('shows billing summary stats above the payment panels', () => {
+    render(<BillsPage />);
+    expect(screen.getByText('Total tagihan')).toBeInTheDocument();
+    expect(screen.getByText('Jumlah pembayaran')).toBeInTheDocument();
+    expect(screen.getByText('Rata-rata tagihan')).toBeInTheDocument();
+  });
 });

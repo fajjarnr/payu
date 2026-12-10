@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import {
   Plus,
@@ -19,7 +20,9 @@ import {
   Alert,
   Button,
   Card,
+  Col,
   Divider,
+  Empty,
   Flex,
   Input,
   Modal,
@@ -28,6 +31,7 @@ import {
   DatePicker,
   InputNumber,
   Progress,
+  Row,
   Space,
   Table,
   Tag,
@@ -50,6 +54,7 @@ const labelStyle: CSSProperties = {
 };
 
 export default function CampaignsPage() {
+  const t = useTranslations("backoffice");
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form] = Form.useForm();
@@ -168,7 +173,19 @@ export default function CampaignsPage() {
 
   return (
     <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-      <PageHeader title="Campaigns" subtitle="Rencanakan, jalankan, dan ukur kampanye." />
+      <PageHeader
+        title="Campaigns"
+        subtitle="Rencanakan, jalankan, dan ukur kampanye."
+        actions={
+          <Button
+            type="primary"
+            icon={<Plus style={{ fontSize: 16 }} />}
+            onClick={() => setIsModalOpen(true)}
+          >
+            Kampanye baru
+          </Button>
+        }
+      />
       <StatCards
         stats={[
           {
@@ -226,17 +243,32 @@ export default function CampaignsPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{ flex: 1, minWidth: 200, maxWidth: 384 }}
           />
-          <Flex gap={16} wrap>
-            <Button
-              type="primary"
-              icon={<Plus style={{ fontSize: 16 }} />}
-              onClick={() => setIsModalOpen(true)}
-            >
-              Kampanye baru
-            </Button>
-          </Flex>
         </Flex>
       </Card>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={16}>
+          <Card
+            title={<PanelTitle title={t("campaigns.performanceTitle")} subtitle={t("campaigns.dailyReachTitle")} />}
+            style={{ borderRadius: 24, height: "100%" }}
+          >
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={t("campaigns.reachEmpty")}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} xl={8}>
+          <Card
+            title={<PanelTitle title={t("campaigns.channel")} />}
+            style={{ borderRadius: 24, height: "100%" }}
+          >
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={t("campaigns.channelDistributionEmpty")}
+            />
+          </Card>
+        </Col>
+      </Row>
 
       <Card
         title={<PanelTitle title="Semua kampanye" subtitle="Filter dan kelola kampanye aktif" />}

@@ -58,9 +58,9 @@ describe("SecurityPage", () => {
     expect(screen.getByText("Token Perangkat")).toBeInTheDocument();
   });
 
-  it("should render authenticated sessions", () => {
+  it("should render active devices panel", () => {
     renderWithIntl(<SecurityPage />);
-    expect(screen.getByText("Sesi Terautentikasi")).toBeInTheDocument();
+    expect(screen.getByText("Perangkat aktif")).toBeInTheDocument();
   });
 
   it("should render panic protocol", () => {

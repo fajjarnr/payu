@@ -58,7 +58,7 @@ function LoginForm() {
       tagline={t("brandTagline")}
       features={[t("features.endToEnd"), t("features.noAdminFee"), t("features.ojk")]}
     >
-      <Space orientation="vertical" size={32} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={28} style={{ width: "100%" }}>
         <Space orientation="vertical" size={8} style={{ width: "100%" }}>
           <Title
             level={1}
@@ -128,44 +128,6 @@ function LoginForm() {
             {t("oidcNote")}
           </Text>
         </Space>
-
-        <div style={{ position: "relative" }} aria-hidden="true">
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              display: "flex",
-              alignItems: "center",
-            }}
-          >
-            <span
-              style={{
-                width: "100%",
-                borderTop: `1px solid ${token.colorBorderSecondary}`,
-              }}
-            />
-          </div>
-          <div
-            style={{
-              position: "relative",
-              display: "flex",
-              justifyContent: "center",
-              fontSize: 12,
-              textTransform: "uppercase",
-            }}
-          >
-            <span
-              style={{
-                background: "var(--ant-color-bg-container)",
-                padding: "0 16px",
-                color: token.colorTextSecondary,
-                fontWeight: 500,
-              }}
-            >
-              {t("or")}
-            </span>
-          </div>
-        </div>
 
         <div style={{ textAlign: "center", fontSize: 14 }}>
           <Text type="secondary">{t("noAccount")}</Text>{" "}

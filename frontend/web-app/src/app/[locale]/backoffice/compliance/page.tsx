@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import {
   Shield,
@@ -18,9 +19,13 @@ import {
   Avatar,
   Button,
   Card,
+  Col,
   Divider,
+  Empty,
   Flex,
   Input,
+  Progress,
+  Row,
   Space,
   Table,
   Tag,
@@ -72,6 +77,7 @@ function toAuditRow(report: AuditReport): ComplianceAuditRow {
 }
 
 export default function CompliancePage() {
+  const t = useTranslations("backoffice");
   const [auditFilter, setAuditFilter] = useState<{
     transactionId?: string;
     merchantId?: string;
@@ -111,6 +117,20 @@ export default function CompliancePage() {
   const highRiskCount = Array.isArray(failedAccessData)
     ? failedAccessData.length
     : 0;
+
+  const complianceChecks = (Array.isArray(auditReportsData) ? auditReportsData : []).flatMap(
+    (report) => report.checks ?? [],
+  );
+  const checkSummary = Array.from(
+    new Map(complianceChecks.map((check) => [check.checkId, check])).values(),
+  );
+  const passedChecks = complianceChecks.filter((check) => check.status === "PASS").length;
+  const findings = checkSummary.filter(
+    (check) => check.status === "FAIL" || check.status === "WARNING",
+  );
+  const controlScore = complianceChecks.length
+    ? Math.round((passedChecks / complianceChecks.length) * 100)
+    : null;
 
   const handleExport = () => {
     const data = Array.isArray(auditReportsData) ? auditReportsData : [];
@@ -259,6 +279,8 @@ export default function CompliancePage() {
         </Flex>
       </Card>
 
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={16}>
       <Card
         title={<PanelTitle title="Jejak audit" subtitle="Semua aksi operator tercatat" />}
         style={{ borderRadius: 24 }}
@@ -310,6 +332,63 @@ export default function CompliancePage() {
           </Typography.Text>
         </Flex>
       </Card>
+        </Col>
+        <Col xs={24} xl={8}>
+          <Flex vertical gap={16} style={{ height: "100%" }}>
+            <Card
+              title={<PanelTitle title={t("compliance.controlsTitle")} />}
+              extra={<Tag>{controlScore === null ? t("legal.none") : `${controlScore}%`}</Tag>}
+              style={{ borderRadius: 24 }}
+            >
+              {checkSummary.length === 0 ? (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={t("compliance.controlsEmpty")}
+                />
+              ) : (
+                <Flex vertical gap={12}>
+                  {checkSummary.slice(0, 5).map((check) => (
+                    <Flex key={check.checkId} vertical gap={4}>
+                      <Flex align="center" justify="space-between" gap={8}>
+                        <Typography.Text style={{ fontSize: 13 }}>
+                          {check.description}
+                        </Typography.Text>
+                        <Tag color={check.status === "PASS" ? "green" : "gold"}>
+                          {check.status}
+                        </Tag>
+                      </Flex>
+                      <Progress
+                        percent={check.status === "PASS" ? 100 : 0}
+                        showInfo={false}
+                        size="small"
+                      />
+                    </Flex>
+                  ))}
+                </Flex>
+              )}
+            </Card>
+            <Card
+              title={<PanelTitle title={t("compliance.findingsTitle")} />}
+              style={{ borderRadius: 24 }}
+            >
+              {findings.length === 0 ? (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={t("compliance.findingsEmpty")}
+                />
+              ) : (
+                <Flex vertical gap={8}>
+                  {findings.map((check) => (
+                    <Typography.Text key={check.checkId} style={{ fontSize: 13 }}>
+                      • {check.description}
+                    </Typography.Text>
+                  ))}
+                </Flex>
+              )}
+            </Card>
+          </Flex>
+        </Col>
+      </Row>
     </Space>
   );
 }

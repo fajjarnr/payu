@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,12 +23,15 @@ import {
 import {
   Button,
   Card,
+  Col,
   Divider,
   Dropdown,
+  Empty,
   Flex,
   Input,
   Modal,
   Progress,
+  Row,
   Select,
   Space,
   Table,
@@ -288,6 +292,7 @@ function ContentFormModal({
 }
 
 export default function CMSPage() {
+  const t = useTranslations("backoffice");
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<string>("ALL");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -666,7 +671,9 @@ export default function CMSPage() {
         </Flex>
       </Card>
 
-      <Card
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={16}>
+        <Card
         title={<PanelTitle title="Semua konten" subtitle="Banner, artikel bantuan, dan halaman legal" />}
         style={{ borderRadius: 24 }}
         styles={{ body: { padding: 0, overflow: "hidden" } }}
@@ -697,6 +704,29 @@ export default function CMSPage() {
           </Typography.Text>
         </Flex>
       </Card>
+        </Col>
+        <Col xs={24} xl={8}>
+          <Card
+            title={<PanelTitle title={t("cms.quickEditorTitle")} />}
+            extra={<Tag>Draf</Tag>}
+            style={{ borderRadius: 24, height: "100%" }}
+          >
+            <Flex vertical gap={16} align="flex-start">
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={t("cms.quickEditorSub")}
+              />
+              <Button
+                type="primary"
+                icon={<Plus style={{ fontSize: 16 }} />}
+                onClick={openCreateModal}
+              >
+                Konten baru
+              </Button>
+            </Flex>
+          </Card>
+        </Col>
+      </Row>
 
       <ContentFormModal
         open={isModalOpen}

@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { Link } from '@/lib/navigation';
+import { BRAND_HOVER, DARK_BRAND_HOVER } from '@/theme/tokens';
+import { useUIStore } from '@/stores';
 import { Button, Space, Typography } from 'antd';
 import DashboardLayout from '@/components/DashboardLayout';
 import { usesAppShell } from '@/lib/app-shell-routes';
@@ -15,6 +17,7 @@ import { usesAppShell } from '@/lib/app-shell-routes';
 export default function NotFoundPage() {
   const t = useTranslations('errors');
   const pathname = usePathname();
+  const isDark = useUIStore((s) => s.theme === 'dark');
 
   const card = (
     <div
@@ -51,7 +54,7 @@ export default function NotFoundPage() {
             fontWeight: 600,
             letterSpacing: '-0.06em',
             lineHeight: 1,
-            color: 'var(--ant-color-primary-text)',
+            color: isDark ? DARK_BRAND_HOVER : BRAND_HOVER,
           }}
         >
           404

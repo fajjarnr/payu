@@ -35,9 +35,10 @@ describe('SettingsPage', () => {
     expect(screen.getByText('Premium Member')).toBeInTheDocument();
   });
 
-  it('should render credentials section', () => {
+  it('should render profile form fields', () => {
     renderWithIntl(<SettingsPage />);
-    expect(screen.getByText('Kredensial Profil')).toBeInTheDocument();
+    expect(screen.getByText('Nama Lengkap (Sesuai KTP)')).toBeInTheDocument();
+    expect(screen.getByText('NIK')).toBeInTheDocument();
   });
 
   it('should render e-statement section', () => {
@@ -47,7 +48,7 @@ describe('SettingsPage', () => {
 
   it('should render session actions', () => {
     renderWithIntl(<SettingsPage />);
-    expect(screen.getByText('Sinkronisasi Profil')).toBeInTheDocument();
+    expect(screen.getByText('Simpan profil')).toBeInTheDocument();
     expect(screen.getByText('Hapus Sesi')).toBeInTheDocument();
   });
 });

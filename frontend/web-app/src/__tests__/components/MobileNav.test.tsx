@@ -30,11 +30,11 @@ describe("MobileNav", () => {
   it("should render mobile navigation with all items", () => {
     renderWithIntl(<MobileNav />);
 
-    expect(screen.getByText("Dasbor")).toBeInTheDocument();
+    expect(screen.getByText("Beranda")).toBeInTheDocument();
     expect(screen.getByText("Transfer")).toBeInTheDocument();
-    expect(screen.getByText("Bayar QRIS")).toBeInTheDocument();
-    expect(screen.getByText("Kartu")).toBeInTheDocument();
-    expect(screen.getByText("Pengaturan")).toBeInTheDocument();
+    expect(screen.getByText("QRIS")).toBeInTheDocument();
+    expect(screen.getByText("Riwayat")).toBeInTheDocument();
+    expect(screen.getByText("Akun")).toBeInTheDocument();
   });
 
   it("should not render on login page", () => {
@@ -62,7 +62,7 @@ describe("MobileNav", () => {
     mockIsAuthenticated = true;
     renderWithIntl(<MobileNav />);
 
-    expect(screen.getByText("Dasbor")).toBeInTheDocument();
+    expect(screen.getByText("Beranda")).toBeInTheDocument();
   });
 
   it("should highlight active navigation item", () => {
@@ -76,19 +76,19 @@ describe("MobileNav", () => {
   it("should render navigation items as links", () => {
     renderWithIntl(<MobileNav />);
 
-    const homeLink = screen.getByText("Dasbor").closest("a");
+    const homeLink = screen.getByText("Beranda").closest("a");
     expect(homeLink).toHaveAttribute("href", "/id/dashboard");
 
     const transferLink = screen.getByText("Transfer").closest("a");
     expect(transferLink).toHaveAttribute("href", "/id/transfer");
-    const qrisLink = screen.getByText("Bayar QRIS").closest("a");
+    const qrisLink = screen.getByText("QRIS").closest("a");
     expect(qrisLink).toHaveAttribute("href", "/id/qris");
 
-    const cardsLink = screen.getByText("Kartu").closest("a");
-    expect(cardsLink).toHaveAttribute("href", "/id/cards");
+    const historyLink = screen.getByText("Riwayat").closest("a");
+    expect(historyLink).toHaveAttribute("href", "/id/transactions");
 
-    const settingsLink = screen.getByText("Pengaturan").closest("a");
-    expect(settingsLink).toHaveAttribute("href", "/id/settings");
+    const accountLink = screen.getByText("Akun").closest("a");
+    expect(accountLink).toHaveAttribute("href", "/id/settings");
   });
 
   it("should have proper styling for mobile navigation", () => {
@@ -134,7 +134,7 @@ describe("MobileNav", () => {
     mockPathname = "/qris";
     renderWithIntl(<MobileNav />);
 
-    const activeLink = screen.getByText("Bayar QRIS").closest("a");
+    const activeLink = screen.getByText("QRIS").closest("a");
     expect(activeLink).toHaveAttribute("aria-current", "page");
   });
 
@@ -150,7 +150,7 @@ describe("MobileNav", () => {
     mockPathname = "/id/qris";
     renderWithIntl(<MobileNav />);
 
-    const qrisLink = screen.getByText("Bayar QRIS").closest("a");
+    const qrisLink = screen.getByText("QRIS").closest("a");
     expect(qrisLink).toHaveAttribute("aria-current", "page");
   });
 
@@ -158,7 +158,7 @@ describe("MobileNav", () => {
     mockPathname = "/dashboard";
     const { container: _container } = renderWithIntl(<MobileNav />);
 
-    const activeLink = screen.getByText("Dasbor").closest("a");
+    const activeLink = screen.getByText("Beranda").closest("a");
     const activeIcon = activeLink?.querySelector(".stroke-\\[2\\.5px\\]");
     expect(activeIcon).toBeInTheDocument();
   });

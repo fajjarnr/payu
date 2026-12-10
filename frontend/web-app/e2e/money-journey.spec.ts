@@ -88,7 +88,7 @@ test.describe('PayU E2E — full money journey (real)', () => {
   test('login lands on dashboard with balance card (LOGIN-J-001)', async ({ authPage }) => {
     await authPage.goto('/dashboard');
     await expect(authPage.locator('[data-testid="primary-balance-card"]')).toBeVisible({ timeout: 15000 });
-    await expect(authPage.getByText('Saldo Utama')).toBeVisible();
+    await expect(authPage.getByText('Saldo utama')).toBeVisible();
   });
 
   test('transfer submits and debits exact amount (TRF-J-001)', async ({ authPage }) => {

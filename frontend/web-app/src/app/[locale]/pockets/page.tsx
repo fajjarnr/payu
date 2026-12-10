@@ -56,6 +56,7 @@ import {
   Typography,
   theme,
 } from "antd";
+import { BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED, LIME_ACCENT, ON_LIME } from "@/theme/tokens";
 import { notify as toast } from "@/lib/notify";
 import {
   addCurrency,
@@ -334,6 +335,53 @@ export default function PocketsPage() {
               </Button>
             </Flex>
           </Flex>
+
+          {/* FigCraft .balance-card: total across pockets, with real fill/create actions. */}
+          <Card
+            data-testid="pocket-total-balance-card"
+            style={{ borderRadius: 24, background: BRAND_PANEL_BG, borderColor: BRAND_PANEL_BG }}
+            styles={{ body: { padding: 24 } }}
+          >
+            <Flex justify="space-between" align="center" gap={12} wrap>
+              <Typography.Text strong style={{ fontSize: 13, color: BRAND_PANEL_MUTED }}>
+                {t("pocketTotalLabel")}
+              </Typography.Text>
+              <Tag
+                style={{
+                  background: LIME_ACCENT,
+                  color: ON_LIME,
+                  borderColor: LIME_ACCENT,
+                  borderRadius: 9999,
+                  marginInlineEnd: 0,
+                }}
+              >
+                {t("pocketCountBadge", { count: pocketsData?.length ?? 0 })}
+              </Tag>
+            </Flex>
+            <Typography.Title
+              level={2}
+              style={{ margin: "12px 0 0", color: BRAND_PANEL_FG, fontVariantNumeric: "tabular-nums" }}
+            >
+              {formatCurrency(totalBalance?.totalBalance ?? "0", { locale: bcp47Locale })}
+            </Typography.Title>
+            <Space size={12} style={{ marginTop: 24 }} wrap>
+              <Button
+                icon={<ArrowDownLeft style={{ width: 16, height: 16 }} />}
+                style={{ background: LIME_ACCENT, color: ON_LIME, borderColor: LIME_ACCENT }}
+                disabled={!pocketsData?.length}
+                onClick={() => pocketsData?.[0] && openCreditModal(pocketsData[0] as Pocket)}
+              >
+                {t("fillPocketAction")}
+              </Button>
+              <Button
+                icon={<Plus style={{ width: 16, height: 16 }} />}
+                style={{ background: "transparent", color: BRAND_PANEL_FG, borderColor: BRAND_PANEL_MUTED }}
+                onClick={() => setIsCreateModalOpen(true)}
+              >
+                {t("newPocketAction")}
+              </Button>
+            </Space>
+          </Card>
 
           <Row gutter={[16, 16]} align="stretch">
             {/* Main wallet card */}

@@ -41,7 +41,7 @@ test.describe('Settings Flow', () => {
   });
 
   test('should display profile credential fields', async ({ authPage: page }) => {
-    await expect(page.getByText('Kredensial Profil')).toBeVisible();
+    await expect(page.getByText('NIK')).toBeVisible();
     await expect(page.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
     await expect(page.getByText('Email Kontak')).toBeVisible();
     await expect(page.getByText('Protokol Telepon')).toBeVisible();
@@ -67,7 +67,7 @@ test.describe('Settings Flow', () => {
   });
 
   test('should have sync profile button', async ({ authPage: page }) => {
-    const syncButton = page.locator('button:has-text("Sinkronisasi Profil")');
+    const syncButton = page.locator('button:has-text("Simpan profil")');
     await expect(syncButton).toBeVisible();
     // Button may be disabled when user data is loading
     await expect(syncButton).toBeAttached();
@@ -170,7 +170,7 @@ test.describe('Settings Flow - Profile Update', () => {
   });
 
   test('should have sync profile button in profile update section', async ({ authPage: page }) => {
-    const syncButton = page.locator('button:has-text("Sinkronisasi Profil")');
+    const syncButton = page.locator('button:has-text("Simpan profil")');
     await expect(syncButton).toBeVisible();
     await expect(syncButton).toBeAttached();
   });
@@ -331,12 +331,12 @@ test.describe('Settings Flow - Account Management', () => {
   });
 
   test('should have sync profile button with proper styling', async ({ authPage: page }) => {
-    const syncButton = page.locator('button:has-text("Sinkronisasi Profil")');
+    const syncButton = page.locator('button:has-text("Simpan profil")');
     await expect(syncButton).toHaveClass(/bg-primary/);
   });
 
   test('should have proper button layout', async ({ authPage: page }) => {
-    const buttons = page.locator('button').filter({ hasText: /Sinkronisasi Profil|Hapus Sesi/ });
+    const buttons = page.locator('button').filter({ hasText: /Simpan profil|Hapus Sesi/ });
     await expect(buttons).toHaveCount(2);
   });
 });
@@ -420,7 +420,7 @@ test.describe('Settings Flow - Error Handling', () => {
   });
 
   test('should handle sync error gracefully', async ({ authPage: page }) => {
-    const syncButton = page.locator('button:has-text("Sinkronisasi Profil")');
+    const syncButton = page.locator('button:has-text("Simpan profil")');
     // Just verify button exists - actual click requires authenticated state
     await expect(syncButton).toBeVisible();
     await expect(syncButton).toBeAttached();
@@ -475,7 +475,7 @@ test.describe('Settings Flow - Interactive Elements', () => {
   });
 
   test('should have active scale effect on buttons', async ({ authPage: page }) => {
-    const syncButton = page.locator('button:has-text("Sinkronisasi Profil")');
+    const syncButton = page.locator('button:has-text("Simpan profil")');
 
     await expect(syncButton).toBeVisible();
   });
