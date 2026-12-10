@@ -205,3 +205,11 @@ spring:
     enabled: false
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS} # Use testcontainers for tests
+
+# ADR-0057 biller provider governance (env-backed; empty base-url = fail-closed Unavailable)
+payu:
+  biller:
+    provider:
+      base-url: ${BILLER_PROVIDER_BASE_URL:}
+      sign-key: ${BILLER_PROVIDER_SIGN_KEY:}
+      timeout: ${BILLER_PROVIDER_TIMEOUT:3s}

@@ -13,7 +13,9 @@ import java.time.Instant;
  * Follows the same Hexagonal pattern as {@link WalletAdapter}.
  */
 @Slf4j
-@Component
+@Component("billerSimulatorAdapter")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean(name = "billerProviderUnavailable")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("T(org.springframework.util.StringUtils).hasText('${spring.web.client.biller-service.base-url:http://biller-simulator:8080}') && !T(org.springframework.util.StringUtils).hasText('${payu.biller.provider.base-url:}')")
 @RequiredArgsConstructor
 public class BillerAdapter implements BillerPort {
 
