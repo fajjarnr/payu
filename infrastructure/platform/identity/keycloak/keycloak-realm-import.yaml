@@ -253,6 +253,30 @@ spec:
               id.token.claim: "true"
               access.token.claim: "true"
               userinfo.token.claim: "true"
+      # AUTH-REALM-ROLES-001: realm-roles-only scope (built-in parity for
+      # realm_access only; built-in client-roles/audience mappers omitted —
+      # no client roles are defined). Without it, access tokens carry no
+      # realm_access.roles, so downstream services cannot derive read:*
+      # authorities and every hasAuthority('read:*') endpoint 403s for
+      # browser users (live: transactions accounts).
+      - name: roles
+        description: "Realm roles -> realm_access.roles for downstream authority derivation (realm-roles mapper only)"
+        protocol: openid-connect
+        attributes:
+          include.in.token.scope: "false"
+          display.on.consent.screen: "false"
+        protocolMappers:
+          - name: realm roles
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-realm-role-mapper
+            consentRequired: false
+            config:
+              multivalued: "true"
+              userinfo.token.claim: "true"
+              id.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: "realm_access.roles"
+              jsonType.label: "String"
 
     clients:
       - clientId: payu-web-app
@@ -262,6 +286,7 @@ spec:
         defaultClientScopes:
           - profile
           - email
+          - roles
         clientAuthenticatorType: client-secret
         secret: payu-web-secret-dev-2026!
         redirectUris:
