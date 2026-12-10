@@ -52,6 +52,11 @@ spec:
                         value: spring-boot
                       - name: coverage-threshold
                         value: "70"
+                      # ADR-0071 staged gate: explicit mutation threshold param;
+                      # 0 = report-only until a baseline score is recorded from
+                      # nightly runs (parent pom pitest config declares 60/70)
+                      - name: mutation-threshold
+                        value: "0"
                     workspaces:
                       - name: source
                         volumeClaimTemplate:
