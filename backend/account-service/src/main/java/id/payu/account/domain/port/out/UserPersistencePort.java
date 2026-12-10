@@ -15,6 +15,7 @@ public interface UserPersistencePort {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
     boolean existsByUsername(String username);
+    boolean existsByNik(String nik);
 
     /**
      * ITER-54: Added for READY-052 (Hexagonal cleanup) so application services

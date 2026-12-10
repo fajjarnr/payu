@@ -10,6 +10,7 @@ import id.payu.security.crypto.BlindIndexService;
 import id.payu.security.multitenancy.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -27,6 +28,7 @@ public class UserPersistenceAdapter implements UserPersistencePort {
     private final BlindIndexService blindIndexService;
 
     @Override
+    @Transactional
     public User save(User user) {
         id.payu.account.adapter.persistence.entity.UserEntity userEntity = toEntity(user);
         userEntity.setEmailHash(indexEmail(user.getEmail()));
@@ -39,6 +41,7 @@ public class UserPersistenceAdapter implements UserPersistencePort {
             
             profile.setFullName(user.getFullName());
             profile.setNik(user.getNik());
+            profile.setNikHash(indexNik(user.getNik()));
             profileRepository.save(profile);
         }
         
@@ -63,6 +66,12 @@ public class UserPersistenceAdapter implements UserPersistencePort {
     @Override
     public boolean existsByUsername(String username) {
         return userRepository.existsByUsername(username);
+    }
+
+    @Override
+    public boolean existsByNik(String nik) {
+        String hash = indexNik(nik);
+        return hash != null && profileRepository.existsByNikHashAndTenantId(hash, TenantContext.getTenantId());
     }
 
     @Override
@@ -92,6 +101,12 @@ public class UserPersistenceAdapter implements UserPersistencePort {
         return phoneNumber == null || phoneNumber.isBlank()
                 ? null
                 : blindIndexService.index(phoneNumber.trim());
+    }
+
+    private String indexNik(String nik) {
+        return nik == null || nik.isBlank()
+                ? null
+                : blindIndexService.index(nik.trim());
     }
 
     @Override

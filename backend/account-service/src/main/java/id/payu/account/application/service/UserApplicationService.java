@@ -49,6 +49,9 @@ public class UserApplicationService implements RegisterUserUseCase {
         if (userPersistencePort.existsByUsername(command.username())) {
             throw new IllegalArgumentException("Username already exists");
         }
+        if (userPersistencePort.existsByNik(command.nik())) {
+            throw new IllegalArgumentException("NIK already exists");
+        }
 
         // Provision identity in Keycloak before creating account.
         // If IAM provisioning fails, we don't create an orphaned DB record.
@@ -123,7 +126,7 @@ public class UserApplicationService implements RegisterUserUseCase {
             if (e instanceof DataIntegrityViolationException) {
                 // BUG-BE-031: Handle race condition where concurrent registrations
                 // both pass existsBy checks but one fails at DB unique constraint
-                throw new IllegalStateException("Registration conflict: email or username already taken", e);
+                throw new IllegalStateException("Registration conflict: email, username, or NIK already taken", e);
             }
             throw e;
         }

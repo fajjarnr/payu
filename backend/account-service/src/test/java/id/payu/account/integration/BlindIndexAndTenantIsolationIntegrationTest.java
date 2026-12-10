@@ -104,12 +104,19 @@ class BlindIndexAndTenantIsolationIntegrationTest {
 
     @AfterEach
     void clearTenant() {
-        // Unique email/phone per test means rows never collide; no cleanup needed.
+        // Unique email/phone/NIK per registration means rows never collide (V115).
         TenantContext.clear();
     }
 
     private static String uniqueEmail() {
         return "blind-" + UUID.randomUUID() + "@example.com";
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger NIK_COUNTER =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    private static String uniqueNik() {
+        return String.format("3201234567%06d", NIK_COUNTER.incrementAndGet());
     }
 
     @Test
@@ -169,14 +176,43 @@ class BlindIndexAndTenantIsolationIntegrationTest {
         assertThat(userPersistencePort.findByPhoneNumber(PHONE)).isPresent();
     }
 
+    @Test
+    @DisplayName("duplicate NIK is rejected in the same tenant")
+    void duplicateNikRejectedInSameTenant() throws Exception {
+        String nik = uniqueNik();
+        register(uniqueEmail(), "+6281999000666", "nik-user-1", nik);
+        assertThatThrownBy(() -> register(uniqueEmail(), "+6281999000777", "nik-user-2", nik))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("NIK already exists");
+    }
+
+    @Test
+    @DisplayName("the same NIK may exist in a different tenant (tenant-scoped uniqueness)")
+    void sameNikAllowedInDifferentTenant() throws Exception {
+        String nik = uniqueNik();
+        register(uniqueEmail(), "+6281999000888", "nik-tenant-a-user", nik);
+        TenantContext.setTenantId("tenant-b");
+        User second = register(uniqueEmail(), "+6281999000999", "nik-tenant-b-user", nik);
+
+        assertThat(second.getId()).isNotNull();
+        Map<String, Object> row = jdbcTemplate.queryForMap(
+                "SELECT tenant_id, nik_hash FROM profiles WHERE id = ?::uuid", second.getId().toString());
+        assertThat(row.get("tenant_id")).isEqualTo("tenant-b");
+        assertThat(row.get("nik_hash")).isEqualTo(blindIndexService.index(nik));
+    }
+
     private User register(String email, String phone, String username) throws Exception {
+        return register(email, phone, username, uniqueNik());
+    }
+
+    private User register(String email, String phone, String username, String nik) throws Exception {
         RegisterUserRequest request = new RegisterUserRequest(
                 UUID.randomUUID().toString(),
                 username,
                 email,
                 phone,
                 "Blind Index Tester",
-                "3201234567890002",
+                nik,
                 "SecureP@ss123"
         );
         given(identityProviderAdapter.provisionUser(any(), any(), any(), any()))

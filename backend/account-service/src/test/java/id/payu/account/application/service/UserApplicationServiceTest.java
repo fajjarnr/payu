@@ -140,6 +140,21 @@ class UserApplicationServiceTest {
         }
 
         @Test
+        @DisplayName("should throw exception when NIK already exists, before provisioning")
+        void shouldThrowExceptionWhenNikExists() {
+            given(userPersistencePort.existsByEmail(validRequest.email())).willReturn(false);
+            given(userPersistencePort.existsByUsername(validRequest.username())).willReturn(false);
+            given(userPersistencePort.existsByNik(validRequest.nik())).willReturn(true);
+
+            assertThatThrownBy(() -> userApplicationService.registerUser(validRequest))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("NIK already exists");
+
+            verify(identityProviderPort, never()).provisionUser(anyString(), anyString(), anyString(), anyString());
+            verify(userPersistencePort, never()).save(any(User.class));
+        }
+
+        @Test
         @DisplayName("should set status to REJECTED when KYC verification fails but still save user")
         void shouldSaveUserAsRejectedWhenKycFails() throws ExecutionException, InterruptedException {
             // Saves the user as REJECTED rather than throwing — keeps an audit trail.

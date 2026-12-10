@@ -154,7 +154,16 @@ public class UserAccountController {
         }
         user.setUpdatedAt(java.time.LocalDateTime.now());
 
-        User saved = userPersistencePort.save(user);
+        User saved;
+        try {
+            saved = userPersistencePort.save(user);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Loop 28: a legacy NULL-hash profile gaining its nik_hash can collide
+            // with the (tenant_id, nik_hash) unique index — conflict, not 500.
+            // Adapter save is @Transactional, so no partial write survives.
+            return ResponseEntity.status(409)
+                    .body(ApiResponse.error("ACC_409", "Profile conflicts with an existing registration (duplicate NIK)"));
+        }
         log.info("Updated user profile for externalId={}", userId);
         return ResponseEntity.ok(ApiResponse.success(UserProfileResponse.fromMasked(saved)));
     }

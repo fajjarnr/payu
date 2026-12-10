@@ -50,9 +50,16 @@ public class ProfileEntity {
      */
     @Convert(converter = EncryptedStringConverter.class)
     @Comment("NIK encrypted at rest for UU PDP compliance")
-    @Column(name = "nik", unique = true, length = 512, nullable = false)
+    // ACCOUNT-PROFILE-NIK-PARITY-001 (loop 28): no unique=true — V115 drops the
+    // inert global ciphertext unique (profiles_nik_key; V5's drop named a
+    // nonexistent index); uniqueness lives in the composite partial unique
+    // index on (tenant_id, nik_hash) mirroring users V105.
+    @Column(name = "nik", length = 512, nullable = false)
     @Sensitive
     private String nik;
+
+    @Column(name = "nik_hash", length = 64)
+    private String nikHash;
 
     @Column(name = "birth_date")
     private LocalDate birthDate;
@@ -76,7 +83,7 @@ public class ProfileEntity {
 
     public ProfileEntity(UUID id, String tenantId, UserEntity user, String fullName, String nik,
                    LocalDate birthDate, String birthPlace, String gender, String address,
-                   Map<String, Object> additionalData) {
+                   Map<String, Object> additionalData, String nikHash) {
         this.id = id;
         this.tenantId = tenantId;
         this.user = user;
@@ -87,6 +94,7 @@ public class ProfileEntity {
         this.gender = gender;
         this.address = address;
         this.additionalData = additionalData != null ? additionalData : new HashMap<>();
+        this.nikHash = nikHash;
     }
 
     public UUID getId() {
@@ -127,6 +135,14 @@ public class ProfileEntity {
 
     public void setNik(String nik) {
         this.nik = nik;
+    }
+
+    public String getNikHash() {
+        return nikHash;
+    }
+
+    public void setNikHash(String nikHash) {
+        this.nikHash = nikHash;
     }
 
     public LocalDate getBirthDate() {
@@ -179,6 +195,7 @@ public class ProfileEntity {
         private UserEntity user;
         private String fullName;
         private String nik;
+        private String nikHash;
         private LocalDate birthDate;
         private String birthPlace;
         private String gender;
@@ -210,6 +227,11 @@ public class ProfileEntity {
             return this;
         }
 
+        public Builder nikHash(String nikHash) {
+            this.nikHash = nikHash;
+            return this;
+        }
+
         public Builder birthDate(LocalDate birthDate) {
             this.birthDate = birthDate;
             return this;
@@ -237,7 +259,7 @@ public class ProfileEntity {
 
         public ProfileEntity build() {
             return new ProfileEntity(id, tenantId, user, fullName, nik, birthDate,
-                    birthPlace, gender, address, additionalData);
+                    birthPlace, gender, address, additionalData, nikHash);
         }
     }
 }

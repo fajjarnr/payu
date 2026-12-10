@@ -74,14 +74,18 @@ class UserPersistenceAdapterTest {
     void saveSavesProfileWhenFullNamePresent() {
         User u = user();
         u.setFullName("John Doe");
+        u.setNik("3201234567890011");
         UserEntity e = entity();
         when(userRepository.save(any(UserEntity.class))).thenAnswer(i -> i.getArgument(0));
         when(profileRepository.findById(e.getId())).thenReturn(Optional.empty());
         when(profileRepository.save(any(ProfileEntity.class))).thenAnswer(i -> i.getArgument(0));
+        when(blindIndexService.index("3201234567890011")).thenReturn("nik-hash");
 
         adapter.save(u);
 
-        verify(profileRepository).save(any(ProfileEntity.class));
+        org.mockito.ArgumentCaptor<ProfileEntity> captor = org.mockito.ArgumentCaptor.forClass(ProfileEntity.class);
+        verify(profileRepository).save(captor.capture());
+        assertThat(captor.getValue().getNikHash()).isEqualTo("nik-hash");
     }
 
     @Test
@@ -111,6 +115,17 @@ class UserPersistenceAdapterTest {
 
         assertThat(adapter.existsByEmail("a@b.id")).isTrue();
         assertThat(adapter.existsByUsername("user")).isFalse();
+    }
+
+    @Test
+    void existsByNikUsesHashAndTenant() {
+        when(blindIndexService.index("3201234567890011")).thenReturn("nik-hash");
+        when(profileRepository.existsByNikHashAndTenantId("nik-hash", "default")).thenReturn(true);
+
+        assertThat(adapter.existsByNik("3201234567890011")).isTrue();
+        assertThat(adapter.existsByNik(" 3201234567890011 ")).isTrue();
+        assertThat(adapter.existsByNik("  ")).isFalse();
+        assertThat(adapter.existsByNik(null)).isFalse();
     }
 
     @Test
