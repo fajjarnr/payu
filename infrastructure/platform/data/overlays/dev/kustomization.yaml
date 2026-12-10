@@ -10,6 +10,7 @@ resources:
   - ../../cnpg
   - cnpg-secrets.yaml
   - scheduled-backup.yaml
+  - objectstore.yaml
   # Dev-only: standalone Infinispan StatefulSet serves plain Hot Rod. The
   # operator-managed Infinispan CR (base/datagrid.yaml) is skipped because the
   # Data Grid 8.6.5 operator webhook (vinfinispan.kb.io) panics on it in the

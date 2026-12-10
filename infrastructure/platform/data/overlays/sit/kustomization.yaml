@@ -13,6 +13,7 @@ resources:
   - cnpg-secrets.yaml
   - infinispan-standalone.yaml
   - redis-standalone.yaml
+  - objectstore.yaml
 
 replacements:
   # Bootstrap jobs hardcode the dev FQDN; retarget the namespace segment.
@@ -79,19 +80,24 @@ patches:
       value:
         categories:
           org.infinispan.commons.util.StringPropertyReplacer: error
-# SIT has no S3 backup credentials (secret payu-backup-s3 is created outside
-# git and only exists for dev). Drop the barman WAL archiver so the cluster
-# does not spam failed archive attempts and grow WAL volume unbounded
-# (archive_timeout 60s). Re-enable (revert this patch + provide the secret)
-# before UAT — non-prod SIT runs without PITR by explicit decision.
+# SIT PITR (Fase 2 lanjutan, 2026-12-10): secret payu-backup-s3 now exists in
+# payu-sit and objectstore.yaml (prefix payu-database-sit) is wired above.
+# The old remove-plugins patch is replaced by enabling the full barman plugin
+# block (copied from base cnpg-cluster.yaml) — same pattern as dev.
 - target:
     group: postgresql.cnpg.io
     version: v1
     kind: Cluster
     name: payu-database
   patch: |-
-    - op: remove
+    - op: replace
       path: /spec/plugins
+      value:
+        - name: barman-cloud.cloudnative-pg.io
+          enabled: true
+          isWALArchiver: true
+          parameters:
+            barmanObjectName: payu-database-backup
     # Same single-AZ reality as dev (L-454): all 4 nodes in
     # ap-southeast-1a, so REQUIRED zone anti-affinity blocks every
     # replica after instance-1. Preferred for SIT on this cluster.
