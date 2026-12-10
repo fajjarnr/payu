@@ -33,6 +33,7 @@
 | PROD-035 | Mobile idempotency durability (SecureStore 2048B limit) — deferred bersama mobile |
 | PROD-038 | Mobile money precision (JS `number` untuk amount) — deferred bersama mobile |
 | LLM-HARDEN-001 | LLM/RAG + guardrails ([ADR-0067](../adr/0067-llm-integration-for-payu-services-standard.md) DEFERRED NO-GO, B4.6 2026-08-24) — no code; re-evaluasi saat GPU quota `payu-mlops` + demand tervalidasi + pgvector approved. |
+| PITR-DRILL-001 | Restore drill PITR lintas-arsip — platform-blocked pada CNPG 1.30/barman plugin 0.13 (wal-archive guard); jangan restore in-place pada cluster live untuk drill; pantau `ContinuousArchiving`/backup sukses dev/sit/uat; ulangi drill di namespace scratch hanya setelah upgrade CNPG/barman plugin. Bukti: `PROGRESS.md` section Restore drill PITR 2026-12-10 + L-518. | ADR-0031 |
 
 ---
 
