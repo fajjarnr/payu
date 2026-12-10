@@ -26,9 +26,12 @@ const FONT_FAMILY = 'Inter, system-ui, sans-serif';
  */
 
 // Wise core (wise/DESIGN.md colors.*)
-const LIME = '#9fe870'; // primary; 1.47:1 on white (fills only), 13.05:1 under ink labels
+const BRAND = '#054d28'; // design --brand; primary seed for fills, buttons, links
+const BRAND_HOVER = '#0b6b3a'; // design --brand-2
+const BRAND_ACTIVE = '#043a1e'; // design --brand-3
+const LIME = '#9fe870'; // accent; 1.47:1 on white (fills only), 13.05:1 under ink labels
 const LIME_HOVER = '#cdffad'; // primary-active
-const LIME_ACTIVE = '#c5edab'; // primary-neutral
+export const LIME_ACTIVE = '#c5edab'; // primary-neutral; exported for page accents
 const LIME_PALE = '#e2f6d5'; // primary-pale
 const INK = '#0e0f0c'; // text + dark surface; 19.23:1 on white
 const INK_DEEP = '#163300'; // 13.93:1 on white
@@ -45,13 +48,13 @@ const NEGATIVE_ACTIVE = '#a7000d'; // 7.93:1 under white labels
 const NEGATIVE_BG = '#320707'; // dark maroon callouts; 17.96:1 under white
 
 export const lightTokens: SeedTokens = {
-  colorPrimary: LIME,
+  colorPrimary: BRAND,
   colorSuccess: POSITIVE,
   colorInfo: INFO,
   colorError: NEGATIVE,
   colorWarning: WARNING,
-  colorPrimaryHover: LIME_HOVER,
-  colorPrimaryActive: LIME_ACTIVE,
+  colorPrimaryHover: BRAND_HOVER,
+  colorPrimaryActive: BRAND_ACTIVE,
   colorText: INK,
   colorTextSecondary: BODY,
   colorTextPlaceholder: '#6B7280', // 4.83:1; antd default rgba(0,0,0,0.25) is ~2.3:1
@@ -61,6 +64,7 @@ export const lightTokens: SeedTokens = {
   // Lime-family fills NEVER render as text; every link / accent / success
   // label uses positive-deep (10.01:1 on white).
   colorLink: POSITIVE_DEEP,
+  colorPrimaryBg: LIME_PALE,
   colorPrimaryText: POSITIVE_DEEP,
   colorPrimaryTextHover: INK_DEEP,
   colorPrimaryTextActive: INK,
@@ -132,6 +136,7 @@ export const darkTokens: SeedTokens = {
   colorLink: LIME_HOVER,
   colorLinkHover: LIME_PALE,
   colorLinkActive: LIME,
+  colorPrimaryBg: '#1c3526',
   colorPrimaryText: LIME_HOVER,
   colorPrimaryTextHover: LIME_PALE,
   colorPrimaryTextActive: LIME,
@@ -175,8 +180,8 @@ export const ON_LIME = '#12330d';
 // keeps the white label at 17.96:1 in both themes.
 export const DANGER_PANEL_BG = '#320707';
 const sharedButtonTokens = {
-  // Ink labels on the lime fill (F-01): 13.05:1, no palette swap needed.
-  primaryColor: ON_PRIMARY,
+  // On-brand cream labels on the emerald fill (design .btn: #f4fbef on #054d28).
+  primaryColor: ON_BRAND,
   borderRadiusLG: 24,
 };
 

@@ -31,7 +31,9 @@ import { notify as toast } from "@/lib/notify";
 import BeneficiaryManager from "@/components/account/BeneficiaryManager";
 import StatementDownloader from "@/components/settings/statement-downloader";
 import { SkipLink } from "@/lib/a11y";
-import { ON_PRIMARY } from '@/theme/tokens';
+import {
+  ON_BRAND,
+} from '@/theme/tokens';
 
 const { Title, Text } = Typography;
 
@@ -131,7 +133,7 @@ export default function SettingsPage() {
             shape="square"
             style={{
               backgroundColor: token.colorPrimary,
-              color: ON_PRIMARY,
+              color: ON_BRAND,
               fontSize: 22,
               fontWeight: 600,
               borderRadius: 16,

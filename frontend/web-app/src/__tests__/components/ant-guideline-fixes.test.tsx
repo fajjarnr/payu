@@ -110,12 +110,12 @@ describe("ANT guideline fixes", () => {
     expect(eyebrow).not.toHaveStyle({ color: "var(--ant-color-primary)" });
   });
 
-  it("F-01: light-mode primary button label has AA contrast on the Wise lime fill", () => {
+  it("F-01: light-mode primary button label has AA contrast on the emerald fill", () => {
     const buttonTokens = lightComponentTokens.Button as Record<string, string>;
     const label = toHex(buttonTokens.primaryColor ?? "#ffffff", "#ffffff");
     expect(
-      contrast(label, "#9fe870"),
-      `primary label ${label} on #9fe870`,
+      contrast(label, "#054d28"),
+      `primary label ${label} on #054d28`,
     ).toBeGreaterThanOrEqual(7);
   });
 

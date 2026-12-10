@@ -45,7 +45,9 @@ import MobileNav from "./MobileNav";
 import ThemeToggle from "./ThemeToggle";
 import { PersonalizedGreeting } from "./personalization";
 import { SkipLink } from "@/lib/a11y";
-import { ON_PRIMARY } from "@/theme/tokens";
+import {
+  ON_BRAND,
+} from "@/theme/tokens";
 import { useLogout } from "@/hooks";
 
 const { Sider, Header, Content } = Layout;
@@ -180,7 +182,7 @@ export default function DashboardLayout({
   const logoMark = (
     <div
       className="flex h-11 w-11 shrink-0 items-center justify-center text-2xl font-semibold"
-      style={{ backgroundColor: "var(--ant-color-primary)", color: ON_PRIMARY, borderRadius: 24 }}
+      style={{ backgroundColor: "var(--ant-color-primary)", color: ON_BRAND, borderRadius: 24 }}
     >
       U
     </div>

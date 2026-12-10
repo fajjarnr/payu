@@ -47,7 +47,11 @@ import { asMoney, formatCurrency } from "@/lib/currency";
 import { notify as toast } from "@/lib/notify";
 import { SkipLink } from "@/lib/a11y";
 import { useTranslations } from "next-intl";
-import { BRAND_PANEL_FG, ON_PRIMARY } from '@/theme/tokens';
+import {
+  BRAND_PANEL_FG,
+  ON_PRIMARY,
+  ON_BRAND,
+} from '@/theme/tokens';
 
 export default function LendingPage() {
   const { token } = theme.useToken();
@@ -554,7 +558,7 @@ export default function LendingPage() {
                       <Card
                         style={{
                           background: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimaryActive})`,
-                          color: ON_PRIMARY, // F-01: ink on lime gradient, not white (2.00:1)
+                          color: ON_BRAND, // F-01: ink on lime gradient, not white (2.00:1)
                           borderRadius: 24,
                         }}
                         styles={{ body: { padding: 24 } }}

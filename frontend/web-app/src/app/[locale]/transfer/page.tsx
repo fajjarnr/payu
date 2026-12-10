@@ -51,7 +51,9 @@ import { notify } from "@/lib/notify";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
 import { formatCurrency, formatCurrencyWithoutSymbol } from "@/lib/currency";
-import { ON_PRIMARY } from "@/theme/tokens";
+import {
+  ON_BRAND,
+} from "@/theme/tokens";
 import { useRouter } from "@/lib/navigation";
 
 type TransferTypeMeta = {
@@ -1327,7 +1329,7 @@ export default function TransferPage() {
                                   ...(recurringDay === d
                                     ? {
                                         backgroundColor: token.colorPrimary,
-                                        color: ON_PRIMARY,
+                                        color: ON_BRAND,
                                       }
                                     : {
                                         backgroundColor: token.colorBgContainer,
@@ -1432,7 +1434,7 @@ export default function TransferPage() {
                                   ...(recurringMonth === val
                                     ? {
                                         backgroundColor: token.colorPrimary,
-                                        color: ON_PRIMARY,
+                                        color: ON_BRAND,
                                       }
                                     : {
                                         backgroundColor: token.colorBgContainer,

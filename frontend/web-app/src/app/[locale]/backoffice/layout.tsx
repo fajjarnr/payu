@@ -17,7 +17,9 @@ import {
   Bell,
   Menu,
 } from "@/components/icons";
-import { ON_PRIMARY } from "@/theme/tokens";
+import {
+  ON_BRAND,
+} from "@/theme/tokens";
 import ThemeToggle from "@/components/ThemeToggle";
 import MobileNav from "@/components/MobileNav";
 import {
@@ -148,7 +150,7 @@ export default function BackofficeLayout({
             style={{
               background: "var(--ant-color-primary)",
               // Ink on the lime fill: white is 1.99:1.
-              color: ON_PRIMARY,
+              color: ON_BRAND,
               fontSize: 24,
               fontWeight: 700,
               flexShrink: 0,

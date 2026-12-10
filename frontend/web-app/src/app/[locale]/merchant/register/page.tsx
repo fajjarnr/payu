@@ -9,7 +9,12 @@ import { z } from 'zod';
 import { notify as toast } from '@/lib/notify';
 import { Button, Card, Input, Space, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
-import { BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED, ON_PRIMARY } from '@/theme/tokens';
+import {
+  BRAND_PANEL_BG,
+  BRAND_PANEL_FG,
+  BRAND_PANEL_MUTED,
+  ON_BRAND,
+} from '@/theme/tokens';
 import AuthShell from '@/components/auth/AuthShell';
 
 interface MerchantFormData {
@@ -194,7 +199,7 @@ export default function MerchantRegisterPage() {
                     <Space size={12} align="center" style={{ width: '100%', justifyContent: 'space-between' }}>
                       <Space size={12} align="center">
                         <span style={{ width: 36, height: 36, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? 'var(--ant-color-primary)' : 'var(--ant-color-fill-secondary)', flex: 'none' }}>
-                          <Building2 style={{ width: 18, height: 18, color: selected ? ON_PRIMARY : 'var(--ant-color-text-tertiary)' }} />
+                          <Building2 style={{ width: 18, height: 18, color: selected ? ON_BRAND : 'var(--ant-color-text-tertiary)' }} />
                         </span>
                         <Typography.Text strong>{type.label}</Typography.Text>
                       </Space>
@@ -231,7 +236,7 @@ export default function MerchantRegisterPage() {
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
               <Space size={12} align="center">
                 <span style={{ width: 36, height: 36, backgroundColor: 'var(--ant-color-primary)', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                  <ShieldCheck style={{ width: 18, height: 18, color: ON_PRIMARY }} />
+                  <ShieldCheck style={{ width: 18, height: 18, color: ON_BRAND }} />
                 </span>
                 <Typography.Title level={3} style={{ margin: 0, fontSize: 18, color: BRAND_PANEL_FG }}>{t('readyTitle')}</Typography.Title>
               </Space>

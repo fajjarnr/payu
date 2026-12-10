@@ -6,7 +6,10 @@ import { useUserSegment } from '@/hooks/useUserSegment';
 import { useAuthStore } from '@/stores';
 import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
-import { BRAND_PANEL_FG, ON_PRIMARY } from '@/theme/tokens';
+import {
+  BRAND_PANEL_FG,
+  ON_BRAND,
+} from '@/theme/tokens';
 interface PersonalizedGreetingProps {
   showTimeBased?: boolean;
   showSegment?: boolean;
@@ -127,7 +130,7 @@ export function PersonalizedWelcomeBanner({ className }: PersonalizedWelcomeBann
         ? t('welcomeProgress', { percent: progressToNext.toFixed(0), tier: nextTier })
         : t('welcomeOffers'),
       gradient: `linear-gradient(135deg, ${token.colorPrimary}, ${token.colorPrimaryActive})`,
-      onColor: ON_PRIMARY,
+      onColor: ON_BRAND,
     };
   };
 

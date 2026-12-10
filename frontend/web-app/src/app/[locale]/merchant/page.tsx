@@ -9,7 +9,9 @@ import { Alert, Button, Card, Col, Input, Row, Space, Tag, Typography } from 'an
 import { Building2, Key, Mail, ShieldCheck, Loader2, Store } from '@/components/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { SkipLink } from "@/lib/a11y";
-import { ON_PRIMARY } from '@/theme/tokens';
+import {
+  ON_BRAND,
+} from '@/theme/tokens';
 
 const labelStyle: React.CSSProperties = {
   fontSize: 12,
@@ -152,7 +154,7 @@ export default function MerchantDashboard() {
                   padding: '0 24px',
                   borderRadius: 24,
                   backgroundColor: 'var(--ant-color-primary)',
-                  color: ON_PRIMARY,
+                  color: ON_BRAND,
                   fontSize: 12,
                   fontWeight: 600,
                   textTransform: 'uppercase',

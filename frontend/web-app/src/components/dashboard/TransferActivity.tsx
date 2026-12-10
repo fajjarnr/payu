@@ -22,7 +22,9 @@ const { Title, Text } = Typography;
 import { useTransactions, useCancelTransaction } from "@/hooks";
 import { useAuthStore } from "@/stores";
 import { notify as toast } from "@/lib/notify";
-import { ON_PRIMARY } from "@/theme/tokens";
+import {
+  ON_BRAND,
+} from "@/theme/tokens";
 import { formatCurrency } from "@/lib/currency";
 import type { Transaction } from "@/services/TransactionService";
 
@@ -282,7 +284,7 @@ export default function TransferActivity({
               lineHeight: "48px",
               borderRadius: 24,
               background: "var(--ant-color-primary)",
-              color: ON_PRIMARY,
+              color: ON_BRAND,
             }}
           >
             {t("sendNow")}
