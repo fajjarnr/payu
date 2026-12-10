@@ -7,20 +7,16 @@ import PageHeader from "@/components/PageHeader";
 import {
   Calendar,
   Clock,
-  ArrowRightLeft,
-  Pause,
-  Play,
   Trash2,
   Edit3,
   Plus,
   Loader2,
   AlertCircle,
   CheckCircle2,
-  Repeat
 } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/lib/navigation';
-import { Alert, Button, Card, Col, Empty, Input, List, Modal, Row, Select, Space, Tag, Typography, theme } from 'antd';
+import { Alert, Button, Card, Col, Empty, Input, Modal, Row, Select, Space, Switch, Tag, Typography, theme } from 'antd';
 import {
   useScheduledTransfers,
   useUpdateScheduledTransfer,
@@ -30,7 +26,8 @@ import {
 } from '@/hooks';
 import { useAuthStore } from '@/stores/authStore';
 import type { ScheduledTransfer } from '@/services/TransactionService';
-import { formatCurrency, parseCurrencyExact } from '@/lib/currency';
+import { addCurrency, asMoney, formatCurrency, parseCurrencyExact } from '@/lib/currency';
+import { ON_BRAND } from '@/theme/tokens';
 import { SkipLink } from "@/lib/a11y";
 
 const { Title, Text } = Typography;
@@ -40,9 +37,10 @@ interface ScheduledStatProps {
   value: React.ReactNode;
   icon: React.ComponentType<{ style?: React.CSSProperties }>;
   tone?: 'default' | 'warning' | 'muted';
+  foot?: React.ReactNode;
 }
 
-function ScheduledStat({ label, value, icon: Icon, tone = 'default' }: ScheduledStatProps) {
+function ScheduledStat({ label, value, icon: Icon, tone = 'default', foot }: ScheduledStatProps) {
   const { token } = theme.useToken();
   const toneStyle = {
     default: {
@@ -86,6 +84,7 @@ function ScheduledStat({ label, value, icon: Icon, tone = 'default' }: Scheduled
       <Title level={2} style={{ margin: '12px 0 0', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
         {value}
       </Title>
+      {foot ? <Text type="secondary" style={{ fontSize: 12 }}>{foot}</Text> : null}
     </Card>
   );
 }
@@ -170,11 +169,19 @@ export default function ScheduledTransfersPage() {
     COMPLETED: { color: 'default' },
   };
 
+  const STATUS_LABEL: Record<string, string> = {
+    ACTIVE: t('statusActive'),
+    PAUSED: t('statusPaused'),
+    CANCELLED: t('statusCancelled'),
+    COMPLETED: t('statusCompleted'),
+    FAILED: t('statusFailed'),
+  };
+
   const getStatusBadge = (status: string) => {
     const config = STATUS_TAG[status] || STATUS_TAG.ACTIVE;
     return (
       <Tag variant="filled" color={config.color}>
-        {status}
+        {STATUS_LABEL[status] ?? status}
       </Tag>
     );
   };
@@ -199,6 +206,48 @@ export default function ScheduledTransfersPage() {
     )
     .slice(0, 4);
 
+  const now = new Date();
+  const activeTransfers = transfers.filter((tr) => tr.status === 'ACTIVE');
+  const scheduledThisMonth = activeTransfers.filter((tr) => {
+    const next = new Date(tr.nextExecutionDate);
+    return (
+      next.getMonth() === now.getMonth() &&
+      next.getFullYear() === now.getFullYear()
+    );
+  });
+  const scheduledThisMonthTotal = scheduledThisMonth.reduce(
+    (sum, tr) => addCurrency(sum, tr.amount),
+    asMoney('0'),
+  );
+  const completedCount = transfers.filter(
+    (tr) => tr.status === 'COMPLETED',
+  ).length;
+  const inSevenDays = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const waitingCount = activeTransfers.filter((tr) => {
+    const next = new Date(tr.nextExecutionDate);
+    return next >= now && next <= inSevenDays;
+  }).length;
+
+  const initialsOf = (name: string) =>
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0])
+      .join('')
+      .toUpperCase();
+
+  const scheduleLine = (transfer: ScheduledTransfer) => {
+    const next = new Date(transfer.nextExecutionDate).toLocaleDateString(
+      bcp47Locale,
+      { day: 'numeric', month: 'short' },
+    );
+    const every = transfer.dayOfMonth
+      ? t('everyDate', { day: transfer.dayOfMonth })
+      : getScheduleTypeLabel(transfer.scheduleType);
+    return `${every} · ${t('nextAt', { date: next })}`;
+  };
+
   return (
     <DashboardLayout>
       <SkipLink />
@@ -209,144 +258,155 @@ export default function ScheduledTransfersPage() {
           actions={
             <Link href="/transfer">
               <Button type="primary">
-                <Plus style={{ marginRight: 8 }} /> {t('newTransfer')}
+                <Plus style={{ marginRight: 8 }} /> {t('newSchedule')}
               </Button>
             </Link>
           }
         />
         <Row gutter={[16, 16]}>
-          <Col xs={24} sm={12} lg={6}>
-            <ScheduledStat label={t('statTotalTransfer')} icon={ArrowRightLeft} value={transfers.length} />
+          <Col xs={24} sm={12} lg={8}>
+            <ScheduledStat
+              label={t('statScheduledThisMonth')}
+              icon={Calendar}
+              value={formatCurrency(scheduledThisMonthTotal, { locale: bcp47Locale })}
+              foot={t('statActiveFoot', { count: activeTransfers.length })}
+            />
           </Col>
-          <Col xs={24} sm={12} lg={6}>
-            <ScheduledStat label={t('statActive')} icon={CheckCircle2} value={transfers.filter((tr) => tr.status === 'ACTIVE').length} />
+          <Col xs={24} sm={12} lg={8}>
+            <ScheduledStat
+              label={t('statSucceeded')}
+              icon={CheckCircle2}
+              value={completedCount}
+            />
           </Col>
-          <Col xs={24} sm={12} lg={6}>
-            <ScheduledStat label={t('statPaused')} icon={Pause} tone="warning" value={transfers.filter((tr) => tr.status === 'PAUSED').length} />
-          </Col>
-          <Col xs={24} sm={12} lg={6}>
-            <ScheduledStat label={t('statCompleted')} icon={Calendar} tone="muted" value={transfers.filter((tr) => tr.status === 'COMPLETED').length} />
+          <Col xs={24} sm={12} lg={8}>
+            <ScheduledStat
+              label={t('statWaiting')}
+              icon={Clock}
+              tone="warning"
+              value={waitingCount}
+              foot={t('statWaitingFoot')}
+            />
           </Col>
         </Row>
-        {/* Transfers List */}
         <Row gutter={[16, 16]} align="stretch">
           <Col xs={24} lg={16}>
-        <Card>
-          <Title level={2} style={{ margin: '0 0 16px' }}>{t('listTitle')}</Title>
-
-          {isLoading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
-              <Loader2 style={{ width: 32, height: 32, animation: 'spin 1s linear infinite', color: 'var(--ant-color-primary-text)' }} />
-            </div>
-          ) : !transfers || transfers.length === 0 ? (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <Space orientation="vertical" size={8}>
-                  <Text type="secondary">{t('emptyTitle')}</Text>
-                  <Link href="/transfer">
-                    <Button type="primary" size="small">{t('emptyAction')}</Button>
-                  </Link>
-                </Space>
+            <Card
+              style={{ height: '100%' }}
+              title={
+                <div>
+                  <Title level={2} style={{ margin: 0, fontSize: 18 }}>
+                    {t('activeScheduleTitle')}
+                  </Title>
+                  <Text type="secondary" style={{ fontSize: 13 }}>
+                    {t('activeScheduleSubtitle')}
+                  </Text>
+                </div>
               }
-            />
-          ) : (
-            <List
-              dataSource={transfers}
-              renderItem={(transfer) => (
-                <List.Item
-                  key={transfer.id}
-                  style={{ padding: '16px 0' }}
-                  actions={[
-                    transfer.status === 'ACTIVE' && (
-                      <Button
-                        size="small"
-                        onClick={() => handlePause(transfer)}
-                        disabled={pauseTransfer.isPending}
-                        aria-label={t('ariaPause')}
+              extra={<Tag color="success" style={{ marginInlineEnd: 0 }}>{t('activeBadge')}</Tag>}
+            >
+              {isLoading ? (
+                <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
+                  <Loader2 style={{ width: 32, height: 32, animation: 'spin 1s linear infinite', color: token.colorPrimaryText }} />
+                </div>
+              ) : transfers.length === 0 ? (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={
+                    <Space orientation="vertical" size={8}>
+                      <Text type="secondary">{t('emptyTitle')}</Text>
+                      <Link href="/transfer">
+                        <Button type="primary" size="small">{t('emptyAction')}</Button>
+                      </Link>
+                    </Space>
+                  }
+                />
+              ) : (
+                <div>
+                  {transfers.map((transfer) => {
+                    const name = transfer.description || t('defaultDescription');
+                    const canToggle =
+                      transfer.status === 'ACTIVE' || transfer.status === 'PAUSED';
+                    return (
+                      <div
+                        key={transfer.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 12,
+                          padding: '14px 0',
+                          borderBottom: `1px solid ${token.colorBorderSecondary}`,
+                        }}
                       >
-                        {pauseTransfer.isPending ? (
-                          <Loader2 style={{ width: 16, height: 16, animation: 'spin 1s linear infinite' }} />
-                        ) : (
-                          <Pause style={{ width: 16, height: 16 }} />
-                        )}
-                      </Button>
-                    ),
-                    transfer.status === 'ACTIVE' && (
-                      <Button
-                        size="small"
-                        onClick={() => handleOpenEditModal(transfer)}
-                        disabled={updateTransfer.isPending}
-                        aria-label={t('ariaEdit')}
-                      >
-                        <Edit3 style={{ width: 16, height: 16 }} />
-                      </Button>
-                    ),
-                    transfer.status === 'PAUSED' && (
-                      <Button
-                        size="small"
-                        onClick={() => handleResume(transfer)}
-                        disabled={resumeTransfer.isPending}
-                        aria-label={t('ariaResume')}
-                      >
-                        {resumeTransfer.isPending ? (
-                          <Loader2 style={{ width: 16, height: 16, animation: 'spin 1s linear infinite' }} />
-                        ) : (
-                          <Play style={{ width: 16, height: 16 }} />
-                        )}
-                      </Button>
-                    ),
-                    (transfer.status === 'ACTIVE' || transfer.status === 'PAUSED') && (
-                      <Button
-                        danger
-                        size="small"
-                        onClick={() => handleOpenCancelModal(transfer)}
-                        disabled={cancelTransfer.isPending}
-                        aria-label={t('ariaDelete')}
-                      >
-                        {cancelTransfer.isPending ? (
-                          <Loader2 style={{ width: 16, height: 16, animation: 'spin 1s linear infinite' }} />
-                        ) : (
-                          <Trash2 style={{ width: 16, height: 16 }} />
-                        )}
-                      </Button>
-                    ),
-                  ].filter(Boolean)}
-                >
-                  <List.Item.Meta
-                    avatar={
-                      <div style={{ width: 48, height: 48, backgroundColor: 'var(--ant-color-primary-bg)', borderRadius: 24, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Repeat style={{ width: 24, height: 24, color: 'var(--ant-color-primary-text)' }} />
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 40,
+                            height: 40,
+                            flex: 'none',
+                            borderRadius: 9999,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 600,
+                            fontSize: 12,
+                            backgroundColor: token.colorPrimaryBg,
+                            color: token.colorPrimaryText,
+                          }}
+                        >
+                          {initialsOf(name)}
+                        </span>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <Text strong style={{ fontSize: 14 }}>{name}</Text>
+                            {transfer.status !== 'ACTIVE' && getStatusBadge(transfer.status)}
+                          </div>
+                          <Text type="secondary" style={{ fontSize: 12 }}>
+                            {scheduleLine(transfer)}
+                          </Text>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <Text strong style={{ fontSize: 13, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                            {formatCurrency(transfer.amount, { locale: bcp47Locale })}
+                          </Text>
+                          {canToggle && (
+                            <Switch
+                              checked={transfer.status === 'ACTIVE'}
+                              loading={pauseTransfer.isPending || resumeTransfer.isPending}
+                              onChange={(checked) => {
+                                void (checked ? handleResume(transfer) : handlePause(transfer));
+                              }}
+                              aria-label={t('switchAria', { name })}
+                            />
+                          )}
+                          {transfer.status === 'ACTIVE' && (
+                            <Button
+                              size="small"
+                              onClick={() => handleOpenEditModal(transfer)}
+                              disabled={updateTransfer.isPending}
+                              aria-label={t('ariaEdit')}
+                            >
+                              <Edit3 style={{ width: 16, height: 16 }} />
+                            </Button>
+                          )}
+                          {canToggle && (
+                            <Button
+                              danger
+                              size="small"
+                              onClick={() => handleOpenCancelModal(transfer)}
+                              disabled={cancelTransfer.isPending}
+                              aria-label={t('ariaDelete')}
+                            >
+                              <Trash2 style={{ width: 16, height: 16 }} />
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                    }
-                    title={
-                      <Space size={8}>
-                        <Text strong>{transfer.description || t('defaultDescription')}</Text>
-                        {getStatusBadge(transfer.status)}
-                      </Space>
-                    }
-                    description={
-                      <Space size={16} style={{ marginTop: 4 }}>
-                        <Space size={4}>
-                          <ArrowRightLeft style={{ width: 12, height: 12 }} />
-                          <Text type="secondary" style={{ fontVariantNumeric: "tabular-nums" }}>{formatCurrency(transfer.amount, { locale: bcp47Locale })}</Text>
-                        </Space>
-                        <Space size={4}>
-                          <Calendar style={{ width: 12, height: 12 }} />
-                          <Text type="secondary">{getScheduleTypeLabel(transfer.scheduleType)}</Text>
-                        </Space>
-                        <Space size={4}>
-                          <Clock style={{ width: 12, height: 12 }} />
-                          <Text type="secondary">{new Date(transfer.nextExecutionDate).toLocaleDateString(bcp47Locale)}</Text>
-                        </Space>
-                      </Space>
-                    }
-                  />
-                </List.Item>
+                    );
+                  })}
+                </div>
               )}
-            />
-          )}
-        </Card>
+            </Card>
           </Col>
           <Col xs={24} lg={8}>
             <Card
@@ -361,25 +421,26 @@ export default function ScheduledTransfersPage() {
                 <Text type="secondary">{t('weekEmpty')}</Text>
               ) : (
                 <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-                  {upcomingTransfers.map((transfer) => (
-                    <div
-                      key={transfer.id}
-                      style={{ display: 'flex', alignItems: 'center', gap: 12 }}
-                    >
+                  {upcomingTransfers.map((transfer, index) => (
+                    <div key={transfer.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       <div
                         style={{
                           width: 36,
                           height: 36,
                           flex: 'none',
-                          borderRadius: '50%',
+                          borderRadius: 9999,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           fontWeight: 600,
                           fontSize: 12,
-                          backgroundColor: token.colorPrimaryBg,
-                          border: `1px solid ${token.colorPrimaryBorder}`,
-                          color: token.colorPrimaryText,
+                          ...(index === 0
+                            ? { backgroundColor: token.colorPrimary, color: ON_BRAND }
+                            : {
+                                backgroundColor: token.colorPrimaryBg,
+                                border: `1px solid ${token.colorPrimaryBorder}`,
+                                color: token.colorPrimaryText,
+                              }),
                         }}
                       >
                         {new Date(transfer.nextExecutionDate).getDate()}
@@ -398,23 +459,9 @@ export default function ScheduledTransfersPage() {
                           {transfer.description || t('defaultDescription')}
                         </Text>
                         <Text type="secondary" style={{ fontSize: 12 }}>
-                          {new Date(transfer.nextExecutionDate).toLocaleDateString(
-                            bcp47Locale,
-                            { day: 'numeric', month: 'short' },
-                          )}{' '}
-                          · {getScheduleTypeLabel(transfer.scheduleType)}
+                          {formatCurrency(transfer.amount, { locale: bcp47Locale })}
                         </Text>
                       </div>
-                      <Text
-                        strong
-                        style={{
-                          fontSize: 13,
-                          whiteSpace: 'nowrap',
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
-                        {formatCurrency(transfer.amount, { locale: bcp47Locale })}
-                      </Text>
                     </div>
                   ))}
                 </Space>

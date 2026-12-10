@@ -7,10 +7,12 @@ import {
   CreditCard,
   Smartphone,
   GripVertical,
+  Users,
 } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import { Button, Card, Empty, Row, Space, Typography } from "antd";
 import { BRAND_PANEL_BG, LIME_ACCENT } from "@/theme/tokens";
+import { Link } from "@/lib/navigation";
 const { Title, Text } = Typography;
 
 interface QuickAction {
@@ -51,8 +53,16 @@ const defaultActions: QuickAction[] = [
     label: "Tagihan",
     icon: Receipt,
     href: "/bills",
-    description: "Bayar tagihan & isi ulang",
+    description: "Bayar & isi ulang",
     ariaLabel: "Bayar tagihan dan isi ulang",
+  },
+  {
+    id: "split-bill",
+    label: "Split bill",
+    icon: Users,
+    href: "/split-bill",
+    description: "Bagi tagihan otomatis",
+    ariaLabel: "Bagi tagihan otomatis",
   },
   {
     id: "pockets",
@@ -128,6 +138,14 @@ export default function QuickActions({
             </Text>
           </div>
 
+          <Space size={12} align="center">
+            <Link
+              href="/transactions"
+              data-testid="quick-actions-view-all"
+              style={{ fontSize: 13, fontWeight: 600 }}
+            >
+              {t("viewAll")}
+            </Link>
           <Button
             type={isEditMode ? "primary" : "default"}
             size="small"
@@ -138,6 +156,7 @@ export default function QuickActions({
           >
             {isEditMode ? t("doneEditing") : t("editActions")}
           </Button>
+          </Space>
         </Row>
 
         {/* Reorder hint in edit mode */}

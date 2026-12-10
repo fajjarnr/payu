@@ -123,13 +123,13 @@ export default function CompliancePage() {
     a.download = `audit-report-${new Date().toISOString().split("T")[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    notify.success("Audit report exported");
+    notify.success("Laporan audit diekspor");
   };
 
   const columns: TableColumnsType<ComplianceAuditRow> = [
     {
       key: "id",
-      title: "Event ID",
+      title: "ID",
       render: (_, log) => (
         <Typography.Text code strong style={{ fontSize: 12 }}>
           {log.id}
@@ -138,7 +138,7 @@ export default function CompliancePage() {
     },
     {
       key: "event",
-      title: "Event Type",
+      title: "Aktivitas",
       render: (_, log) => (
         <Flex align="center" gap={12}>
           <Avatar
@@ -163,7 +163,7 @@ export default function CompliancePage() {
     },
     {
       key: "user",
-      title: "User / Actor",
+      title: "Aktor",
       render: (_, log) => (
         <Space>
           <Tag color="blue">Admin</Tag>
@@ -175,7 +175,7 @@ export default function CompliancePage() {
     },
     {
       key: "ip",
-      title: "IP Address",
+      title: "Alamat IP",
       render: (_, log) => (
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
           {log.ip}
@@ -184,12 +184,12 @@ export default function CompliancePage() {
     },
     {
       key: "risk",
-      title: "Risk Level",
+      title: "Risiko",
       render: (_, log) => riskBadge(log.risk),
     },
     {
       key: "timestamp",
-      title: "Timestamp",
+      title: "Waktu",
       align: "right",
       render: (_, log) => (
         <Space orientation="vertical" size={2} style={{ textAlign: "right" }}>
@@ -206,22 +206,22 @@ export default function CompliancePage() {
 
   return (
     <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-      <PageHeader title="Compliance" subtitle="Audit logs and security posture" />
+      <PageHeader title="Compliance Audit" subtitle="Jejak audit, akses, dan kepatuhan regulator." />
       <StatCards
         stats={[
-          { label: "Security Score", value: "—", icon: Shield },
+          { label: "Skor keamanan", value: "—", icon: Shield },
           {
-            label: "Audit Logs (24h)",
+            label: "Log audit (24 jam)",
             value: isLoading ? "..." : String(auditLogs.length),
             icon: History,
           },
           {
-            label: "High Risk Events",
+            label: "Akses gagal",
             value: String(highRiskCount),
             icon: AlertTriangle,
           },
           {
-            label: "Regulatory Status",
+            label: "Status regulasi",
             value: "—",
             icon: ClipboardCheck,
           },
@@ -253,14 +253,14 @@ export default function CompliancePage() {
               icon={<Download style={{ fontSize: 16 }} />}
               onClick={handleExport}
             >
-              Export Audit Report
+              Ekspor
             </Button>
           </Flex>
         </Flex>
       </Card>
 
       <Card
-        title={<PanelTitle title="Audit log" subtitle="Pencarian dan riwayat kepatuhan" />}
+        title={<PanelTitle title="Jejak audit" subtitle="Semua aksi operator tercatat" />}
         style={{ borderRadius: 24 }}
         styles={{ body: { padding: 0, overflow: "hidden" } }}
       >
@@ -303,10 +303,10 @@ export default function CompliancePage() {
             style={labelStyle}
           >
             {auditError
-              ? "Audit stream tidak tersedia"
+              ? "Aliran audit tidak tersedia"
               : hasAuditFilter
-                ? "Audit Stream Active"
-                : "Audit Stream Idle — masukkan pencarian"}
+              ? "Aliran audit aktif"
+              : "Aliran audit siaga — masukkan pencarian"}
           </Typography.Text>
         </Flex>
       </Card>
@@ -317,11 +317,11 @@ export default function CompliancePage() {
 function riskBadge(risk: string) {
   switch (risk) {
     case "LOW":
-      return <Tag color="green">Low Risk</Tag>;
+      return <Tag color="green">Risiko rendah</Tag>;
     case "MEDIUM":
-      return <Tag color="gold">Medium Risk</Tag>;
+      return <Tag color="gold">Risiko sedang</Tag>;
     case "HIGH":
-      return <Tag color="red">High Risk</Tag>;
+      return <Tag color="red">Risiko tinggi</Tag>;
     default:
       return <Tag>{risk}</Tag>;
   }

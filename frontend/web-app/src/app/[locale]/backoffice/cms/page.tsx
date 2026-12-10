@@ -142,10 +142,10 @@ function ContentFormModal({
   return (
     <Modal
       open={open}
-      title={isEditing ? "Edit Content" : "New Content"}
+      title={isEditing ? "Edit konten" : "Konten baru"}
       onCancel={onCancel}
       onOk={onSubmit}
-      okText={isEditing ? "Save" : "Create"}
+      okText={isEditing ? "Simpan" : "Buat"}
       confirmLoading={loading}
       width={560}
     >
@@ -155,12 +155,12 @@ function ContentFormModal({
             strong
             style={{ fontSize: 12, display: "block", marginBottom: 4 }}
           >
-            Title
+            Judul
           </Typography.Text>
           <Input
             value={form.title}
             onChange={(e) => update("title", e.target.value)}
-            placeholder="Content title"
+            placeholder="Judul konten"
           />
         </div>
         <div>
@@ -168,7 +168,7 @@ function ContentFormModal({
             strong
             style={{ fontSize: 12, display: "block", marginBottom: 4 }}
           >
-            Type
+            Jenis
           </Typography.Text>
           <Select
             value={form.contentType}
@@ -185,13 +185,13 @@ function ContentFormModal({
             strong
             style={{ fontSize: 12, display: "block", marginBottom: 4 }}
           >
-            Description
+            Deskripsi
           </Typography.Text>
           <Input.TextArea
             value={form.description}
             onChange={(e) => update("description", e.target.value)}
             rows={3}
-            placeholder="Content description"
+            placeholder="Deskripsi konten"
           />
         </div>
         <div>
@@ -199,7 +199,7 @@ function ContentFormModal({
             strong
             style={{ fontSize: 12, display: "block", marginBottom: 4 }}
           >
-            Image URL
+            URL gambar
           </Typography.Text>
           <Input
             value={form.imageUrl}
@@ -212,7 +212,7 @@ function ContentFormModal({
             strong
             style={{ fontSize: 12, display: "block", marginBottom: 4 }}
           >
-            Action URL
+            URL aksi
           </Typography.Text>
           <Input
             value={form.actionUrl}
@@ -225,7 +225,7 @@ function ContentFormModal({
             strong
             style={{ fontSize: 12, display: "block", marginBottom: 4 }}
           >
-            Action Type
+            Jenis aksi
           </Typography.Text>
           <Select
             value={form.actionType}
@@ -243,7 +243,7 @@ function ContentFormModal({
               strong
               style={{ fontSize: 12, display: "block", marginBottom: 4 }}
             >
-              Start Date
+              Tanggal mulai
             </Typography.Text>
             <Input
               type="date"
@@ -257,7 +257,7 @@ function ContentFormModal({
               strong
               style={{ fontSize: 12, display: "block", marginBottom: 4 }}
             >
-              End Date
+              Tanggal selesai
             </Typography.Text>
             <Input
               type="date"
@@ -272,7 +272,7 @@ function ContentFormModal({
             strong
             style={{ fontSize: 12, display: "block", marginBottom: 4 }}
           >
-            Priority (1-10)
+            Prioritas (1-10)
           </Typography.Text>
           <InputNumber
             value={form.priority}
@@ -324,11 +324,11 @@ export default function CMSPage() {
   const createMutation = useMutation({
     mutationFn: () => CMSService.createContent(formToPayload(form)),
     onSuccess: () => {
-      toast.success("Content created successfully");
+      toast.success("Konten berhasil dibuat");
       queryClient.invalidateQueries({ queryKey: ["cms-content"] });
       setIsModalOpen(false);
     },
-    onError: () => toast.error("Failed to create content"),
+    onError: () => toast.error("Gagal membuat konten"),
     ...MutationPresets.nonFinancial,
   });
 
@@ -339,32 +339,30 @@ export default function CMSPage() {
       return CMSService.updateContent(editingContent.id, formToPayload(form));
     },
     onSuccess: () => {
-      toast.success("Content updated successfully");
+      toast.success("Konten berhasil diperbarui");
       queryClient.invalidateQueries({ queryKey: ["cms-content"] });
       setIsModalOpen(false);
     },
-    onError: () => toast.error("Failed to update content"),
+    onError: () => toast.error("Gagal memperbarui konten"),
     ...MutationPresets.nonFinancial,
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => CMSService.deleteContent(id),
     onSuccess: () => {
-      toast.success("Content deleted successfully");
-      queryClient.invalidateQueries({ queryKey: ["cms-content"] });
+      toast.success("Konten berhasil dihapus");
     },
-    onError: () => toast.error("Failed to delete content"),
-    ...MutationPresets.nonFinancial,
+    onError: () => toast.error("Gagal menghapus konten"),
   });
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: ContentStatus }) =>
       CMSService.updateContentStatus(id, status),
     onSuccess: () => {
-      toast.success("Content status updated");
+      toast.success("Status konten diperbarui");
       queryClient.invalidateQueries({ queryKey: ["cms-content"] });
     },
-    onError: () => toast.error("Failed to update content status"),
+    onError: () => toast.error("Gagal memperbarui status konten"),
     ...MutationPresets.nonFinancial,
   });
 
@@ -382,11 +380,11 @@ export default function CMSPage() {
 
   const handleDelete = (content: Content) => {
     Modal.confirm({
-      title: "Delete Content",
-      content: `Are you sure you want to delete "${content.title}"?`,
-      okText: "Delete",
+      title: "Hapus konten",
+      content: `Yakin ingin menghapus "${content.title}"?`,
+      okText: "Hapus",
       okButtonProps: { danger: true },
-      cancelText: "Cancel",
+      cancelText: "Batal",
       onOk: () => deleteMutation.mutate(content.id),
     });
   };
@@ -411,7 +409,7 @@ export default function CMSPage() {
   const columns: TableColumnsType<Content> = [
     {
       key: "content",
-      title: "Content",
+      title: "Konten",
       render: (_, item) => (
         <Flex align="flex-start" gap={16}>
           <div
@@ -458,7 +456,7 @@ export default function CMSPage() {
     },
     {
       key: "type",
-      title: "Type",
+      title: "Jenis",
       render: (_, item) => (
         <Space>
           {contentTypeIcon(item.contentType)}
@@ -475,7 +473,7 @@ export default function CMSPage() {
     },
     {
       key: "schedule",
-      title: "Schedule",
+      title: "Jadwal",
       render: (_, item) => (
         <Space orientation="vertical" size={4}>
           <Typography.Text style={{ fontSize: 12 }}>
@@ -489,7 +487,7 @@ export default function CMSPage() {
     },
     {
       key: "priority",
-      title: "Priority",
+      title: "Prioritas",
       render: (_, item) => (
         <Flex align="center" gap={8}>
           <Progress
@@ -506,7 +504,7 @@ export default function CMSPage() {
     },
     {
       key: "actions",
-      title: "Actions",
+      title: "Aksi",
       align: "right",
       render: (_, item) => {
         const menuItems: MenuProps["items"] = [
@@ -518,7 +516,7 @@ export default function CMSPage() {
                   style={{ fontSize: 16, color: "var(--ant-color-primary-text)" }}
                 />
                 <Typography.Text strong style={labelStyle}>
-                  Activate
+                  Aktifkan
                 </Typography.Text>
               </Space>
             ),
@@ -532,7 +530,7 @@ export default function CMSPage() {
                   style={{ fontSize: 16, color: "var(--ant-color-warning)" }}
                 />
                 <Typography.Text strong style={labelStyle}>
-                  Pause
+                  Jeda
                 </Typography.Text>
               </Space>
             ),
@@ -549,7 +547,7 @@ export default function CMSPage() {
                   strong
                   style={{ ...labelStyle, color: "var(--ant-color-error)" }}
                 >
-                  Archive
+                  Arsipkan
                 </Typography.Text>
               </Space>
             ),
@@ -598,30 +596,30 @@ export default function CMSPage() {
 
   return (
     <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-      <PageHeader title="CMS Content" subtitle="Banners, promos and dynamic content" />
+      <PageHeader title="CMS Content" subtitle="Kelola konten produk, bantuan, dan kampanye." />
       <StatCards
         stats={[
           {
-            label: "Total Content",
+            label: "Total konten",
             value: String(allContent.length),
             icon: FileText,
           },
           {
-            label: "Active Now",
+            label: "Aktif sekarang",
             value: String(
               allContent.filter((c) => c.status === "ACTIVE").length,
             ),
             icon: CheckCircle2,
           },
           {
-            label: "Scheduled",
+            label: "Terjadwal",
             value: String(
               allContent.filter((c) => c.status === "SCHEDULED").length,
             ),
             icon: Clock,
           },
           {
-            label: "Pending Review",
+            label: "Menunggu review",
             value: String(
               allContent.filter((c) => c.status === "DRAFT").length,
             ),
@@ -644,7 +642,7 @@ export default function CMSPage() {
           <Flex gap={16} wrap style={{ flex: 1 }} justify="flex-end">
             <Input
               aria-label="Cari konten"
-              placeholder="Search content..."
+              placeholder="Cari konten..."
               prefix={
                 <Search
                   style={{
@@ -662,14 +660,14 @@ export default function CMSPage() {
               icon={<Plus style={{ fontSize: 16 }} />}
               onClick={openCreateModal}
             >
-              New Content
+              Konten baru
             </Button>
           </Flex>
         </Flex>
       </Card>
 
       <Card
-        title={<PanelTitle title="Konten aktif" subtitle="Kelola banner, promo, alert, dan popup" />}
+        title={<PanelTitle title="Semua konten" subtitle="Banner, artikel bantuan, dan halaman legal" />}
         style={{ borderRadius: 24 }}
         styles={{ body: { padding: 0, overflow: "hidden" } }}
       >
@@ -681,7 +679,7 @@ export default function CMSPage() {
           pagination={false}
           loading={isLoading}
           locale={{
-            emptyText: error ? "Failed to load content" : "No content found",
+            emptyText: error ? "Gagal memuat konten" : "Tidak ada konten ditemukan",
           }}
         />
         <Divider style={{ margin: 0 }} />
@@ -693,9 +691,9 @@ export default function CMSPage() {
           style={{ padding: 24 }}
         >
           <Typography.Text type="secondary" strong style={labelStyle}>
-            Showing{" "}
+            Menampilkan{" "}
             <Typography.Text strong>{filteredContent.length}</Typography.Text>{" "}
-            results
+            konten
           </Typography.Text>
         </Flex>
       </Card>
@@ -716,13 +714,13 @@ export default function CMSPage() {
 function statusBadge(status: string) {
   switch (status) {
     case "ACTIVE":
-      return <Tag color="green">Active</Tag>;
+      return <Tag color="green">Aktif</Tag>;
     case "SCHEDULED":
-      return <Tag color="gold">Scheduled</Tag>;
+      return <Tag color="gold">Terjadwal</Tag>;
     case "DRAFT":
-      return <Tag>DRAFT</Tag>;
+      return <Tag>Draf</Tag>;
     case "ARCHIVED":
-      return <Tag color="red">Archived</Tag>;
+      return <Tag color="red">Diarsipkan</Tag>;
     default:
       return <Tag>{status}</Tag>;
   }

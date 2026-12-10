@@ -106,7 +106,7 @@ export default function PartnersPage() {
   const columns: TableColumnsType<PartnerRow> = [
     {
       key: "org",
-      title: "Partner Org",
+      title: "Mitra",
       render: (_, partner) => (
         <Flex align="center" gap={12}>
           <Avatar
@@ -131,7 +131,7 @@ export default function PartnersPage() {
     },
     {
       key: "type",
-      title: "Type",
+      title: "Kategori",
       render: (_, partner) => (
         <Typography.Text strong style={labelStyle}>
           {partner.type}
@@ -145,7 +145,7 @@ export default function PartnersPage() {
     },
     {
       key: "api",
-      title: "API Integration",
+      title: "Integrasi API",
       render: (_, partner) => (
         <Tag color="blue" icon={<ShieldCheck style={{ fontSize: 12 }} />}>
           {partner.apiLevel}
@@ -161,7 +161,7 @@ export default function PartnersPage() {
             {partner.volume}
           </Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {partner.transactions} txns
+            {partner.transactions} transaksi
           </Typography.Text>
         </Space>
       ),
@@ -170,25 +170,25 @@ export default function PartnersPage() {
 
   return (
     <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-      <PageHeader title="Partners" subtitle="Partner registry and onboarding" />
+      <PageHeader title="Partners" subtitle="Integrator, merchant, dan mitra pembiayaan." />
       <StatCards
         stats={[
           {
-            label: "Total Partners",
+            label: "Total mitra",
             value: isLoading ? "…" : String(partners.length),
             icon: Store,
           },
           {
-            label: "Active Merchants",
+            label: "Mitra aktif",
             value: isLoading ? "…" : String(activeCount),
             icon: CheckCircle2,
           },
           {
-            label: "Pending Apps",
+            label: "Dalam review",
             value: isLoading ? "…" : String(pendingCount),
             icon: AlertCircle,
           },
-          { label: "SNAP BI Volume", value: "—", icon: Globe },
+          { label: "Volume SNAP BI", value: "—", icon: Globe },
         ]}
       />
 
@@ -196,7 +196,7 @@ export default function PartnersPage() {
         <Flex gap={16} wrap align="center" justify="space-between">
           <Input
             aria-label="Cari mitra berdasarkan nama atau ID"
-            placeholder="Search partners by name or ID..."
+            placeholder="Cari mitra berdasarkan nama atau ID..."
             prefix={
               <Search
                 style={{
@@ -215,14 +215,14 @@ export default function PartnersPage() {
               icon={<Plus style={{ fontSize: 16 }} />}
               onClick={() => setIsModalOpen(true)}
             >
-              Register New Partner
+              Mitra baru
             </Button>
           </Flex>
         </Flex>
       </Card>
 
       <Card
-        title={<PanelTitle title="Registry partner" subtitle="Status onboarding dan integrasi" />}
+        title={<PanelTitle title="Daftar mitra" subtitle="Dikelola oleh tim integrasi" />}
         styles={{ body: { padding: 0, overflow: "hidden" } }}
       >
         <Table<PartnerRow>
@@ -235,7 +235,7 @@ export default function PartnersPage() {
           locale={{
             emptyText: partnersError
               ? "Akses ditolak: butuh role PARTNER_* atau ADMIN"
-              : "No partners found",
+              : "Tidak ada mitra ditemukan",
           }}
         />
         <Divider style={{ margin: 0 }} />
@@ -253,13 +253,13 @@ export default function PartnersPage() {
           >
             {partnersError
               ? "Registry partner tidak tersedia"
-              : "Partner Portal & SNAP BI Registry Syncing"}
+              : "Kredensial mitra disimpan di Vault dan dirotasi berkala. Semua akses tercatat."}
           </Typography.Text>
         </Flex>
       </Card>
 
       <Modal
-        title="Register New Partner"
+        title="Daftarkan mitra baru"
         open={isModalOpen}
         onCancel={() => {
           setIsModalOpen(false);
@@ -267,16 +267,16 @@ export default function PartnersPage() {
         }}
         onOk={() => form.submit()}
         confirmLoading={registerPartner.isPending}
-        okText="Register"
-        cancelText="Cancel"
+        okText="Daftar"
+        cancelText="Batal"
       >
         <Form form={form} layout="vertical" onFinish={handleRegister}>
           <Form.Item
             name="name"
-            label="Partner Name"
-            rules={[{ required: true, message: "Name is required" }]}
+            label="Nama mitra"
+            rules={[{ required: true, message: "Nama mitra wajib diisi" }]}
           >
-            <Input placeholder="Enter partner name" />
+            <Input placeholder="Masukkan nama mitra" />
           </Form.Item>
           <Form.Item
             name="email"
@@ -285,16 +285,16 @@ export default function PartnersPage() {
               {
                 required: true,
                 type: "email",
-                message: "Valid email is required",
+                message: "Email valid wajib diisi",
               },
             ]}
           >
-            <Input placeholder="Enter email address" />
+            <Input placeholder="Masukkan alamat email" />
           </Form.Item>
           <Form.Item
             name="type"
-            label="Type"
-            rules={[{ required: true, message: "Type is required" }]}
+            label="Kategori"
+            rules={[{ required: true, message: "Kategori wajib dipilih" }]}
           >
             <Select
               options={[
@@ -306,11 +306,10 @@ export default function PartnersPage() {
             />
           </Form.Item>
           <Form.Item
-            name="phone"
-            label="Phone"
-            rules={[{ required: true, message: "Phone is required" }]}
+            label="Telepon"
+            rules={[{ required: true, message: "Telepon wajib diisi" }]}
           >
-            <Input placeholder="Enter phone number" />
+            <Input placeholder="Masukkan nomor telepon" />
           </Form.Item>
         </Form>
       </Modal>
@@ -321,11 +320,11 @@ export default function PartnersPage() {
 function partnerStatusBadge(status: string) {
   switch (status) {
     case "ACTIVE":
-      return <Tag color="green">Active</Tag>;
+      return <Tag color="green">Aktif</Tag>;
     case "UNDER_REVIEW":
-      return <Tag color="gold">Reviewing</Tag>;
+      return <Tag color="gold">Review</Tag>;
     case "SUSPENDED":
-      return <Tag color="red">Suspended</Tag>;
+      return <Tag color="red">Ditangguhkan</Tag>;
     default:
       return <Tag>{status}</Tag>;
   }

@@ -45,7 +45,7 @@ describe("SecurityPage", () => {
 
   it("should render page title", () => {
     renderWithIntl(<SecurityPage />);
-    expect(screen.getByText("Keamanan & Tata Kelola")).toBeInTheDocument();
+    expect(screen.getByText("Keamanan")).toBeInTheDocument();
   });
 
   it("should render biometric MFA section", () => {

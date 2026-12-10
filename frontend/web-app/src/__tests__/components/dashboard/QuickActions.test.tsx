@@ -47,7 +47,8 @@ describe('QuickActions', () => {
     renderWithIntl(<QuickActions actions={manyActions} maxActions={4} />);
 
     const actionLinks = screen.getAllByRole('link').filter((link) =>
-      link.getAttribute('href')?.startsWith('/')
+      link.getAttribute('href')?.startsWith('/') &&
+      link.getAttribute('data-testid') !== 'quick-actions-view-all'
     );
     expect(actionLinks.length).toBeLessThanOrEqual(4);
   });

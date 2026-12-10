@@ -95,7 +95,7 @@ export default function KycReviewsPage() {
   <Space orientation="vertical" size={24} style={{ width: '100%' }}>
     <PageHeader
       title="KYC Reviews"
-      subtitle="Review verifikasi identitas dan dokumen nasabah."
+      subtitle="Verifikasi identitas nasabah baru."
       actions={<Tag color="gold">Tertunda: {isLoading ? '…' : pendingCount}</Tag>}
     />
 
@@ -128,7 +128,7 @@ export default function KycReviewsPage() {
     </Card>
 
     <Card
-      title={<PanelTitle title="Antrean verifikasi" subtitle="Diurutkan dari pengajuan terbaru" />}
+      title={<PanelTitle title="Antrean verifikasi" subtitle="Diurutkan dari pengajuan terlama" />}
       styles={{ body: { padding: 0, overflow: 'hidden' } }}
     >
       <Table<KycReviewResponse>

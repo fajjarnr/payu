@@ -51,12 +51,12 @@ describe('BillsPage', () => {
 
   it('should render page title', () => {
     render(<BillsPage />);
-    expect(screen.getByText('Tagihan & Top-up')).toBeInTheDocument();
+    expect(screen.getByText('Tagihan')).toBeInTheDocument();
   });
 
   it('should render biller categories', () => {
     render(<BillsPage />);
-    expect(screen.getByText('Kategori Layanan')).toBeInTheDocument();
+    expect(screen.getByText('Kategori')).toBeInTheDocument();
   });
 
   it('should render biller options', () => {
@@ -68,6 +68,6 @@ describe('BillsPage', () => {
 
   it('should render recent activity section', () => {
     render(<BillsPage />);
-    expect(screen.getByText('Aktivitas Terakhir')).toBeInTheDocument();
+    expect(screen.getByText('Riwayat pembayaran')).toBeInTheDocument();
   });
 });

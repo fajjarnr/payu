@@ -24,17 +24,17 @@ describe("ForgotPasswordPage", () => {
   it("should render the form heading and email input", () => {
     renderWithIntl(<ForgotPasswordPage />);
     expect(
-      screen.getByRole("heading", { level: 2, name: "Lupa password?" }),
+      screen.getByRole("heading", { level: 2, name: "Lupa kata sandi" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email terdaftar")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Kirim Instruksi" }),
+      screen.getByRole("button", { name: "Kirim kode" }),
     ).toBeInTheDocument();
   });
 
   it("should warn when submitting without an email", async () => {
     renderWithIntl(<ForgotPasswordPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Kirim Instruksi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kirim kode" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Email wajib diisi");
   });
 
@@ -49,10 +49,10 @@ describe("ForgotPasswordPage", () => {
       origin: "https://payu-dev.apps.payu.ocp.fajjjar.my.id",
     });
     renderWithIntl(<ForgotPasswordPage />);
-    fireEvent.change(screen.getByLabelText("Email"), {
+    fireEvent.change(screen.getByLabelText("Email terdaftar"), {
       target: { value: "user@payu.id" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Kirim Instruksi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kirim kode" }));
     await vi.waitFor(() => {
       expect(assign).toHaveBeenCalledWith(
         expect.stringContaining("/login-actions/reset-credentials"),

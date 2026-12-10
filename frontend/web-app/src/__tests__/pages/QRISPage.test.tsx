@@ -21,7 +21,7 @@ describe('QRISPage', () => {
 
   it('should render page title', () => {
     render(<QRISPage />);
-    expect(screen.getByText('Pembayaran QRIS')).toBeInTheDocument();
+    expect(screen.getByText('Bayar QRIS')).toBeInTheDocument();
   });
 
   it('should render camera and upload actions', () => {

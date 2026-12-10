@@ -57,7 +57,7 @@ describe('LendingPage', () => {
 
   it('should render page title', () => {
     renderWithIntl(<LendingPage />);
-    expect(screen.getByText('Pinjaman & Kredit')).toBeInTheDocument();
+    expect(screen.getByText('Lending')).toBeInTheDocument();
   });
 
   it('should render lending tabs', () => {
@@ -68,11 +68,11 @@ describe('LendingPage', () => {
 
   it('should render credit score section', () => {
     renderWithIntl(<LendingPage />);
-    expect(screen.getByText('Skor Kredit Anda')).toBeInTheDocument();
+    expect(screen.getByText('Skor kredit')).toBeInTheDocument();
   });
 
   it('should render loan products', () => {
     renderWithIntl(<LendingPage />);
-    expect(screen.getByText('Produk Pinjaman')).toBeInTheDocument();
+    expect(screen.getByText('Penawaran untuk Anda')).toBeInTheDocument();
   });
 });

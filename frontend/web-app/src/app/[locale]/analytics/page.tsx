@@ -15,8 +15,9 @@ import {
   Activity,
   Wifi,
   WifiOff,
+  Download,
 } from "@/components/icons";
-import { useAnalyticsWebSocket, useCashFlow, useSpendingTrends } from "@/hooks";
+import { useAnalyticsWebSocket, useCashFlow, useSpendingTrends, useUserMetrics } from "@/hooks";
 import { useAuthStore, useUIStore } from "@/stores";
 import { chartPalette } from "@/lib/chart-palette";
 const Column = dynamic(
@@ -26,7 +27,7 @@ const Column = dynamic(
 const Pie = dynamic(() => import("@ant-design/plots").then((m) => m.Pie), {
   ssr: false,
 });
-import { Button, Card, Space, Row, Col, Typography, Tag, theme } from "antd";
+import { Button, Card, Space, Row, Col, Typography, Tag, Segmented, theme } from "antd";
 import { formatCurrency } from "@/lib/currency";
 import { SkipLink } from "@/lib/a11y";
 
@@ -42,6 +43,7 @@ export default function AnalyticsPage() {
   );
   const { data: cashFlow } = useCashFlow(accountId || undefined);
   const { data: trends } = useSpendingTrends(accountId || undefined);
+  const { data: metrics } = useUserMetrics(accountId || undefined);
 
   // REST baseline: the WS feed is enhancement-only (it may never connect —
   // no WS proxy exists in this environment), so seed the page from REST.
@@ -105,6 +107,12 @@ export default function AnalyticsPage() {
     keluar: number | string;
   }[];
 
+  const incomeForRatio = Number(analyticsData.totalIncome);
+  const savingsRatio =
+    incomeForRatio > 0
+      ? Math.round((Number(analyticsData.monthlySavings) / incomeForRatio) * 100)
+      : 0;
+  const merchants = trends?.topMerchants ?? [];
   const breakdownData = analyticsData.spendingBreakdown.map((cat, i) => ({
     name: cat.label,
     value: cat.amount,
@@ -123,6 +131,12 @@ export default function AnalyticsPage() {
             <Typography.Text type="secondary">{t("subtitle")}</Typography.Text>
           </div>
           <Space size={16}>
+            <Button
+              href="/statements"
+              icon={<Download style={{ width: 16, height: 16 }} />}
+            >
+              {t("download")}
+            </Button>
             <Tag color={isConnected ? "success" : "default"}>
               {isConnected ? (
                 <Wifi style={{ width: 16, height: 16 }} />
@@ -142,32 +156,40 @@ export default function AnalyticsPage() {
         <Row gutter={[16, 16]}>
           {[
             {
-              label: t("totalIncome"),
-              amount: analyticsData.totalIncome,
-              change: analyticsData.incomeChange,
-              isPos: true,
-              icon: TrendingUp,
-            },
-            {
               label: t("totalExpenses"),
               amount: analyticsData.totalExpenses,
               change: analyticsData.expenseChange,
               isPos: false,
               icon: TrendingDown,
+              format: "currency",
+              foot: t("vsPreviousPeriod"),
             },
             {
-              label: t("monthlySavings"),
-              amount: analyticsData.monthlySavings,
+              label: t("totalIncome"),
+              amount: analyticsData.totalIncome,
+              change: analyticsData.incomeChange,
+              isPos: true,
+              icon: TrendingUp,
+              format: "currency",
+              foot: t("vsPreviousPeriod"),
+            },
+            {
+              label: t("savingsRatio"),
+              amount: savingsRatio,
               change: analyticsData.savingsChange,
               isPos: true,
               icon: Activity,
+              format: "percent",
+              foot: t("fromIncome"),
             },
             {
-              label: t("investmentRoi"),
-              amount: analyticsData.investmentRoi,
-              change: analyticsData.roiChange,
+              label: t("transactionsLabel"),
+              amount: metrics?.totalTransactions ?? 0,
+              change: 0,
               isPos: true,
               icon: ArrowUpRight,
+              format: "count",
+              foot: t("thisMonth"),
             },
           ].map((stat, i) => (
             <Col xs={24} sm={12} lg={6} key={i}>
@@ -212,15 +234,21 @@ export default function AnalyticsPage() {
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {formatCurrency(stat.amount)}
+                  {stat.format === "currency"
+                    ? formatCurrency(stat.amount)
+                    : stat.format === "percent"
+                      ? `${stat.amount}%`
+                      : stat.amount}
                 </Typography.Title>
                 <Space size={8} align="center">
-                  <Tag color={stat.isPos ? "success" : "error"}>
-                    {stat.change > 0 ? "+" : ""}
-                    {stat.change}%
-                  </Tag>
+                  {stat.change !== 0 && (
+                    <Tag color={stat.isPos ? "success" : "error"}>
+                      {stat.change > 0 ? "+" : ""}
+                      {stat.change}%
+                    </Tag>
+                  )}
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    vs periode lalu
+                    {stat.foot}
                   </Typography.Text>
                 </Space>
               </Card>
@@ -241,6 +269,14 @@ export default function AnalyticsPage() {
                   </Typography.Text>
                 </div>
                 <Space size={16}>
+                  <Segmented
+                    size="small"
+                    defaultValue="30d"
+                    options={[
+                      { label: t("range30Days"), value: "30d" },
+                      { label: t("rangeWeekly"), value: "7d", disabled: true },
+                    ]}
+                  />
                   <Tag color="success">
                     <div
                       style={{
@@ -415,7 +451,7 @@ export default function AnalyticsPage() {
                 {t("categories")}
               </Typography.Title>
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                Dibanding periode sebelumnya
+                {t("comparedToLastMonth")}
               </Typography.Text>
             </div>
           </Row>
@@ -460,6 +496,74 @@ export default function AnalyticsPage() {
             ))}
           </Space>
         </Card>
+
+        <Card style={{ borderRadius: 24 }}>
+          <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
+            <div>
+              <Typography.Title level={2} style={{ margin: 0 }}>
+                {t("topMerchants")}
+              </Typography.Title>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {t("byVolume")}
+              </Typography.Text>
+            </div>
+          </Row>
+          {merchants.length > 0 ? (
+            <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+              <Row justify="space-between" align="middle">
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {t("merchant")}
+                </Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {t("transactionsLabel")}
+                </Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {t("total")}
+                </Typography.Text>
+              </Row>
+              {merchants.map((merchant, index) => (
+                <Row key={index} justify="space-between" align="middle" wrap={false}>
+                  <Typography.Text strong ellipsis style={{ maxWidth: 160 }}>
+                    {String(merchant.merchant_id ?? "-")}
+                  </Typography.Text>
+                  <Typography.Text>
+                    {String(merchant.transaction_count ?? 0)}
+                  </Typography.Text>
+                  <Typography.Text strong className="tabular-nums">
+                    {formatCurrency(
+                      (merchant.total_amount as string | number) ?? 0,
+                    )}
+                  </Typography.Text>
+                </Row>
+              ))}
+            </Space>
+          ) : (
+            <Typography.Text type="secondary">
+              {t("merchantsEmpty")}
+            </Typography.Text>
+          )}
+        </Card>
+
+        {trends?.monthOverMonthChange != null && (
+          <Card
+            style={{
+              borderRadius: 24,
+              background: token.colorPrimaryBg,
+              borderColor: token.colorPrimaryBorder,
+            }}
+          >
+            <Typography.Text>
+              <strong>Insight:</strong>{" "}
+              {t("insight", {
+                direction:
+                  trends.monthOverMonthChange <= 0
+                    ? t("insightDown")
+                    : t("insightUp"),
+                change: Math.abs(trends.monthOverMonthChange),
+              })}
+            </Typography.Text>
+          </Card>
+        )}
 
         <Card>
           <Row gutter={[16, 16]} align="middle" justify="space-between">

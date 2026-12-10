@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/lib/navigation";
 import { Button, Space, Typography, theme } from "antd";
-import { ArrowRight, Lock } from "@/components/icons";
+import { ArrowRight } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect } from "react";
 import { SkipLink } from "@/lib/a11y";
@@ -52,24 +52,29 @@ function LoginForm() {
   }, [t]);
 
   return (
-    <AuthShell title={t("branding.title")} description={t("branding.desc")}>
+    <AuthShell
+      title={t("loginBrandQuote")}
+      description={t("loginBrandDesc")}
+      tagline={t("brandTagline")}
+      features={[t("features.endToEnd"), t("features.noAdminFee"), t("features.ojk")]}
+    >
       <Space orientation="vertical" size={32} style={{ width: "100%" }}>
-        <div style={{ textAlign: "left" }}>
-          <Space orientation="vertical" size={8}>
-            <Title
-              level={2}
-              style={{
-                fontSize: 24,
-                fontWeight: 600,
-                letterSpacing: "-0.025em",
-                margin: 0,
-              }}
-            >
-              {t("welcomeBack")}
-            </Title>
-            <Text type="secondary">{t("subtitle")}</Text>
-          </Space>
-        </div>
+        <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+          <Title
+            level={1}
+            style={{
+              fontSize: 32,
+              fontWeight: 700,
+              letterSpacing: "-0.025em",
+              margin: 0,
+            }}
+          >
+            {t("welcomeBack")}
+          </Title>
+          <Text type="secondary" style={{ fontSize: 16 }}>
+            {t("subtitle")}
+          </Text>
+        </Space>
 
         {error && (
           <div
@@ -89,7 +94,7 @@ function LoginForm() {
           </div>
         )}
 
-        <Space orientation="vertical" size={24} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={16} style={{ width: "100%" }}>
           <Button
             type="primary"
             htmlType="button"
@@ -104,9 +109,21 @@ function LoginForm() {
               window.location.assign(new URL("/api/auth/authorize", window.location.origin).toString());
             }}
           >
-            <Lock style={{ width: 16, height: 16, marginRight: 8 }} />
             {t("loginButton")}
+            <ArrowRight
+              aria-hidden="true"
+              style={{ width: 16, height: 16, marginLeft: 8 }}
+            />
           </Button>
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <Link
+              href="/forgot-password"
+              className="payu-focus-ring"
+              style={{ fontSize: 14, fontWeight: 600 }}
+            >
+              {t("forgotPassword")}
+            </Link>
+          </div>
           <Text type="secondary" style={{ fontSize: 12, textAlign: "center" }}>
             {t("oidcNote")}
           </Text>
@@ -166,7 +183,10 @@ function LoginForm() {
             }}
           >
             {t("registerLink")}{" "}
-            <ArrowRight style={{ width: 12, height: 12, marginLeft: 4 }} />
+            <ArrowRight
+              aria-hidden="true"
+              style={{ width: 12, height: 12, marginLeft: 4 }}
+            />
           </Link>
         </div>
       </Space>

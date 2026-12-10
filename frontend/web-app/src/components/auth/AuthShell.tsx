@@ -6,7 +6,7 @@ import { Link } from "@/lib/navigation";
 import { Col, Row, Space, Typography, theme } from "antd";
 import { CheckCircle2, ShieldCheck } from "@/components/icons";
 import { useTranslations } from "next-intl";
-import { BRAND_PANEL_BG, BRAND_PANEL_FG } from "@/theme/tokens";
+import { BRAND_PANEL_BG, BRAND_PANEL_FG, LIME_ACCENT } from "@/theme/tokens";
 import { SkipLink } from "@/lib/a11y";
 const { Title, Text } = Typography;
 
@@ -15,6 +15,10 @@ export interface AuthShellProps {
   title: string;
   /** Brand-panel supporting text. */
   description: string;
+  /** Small line under the PayU wordmark. */
+  tagline?: string;
+  /** Brand-panel feature ticks; defaults to the shared auth copy. */
+  features?: string[];
   /** Right-panel content: the screen's form. */
   children: ReactNode;
 }
@@ -25,7 +29,13 @@ export interface AuthShellProps {
  * column, matching the FigCraft UI design. The brand column is hidden below
  * `lg`; the form column is always full width there.
  */
-export default function AuthShell({ title, description, children }: AuthShellProps) {
+export default function AuthShell({
+  title,
+  description,
+  tagline,
+  features,
+  children,
+}: AuthShellProps) {
   const t = useTranslations("auth");
   const { token } = theme.useToken();
 
@@ -149,13 +159,32 @@ export default function AuthShell({ title, description, children }: AuthShellPro
                 </div>
                 <span
                   style={{
-                    fontSize: 24,
-                    fontWeight: 600,
-                    letterSpacing: "-0.025em",
-                    color: BRAND_PANEL_FG,
+                    display: "flex",
+                    flexDirection: "column",
+                    lineHeight: 1.2,
                   }}
                 >
-                  PayU
+                  <span
+                    style={{
+                      fontSize: 24,
+                      fontWeight: 600,
+                      letterSpacing: "-0.025em",
+                      color: BRAND_PANEL_FG,
+                    }}
+                  >
+                    PayU
+                  </span>
+                  {tagline && (
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: `color-mix(in srgb, ${token.colorTextLightSolid} 70%, transparent)`,
+                      }}
+                    >
+                      {tagline}
+                    </span>
+                  )}
                 </span>
               </Link>
             </div>
@@ -215,25 +244,28 @@ export default function AuthShell({ title, description, children }: AuthShellPro
 
               <div style={{ paddingTop: 32 }}>
                 <Space orientation="vertical" size={16}>
-                  {[
-                    t("branding.features.encryption"),
-                    t("branding.features.monitoring"),
-                    t("branding.features.qris"),
-                  ].map((feature, i) => (
+                  {(
+                    features ?? [
+                      t("branding.features.encryption"),
+                      t("branding.features.monitoring"),
+                      t("branding.features.qris"),
+                    ]
+                  ).map((feature, i) => (
                     <div
                       key={i}
                       style={{
                         display: "flex",
                         alignItems: "center",
                         gap: 12,
-                        color: token.colorBgContainer,
+                        color: BRAND_PANEL_FG,
                       }}
                     >
                       <CheckCircle2
                         style={{
                           width: 20,
                           height: 20,
-                          color: BRAND_PANEL_FG,
+                          color: LIME_ACCENT,
+                          flexShrink: 0,
                         }}
                       />
                       <span style={{ fontWeight: 500 }}>{feature}</span>

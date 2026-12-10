@@ -9,11 +9,9 @@ import {
   Form,
   Input,
   Steps,
-  Card,
   Space,
   Row,
   Col,
-  Badge,
   Typography,
   theme,
 } from "antd";
@@ -28,8 +26,6 @@ import {
   ShieldCheck,
   ArrowLeft,
   Loader2,
-  ScanFace,
-  Fingerprint,
   Eye,
   EyeOff,
   AlertCircle,
@@ -50,8 +46,6 @@ const { Title, Text } = Typography;
 import { BRAND_PANEL_BG as BRAND_BG, BRAND_PANEL_FG as BRAND_FG, BRAND_PANEL_MUTED as BRAND_MUTED } from "@/theme/tokens";
 const BRAND_TILE_BG = "rgba(255, 255, 255, 0.1)";
 const BRAND_TILE_BORDER = "rgba(255, 255, 255, 0.3)";
-const BRAND_CARD_BG = "rgba(255, 255, 255, 0.05)";
-const BRAND_CARD_BORDER = "1px solid rgba(255, 255, 255, 0.1)";
 
 export default function OnboardingForm() {
   const t = useTranslations("auth.onboarding");
@@ -253,6 +247,7 @@ export default function OnboardingForm() {
         <div style={{ position: "relative", zIndex: 1 }}>
           <Link
             href="/"
+            className="payu-focus-ring"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -260,135 +255,72 @@ export default function OnboardingForm() {
               width: "fit-content",
               color: BRAND_FG,
             }}
-            aria-label={t("back")}
+            aria-label="PayU"
           >
-            <ArrowLeft style={{ width: 20, height: 20, opacity: 0.8 }} />
-            <Text strong style={{ color: BRAND_FG }}>
-              {t("back")}
-            </Text>
+            <span
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                background: BRAND_TILE_BG,
+                border: `1px solid ${BRAND_TILE_BORDER}`,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              aria-hidden="true"
+            >
+              <ShieldCheck style={{ width: 20, height: 20 }} />
+            </span>
+            <span
+              style={{
+                fontSize: 24,
+                fontWeight: 600,
+                letterSpacing: "-0.025em",
+              }}
+            >
+              PayU
+            </span>
           </Link>
         </div>
 
         <div style={{ position: "relative", zIndex: 1, maxWidth: 480 }}>
-          <Space orientation="vertical" size={24}>
-            <Space orientation="vertical" size={16}>
+          <Title
+            level={2}
+            style={{
+              fontSize: 32,
+              lineHeight: 1.2,
+              letterSpacing: "-0.025em",
+              margin: 0,
+              color: BRAND_FG,
+            }}
+          >
+            {t("branding.quote")}
+          </Title>
+          <Text style={{ color: BRAND_MUTED, fontSize: 18, lineHeight: 1.6 }}>
+            {t("branding.desc")}
+          </Text>
+          <Space orientation="vertical" size={16} style={{ marginTop: 32 }}>
+            {[
+              t("branding.features.endToEnd"),
+              t("branding.features.noAdminFee"),
+              t("branding.features.ojk"),
+            ].map((feature) => (
               <div
+                key={feature}
                 style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: 24,
-                  background: BRAND_TILE_BG,
-                  border: `1px solid ${BRAND_TILE_BORDER}`,
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                }}
-                aria-hidden="true"
-              >
-                <ScanFace
-                  style={{ width: 32, height: 32, color: token.colorPrimaryText }}
-                />
-              </div>
-              <Title
-                level={1}
-                style={{
-                  fontSize: 32,
-                  lineHeight: 1.2,
-                  letterSpacing: "-0.025em",
-                  margin: 0,
+                  gap: 12,
                   color: BRAND_FG,
                 }}
               >
-                {t("branding.title")}
-              </Title>
-              <Text
-                style={{ color: BRAND_MUTED, fontSize: 18, lineHeight: 1.625 }}
-              >
-                {t("branding.desc")}
-              </Text>
-            </Space>
-
-            <Space orientation="vertical" size={16}>
-              <Card
-                size="small"
-                style={{ background: BRAND_CARD_BG, border: BRAND_CARD_BORDER, borderRadius: 24 }}
-              >
-                <Space align="start" size={16}>
-                  <Fingerprint
-                    style={{
-                      width: 24,
-                      height: 24,
-                      color: token.colorPrimaryText,
-                      flexShrink: 0,
-                      marginTop: 4,
-                    }}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <Text
-                      strong
-                      style={{
-                        color: BRAND_FG,
-                        display: "block",
-                        marginBottom: 4,
-                      }}
-                    >
-                      {t("branding.features.ekyc.title")}
-                    </Text>
-                    <Text style={{ fontSize: 14, color: BRAND_MUTED }}>
-                      {t("branding.features.ekyc.desc")}
-                    </Text>
-                  </div>
-                </Space>
-              </Card>
-              <Card
-                size="small"
-                style={{ background: BRAND_CARD_BG, border: BRAND_CARD_BORDER, borderRadius: 24 }}
-              >
-                <Space align="start" size={16}>
-                  <ShieldCheck
-                    style={{
-                      width: 24,
-                      height: 24,
-                      color: token.colorPrimaryText,
-                      flexShrink: 0,
-                      marginTop: 4,
-                    }}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <Text
-                      strong
-                      style={{
-                        color: BRAND_FG,
-                        display: "block",
-                        marginBottom: 4,
-                      }}
-                    >
-                      {t("branding.features.data.title")}
-                    </Text>
-                    <Text style={{ fontSize: 14, color: BRAND_MUTED }}>
-                      {t("branding.features.data.desc")}
-                    </Text>
-                  </div>
-                </Space>
-              </Card>
-            </Space>
-          </Space>
-        </div>
-
-        <div style={{ position: "relative", zIndex: 1 }}>
-          <Space
-            size={8}
-            align="center"
-            style={{
-              color: BRAND_MUTED,
-              fontSize: token.fontSizeSM,
-              fontFamily: "monospace",
-            }}
-          >
-            <Badge status="processing" color={token.colorPrimary} />
-            {t("branding.system")} • v2.4.0
+                <CheckCircle2
+                  style={{ width: 20, height: 20, flexShrink: 0 }}
+                />
+                <span style={{ fontWeight: 500 }}>{feature}</span>
+              </div>
+            ))}
           </Space>
         </div>
       </Col>
@@ -429,19 +361,66 @@ export default function OnboardingForm() {
           </Row>
 
           {/* Progress Steps */}
-          <nav style={{ marginBottom: 48 }} aria-label="Registration Progress">
+          <nav style={{ marginBottom: 24 }} aria-label="Registration Progress">
             <Steps
               current={step - 1}
               items={[
-                t("steps.identity"),
-                t("steps.profile"),
-                t("steps.complete"),
-              ].map((title) => ({ title }))}
+                {
+                  title: t("steps.identity"),
+                  description: t("steps.identitySub"),
+                },
+                {
+                  title: t("steps.profile"),
+                  description: t("steps.profileSub"),
+                },
+                {
+                  title: t("steps.complete"),
+                  description: t("steps.completeSub"),
+                },
+              ]}
             />
           </nav>
 
+          <Space
+            orientation="vertical"
+            size={8}
+            style={{ marginBottom: 24, width: "100%" }}
+          >
+            <Title
+              level={1}
+              style={{
+                margin: 0,
+                fontSize: 32,
+                letterSpacing: "-0.025em",
+              }}
+            >
+              {t("openAccount")}
+            </Title>
+            <Text type="secondary" style={{ fontSize: 16 }}>
+              {t("openAccountLead")}
+            </Text>
+          </Space>
+
           {step === 1 && (
             <Space orientation="vertical" size={24} style={{ width: "100%" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "12px 16px",
+                  borderRadius: 16,
+                  background: token.colorInfoBg,
+                  color: token.colorText,
+                  fontSize: token.fontSize,
+                }}
+              >
+                <AlertCircle
+                  style={{ width: 20, height: 20, flexShrink: 0 }}
+                  aria-hidden="true"
+                />
+                <span>{t("step1.banner")}</span>
+              </div>
               <div style={{ textAlign: "center" }}>
                 <Space orientation="vertical" size={8}>
                   <Title id="onboarding-title" level={3} style={{ margin: 0 }}>
@@ -786,8 +765,21 @@ export default function OnboardingForm() {
                 }}
                 aria-label="Processing..."
               />
+              <Link
+                href="/login"
+                className="payu-focus-ring"
+                style={{ fontWeight: 600 }}
+              >
+                {t("signIn")}
+              </Link>
             </Space>
           )}
+          <p style={{ textAlign: "center", marginTop: 24, fontSize: 14 }}>
+            <Text type="secondary">{t("haveAccount")}</Text>{" "}
+            <Link href="/login" style={{ fontWeight: 600 }}>
+              {t("signIn")}
+            </Link>
+          </p>
         </div>
       </Col>
     </Row>

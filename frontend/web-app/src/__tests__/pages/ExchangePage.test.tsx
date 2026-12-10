@@ -49,11 +49,11 @@ describe('ExchangePage', () => {
 
   it('should render page title', () => {
     render(<ExchangePage />);
-    expect(screen.getByText(messages.nav.currencyExchange)).toBeInTheDocument();
+    expect(screen.getByText(messages.exchange.title)).toBeInTheDocument();
   });
 
   it('should render exchange calculator section', () => {
     render(<ExchangePage />);
-    expect(screen.getByText(messages.nav.exchangeCalculator)).toBeInTheDocument();
+    expect(screen.getByText(messages.exchange.conversion)).toBeInTheDocument();
   });
 });

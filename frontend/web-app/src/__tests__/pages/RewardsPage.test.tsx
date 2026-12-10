@@ -65,7 +65,7 @@ describe('RewardsPage', () => {
 
   it('should render page title', () => {
     render(<RewardsPage />, { wrapper: createWrapper() });
-    expect(screen.getByText('Rewards & Gamifikasi')).toBeInTheDocument();
+    expect(screen.getByText('Hadiah')).toBeInTheDocument();
   });
 
   it('should render reward tabs', () => {

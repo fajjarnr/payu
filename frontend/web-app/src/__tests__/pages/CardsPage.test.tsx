@@ -42,22 +42,22 @@ describe('CardsPage', () => {
 
   it('should render page title', () => {
     render(<CardsPage />);
-    expect(screen.getByText('Kartu Virtual')).toBeInTheDocument();
+    expect(screen.getByText('Kartu')).toBeInTheDocument();
   });
 
   it('should render new card button', () => {
     render(<CardsPage />);
-    expect(screen.getByText('Kartu Baru')).toBeInTheDocument();
+    expect(screen.getByText('Kartu baru')).toBeInTheDocument();
   });
 
   it('should render card controls section', () => {
     render(<CardsPage />);
-    expect(screen.getByText('Kontrol Operasional')).toBeInTheDocument();
+    expect(screen.getByText('Kontrol kartu')).toBeInTheDocument();
   });
 
   it('should render card transaction toggles', () => {
     render(<CardsPage />);
-    expect(screen.getByText('Transaksi Online')).toBeInTheDocument();
-    expect(screen.getByText('Internasional')).toBeInTheDocument();
+    expect(screen.getByText('Transaksi online')).toBeInTheDocument();
+    expect(screen.getByText('Transaksi luar negeri')).toBeInTheDocument();
   });
 });

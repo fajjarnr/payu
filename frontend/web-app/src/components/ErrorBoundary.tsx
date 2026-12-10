@@ -56,11 +56,11 @@ export class ErrorBoundary extends Component<Props, State> {
        </div>
 
        <Typography.Title level={2} style={{ margin: 0 }}>
-        Terjadi Kesalahan
+        Ada yang tidak berjalan
        </Typography.Title>
 
        <Typography.Text type="secondary">
-        Maaf, terjadi kesalahan yang tidak terduga. Kami telah mencatat masalah ini dan sedang mengatasinya.
+        Layanan sedang sibuk. Coba lagi sebentar, dana Anda tidak terpengaruh.
        </Typography.Text>
 
        {process.env.NODE_ENV === 'development' && this.state.error && (
@@ -105,7 +105,7 @@ export class ErrorBoundary extends Component<Props, State> {
        </Space>
 
        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        Masalah berlanjut? Hubungi tim dukungan kami.
+        Hubungi bantuan
        </Typography.Text>
       </Space>
      </Card>

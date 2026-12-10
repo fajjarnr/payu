@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable no-restricted-syntax -- bar widths are display geometry, not Money arithmetic (ADR-0047) */
 
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
@@ -13,7 +14,18 @@ import { useAuthStore } from "@/stores";
 import DashboardLayout from "@/components/DashboardLayout";
 import BalanceCard from "@/components/dashboard/BalanceCard";
 import QuickActions from "@/components/dashboard/QuickActions";
-import { Skeleton, Space, Typography } from "antd";
+import {
+  Card,
+  Col,
+  Progress,
+  Row,
+  Skeleton,
+  Space,
+  Tag,
+  Typography,
+  theme,
+} from "antd";
+import { formatCurrency } from "@/lib/currency";
 import { Link } from "@/lib/navigation";
 import { SkipLink } from "@/lib/a11y";
 
@@ -67,7 +79,12 @@ function Dashboard({
   // dropping them would silently regress the event key.
   useUserMetrics(accountId || undefined);
   const { data: cashFlow } = useCashFlow(accountId || undefined);
-  useSpendingTrends(accountId || undefined);
+  const { data: spendingTrends } = useSpendingTrends(accountId || undefined);
+  const { token } = theme.useToken();
+  const incomeValue = Number(cashFlow?.income ?? 0);
+  const expenseValue = Number(cashFlow?.expenses ?? 0);
+  const maxFlow = Math.max(incomeValue, expenseValue, 1);
+  const monthLabel = new Date().toLocaleDateString("id-ID", { month: "short" });
 
   return (
     <DashboardLayout username={username} onLogout={handleLogout}>
@@ -141,13 +158,132 @@ function Dashboard({
                 balance={balance?.balance ?? "0"}
                 income={cashFlow?.income}
                 expense={cashFlow?.expenses}
+                holderName={username}
               />
             )}
           </div>
 
           {/* Next actions — the three money moves, nothing else */}
-          <QuickActions maxActions={3} />
+          <QuickActions maxActions={4} />
 
+          <Row gutter={[16, 16]}>
+            <Col xs={24} lg={14}>
+              <Card style={{ height: "100%" }}>
+                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                  <div>
+                    <Typography.Title level={3} style={{ margin: 0 }}>
+                      {t("dashboard.cashFlowTitle")}
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                      {t("dashboard.cashFlowSubtitle")}
+                    </Typography.Text>
+                  </div>
+                  {[
+                    {
+                      key: "income",
+                      label: t("dashboard.income"),
+                      value: incomeValue,
+                      color: token.colorPrimary,
+                    },
+                    {
+                      key: "expense",
+                      label: t("dashboard.expense"),
+                      value: expenseValue,
+                      color: token.colorTextTertiary,
+                    },
+                  ].map((item) => (
+                    <div key={item.key}>
+                      <Row justify="space-between" align="middle">
+                        <Typography.Text strong>{item.label}</Typography.Text>
+                        <Typography.Text strong className="tabular-nums">
+                          {formatCurrency(item.value)}
+                        </Typography.Text>
+                      </Row>
+                      <div
+                        style={{
+                          height: 8,
+                          borderRadius: 9999,
+                          background: token.colorFillTertiary,
+                          overflow: "hidden",
+                          marginTop: 6,
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: `${Math.round((item.value / maxFlow) * 100)}%`,
+                            height: "100%",
+                            background: item.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                  <Row justify="space-between" align="middle">
+                    <Typography.Text type="secondary">
+                      {t("dashboard.netCashFlow")}
+                    </Typography.Text>
+                    <Typography.Text strong className="tabular-nums">
+                      {formatCurrency(cashFlow?.netCashFlow ?? 0)}
+                    </Typography.Text>
+                  </Row>
+                </Space>
+              </Card>
+            </Col>
+            <Col xs={24} lg={10}>
+              <Card style={{ height: "100%" }}>
+                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                  <Row justify="space-between" align="top">
+                    <div>
+                      <Typography.Title level={3} style={{ margin: 0 }}>
+                        {t("dashboard.expense")}
+                      </Typography.Title>
+                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                        {t("dashboard.last30Days")}
+                      </Typography.Text>
+                    </div>
+                    <Tag>{monthLabel}</Tag>
+                  </Row>
+                  {spendingTrends?.categories?.length ? (
+                    <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+                      {spendingTrends.categories.map((cat) => (
+                        <div key={cat.category}>
+                          <Row justify="space-between" align="middle">
+                            <Typography.Text strong style={{ fontSize: 13 }}>
+                              {cat.category}
+                            </Typography.Text>
+                            <Typography.Text
+                              type="secondary"
+                              style={{ fontSize: 13 }}
+                            >
+                              {cat.percentage}% · {formatCurrency(cat.amount)}
+                            </Typography.Text>
+                          </Row>
+                          <Progress
+                            percent={Math.round(cat.percentage)}
+                            showInfo={false}
+                            size="small"
+                            strokeColor={token.colorPrimary}
+                          />
+                        </div>
+                      ))}
+                      <Row justify="space-between" align="middle">
+                        <Typography.Text type="secondary">
+                          {t("dashboard.total")}
+                        </Typography.Text>
+                        <Typography.Text strong className="tabular-nums">
+                          {formatCurrency(spendingTrends.totalSpending)}
+                        </Typography.Text>
+                      </Row>
+                    </Space>
+                  ) : (
+                    <Typography.Text type="secondary">
+                      {t("dashboard.spendingEmpty")}
+                    </Typography.Text>
+                  )}
+                </Space>
+              </Card>
+            </Col>
+          </Row>
           {/* Ada yang aneh? — recent activity is the fraud check */}
           <TransferActivity />
         </Space>

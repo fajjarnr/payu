@@ -74,7 +74,7 @@ export default function CampaignsPage() {
   const columns: TableColumnsType<Promotion> = [
     {
       key: "name",
-      title: "Campaign Name",
+      title: "Kampanye",
       render: (_, cmp) => (
         <Space orientation="vertical" size={4}>
           <Typography.Text strong style={{ fontSize: 14 }}>
@@ -97,7 +97,7 @@ export default function CampaignsPage() {
     },
     {
       key: "type",
-      title: "Type",
+      title: "Tipe",
       render: (_, cmp) => (
         <Space>
           {campaignTypeIcon(cmp.type)}
@@ -114,7 +114,7 @@ export default function CampaignsPage() {
     },
     {
       key: "claims",
-      title: "Rewards Sent",
+      title: "Reward terkirim",
       render: (_, cmp) => (
         <Typography.Text strong style={{ fontSize: 12 }}>
           {cmp.currentClaims.toLocaleString()}
@@ -123,7 +123,7 @@ export default function CampaignsPage() {
     },
     {
       key: "reward",
-      title: "Reward Value / Kuota",
+      title: "Nilai reward / kuota",
       render: (_, cmp) => (
         <Space orientation="vertical" size={8} style={{ minWidth: 128 }}>
           <Flex align="center" justify="space-between">
@@ -151,7 +151,7 @@ export default function CampaignsPage() {
     },
     {
       key: "actions",
-      title: "Actions",
+      title: "Aksi",
       align: "right",
       render: (_, cmp) => (
         <Flex align="center" justify="flex-end" gap={8}>
@@ -168,16 +168,16 @@ export default function CampaignsPage() {
 
   return (
     <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-      <PageHeader title="Campaigns" subtitle="Marketing campaigns and claims" />
+      <PageHeader title="Campaigns" subtitle="Rencanakan, jalankan, dan ukur kampanye." />
       <StatCards
         stats={[
           {
-            label: "Total Campaigns",
+            label: "Total kampanye",
             value: isLoading ? "…" : String(campaigns?.length ?? 0),
             icon: Gift,
           },
           {
-            label: "Rewards Sent",
+            label: "Reward terkirim",
             value: isLoading
               ? "…"
               : String(
@@ -189,7 +189,7 @@ export default function CampaignsPage() {
             icon: CheckCircle2,
           },
           {
-            label: "Active Campaigns",
+            label: "Kampanye aktif",
             value: isLoading
               ? "…"
               : String(
@@ -198,7 +198,7 @@ export default function CampaignsPage() {
             icon: Timer,
           },
           {
-            label: "Draft Campaigns",
+            label: "Kampanye draf",
             value: isLoading
               ? "…"
               : String(
@@ -213,7 +213,7 @@ export default function CampaignsPage() {
         <Flex gap={16} wrap align="center" justify="space-between">
           <Input
             aria-label="Cari kampanye"
-            placeholder="Search campaigns..."
+            placeholder="Cari kampanye..."
             prefix={
               <Search
                 style={{
@@ -232,14 +232,14 @@ export default function CampaignsPage() {
               icon={<Plus style={{ fontSize: 16 }} />}
               onClick={() => setIsModalOpen(true)}
             >
-              Launch New Campaign
+              Kampanye baru
             </Button>
           </Flex>
         </Flex>
       </Card>
 
       <Card
-        title={<PanelTitle title="Daftar kampanye" subtitle="Filter dan kelola kampanye aktif" />}
+        title={<PanelTitle title="Semua kampanye" subtitle="Filter dan kelola kampanye aktif" />}
         style={{ borderRadius: 24 }}
         styles={{ body: { padding: 0, overflow: "hidden" } }}
       >
@@ -248,7 +248,7 @@ export default function CampaignsPage() {
             type="error"
             showIcon
             data-testid="campaigns-error"
-            message="Failed to load campaigns"
+            message="Gagal memuat kampanye"
             action={
               <Button size="small" onClick={() => refetch()}>
                 Coba lagi
@@ -295,7 +295,7 @@ export default function CampaignsPage() {
       </Card>
 
       <Modal
-        title="Launch New Campaign"
+        title="Kampanye baru"
         open={isModalOpen}
         onCancel={() => {
           setIsModalOpen(false);
@@ -303,8 +303,8 @@ export default function CampaignsPage() {
         }}
         onOk={() => form.submit()}
         confirmLoading={createPromotion.isPending}
-        okText="Create"
-        cancelText="Cancel"
+        okText="Buat"
+        cancelText="Batal"
       >
         <Form
           form={form}
@@ -314,55 +314,55 @@ export default function CampaignsPage() {
         >
           <Form.Item
             name="name"
-            label="Campaign Name"
-            rules={[{ required: true, message: "Name is required" }]}
+            label="Nama kampanye"
+            rules={[{ required: true, message: "Nama kampanye wajib diisi" }]}
           >
-            <Input placeholder="Enter campaign name" />
+            <Input placeholder="Masukkan nama kampanye" />
           </Form.Item>
           <Form.Item
             name="description"
-            label="Description"
-            rules={[{ required: true, message: "Description is required" }]}
+            label="Deskripsi"
+            rules={[{ required: true, message: "Deskripsi wajib diisi" }]}
           >
-            <Input.TextArea rows={3} placeholder="Enter campaign description" />
+            <Input.TextArea rows={3} placeholder="Masukkan deskripsi kampanye" />
           </Form.Item>
           <Form.Item
             name="type"
-            label="Type"
-            rules={[{ required: true, message: "Type is required" }]}
+            label="Tipe"
+            rules={[{ required: true, message: "Tipe wajib dipilih" }]}
           >
             <Select
               options={[
                 { value: "CASHBACK", label: "Cashback" },
                 { value: "VOUCHER", label: "Voucher" },
-                { value: "DISCOUNT", label: "Discount" },
-                { value: "LOYALTY_POINTS", label: "Loyalty Points" },
-                { value: "REFERRAL_BONUS", label: "Referral Bonus" },
+                { value: "DISCOUNT", label: "Diskon" },
+                { value: "LOYALTY_POINTS", label: "Poin loyalitas" },
+                { value: "REFERRAL_BONUS", label: "Bonus referral" },
               ]}
             />
           </Form.Item>
           <Form.Item
             name="value"
-            label="Value"
-            rules={[{ required: true, message: "Value is required" }]}
+            label="Nilai"
+            rules={[{ required: true, message: "Nilai wajib diisi" }]}
           >
             <InputNumber min={0} style={{ width: "100%" }} />
           </Form.Item>
           <Form.Item
             name="startDate"
-            label="Start Date"
-            rules={[{ required: true, message: "Start date is required" }]}
+            label="Tanggal mulai"
+            rules={[{ required: true, message: "Tanggal mulai wajib diisi" }]}
           >
             <DatePicker style={{ width: "100%" }} />
           </Form.Item>
           <Form.Item
             name="endDate"
-            label="End Date"
-            rules={[{ required: true, message: "End date is required" }]}
+            label="Tanggal selesai"
+            rules={[{ required: true, message: "Tanggal selesai wajib diisi" }]}
           >
             <DatePicker style={{ width: "100%" }} />
           </Form.Item>
-          <Form.Item name="maxClaims" label="Max Claims (optional)">
+          <Form.Item name="maxClaims" label="Kuota klaim (opsional)">
             <InputNumber min={1} style={{ width: "100%" }} />
           </Form.Item>
         </Form>
@@ -374,9 +374,9 @@ export default function CampaignsPage() {
 function campaignStatusBadge(status: string) {
   switch (status) {
     case "ACTIVE":
-      return <Tag color="green">Active</Tag>;
+      return <Tag color="green">Aktif</Tag>;
     case "PAUSED":
-      return <Tag color="gold">Paused</Tag>;
+      return <Tag color="gold">Dijeda</Tag>;
     case "DRAFT":
       return <Tag>DRAFT</Tag>;
     default:

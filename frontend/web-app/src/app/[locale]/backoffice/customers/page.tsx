@@ -76,7 +76,7 @@ export default function CustomerCasesPage() {
  return (
     <Space orientation="vertical" size={24} style={{ width: '100%' }}>
       <PageHeader
-        title="Customer Operations"
+        title="Customer Service"
         subtitle="Antrean tiket dan kepuasan nasabah."
         actions={<Tag color="blue">Open: {isLoading ? '…' : openCount}</Tag>}
       />

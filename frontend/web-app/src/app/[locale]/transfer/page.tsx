@@ -11,10 +11,13 @@ import {
   Truck,
   CheckCircle,
   AlertTriangle,
+  Users,
+  ShieldCheck,
 } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import {
   Button,
+  Checkbox,
   DatePicker,
   Form,
   Input,
@@ -40,7 +43,7 @@ import { zodFieldRule } from "@/lib/zodForm";
 import { compareCurrency, parseCurrencyExact } from "@/lib/currency";
 import { generateUUID } from "@/lib/utils";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
-import { useBalance, useInitiateTransfer } from "@/hooks";
+import { useBalance, useInitiateTransfer, useTransactions } from "@/hooks";
 import { useAuthStore } from "@/stores";
 import {
   useBeneficiaries,
@@ -54,7 +57,7 @@ import { formatCurrency, formatCurrencyWithoutSymbol } from "@/lib/currency";
 import {
   ON_BRAND,
 } from "@/theme/tokens";
-import { useRouter } from "@/lib/navigation";
+import { Link, useRouter } from "@/lib/navigation";
 
 type TransferTypeMeta = {
   type: TransferType;
@@ -175,6 +178,7 @@ export default function TransferPage() {
     description: t(SCHEDULE_TYPE_I18N[m.type].descKey),
   }));
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
+  const [saveRecipient, setSaveRecipient] = useState(true);
   const [showReview, setShowReview] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showBeneficiaryModal, setShowBeneficiaryModal] = useState(false);
@@ -206,6 +210,9 @@ export default function TransferPage() {
 
   const { data: beneficiaries } = useBeneficiaries(accountId || undefined);
   const { data: balance } = useBalance(accountId || undefined);
+  const { data: recentTransactions } = useTransactions(
+    accountId || undefined,
+  );
   const recentContacts: Array<{
     name: string;
     initial: string;
@@ -329,6 +336,18 @@ export default function TransferPage() {
           // The attempt is done: the next transfer is a new logical operation
           // and must get its own idempotency key.
           transferAttemptRef.current = null;
+          // The "save recipient" checkbox persists a new beneficiary only
+          // when the recipient is not already in the saved list.
+          if (
+            saveRecipient &&
+            src.toAccountId &&
+            !recentContacts.some((c) => c.accountId === src.toAccountId)
+          ) {
+            createBeneficiary.mutate({
+              bankCode: "PAYU",
+              accountNumber: src.toAccountId,
+            });
+          }
         },
         onError: () => {
           // Retry is allowed: the same key is reused, so a transfer that did
@@ -393,6 +412,14 @@ export default function TransferPage() {
 
   const selectedTransferType = TRANSFER_TYPES.find(
     (t) => t.type === transferType,
+  );
+
+  // Recipient resolution for the form's "Nama penerima" field: only a saved
+  // beneficiary carries a verified name.
+  const currentContact = resolveReviewContact(
+    recentContacts,
+    selectedContact,
+    toAccountId,
   );
 
   if (showReview) {
@@ -939,7 +966,21 @@ export default function TransferPage() {
     <DashboardLayout>
       <div className="overflow-x-hidden">
         <Space orientation="vertical" size={16}>
-          <PageHeader title={t("title")} subtitle={t("subtitle")} />
+          <PageHeader
+            title={t("title")}
+            subtitle={t("subtitle")}
+            actions={
+              <Button
+                onClick={() =>
+                  document
+                    .getElementById("transfer-saved-recipients")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
+              >
+                <Users style={{ marginRight: 8 }} /> {t("savedRecipients")}
+              </Button>
+            }
+          />
 
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={16}>
@@ -978,7 +1019,29 @@ export default function TransferPage() {
                   >
                     <Input type="hidden" aria-hidden tabIndex={-1} />
                   </Form.Item>
-                  <Card>
+                  <Card
+                    title={
+                      <div>
+                        <Typography.Title
+                          level={2}
+                          style={{ margin: 0, fontSize: 18 }}
+                        >
+                          {t("detailTitle")}
+                        </Typography.Title>
+                        <Typography.Text
+                          type="secondary"
+                          style={{ fontSize: 13 }}
+                        >
+                          {t("detailSubtitle")}
+                        </Typography.Text>
+                      </div>
+                    }
+                    extra={
+                      <Tag color="success" style={{ marginInlineEnd: 0 }}>
+                        {t("snapBadge")}
+                      </Tag>
+                    }
+                  >
                     <Typography.Text
                       strong
                       style={{ display: "block", marginBottom: 16 }}
@@ -1455,7 +1518,7 @@ export default function TransferPage() {
                     name="toAccountId"
                     label={
                       <label htmlFor="transfer-recipient">
-                        {t("recipientAccount")}
+                        {t("recipientNumberLabel")}
                       </label>
                     }
                     rules={[rule("toAccountId")]}
@@ -1475,6 +1538,37 @@ export default function TransferPage() {
                       }}
                     />
                   </Form.Item>
+
+                  <div style={{ marginBottom: 24 }}>
+                    <label
+                      htmlFor="transfer-recipient-name"
+                      style={{
+                        display: "block",
+                        marginBottom: 8,
+                        fontWeight: 500,
+                      }}
+                    >
+                      {t("recipientNameLabel")}
+                    </label>
+                    <Input
+                      id="transfer-recipient-name"
+                      readOnly
+                      value={
+                        currentContact?.name ?? t("recipientUnverifiedLabel")
+                      }
+                      aria-describedby="transfer-recipient-name-hint"
+                      style={{ height: 48 }}
+                    />
+                    <Typography.Text
+                      id="transfer-recipient-name-hint"
+                      type={currentContact ? "success" : "secondary"}
+                      style={{ display: "block", marginTop: 6, fontSize: 12 }}
+                    >
+                      {currentContact
+                        ? t("recipientVerifiedLabel")
+                        : t("recipientUnverifiedLabel")}
+                    </Typography.Text>
+                  </div>
 
                   <Card style={{ position: "relative" }}>
 
@@ -1531,7 +1625,7 @@ export default function TransferPage() {
                         name="amount"
                         label={
                           <label htmlFor="transfer-amount">
-                            {t("amount")}
+                            {t("nominalLabel")}
                           </label>
                         }
                         rules={[rule("amount")]}
@@ -1566,7 +1660,9 @@ export default function TransferPage() {
                       <Form.Item
                         name="description"
                         label={
-                          <label htmlFor="transfer-memo">{t("memo")}</label>
+                          <label htmlFor="transfer-memo">
+                            {t("noteLabel")}
+                          </label>
                         }
                         rules={[rule("description")]}
                         validateTrigger="onBlur"
@@ -1586,6 +1682,15 @@ export default function TransferPage() {
                     </Space>
                   </Card>
 
+                  <div style={{ margin: "16px 0" }}>
+                    <Checkbox
+                      checked={saveRecipient}
+                      onChange={(e) => setSaveRecipient(e.target.checked)}
+                    >
+                      {t("saveRecipientLabel")}
+                    </Checkbox>
+                  </div>
+
                   <Button
                     type="primary"
                     htmlType="button"
@@ -1594,7 +1699,7 @@ export default function TransferPage() {
                     block
                     size="large"
                   >
-                    {t("reviewButton")}
+                    {t("continueButton")}
                     <ArrowRight
                       style={{ width: 20, height: 20, marginLeft: 8 }}
                     />
@@ -1605,13 +1710,76 @@ export default function TransferPage() {
 
             <Col xs={24} lg={8}>
               <Space orientation="vertical" size={16}>
-                <Card>
+                <Card title={t("summaryTitle")}>
+                  <div
+                    style={{ display: "flex", flexDirection: "column", gap: 12 }}
+                  >
+                    <Row justify="space-between">
+                      <Typography.Text type="secondary">
+                        {t("summaryAmount")}
+                      </Typography.Text>
+                      <Typography.Text
+                        strong
+                        style={{ fontVariantNumeric: "tabular-nums" }}
+                      >
+                        {formatCurrency(amount)}
+                      </Typography.Text>
+                    </Row>
+                    <Row justify="space-between">
+                      <Typography.Text type="secondary">
+                        {t("summaryFee")}
+                      </Typography.Text>
+                      <Typography.Text strong>
+                        {selectedTransferType?.fee}
+                      </Typography.Text>
+                    </Row>
+                    <Row justify="space-between">
+                      <Typography.Text type="secondary">
+                        {t("summaryTotal")}
+                      </Typography.Text>
+                      <Typography.Text
+                        strong
+                        style={{ fontVariantNumeric: "tabular-nums" }}
+                      >
+                        {formatCurrency(amount)}
+                      </Typography.Text>
+                    </Row>
+                    <Row justify="space-between">
+                      <Typography.Text type="secondary">
+                        {t("summaryTime")}
+                      </Typography.Text>
+                      <Typography.Text strong>
+                        {selectedTransferType?.processingTime}
+                      </Typography.Text>
+                    </Row>
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 16,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "10px 12px",
+                      borderRadius: 12,
+                      backgroundColor: token.colorPrimaryBg,
+                      color: token.colorPrimaryText,
+                    }}
+                  >
+                    <ShieldCheck style={{ width: 16, height: 16, flex: "none" }} />
+                    <Typography.Text style={{ fontSize: 12 }}>
+                      {t("securedIdr")}
+                    </Typography.Text>
+                  </div>
+                </Card>
+                <Card id="transfer-saved-recipients">
                   <Row
                     justify="space-between"
                     align="middle"
                     style={{ marginBottom: 24 }}
                   >
-                    <Typography.Text strong>Penerima Favorit</Typography.Text>
+                    <Typography.Text strong>
+                      {t("savedRecipients")}
+                    </Typography.Text>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {recentContacts.length}
                     </Typography.Text>
@@ -1766,6 +1934,84 @@ export default function TransferPage() {
               </Space>
             </Col>
           </Row>
+
+        <Card
+          title={t("recentTransfersTitle")}
+          extra={
+            <Link href="/transactions" style={{ fontSize: 13, fontWeight: 600 }}>
+              {t("viewAll")}
+            </Link>
+          }
+        >
+          {(recentTransactions ?? []).length === 0 ? (
+            <Typography.Text type="secondary">
+              {t("emptyRecent")}
+            </Typography.Text>
+          ) : (
+            (recentTransactions ?? []).slice(0, 4).map((tx) => {
+              const label = tx.description || tx.type;
+              const initials = label
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((word) => word[0])
+                .join("")
+                .toUpperCase();
+              return (
+                <div
+                  key={tx.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: "12px 0",
+                    borderBottom: `1px solid ${token.colorBorderSecondary}`,
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 40,
+                      height: 40,
+                      flex: "none",
+                      borderRadius: 9999,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontWeight: 600,
+                      fontSize: 12,
+                      backgroundColor: token.colorPrimaryBg,
+                      color: token.colorPrimaryText,
+                    }}
+                  >
+                    {initials}
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Typography.Text strong style={{ display: "block", fontSize: 14 }}>
+                      {label}
+                    </Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {tx.type}
+                    </Typography.Text>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <Typography.Text
+                      strong
+                      style={{ display: "block", fontVariantNumeric: "tabular-nums" }}
+                    >
+                      {formatCurrency(tx.amount)}
+                    </Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {format(new Date(tx.createdAt), "d MMM, HH:mm", {
+                        locale: id,
+                      })}
+                    </Typography.Text>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </Card>
         </Space>
         <Modal
           title="Tambah Penerima"

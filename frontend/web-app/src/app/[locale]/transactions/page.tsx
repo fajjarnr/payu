@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import DashboardLayout from '@/components/DashboardLayout';
 import PageHeader from '@/components/PageHeader';
 import { useAuthStore } from '@/stores';
-import { useTransactions, useCancelTransaction } from '@/hooks';
+import { useTransactions, useCancelTransaction, useUserMetrics } from '@/hooks';
 import {
   ArrowLeftRight,
   ArrowUpRight,
@@ -17,9 +17,11 @@ import {
   MoreHorizontal,
   X,
   RotateCcw,
-  Filter
+  Filter,
+  Download,
+  Search,
 } from '@/components/icons';
-import { Button, Card, Col, Divider, Dropdown, Modal, Row, Skeleton, Space, Table, Tag, Typography, theme } from 'antd';
+import { Button, Card, Col, Divider, Dropdown, Input, Modal, Row, Segmented, Skeleton, Space, Table, Tag, Typography, theme } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { notify as toast } from '@/lib/notify';
 import { addCurrency, formatCurrency } from '@/lib/currency';
@@ -127,13 +129,23 @@ export default function TransactionsPage() {
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
 
   const { data: transactions, isLoading } = useTransactions(accountId || undefined, page, 20, filters);
+  const { data: metrics } = useUserMetrics(accountId || undefined);
+  const [direction, setDirection] = useState<'all' | 'in' | 'out'>('all');
+  const [search, setSearch] = useState('');
   const cancelTransaction = useCancelTransaction();
 
   // Compute stats from actual transaction data
   const totalIn = transactions?.filter((t: Transaction) => isCreditType(t.type, t, accountId)).reduce((sum: string, t: Transaction) => addCurrency(sum, t.amount), '0') ?? '0';
   const totalOut = transactions?.filter((t: Transaction) => !isCreditType(t.type, t, accountId)).reduce((sum: string, t: Transaction) => addCurrency(sum, t.amount), '0') ?? '0';
   const pendingCount = transactions?.filter((t: Transaction) => t.status === 'PENDING' || t.status === 'PROCESSING').length ?? 0;
-  const completedCount = transactions?.filter((t: Transaction) => t.status === 'COMPLETED').length ?? 0;
+  const visibleTransactions = (transactions ?? []).filter((transaction: Transaction) => {
+    const credit = isCreditType(transaction.type, transaction, accountId);
+    if (direction === 'in' && !credit) return false;
+    if (direction === 'out' && credit) return false;
+    if (!search.trim()) return true;
+    const haystack = `${transaction.description} ${transaction.referenceNumber} ${transaction.type}`.toLowerCase();
+    return haystack.includes(search.trim().toLowerCase());
+  });
 
   const handleCancelClick = (transaction: Transaction) => {
     setSelectedTransaction(transaction);
@@ -173,20 +185,8 @@ export default function TransactionsPage() {
 
   const columns: TableColumnsType<Transaction> = [
     {
-      key: 'date',
-      title: t('date'),
-      render: (_, transaction) => (
-        <div>
-          <Typography.Text strong>{formatDate(transaction.createdAt)}</Typography.Text>
-          <div>
-            <Typography.Text type="secondary" className="font-mono text-xs">{transaction.referenceNumber}</Typography.Text>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'type',
-      title: t('type'),
+      key: 'transaction',
+      title: t('transaction'),
       render: (_, transaction) => {
         const type = typeConfig[transaction.type] || typeConfig.INTERNAL_TRANSFER;
         const TypeIcon = type.icon;
@@ -197,6 +197,7 @@ export default function TransactionsPage() {
               width: 40,
               height: 40,
               borderRadius: 12,
+              flexShrink: 0,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -208,19 +209,32 @@ export default function TransactionsPage() {
             }}>
               <TypeIcon style={{ width: 20, height: 20, color: credit ? token.colorPrimaryText : token.colorTextTertiary }} />
             </div>
-            <Typography.Text strong>{t(type.labelKey)}</Typography.Text>
+            <div style={{ minWidth: 0 }}>
+              <Typography.Text strong ellipsis={{ tooltip: transaction.description }} style={{ display: 'block', maxWidth: 220 }}>
+                {transaction.description}
+              </Typography.Text>
+              <Typography.Text type="secondary" className="font-mono text-xs">
+                {transaction.referenceNumber}
+              </Typography.Text>
+            </div>
           </Space>
         );
       },
     },
     {
-      key: 'description',
-      title: t('description'),
+      key: 'date',
+      title: t('date'),
       render: (_, transaction) => (
-        <Typography.Text ellipsis={{ tooltip: transaction.description }} style={{ maxWidth: 200 }}>
-          {transaction.description}
-        </Typography.Text>
+        <Typography.Text type="secondary">{formatDate(transaction.createdAt)}</Typography.Text>
       ),
+    },
+    {
+      key: 'method',
+      title: t('method'),
+      render: (_, transaction) => {
+        const type = typeConfig[transaction.type] || typeConfig.INTERNAL_TRANSFER;
+        return <Tag>{t(type.labelKey)}</Tag>;
+      },
     },
     {
       key: 'status',
@@ -239,7 +253,7 @@ export default function TransactionsPage() {
     },
     {
       key: 'amount',
-      title: t('amount'),
+      title: t('nominal'),
       align: 'right',
       render: (_, transaction) => {
         const credit = isCreditType(transaction.type, transaction, accountId);
@@ -284,6 +298,9 @@ export default function TransactionsPage() {
           subtitle={t('pageSubtitle')}
           actions={
             <Space size={12} wrap>
+              <Button href="/statements" icon={<Download style={{ width: 16, height: 16 }} />}>
+                {t('export')}
+              </Button>
               {(filters.status || filters.type) && (
                 <Button
                   type="text"
@@ -362,17 +379,16 @@ export default function TransactionsPage() {
           </Col>
           <Col xs={24} sm={12} md={6}>
             <StatCard
-              label={t('statusPending')}
-              icon={Clock}
-              value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : String(pendingCount)}
+              label={t('totalTransactions')}
+              icon={ArrowLeftRight}
+              value={metrics?.totalTransactions ?? 0}
             />
           </Col>
           <Col xs={24} sm={12} md={6}>
             <StatCard
-              label={t('statusCompleted')}
-              icon={CheckCircle2}
-              tone="info"
-              value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : String(completedCount)}
+              label={t('statusPending')}
+              icon={Clock}
+              value={isLoading ? <Skeleton.Input active size="small" style={{ height: 28, width: 96 }} /> : String(pendingCount)}
             />
           </Col>
         </Row>
@@ -382,6 +398,30 @@ export default function TransactionsPage() {
           title={<Typography.Text strong className="text-lg tracking-widest uppercase">{t('transactionList')}</Typography.Text>}
           extra={<Tag bordered className="font-mono">{t('pageNumber', { page: page + 1 })}</Tag>}
         >
+          <Row justify="space-between" align="middle" gutter={[12, 12]} style={{ marginBottom: 16 }}>
+            <Col>
+              <Segmented
+                options={[
+                  { label: t('filterAll'), value: 'all' },
+                  { label: t('filterIn'), value: 'in' },
+                  { label: t('filterOut'), value: 'out' },
+                ]}
+                value={direction}
+                onChange={(value) => setDirection(value as 'all' | 'in' | 'out')}
+              />
+            </Col>
+            <Col>
+              <Input
+                allowClear
+                prefix={<Search style={{ width: 16, height: 16 }} aria-hidden="true" />}
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('searchPlaceholder')}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                style={{ maxWidth: 280 }}
+              />
+            </Col>
+          </Row>
           {isLoading ? (
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
               {[1, 2, 3, 4, 5].map((i) => (
@@ -393,7 +433,7 @@ export default function TransactionsPage() {
               <div className="hidden md:block">
                 <Table<Transaction>
                   columns={columns}
-                  dataSource={transactions ?? []}
+                  dataSource={visibleTransactions}
                   rowKey="id"
                   pagination={false}
                   loading={isLoading}
@@ -404,7 +444,7 @@ export default function TransactionsPage() {
               {/* Mobile Layout */}
               <div className="md:hidden">
                 <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-                  {transactions?.map((transaction: Transaction) => {
+                  {visibleTransactions.map((transaction: Transaction) => {
                     const status = statusConfig[transaction.status];
                     const type = typeConfig[transaction.type] || typeConfig.INTERNAL_TRANSFER;
                     const StatusIcon = status.icon;
@@ -478,7 +518,7 @@ export default function TransactionsPage() {
                 </Space>
               </div>
 
-              {!transactions || transactions.length === 0 ? (
+              {visibleTransactions.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '32px 0' }}>
                   <div style={{
                     width: 64,
@@ -512,7 +552,7 @@ export default function TransactionsPage() {
                       {t('previousPage')}
                     </Button>
                     <Typography.Text type="secondary">
-                      {t('pageNumber', { page: page + 1 })}
+                      {t('transactionCount', { count: visibleTransactions.length })} · {t('pageNumber', { page: page + 1 })}
                     </Typography.Text>
                     <Button
                       size="small"

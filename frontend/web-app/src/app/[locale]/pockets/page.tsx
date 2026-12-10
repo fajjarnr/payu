@@ -308,10 +308,10 @@ export default function PocketsPage() {
           <Flex justify="space-between" align="flex-end" gap={16} wrap>
             <div>
               <Typography.Title level={1} style={{ marginBottom: 4 }}>
-                {t("title")}
+                {t("pocketPageTitle")}
               </Typography.Title>
               <Typography.Text type="secondary">
-                {t("subtitle")}
+                {t("pocketPageSubtitle")}
               </Typography.Text>
             </div>
             <Flex gap={12}>
@@ -330,7 +330,7 @@ export default function PocketsPage() {
                 icon={<Plus />}
                 onClick={() => setIsCreateModalOpen(true)}
               >
-                {t("addPocket")}
+                {t("newPocketAction")}
               </Button>
             </Flex>
           </Flex>
@@ -518,18 +518,26 @@ export default function PocketsPage() {
 
           {/* Pockets List with CRUD */}
           <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-            <Flex justify="space-between" align="center">
-              <Typography.Title level={2} style={{ marginBottom: 0 }}>
-                {t("myPockets")}
-              </Typography.Title>
-              <Tag bordered style={{ fontFamily: "monospace" }}>
-                {t("total", {
-                  amount: formatCurrency(totalBalance?.totalBalance ?? "0", {
-                    locale: bcp47Locale,
-                  }),
+            <div>
+              <Typography.Text
+                type="secondary"
+                style={{ ...labelStyle, color: token.colorTextDescription }}
+              >
+                {t("pocketTotalLabel")}
+              </Typography.Text>
+              <Typography.Title
+                level={2}
+                style={{
+                  marginTop: 4,
+                  marginBottom: 0,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {formatCurrency(totalBalance?.totalBalance ?? "0", {
+                  locale: bcp47Locale,
                 })}
-              </Tag>
-            </Flex>
+              </Typography.Title>
+            </div>
 
             {pocketsLoading ? (
               <Row gutter={[16, 16]}>
@@ -594,7 +602,7 @@ export default function PocketsPage() {
                                       <ArrowDownLeft
                                         style={{ color: token.colorPrimaryText }}
                                       />
-                                      {t("addFunds")}
+                                      {t("fillPocketAction")}
                                     </Flex>
                                   ),
                                   onClick: () => openCreditModal(pocket),
@@ -757,7 +765,7 @@ export default function PocketsPage() {
               <Space orientation="vertical" size={16} style={{ width: "100%" }}>
                 <Flex justify="space-between" align="center">
                   <Typography.Title level={2} style={{ marginBottom: 0 }}>
-                    {t("specialGoals")}
+                    {t("nearestTargets")}
                   </Typography.Title>
                   <Link href="/investments">
                     <Button type="link">{t("managePortfolio")}</Button>
@@ -902,7 +910,7 @@ export default function PocketsPage() {
               <Space orientation="vertical" size={16} style={{ width: "100%" }}>
                 <Flex justify="space-between" align="center">
                   <Typography.Title level={2} style={{ marginBottom: 0 }}>
-                    {t("recentLedger")}
+                    {t("pocketActivity")}
                   </Typography.Title>
                   <Flex
                     align="center"

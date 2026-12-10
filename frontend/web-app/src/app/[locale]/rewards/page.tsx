@@ -45,7 +45,7 @@ import {
   formatCurrency,
 } from "@/lib/currency";
 import { useAuthStore } from "@/stores/authStore";
-import { ON_PRIMARY, SAGE_ON_INK } from "@/theme/tokens";
+import { LIME_ACCENT, ON_PRIMARY, SAGE_ON_INK } from "@/theme/tokens";
 import type {
   LoyaltyBalanceResponse,
   Cashback,
@@ -267,8 +267,7 @@ export default function RewardsPage() {
                       <Card
                         style={{
                           borderRadius: 24,
-                          background:
-                            "linear-gradient(135deg, var(--ant-color-primary), var(--ant-color-primary-active))",
+                          background: LIME_ACCENT,
                           border: "none",
                           position: "relative",
                           overflow: "hidden",
@@ -284,6 +283,12 @@ export default function RewardsPage() {
                             zIndex: 1,
                           }}
                         >
+                          <Typography.Text
+                            strong
+                            style={{ ...onLimeLabelStyle, display: "block" }}
+                          >
+                            {t("program")}
+                          </Typography.Text>
                           <Space size={12} align="start">
                             <div
                               style={iconBoxStyle(
@@ -871,8 +876,7 @@ export default function RewardsPage() {
                 <Space orientation="vertical" size={24} style={{ width: "100%" }}>
                   <Card
                     style={{
-                      background:
-                        "linear-gradient(135deg, var(--ant-color-primary), var(--ant-color-primary-active))",
+                      background: LIME_ACCENT,
                       border: "none",
                       position: "relative",
                       overflow: "hidden",

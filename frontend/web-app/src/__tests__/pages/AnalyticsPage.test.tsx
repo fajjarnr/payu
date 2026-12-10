@@ -57,6 +57,7 @@ vi.mock("@/hooks/useAnalytics", () => ({
   useAnalyticsWebSocket: (...args: [unknown]) => wsMock(...args),
   useCashFlow: (...args: [unknown]) => cashFlowMock(...args),
   useSpendingTrends: (...args: [unknown]) => trendsMock(...args),
+  useUserMetrics: () => ({ data: { totalTransactions: 148 } }),
 }));
 // Mock plots to avoid canvas rendering issues in jsdom
 vi.mock("@ant-design/plots", () => ({
@@ -87,21 +88,21 @@ describe("AnalyticsPage", () => {
 
   it("should render page title", () => {
     renderWithProviders(<AnalyticsPage />);
-    expect(screen.getByText("Intelijen Keuangan")).toBeInTheDocument();
+    expect(screen.getByText("Analitik")).toBeInTheDocument();
   });
 
   it("should render financial summary cards", () => {
     renderWithProviders(<AnalyticsPage />);
-    expect(screen.getByText("Total Pemasukan")).toBeInTheDocument();
-    expect(screen.getByText("Total Pengeluaran")).toBeInTheDocument();
-    expect(screen.getByText("Tabungan Bulanan")).toBeInTheDocument();
-    expect(screen.getByText("ROI Investasi")).toBeInTheDocument();
+    expect(screen.getByText("Pemasukan")).toBeInTheDocument();
+    expect(screen.getByText("Pengeluaran")).toBeInTheDocument();
+    expect(screen.getByText("Rasio tabungan")).toBeInTheDocument();
+    expect(screen.getByText("Transaksi")).toBeInTheDocument();
   });
 
   it("should render chart sections", () => {
     renderWithProviders(<AnalyticsPage />);
-    expect(screen.getByText("Trajektori Pengeluaran")).toBeInTheDocument();
-    expect(screen.getByText("Rincian Pengeluaran")).toBeInTheDocument();
+    expect(screen.getByText("Tren pengeluaran")).toBeInTheDocument();
+    expect(screen.getByText("Kategori")).toBeInTheDocument();
   });
 
   it("should show live connection status", () => {

@@ -7,7 +7,7 @@ import type { FraudCaseResponse } from '@/services';
 import { Link } from '@/lib/navigation';
 import { formatCurrency } from '@/lib/currency';
 import { Search, ChevronLeft, ChevronRight, Eye, AlertTriangle, Shield, BarChart3 } from '@/components/icons';
-import { Button, Card, Divider, Flex, Input, Select, Space, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Divider, Flex, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
 import PageHeader from '@/components/PageHeader';
 import StatCards from '../_components/StatCards';
@@ -82,6 +82,15 @@ import PanelTitle from '../_components/PanelTitle';
         { label: 'Halaman', value: String(page + 1), foot: 'Navigasi antrean', icon: BarChart3 },
       ]}
     />
+
+    {criticalCount > 0 ? (
+      <Alert
+        type="error"
+        showIcon
+        message={`${criticalCount} alert kritis`}
+        description="Membutuhkan keputusan operator."
+      />
+    ) : null}
 
     <Card style={{ borderRadius: 24 }}>
       <Flex gap={16} wrap>

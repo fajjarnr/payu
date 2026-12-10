@@ -562,9 +562,14 @@ export default function CardsPage() {
 
           {/* Mid Section: Catalog Style Operations */}
           <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-            <Typography.Title level={2} style={{ marginBottom: 0 }}>
-              {t("operationalControls")}
-            </Typography.Title>
+            <div>
+              <Typography.Title level={2} style={{ marginBottom: 0 }}>
+                {t("operationalControls")}
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                {t("cardControlSubtitle", { last4: cardLast4 })}
+              </Typography.Text>
+            </div>
             <Row gutter={[16, 16]}>
               {operations.map((item, i) => (
                 <Col key={i} xs={24} sm={12} lg={6}>

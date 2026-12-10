@@ -60,6 +60,7 @@ const capsPrimaryStyle: CSSProperties = {
 export default function ExchangePage() {
   const accountId = useAuthStore((state) => state.accountId);
   const t = useTranslations("nav");
+  const tx = useTranslations("exchange");
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
 
   const [form] = Form.useForm<ExchangeRequest>();
@@ -212,10 +213,10 @@ export default function ExchangePage() {
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
         <div>
           <Typography.Title level={1} style={{ marginTop: 0, marginBottom: 4 }}>
-            {t("currencyExchange")}
+            {tx("title")}
           </Typography.Title>
           <Typography.Text type="secondary">
-            {t("exchangeSubtitle")}
+            {tx("subtitle")}
           </Typography.Text>
         </div>
 
@@ -254,10 +255,15 @@ export default function ExchangePage() {
                     style={{
                       ...labelStyle,
                       display: "block",
-                      marginBottom: 24,
                     }}
                   >
-                    {t("exchangeCalculator")}
+                    {tx("conversion")}
+                  </Typography.Text>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ display: "block", marginBottom: 24, fontSize: 12 }}
+                  >
+                    {tx("rateHint")}
                   </Typography.Text>
 
                   {/* Currency Selector Row */}
@@ -273,7 +279,7 @@ export default function ExchangePage() {
                             htmlFor="exchange-from-currency"
                             style={labelStyle}
                           >
-                            {t("fromCurrency")}
+                            {tx("youSend")}
                           </label>
                         }
                       >
@@ -323,7 +329,7 @@ export default function ExchangePage() {
                             htmlFor="exchange-to-currency"
                             style={labelStyle}
                           >
-                            {t("toCurrency")}
+                            {tx("youReceive")}
                           </label>
                         }
                       >
@@ -613,7 +619,7 @@ export default function ExchangePage() {
                     >
                       {conversionMutation.isPending
                         ? t("exchangeProcessing")
-                        : t("exchangeNow")}
+                        : tx("exchangeNow")}
                     </Button>
                   </div>
                 </Form>
@@ -698,7 +704,7 @@ export default function ExchangePage() {
                   strong
                   style={{ ...labelStyle, display: "block", marginBottom: 24 }}
                 >
-                  {t("exchangeRecent")}
+                  {tx("history")}
                 </Typography.Text>
 
                 {isLoadingConversions ? (
@@ -890,6 +896,41 @@ export default function ExchangePage() {
                 </div>
               </Card>
             </Space>
+          </Col>
+
+          {/* Design sections without an API in this app stay honest empty states. */}
+          <Col xs={24}>
+            <Row gutter={[24, 24]}>
+              <Col xs={24} lg={12}>
+                <Card style={{ height: "100%" }}>
+                  <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>
+                    {tx("rateMovement")}
+                  </Typography.Title>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {tx("last30Days")}
+                  </Typography.Text>
+                  <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0 }}>
+                    {tx("chartUnavailable")}
+                  </Typography.Paragraph>
+                </Card>
+              </Col>
+              <Col xs={24} lg={12}>
+                <Card style={{ height: "100%" }}>
+                  <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>
+                    {tx("todayRate")}
+                  </Typography.Title>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {tx("unitInIdr")}
+                  </Typography.Text>
+                  <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 8 }}>
+                    {tx("ratesUnavailable")}
+                  </Typography.Paragraph>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {tx("rateDisclaimer")}
+                  </Typography.Text>
+                </Card>
+              </Col>
+            </Row>
           </Col>
         </Row>
       </Space>

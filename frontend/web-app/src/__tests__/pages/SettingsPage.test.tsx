@@ -26,7 +26,7 @@ describe('SettingsPage', () => {
 
   it('should render page title', () => {
     renderWithIntl(<SettingsPage />);
-    expect(screen.getByText('Ekosistem Akun')).toBeInTheDocument();
+    expect(screen.getByText('Pengaturan')).toBeInTheDocument();
   });
 
   it('should render profile section', () => {

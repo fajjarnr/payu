@@ -162,7 +162,7 @@ describe("SplitBillPage", () => {
 
   it("should render page title", () => {
     renderWithProviders(<SplitBillPage />);
-    expect(screen.getByText("Split Bill")).toBeInTheDocument();
+    expect(screen.getByText("Split bill")).toBeInTheDocument();
   });
 
   it("should render create split bill button", () => {

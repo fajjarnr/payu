@@ -10,8 +10,8 @@ import {
   Tv,
   Gamepad2,
   ChevronRight,
-  LifeBuoy,
   CheckCircle2,
+  Plus,
 } from "@/components/icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CreatePaymentRequest, PaymentResponse } from "@/types";
@@ -20,18 +20,23 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
+import PageHeader from "@/components/PageHeader";
+import { Link } from "@/lib/navigation";
 import {
   Button,
   Card,
   Col,
   Divider,
+  Empty,
   Flex,
   Grid,
   Input,
   Row,
   Space,
+  Table,
   Tag,
   theme,
+  type TableColumnsType,
   Typography,
 } from "antd";
 import { useAuthStore } from "@/stores/authStore";
@@ -68,7 +73,6 @@ export default function BillsPage() {
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
   const isSm = Boolean(screens.sm);
-  const isMd = Boolean(screens.md);
   const [selectedBiller, setSelectedBiller] = useState<Biller | null>(null);
   const [customerId, setCustomerId] = useState("");
   const [amount, setAmount] = useState("");
@@ -209,6 +213,70 @@ export default function BillsPage() {
   };
 
   const recentBills = recentPayments?.content || [];
+
+  const historyColumns: TableColumnsType<PaymentResponse> = [
+    {
+      title: t("tableBiller"),
+      dataIndex: "billerCode",
+      key: "billerCode",
+      render: (code: string, bill: PaymentResponse) => (
+        <div>
+          <Typography.Text
+            strong
+            style={{
+              display: "block",
+              fontSize: 13,
+              letterSpacing: "0.05em",
+              textTransform: "uppercase",
+            }}
+          >
+            {code}
+          </Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {bill.customerId}
+          </Typography.Text>
+        </div>
+      ),
+    },
+    {
+      title: t("tablePeriod"),
+      dataIndex: "createdAt",
+      key: "createdAt",
+      render: (value: string) => (
+        <Typography.Text type="secondary">
+          {new Date(value).toLocaleDateString("id-ID", {
+            month: "short",
+            year: "numeric",
+          })}
+        </Typography.Text>
+      ),
+    },
+    {
+      title: t("tableReference"),
+      dataIndex: "referenceNumber",
+      key: "referenceNumber",
+      render: (value: string) => (
+        <Typography.Text code>{value}</Typography.Text>
+      ),
+    },
+    {
+      title: t("tableStatus"),
+      dataIndex: "status",
+      key: "status",
+      render: (status: string) => <Tag color="success">{status}</Tag>,
+    },
+    {
+      title: t("tableAmount"),
+      dataIndex: "amount",
+      key: "amount",
+      align: "right" as const,
+      render: (value: string) => (
+        <Typography.Text strong style={{ fontVariantNumeric: "tabular-nums" }}>
+          {formatCurrency(value)}
+        </Typography.Text>
+      ),
+    },
+  ];
 
   if (showSuccess && successData) {
     const SuccessIcon = successData.billerIcon;
@@ -566,120 +634,95 @@ export default function BillsPage() {
     <DashboardLayout>
       <div className="overflow-x-hidden">
         <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-          <Flex
-            vertical={!isSm}
-            justify="space-between"
-            align={isSm ? "flex-end" : "flex-start"}
-            gap={16}
-          >
-            <div>
-              <Typography.Title level={1} style={{ marginBottom: 0 }}>
-                {t("title")}
-              </Typography.Title>
-              <Typography.Text type="secondary" strong style={{ fontSize: 14 }}>
-                {t("subtitle")}
-              </Typography.Text>
-            </div>
-            {isMd && (
-              <Tag
-                color="success"
-                style={{
-                  margin: 0,
-                  padding: "4px 12px",
-                  borderRadius: 9999,
-                  fontSize: 14,
-                  fontWeight: 600,
-                }}
+          <PageHeader
+            title={t("title")}
+            subtitle={t("subtitle")}
+            actions={
+              <Button
+                onClick={() =>
+                  document
+                    .getElementById("bills-categories")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
               >
-                {t("realtimeSettlement")}
-              </Tag>
-            )}
-          </Flex>
+                <Plus style={{ marginRight: 8 }} /> {t("newBill")}
+              </Button>
+            }
+          />
 
-          <Card style={{ position: "relative", overflow: "hidden" }}>
-            <div
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                top: 0,
-                right: 0,
-                width: 256,
-                maxWidth: "100%",
-                height: 256,
-                borderRadius: "50%",
-                background: token.colorPrimaryBg,
-                filter: "blur(48px)",
-              }}
-            />
-            <Typography.Text
-              type="secondary"
-              strong
-              style={{
-                display: "block",
-                marginBottom: 24,
-                textAlign: "center",
-                fontSize: 12,
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
-                color: token.colorTextDescription,
-              }}
-            >
-              {t("serviceCategory")}
-            </Typography.Text>
-            <Row gutter={[24, 24]} style={{ position: "relative", zIndex: 1 }}>
-              {billers.map((item) => (
-                <Col key={item.name} xs={8} sm={6}>
-                  <Button
-                    type="text"
-                    onClick={() => setSelectedBiller(item)}
-                    style={{
-                      height: "auto",
-                      width: "100%",
-                      whiteSpace: "normal",
-                    }}
+          <Row gutter={[16, 16]} align="stretch">
+            <Col xs={24} lg={16}>
+              <Card
+                style={{ height: "100%" }}
+                title={
+                  <Typography.Title level={2} style={{ margin: 0, fontSize: 18 }}>
+                    {t("historyTitle")}
+                  </Typography.Title>
+                }
+                extra={
+                  <Link
+                    href="/transactions"
+                    style={{ fontSize: 13, fontWeight: 600 }}
                   >
-                    <Flex vertical align="center" gap={16}>
-                      <Flex
-                        align="center"
-                        justify="center"
+                    {t("viewAll")}
+                  </Link>
+                }
+              >
+                {!isLoading && recentBills.length > 0 ? (
+                  <Table<PaymentResponse>
+                    rowKey="id"
+                    dataSource={recentBills}
+                    columns={historyColumns}
+                    pagination={false}
+                    size="middle"
+                    scroll={{ x: 640 }}
+                  />
+                ) : (
+                  <Flex
+                    vertical
+                    align="center"
+                    justify="center"
+                    gap={16}
+                    style={{ padding: 32 }}
+                  >
+                    <Empty
+                      image={Empty.PRESENTED_IMAGE_SIMPLE}
+                      description={
+                        <Typography.Text type="secondary">
+                          {t("noRecentPayments")}
+                        </Typography.Text>
+                      }
+                    />
+                  </Flex>
+                )}
+              </Card>
+            </Col>
+            <Col xs={24} lg={8}>
+              <Card
+                id="bills-categories"
+                style={{ height: "100%" }}
+                title={
+                  <Typography.Title level={2} style={{ margin: 0, fontSize: 18 }}>
+                    {t("categoryTitle")}
+                  </Typography.Title>
+                }
+              >
+                <Row gutter={[12, 12]}>
+                  {billers.map((item) => (
+                    <Col key={item.name} xs={12}>
+                      <Button
+                        type="text"
+                        onClick={() => setSelectedBiller(item)}
                         style={{
-                          width: 72,
-                          height: 72,
-                          borderRadius: 24,
-                          background: item.bg,
-                          color: item.fg,
+                          height: "auto",
+                          width: "100%",
+                          whiteSpace: "normal",
+                          padding: "14px 8px",
+                          borderRadius: 16,
+                          border: `1px solid ${token.colorBorderSecondary}`,
                         }}
                       >
-                        <item.icon style={{ fontSize: 32 }} />
-                      </Flex>
-                      <Typography.Text
-                        strong
-                        style={{
-                          fontSize: 12,
-                          letterSpacing: "0.1em",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        {item.name}
-                      </Typography.Text>
-                    </Flex>
-                  </Button>
-                </Col>
-              ))}
-            </Row>
-          </Card>
-
-          <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-            <Typography.Title level={2} style={{ margin: 0 }}>
-              {t("recentActivity")}
-            </Typography.Title>
-            {!isLoading && recentBills.length > 0 ? (
-              <Row gutter={[24, 24]}>
-                {recentBills.map((bill: PaymentResponse) => (
-                  <Col key={bill.id} xs={24} md={12}>
-                    <Card hoverable style={{ height: "100%" }}>
-                      <Flex justify="space-between" align="center" gap={16}>
-                        <Flex align="center" gap={24}>
+                        <Flex vertical align="center" gap={10}>
                           <Flex
                             align="center"
                             justify="center"
@@ -687,100 +730,23 @@ export default function BillsPage() {
                               width: 48,
                               height: 48,
                               borderRadius: 12,
-                              background: token.colorPrimaryBg,
-                              // Deep positive-green: the lime on its own tint is unreadable.
-                              color: token.colorPrimaryText,
+                              background: item.bg,
+                              color: item.fg,
                             }}
                           >
-                            <Zap style={{ fontSize: 24 }} />
+                            <item.icon style={{ fontSize: 24 }} />
                           </Flex>
-                          <div>
-                            <Typography.Text
-                              strong
-                              style={{
-                                display: "block",
-                                fontSize: 14,
-                                letterSpacing: "0.05em",
-                                textTransform: "uppercase",
-                              }}
-                            >
-                              {bill.billerCode}
-                            </Typography.Text>
-                            <Typography.Text
-                              type="secondary"
-                              strong
-                              style={{
-                                display: "block",
-                                marginTop: 4,
-                                fontSize: 12,
-                                letterSpacing: "0.2em",
-                                textTransform: "uppercase",
-                              }}
-                            >
-                              {t("referenceLabel", {
-                                reference: `${bill.referenceNumber.slice(0, 10)}...`,
-                              })}
-                            </Typography.Text>
-                          </div>
+                          <Typography.Text strong style={{ fontSize: 12 }}>
+                            {item.name}
+                          </Typography.Text>
                         </Flex>
-                        <div style={{ textAlign: "right" }}>
-                          <Typography.Text
-                            strong
-                            style={{
-                              display: "block",
-                              fontSize: 16,
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            {formatCurrency(bill.amount)}
-                          </Typography.Text>
-                          <Typography.Text
-                            strong
-                            style={{
-                              display: "block",
-                              marginTop: 4,
-                              fontSize: 12,
-                              letterSpacing: "0.2em",
-                              textTransform: "uppercase",
-                              // Deep positive-green: the lime on white is 1.47:1.
-                              color: token.colorPrimaryText,
-                            }}
-                          >
-                            {bill.status}
-                          </Typography.Text>
-                        </div>
-                      </Flex>
-                    </Card>
-                  </Col>
-                ))}
-              </Row>
-            ) : (
-              <Card
-                style={{ borderStyle: "dashed", borderWidth: 2 }}
-                styles={{ body: { padding: 48 } }}
-              >
-                <Flex vertical align="center" justify="center" gap={24}>
-                  <LifeBuoy
-                    style={{ fontSize: 64, color: token.colorTextQuaternary }}
-                  />
-                  <Typography.Text
-                    type="secondary"
-                    strong
-                    style={{
-                      maxWidth: 320,
-                      textAlign: "center",
-                      fontSize: 12,
-                      letterSpacing: "0.2em",
-                      textTransform: "uppercase",
-                      color: token.colorTextDescription,
-                    }}
-                  >
-                    {t("noRecentPayments")}
-                  </Typography.Text>
-                </Flex>
+                      </Button>
+                    </Col>
+                  ))}
+                </Row>
               </Card>
-            )}
-          </Space>
+            </Col>
+          </Row>
         </Space>
       </div>
     </DashboardLayout>

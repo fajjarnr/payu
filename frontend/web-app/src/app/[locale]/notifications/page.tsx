@@ -86,6 +86,10 @@ export default function NotificationsPage() {
     },
   );
 
+  const unreadCount = notifications.filter(
+    (n) => !n.read && !hidden.includes(n.id),
+  ).length;
+
   const handleMarkAllRead = () => {
     notifications.filter((n) => !n.read).forEach((n) => markRead.mutate(n.id));
     toast.success(t("allMarkedRead"));
@@ -189,6 +193,23 @@ export default function NotificationsPage() {
               ]}
             />
           </Col>
+          {unreadCount > 0 ? (
+            <Col>
+              <Tag
+                style={{
+                  marginInlineEnd: 0,
+                  padding: "2px 10px",
+                  borderRadius: 9999,
+                  backgroundColor: token.colorPrimaryBg,
+                  color: token.colorPrimaryText,
+                  border: `1px solid ${token.colorPrimaryBorder}`,
+                  fontWeight: 600,
+                }}
+              >
+                {t("unreadCount", { count: unreadCount })}
+              </Tag>
+            </Col>
+          ) : null}
         </Row>
 
         {/* Notifications feed */}

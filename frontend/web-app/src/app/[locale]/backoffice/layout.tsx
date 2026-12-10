@@ -34,15 +34,13 @@ import {
   Typography,
 } from "antd";
 
-const GROUP_ORDER = [
-  "CORE",
-  "OPERATIONS",
-  "PLATFORM",
-  "GOVERNANCE",
-  "GROWTH",
-  "FINANCIAL",
-  "ECOSYSTEM",
-];
+const GROUP_ORDER = ["OPERASIONAL", "KONTEN", "KEPATUHAN"];
+
+const GROUP_LABELS: Record<string, string> = {
+  OPERASIONAL: "Operasional",
+  KONTEN: "Konten & Pertumbuhan",
+  KEPATUHAN: "Kepatuhan",
+};
 
 export default function BackofficeLayout({
   children,
@@ -57,55 +55,55 @@ export default function BackofficeLayout({
       name: "Command Center",
       href: "/backoffice",
       icon: LayoutDashboard,
-      group: "CORE",
+      group: "OPERASIONAL",
     },
     {
       name: "KYC Reviews",
       href: "/backoffice/kyc",
       icon: Users,
-      group: "OPERATIONS",
+      group: "OPERASIONAL",
     },
     {
       name: "Fraud Monitoring",
       href: "/backoffice/fraud",
       icon: AlertTriangle,
-      group: "OPERATIONS",
+      group: "OPERASIONAL",
     },
     {
       name: "Customer Service",
       href: "/backoffice/customers",
       icon: Headphones,
-      group: "OPERATIONS",
+      group: "OPERASIONAL",
     },
     {
       name: "CMS Content",
       href: "/backoffice/cms",
       icon: FileText,
-      group: "PLATFORM",
+      group: "KONTEN",
     },
     {
       name: "Compliance Audit",
       href: "/backoffice/compliance",
       icon: ClipboardCheck,
-      group: "GOVERNANCE",
+      group: "KEPATUHAN",
     },
     {
       name: "Campaigns",
       href: "/backoffice/campaigns",
       icon: Gift,
-      group: "GROWTH",
+      group: "KONTEN",
     },
     {
       name: "FX Rates",
       href: "/backoffice/fx-rates",
       icon: TrendingUp,
-      group: "FINANCIAL",
+      group: "KEPATUHAN",
     },
     {
       name: "Partners",
       href: "/backoffice/partners",
       icon: Store,
-      group: "ECOSYSTEM",
+      group: "KONTEN",
     },
   ];
 
@@ -197,7 +195,7 @@ export default function BackofficeLayout({
               {
                 key: `group-${group}`,
                 type: "group" as const,
-                label: collapsed ? undefined : group,
+                label: collapsed ? undefined : GROUP_LABELS[group] ?? group,
                 children: items.map((item) => ({
                   key: item.href,
                   icon: <item.icon style={{ fontSize: 20 }} />,

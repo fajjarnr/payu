@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/navigation";
-import { Button, Input, Space, Typography } from "antd";
-import { ArrowLeft } from "@/components/icons";
+import { Button, Input, Space, Steps, Typography } from "antd";
+import { ArrowLeft, ArrowRight } from "@/components/icons";
 import { notify as toast } from "@/lib/notify";
 import AuthShell from "@/components/auth/AuthShell";
 
@@ -44,31 +44,49 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <AuthShell title={t("resetBrandTitle")} description={t("resetSubtitle")}>
+    <AuthShell
+      title={t("resetBrandTitle")}
+      description={t("resetSubtitle")}
+      tagline={t("brandTagline")}
+      features={[t("features.endToEnd"), t("features.noAdminFee"), t("features.ojk")]}
+    >
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
+        <Steps
+          orientation="vertical"
+          size="small"
+          current={0}
+          items={[
+            {
+              title: t("forgotSteps.email"),
+              description: t("forgotSteps.emailSub"),
+            },
+            {
+              title: t("forgotSteps.code"),
+              description: t("forgotSteps.codeSub"),
+            },
+            {
+              title: t("forgotSteps.password"),
+              description: t("forgotSteps.passwordSub"),
+            },
+          ]}
+        />
         <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-          <Link href="/login" className="payu-focus-ring">
-            <Space size={8}>
-              <ArrowLeft style={{ width: 16, height: 16 }} />
-              <Text type="secondary">{t("backToLogin")}</Text>
-            </Space>
-          </Link>
           <Title level={2} style={{ margin: 0, fontSize: 24 }}>
-            {t("forgotPassword")}
+            {t("forgotTitle")}
           </Title>
-          <Text type="secondary">{t("resetSubtitle")}</Text>
+          <Text type="secondary">{t("forgotLead")}</Text>
         </Space>
         <form onSubmit={handleSubmit} noValidate style={{ width: "100%" }}>
           <Space orientation="vertical" size={16} style={{ width: "100%" }}>
             <Space orientation="vertical" size={8} style={{ width: "100%" }}>
               <label htmlFor="email" style={{ fontSize: 14, fontWeight: 500 }}>
-                {t("email")}
+                {t("emailRegistered")}
               </label>
               <Input
                 id="email"
                 autoComplete="email"
                 type="email"
-                placeholder="nama@email.com"
+                placeholder="fajar@payu.id"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -86,8 +104,18 @@ export default function ForgotPasswordPage() {
                 </Text>
               )}
             </Space>
-            <Button type="primary" htmlType="submit" size="large" block>
-              {t("sendInstructions")}
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              block
+              style={{ height: 48, fontWeight: 600 }}
+            >
+              {t("sendCode")}
+              <ArrowRight
+                aria-hidden="true"
+                style={{ width: 16, height: 16, marginLeft: 8 }}
+              />
             </Button>
             {configError && (
               <Text type="danger" role="alert" style={{ fontSize: 12 }}>
@@ -96,6 +124,20 @@ export default function ForgotPasswordPage() {
             )}
           </Space>
         </form>
+        <Link
+          href="/login"
+          className="payu-focus-ring"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            fontSize: 14,
+            fontWeight: 600,
+          }}
+        >
+          <ArrowLeft aria-hidden="true" style={{ width: 16, height: 16 }} />
+          {t("backToLogin")}
+        </Link>
       </Space>
     </AuthShell>
   );

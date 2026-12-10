@@ -178,10 +178,10 @@ export default function LendingPage() {
         <Row justify="space-between" align="bottom" gutter={[16, 16]}>
           <div>
             <Typography.Title level={1} style={{ marginBottom: 0 }}>
-              Pinjaman & Kredit
+              {t("title")}
             </Typography.Title>
             <Typography.Text type="secondary">
-              Solusi pembiayaan fleksibel sesuai kebutuhan Anda.
+              {t("subtitle")}
             </Typography.Text>
           </div>
           <Button
@@ -192,7 +192,7 @@ export default function LendingPage() {
             data-testid="activate-paylater-button"
           >
             <Plus style={{ width: 16, height: 16 }} />{" "}
-            {activatePayLater.isPending ? "Memproses..." : "Aktifkan PayLater"}
+            {activatePayLater.isPending ? t("processing") : t("activatePayLater")}
           </Button>
         </Row>
         <Tabs
@@ -231,7 +231,7 @@ export default function LendingPage() {
                                 color: token.colorBgLayout,
                               }}
                             >
-                              Skor Kredit Anda
+                              {t("creditScoreTitle")}
                             </Typography.Text>
                             <Space align="baseline" size={12} style={{ gap: 12 }}>
                               <Typography.Title
@@ -378,7 +378,7 @@ export default function LendingPage() {
                           level={2}
                           style={{ marginBottom: 12 }}
                         >
-                          Total Limit Pinjaman
+                          {t("limitAvailable")}
                         </Typography.Title>
                         <Typography.Title
                           level={3}
@@ -418,8 +418,11 @@ export default function LendingPage() {
                     style={{ marginTop: 16, width: "100%" }}
                   >
                     <Typography.Title level={2} style={{ marginBottom: 0 }}>
-                      Produk Pinjaman
+                      {t("offersTitle")}
                     </Typography.Title>
+                    <Typography.Text type="secondary">
+                      {t("offersSubtitle")}
+                    </Typography.Text>
                     <Row gutter={[16, 16]}>
                       {loanProducts.map((product, i) => (
                         <Col xs={24} md={12} key={i}>
@@ -530,7 +533,7 @@ export default function LendingPage() {
                                   "Memproses..."
                                 ) : (
                                   <>
-                                    Ajukan Sekarang{" "}
+                                    {t("applyNow")}{" "}
                                     <ArrowRight
                                       style={{ width: 16, height: 16 }}
                                     />

@@ -57,7 +57,7 @@ describe('PocketsPage', () => {
 
   it('should render page title', () => {
     renderWithIntl(<PocketsPage />);
-    expect(screen.getByText('Manajemen Kantong')).toBeInTheDocument();
+    expect(screen.getByText('Pocket')).toBeInTheDocument();
   });
 
   it('should render main pocket section', () => {
@@ -67,6 +67,6 @@ describe('PocketsPage', () => {
 
   it('should render add pocket button', () => {
     renderWithIntl(<PocketsPage />);
-    expect(screen.getByText('Tambah Kantong')).toBeInTheDocument();
+    expect(screen.getByText('Pocket baru')).toBeInTheDocument();
   });
 });

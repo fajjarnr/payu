@@ -37,7 +37,7 @@ describe('NotificationsPage', () => {
 
   it('should render page title', () => {
     renderWithIntl(<NotificationsPage />);
-    expect(screen.getByText('Kotak Masuk')).toBeInTheDocument();
+    expect(screen.getByText('Notifikasi')).toBeInTheDocument();
   });
 
   it('should render filter tabs', () => {

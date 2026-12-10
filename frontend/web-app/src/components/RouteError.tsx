@@ -81,6 +81,11 @@ export default function RouteError({ error, reset }: RouteErrorProps) {
         <Typography.Paragraph type="secondary" style={{ marginBottom: 24 }}>
           {t('errorDescription')}
         </Typography.Paragraph>
+        {error.digest ? (
+          <Typography.Paragraph type="secondary" style={{ marginTop: -16, marginBottom: 24, fontSize: 12 }}>
+            {t('referenceCode')}: {error.digest}
+          </Typography.Paragraph>
+        ) : null}
 
         {process.env.NODE_ENV === 'development' && (
           <Alert

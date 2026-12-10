@@ -67,6 +67,7 @@ vi.mock("@/hooks/useTransactions", () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
+  useTransactions: () => ({ data: [], isLoading: false }),
 }));
 
 function renderWithIntl(ui: React.ReactNode) {
@@ -112,12 +113,12 @@ describe("TransferPage", () => {
     const user = userEvent.setup();
     renderWithIntl(<TransferPage />);
 
-    await user.type(screen.getByLabelText("Akun Penerima"), "1001001002");
-    const amount = screen.getByLabelText("Jumlah");
+    await user.type(screen.getByLabelText("Nomor rekening"), "1001001002");
+    const amount = screen.getByLabelText("Nominal");
     await user.click(amount);
     await user.keyboard("25000");
 
-    await user.click(screen.getByRole("button", { name: /Tinjau Ringkasan/ }));
+    await user.click(screen.getByRole("button", { name: /Lanjutkan/ }));
     expect(screen.getByText("Audit Penerima")).toBeInTheDocument();
 
     await user.click(
@@ -135,11 +136,11 @@ describe("TransferPage", () => {
 
     renderWithIntl(<TransferPage />);
 
-    await user.type(screen.getByLabelText("Akun Penerima"), "1001001002");
-    const amount = screen.getByLabelText("Jumlah");
+    await user.type(screen.getByLabelText("Nomor rekening"), "1001001002");
+    const amount = screen.getByLabelText("Nominal");
     await user.click(amount);
     await user.keyboard("25000");
-    await user.click(screen.getByRole("button", { name: /Tinjau Ringkasan/ }));
+    await user.click(screen.getByRole("button", { name: /Lanjutkan/ }));
 
     const confirm = await screen.findByTestId("confirm-transfer-button");
     // A second click inside the window where the confirm button is enabled

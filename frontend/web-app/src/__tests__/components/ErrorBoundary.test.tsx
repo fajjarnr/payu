@@ -29,8 +29,8 @@ describe('ErrorBoundary', () => {
     </ErrorBoundary>
   );
 
-  expect(screen.getByText('Terjadi Kesalahan')).toBeInTheDocument();
-  expect(screen.getByText(/terjadi kesalahan yang tidak terduga/i)).toBeInTheDocument();
+  expect(screen.getByText('Ada yang tidak berjalan')).toBeInTheDocument();
+  expect(screen.getByText(/layanan sedang sibuk/i)).toBeInTheDocument();
   expect(screen.getByText('Muat Ulang Halaman')).toBeInTheDocument();
 
   consoleSpy.mockRestore();
@@ -47,7 +47,7 @@ describe('ErrorBoundary', () => {
   );
 
   expect(screen.getByText('Custom error fallback')).toBeInTheDocument();
-  expect(screen.queryByText('Terjadi Kesalahan')).not.toBeInTheDocument();
+  expect(screen.queryByText('Ada yang tidak berjalan')).not.toBeInTheDocument();
 
   consoleSpy.mockRestore();
  });

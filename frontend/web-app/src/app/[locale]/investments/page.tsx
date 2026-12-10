@@ -145,6 +145,9 @@ export default function InvestmentsPage() {
               <Typography.Title level={3} style={{ marginBottom: 4 }}>
                 {t('performance')}
               </Typography.Title>
+              <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                {t('performanceSubtitle')}
+              </Typography.Text>
               <Typography.Text type="secondary">
                 {t('performanceUnavailable')}
               </Typography.Text>
@@ -158,6 +161,17 @@ export default function InvestmentsPage() {
               </Typography.Title>
               <Typography.Text type="secondary">
                 {t('riskUnavailable')}
+              </Typography.Text>
+            </Card>
+          </Col>
+
+          <Col xs={24} lg={8}>
+            <Card data-testid="investment-allocation-empty" style={{ height: '100%' }}>
+              <Typography.Title level={3} style={{ marginBottom: 4 }}>
+                {t('allocation')}
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                {t('allocationUnavailable')}
               </Typography.Text>
             </Card>
           </Col>
@@ -178,6 +192,9 @@ export default function InvestmentsPage() {
               <Typography.Title level={3} style={{ marginBottom: 4 }}>
                 {t('advice')}
               </Typography.Title>
+              <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                {t('productsSubtitle')}
+              </Typography.Text>
               <Typography.Text type="secondary">
                 {t('adviceUnavailable')}
               </Typography.Text>

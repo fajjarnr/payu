@@ -2,9 +2,9 @@
 
 import { Link } from '@/lib/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Users, AlertTriangle, Headphones, FileText, ClipboardCheck, ArrowUpRight } from '@/components/icons';
+import { Users, AlertTriangle, Headphones, FileText, ClipboardCheck, ArrowUpRight, Gift, Store, TrendingUp, RefreshCw } from '@/components/icons';
 import { BackofficeService, BackofficeKycStatus, FraudCaseStatus, CustomerCaseStatus } from '@/services';
-import { Space, Typography } from 'antd';
+import { Button, Space, Typography } from 'antd';
 import PageHeader from '@/components/PageHeader';
 import StatCards from './_components/StatCards';
 import type { CSSProperties } from 'react';
@@ -19,15 +19,15 @@ const tileStyle: CSSProperties = {
 };
 
 export default function BackofficeDashboard() {
-  const { data: kyc } = useQuery({
+  const { data: kyc, refetch: refetchKyc } = useQuery({
     queryKey: ['kyc-reviews', 'PENDING', 0],
     queryFn: () => BackofficeService.getKycReviews(BackofficeKycStatus.PENDING, 0),
   });
-  const { data: fraud } = useQuery({
+  const { data: fraud, refetch: refetchFraud } = useQuery({
     queryKey: ['fraud-cases', 'OPEN', 0],
     queryFn: () => BackofficeService.getFraudCases(FraudCaseStatus.OPEN, undefined, 0),
   });
-  const { data: tickets } = useQuery({
+  const { data: tickets, refetch: refetchTickets } = useQuery({
     queryKey: ['customer-cases', 'OPEN', 0],
     queryFn: () => BackofficeService.getCustomerCases(CustomerCaseStatus.OPEN, undefined, 0),
   });
@@ -36,11 +36,14 @@ export default function BackofficeDashboard() {
   const ticketCount = Array.isArray(tickets) ? tickets.length : 0;
 
   const quickLinks = [
-    { name: 'KYC Reviews', description: 'Review pending customer verifications', href: '/backoffice/kyc', icon: Users },
-    { name: 'Fraud Monitoring', description: 'Investigate suspicious activities', href: '/backoffice/fraud', icon: AlertTriangle },
-    { name: 'Customer Ops', description: 'Manage support cases and inquiries', href: '/backoffice/customers', icon: Headphones },
-    { name: 'CMS Content', description: 'Manage banners and dynamic content', href: '/backoffice/cms', icon: FileText },
-    { name: 'Audit Logs', description: 'Review system changes and audits', href: '/backoffice/compliance', icon: ClipboardCheck },
+    { name: 'KYC Reviews', description: 'Verifikasi identitas nasabah baru.', href: '/backoffice/kyc', icon: Users },
+    { name: 'Fraud Monitoring', description: 'Selidiki aktivitas mencurigakan.', href: '/backoffice/fraud', icon: AlertTriangle },
+    { name: 'Customer Service', description: 'Kelola tiket dan pertanyaan nasabah.', href: '/backoffice/customers', icon: Headphones },
+    { name: 'CMS Content', description: 'Kelola banner dan konten dinamis.', href: '/backoffice/cms', icon: FileText },
+    { name: 'Compliance Audit', description: 'Tinjau jejak audit dan kepatuhan.', href: '/backoffice/compliance', icon: ClipboardCheck },
+    { name: 'Campaigns', description: 'Rencanakan dan ukur kampanye.', href: '/backoffice/campaigns', icon: Gift },
+    { name: 'Partners', description: 'Kelola mitra dan integrasi.', href: '/backoffice/partners', icon: Store },
+    { name: 'FX Rates', description: 'Kelola kurs dan spread valas.', href: '/backoffice/fx-rates', icon: TrendingUp },
   ];
 
   return (
@@ -49,9 +52,24 @@ export default function BackofficeDashboard() {
         title="Command Center"
         subtitle="Pantau operasional PayU secara real-time."
         actions={
-          <Link href="/backoffice/compliance" style={{ fontWeight: 600 }}>
-            Audit log
-          </Link>
+          <Space size={12} wrap>
+            <Button
+              size="small"
+              icon={<RefreshCw style={{ fontSize: 16 }} />}
+              onClick={() => {
+                refetchKyc();
+                refetchFraud();
+                refetchTickets();
+              }}
+            >
+              Refresh
+            </Button>
+            <Link href="/backoffice/kyc">
+              <Button size="small" type="primary" icon={<Users style={{ fontSize: 16 }} />}>
+                Review KYC
+              </Button>
+            </Link>
+          </Space>
         }
       />
 
@@ -60,7 +78,7 @@ export default function BackofficeDashboard() {
           { label: 'KYC tertunda', value: String(kycCount), foot: 'Antrean review', icon: Users, tone: 'warn' },
           { label: 'Fraud terbuka', value: String(fraudCount), foot: 'Perlu investigasi', icon: AlertTriangle, tone: 'danger' },
           { label: 'Tiket terbuka', value: String(ticketCount), foot: 'Antrean CS', icon: Headphones },
-          { label: 'Perlu perhatian', value: String(kycCount + fraudCount + ticketCount), foot: 'Total antrean', icon: ClipboardCheck },
+          { label: 'Perlu perhatian', value: String(kycCount + fraudCount + ticketCount), foot: `${kycCount} KYC · ${fraudCount} fraud`, icon: ClipboardCheck },
         ]}
       />
 

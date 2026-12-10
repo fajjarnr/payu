@@ -40,7 +40,7 @@ describe('BalanceCard', () => {
 
    expect(screen.getByText('Rp 1.000.000')).toBeInTheDocument();
    expect(screen.getByText('+45.2%')).toBeInTheDocument();
-   expect(screen.getByText('Faktor Pertumbuhan')).toBeInTheDocument();
+   expect(screen.getAllByText('vs bulan lalu').length).toBeGreaterThan(0);
  });
 
  it('renders main wallet card visual representation', () => {

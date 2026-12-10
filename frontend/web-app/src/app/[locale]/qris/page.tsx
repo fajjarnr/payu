@@ -12,6 +12,8 @@ import {
   ShieldCheck,
   Info,
   Wallet,
+  ArrowRight,
+  X,
 } from "@/components/icons";
 import PageHeader from "@/components/PageHeader";
 import { notify as toast } from "@/lib/notify";
@@ -51,6 +53,7 @@ export default function QRISPage() {
   const [showMyQr, setShowMyQr] = useState(false);
   const [pendingScan, setPendingScan] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
+  const [isPayModalOpen, setIsPayModalOpen] = useState(false);
   const [form] = Form.useForm();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const { token } = theme.useToken();
@@ -105,6 +108,7 @@ export default function QRISPage() {
     // POST /transactions/qris/pay instead of faking a merchant match.
     setPendingScan("");
     setIsScanning(false);
+    setIsPayModalOpen(true);
     e.target.value = "";
   };
 
@@ -119,10 +123,21 @@ export default function QRISPage() {
       toast.success(t("paymentProcessing"));
       setPendingScan(null);
       setAmount("");
+      setIsPayModalOpen(false);
       form.resetFields();
     } catch {
       toast.error(t("paymentFailed"));
     }
+  };
+
+  const handleKeypad = (key: string) => {
+    if (key === 'del') {
+      setAmount((prev) => prev.slice(0, -1));
+      return;
+    }
+    setAmount((prev) =>
+      `${prev}${key}`.replace(/^0+(?=\d)/, '').slice(0, 12),
+    );
   };
 
   return (
@@ -226,6 +241,34 @@ export default function QRISPage() {
                     <Tag color="success" style={{ marginInlineEnd: 0, fontWeight: 600 }}>
                       QRIS
                     </Tag>
+                  </div>
+
+                  <div
+                    style={{
+                      position: "relative",
+                      zIndex: 10,
+                      width: "100%",
+                      maxWidth: 400,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      marginBottom: 12,
+                    }}
+                  >
+                    <div>
+                      <Typography.Text
+                        type="secondary"
+                        style={{ display: "block", fontSize: 12 }}
+                      >
+                        {t("merchantLabel")}
+                      </Typography.Text>
+                      <Typography.Text strong>
+                        {pendingScan
+                          ? `${pendingScan.slice(0, 20)}${pendingScan.length > 20 ? "…" : ""}`
+                          : t("merchantEmpty")}
+                      </Typography.Text>
+                    </div>
                   </div>
 
                   <div
@@ -402,6 +445,82 @@ export default function QRISPage() {
                         {t("uploadPhoto")}
                       </Button>
                     </Space>
+
+                  <div
+                    style={{
+                      width: "100%",
+                      maxWidth: 340,
+                      margin: "24px auto 0",
+                      textAlign: "center",
+                    }}
+                  >
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {t("amountPrompt")}
+                    </Typography.Text>
+                    <div
+                      data-testid="qris-amount-display"
+                      style={{
+                        fontSize: 32,
+                        fontWeight: 600,
+                        letterSpacing: "-0.03em",
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {formatCurrency(amount || "0", { locale: bcp47Locale })}
+                    </div>
+                    <div
+                      role="group"
+                      aria-label={t("keypadAria")}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(3, 1fr)",
+                        gap: 8,
+                        marginTop: 12,
+                      }}
+                    >
+                      {["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "del"].map(
+                        (key) => (
+                          <Button
+                            key={key}
+                            type="text"
+                            onClick={() => handleKeypad(key)}
+                            aria-label={key === "del" ? t("keypadDelete") : key}
+                            style={{
+                              height: 48,
+                              fontSize: 16,
+                              fontWeight: 600,
+                              borderRadius: 12,
+                              backgroundColor: token.colorFillQuaternary,
+                            }}
+                          >
+                            {key === "del" ? (
+                              <X style={{ width: 16, height: 16 }} />
+                            ) : (
+                              key
+                            )}
+                          </Button>
+                        ),
+                      )}
+                    </div>
+                    <Button
+                      type="primary"
+                      block
+                      size="large"
+                      style={{ marginTop: 16 }}
+                      disabled={!amount}
+                      onClick={() => setIsPayModalOpen(true)}
+                      data-testid="qris-pay-button"
+                    >
+                      {t("payNow")}
+                      <ArrowRight style={{ width: 16, height: 16, marginLeft: 8 }} />
+                    </Button>
+                    <Typography.Text
+                      type="secondary"
+                      style={{ display: "block", fontSize: 12, marginTop: 8 }}
+                    >
+                      {t("balanceNote")}
+                    </Typography.Text>
+                  </div>
                   </div>
                 </Card>
 
@@ -785,8 +904,9 @@ export default function QRISPage() {
         </Space>
 
         <Modal
-          open={pendingScan !== null}
+          open={isPayModalOpen}
           onCancel={() => {
+            setIsPayModalOpen(false);
             setPendingScan(null);
             form.resetFields();
           }}

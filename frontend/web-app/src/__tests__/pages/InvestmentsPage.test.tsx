@@ -46,7 +46,7 @@ describe('InvestmentsPage', () => {
 
   it('should render page title', () => {
     renderWithIntl(<InvestmentsPage />);
-    expect(screen.getByText('Manajemen Kekayaan')).toBeInTheDocument();
+    expect(screen.getByText('Investasi')).toBeInTheDocument();
   });
 
   it('should not render inactive investment actions', () => {

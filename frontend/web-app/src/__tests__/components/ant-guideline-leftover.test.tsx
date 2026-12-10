@@ -105,7 +105,7 @@ describe("ANT leftover A-01 migration", () => {
         <Thrower />
       </ErrorBoundary>,
     );
-    expect(screen.getByText("Terjadi Kesalahan")).toBeInTheDocument();
+    expect(screen.getByText("Ada yang tidak berjalan")).toBeInTheDocument();
     expectNoLegacy(container);
     spy.mockRestore();
   });

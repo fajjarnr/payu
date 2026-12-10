@@ -48,7 +48,7 @@ export default function FxRatesAdminPage() {
   const columns: TableColumnsType<FxRateResponse> = [
     {
       key: "pair",
-      title: "Currency Pair",
+      title: "Mata uang",
       render: (_, fx) => (
         <Flex align="center" gap={12}>
           <Avatar
@@ -71,7 +71,7 @@ export default function FxRatesAdminPage() {
     },
     {
       key: "rate",
-      title: "Current Rate",
+      title: "Kurs",
       render: (_, fx) => (
         <Typography.Text code strong style={{ fontSize: 14 }}>
           {fx.rate}
@@ -80,7 +80,7 @@ export default function FxRatesAdminPage() {
     },
     {
       key: "trend",
-      title: "Trend",
+      title: "Tren",
       render: () => (
         <Typography.Text type="secondary" strong style={labelStyle}>
           —
@@ -98,12 +98,12 @@ export default function FxRatesAdminPage() {
     },
     {
       key: "mode",
-      title: "Sync Mode",
+      title: "Mode sinkron",
       render: () => <Tag color="green">Auto</Tag>,
     },
     {
       key: "updated",
-      title: "Last Update",
+      title: "Terakhir diperbarui",
       render: (_, fx) => (
         <Space orientation="vertical" size={2}>
           <Typography.Text style={{ fontSize: 12 }}>
@@ -118,22 +118,22 @@ export default function FxRatesAdminPage() {
   ];
   return (
     <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-      <PageHeader title="FX Rates" subtitle="Live currency rates and manual overrides" />
+      <PageHeader title="FX Rates" subtitle="Kelola kurs dan spread valuta asing." />
       <StatCards
         stats={[
           {
-            label: "Active Currencies",
+            label: "Pasangan aktif",
             value: isLoading ? "…" : String(fxRates?.length ?? 0),
             icon: TrendingUp,
           },
           {
-            label: "Auto-Sync Provider",
+            label: "Penyedia sinkron",
             value: isLoading ? "…" : error ? "DOWN" : "LIVE",
             icon: RefreshCw,
           },
-          { label: "Manual Overrides", value: "—", icon: Lock },
+          { label: "Override manual", value: "—", icon: Lock },
           {
-            label: "Market Status",
+            label: "Status pasar",
             value: isLoading ? "…" : marketLive ? "LIVE" : "DEGRADED",
             icon: CheckCircle2,
           },
@@ -144,7 +144,7 @@ export default function FxRatesAdminPage() {
         <Flex gap={16} wrap align="center" justify="space-between">
           <Input
             aria-label="Cari pasangan mata uang"
-            placeholder="Search currency pairs..."
+            placeholder="Cari pasangan mata uang..."
             prefix={
               <Search
                 style={{
@@ -173,7 +173,7 @@ export default function FxRatesAdminPage() {
           pagination={false}
           loading={isLoading}
           locale={{
-            emptyText: error ? "Failed to load rates" : "No rates found",
+            emptyText: error ? "Gagal memuat kurs" : "Tidak ada kurs ditemukan",
           }}
         />
         <Divider style={{ margin: 0 }} />
@@ -185,7 +185,7 @@ export default function FxRatesAdminPage() {
           style={{ padding: 24 }}
         >
           <Typography.Text type="secondary" strong style={labelStyle}>
-            Market Connector Status:{" "}
+            Status koneksi pasar:{" "}
             {isLoading ? (
               "…"
             ) : marketLive ? (
@@ -193,14 +193,14 @@ export default function FxRatesAdminPage() {
                 strong
                 style={{ color: "var(--ant-color-primary-text)" }}
               >
-                Connected
+                Terhubung
               </Typography.Text>
             ) : (
               <Typography.Text
                 strong
                 style={{ color: "var(--ant-color-error)" }}
               >
-                Degraded
+                Terganggu
               </Typography.Text>
             )}
           </Typography.Text>

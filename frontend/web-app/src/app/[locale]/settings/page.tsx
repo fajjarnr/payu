@@ -94,6 +94,14 @@ export default function SettingsPage() {
     logoutMutation.mutate();
   };
 
+  const handleCancel = () => {
+    setFormData({
+      fullName: user?.fullName ?? "",
+      email: user?.email ?? "",
+      phoneNumber: user?.phoneNumber ?? "",
+    });
+  };
+
 
   const profileTab = (
     <Space orientation="vertical" size={24} style={{ width: "100%" }}>
@@ -288,6 +296,11 @@ export default function SettingsPage() {
           <Button danger onClick={handleClearSession}>
             <Trash2 style={{ width: 18, height: 18, marginRight: 6 }} />
             {t("clearSession")}
+          </Button>
+        </Col>
+        <Col>
+          <Button onClick={handleCancel} disabled={updateUser.isPending}>
+            {t("cancel")}
           </Button>
         </Col>
         <Col>

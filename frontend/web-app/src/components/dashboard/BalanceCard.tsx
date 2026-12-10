@@ -3,10 +3,11 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, ArrowDownRight } from "@/components/icons";
+import { Link } from "@/lib/navigation";
 import VIPBadge from "@/components/personalization/VIPBadge";
 import { Card, Col, Row, Skeleton, Space, Tag, Typography, theme } from "antd";
 import { formatCurrency } from "@/lib/currency";
-import { CARD_ART_GRADIENT, BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED, LIME_ACCENT } from "@/theme/tokens";
+import { CARD_ART_GRADIENT, BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED, LIME_ACCENT, ON_PRIMARY } from "@/theme/tokens";
 
 const { Title, Text } = Typography;
 
@@ -21,6 +22,7 @@ interface BalanceCardProps {
   netWorthChange?: number;
   currency?: string;
   isLoading?: boolean;
+  holderName?: string;
 }
 
 export default function BalanceCard({
@@ -34,6 +36,7 @@ export default function BalanceCard({
   netWorthChange,
   currency = "Rp",
   isLoading = false,
+  holderName,
 }: BalanceCardProps) {
   const t = useTranslations("dashboard");
   const { token } = theme.useToken();
@@ -150,6 +153,56 @@ export default function BalanceCard({
                 {t("growthFactor")}
               </Text>
             </Space>
+            <Space size={8} wrap>
+              <Link
+                href="/transfer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: 36,
+                  padding: "0 14px",
+                  borderRadius: 9999,
+                  background: LIME_ACCENT,
+                  color: ON_PRIMARY,
+                  fontWeight: 600,
+                  fontSize: 13,
+                }}
+              >
+                {t("transfer")}
+              </Link>
+              <Link
+                href="/bills?category=pulsa"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: 36,
+                  padding: "0 14px",
+                  borderRadius: 9999,
+                  border: "1px solid rgba(232, 235, 230, 0.35)",
+                  color: BRAND_PANEL_FG,
+                  fontWeight: 600,
+                  fontSize: 13,
+                }}
+              >
+                {t("heroTopUp")}
+              </Link>
+              <Link
+                href="/qris"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: 36,
+                  padding: "0 14px",
+                  borderRadius: 9999,
+                  border: "1px solid rgba(232, 235, 230, 0.35)",
+                  color: BRAND_PANEL_FG,
+                  fontWeight: 600,
+                  fontSize: 13,
+                }}
+              >
+                {t("heroQris")}
+              </Link>
+            </Space>
           </Space>
         </Card>
       </Col>
@@ -217,7 +270,7 @@ export default function BalanceCard({
                 padding: "4px 12px",
               }}
             >
-              07/28
+              {t("debit")}
             </Text>
           </Row>
 
@@ -256,7 +309,30 @@ export default function BalanceCard({
                     color: "var(--ant-color-text-light-solid)",
                   }}
                 >
-                  {t("cardHolderName")}
+                  {holderName || t("cardHolderName")}
+                </Text>
+              </Space>
+              <Space orientation="vertical" size={4}>
+                <Text
+                  strong
+                  style={{
+                    fontSize: 12,
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    color: "var(--ant-color-text-light-solid)",
+                  }}
+                >
+                  {t("validThru")}
+                </Text>
+                <Text
+                  strong
+                  style={{
+                    fontSize: 14,
+                    letterSpacing: "0.1em",
+                    color: "var(--ant-color-text-light-solid)",
+                  }}
+                >
+                  07/28
                 </Text>
               </Space>
               <div style={{ display: "flex", flexShrink: 0 }}>
