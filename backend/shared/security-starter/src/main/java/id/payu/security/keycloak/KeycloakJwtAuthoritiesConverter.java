@@ -110,13 +110,20 @@ public class KeycloakJwtAuthoritiesConverter implements Converter<Jwt, Collectio
         return authorities;
     }
 
+    private static boolean hasRoleIgnoreCase(List<String> realmRoles, String expected) {
+        return realmRoles.stream().anyMatch(r -> r != null && r.equalsIgnoreCase(expected));
+    }
+
     private void derivePermissions(List<String> realmRoles, Set<GrantedAuthority> authorities) {
-        boolean isUser = realmRoles.contains("default-roles-payu")
-                || realmRoles.stream().anyMatch(r -> r.equalsIgnoreCase("user"));
-        boolean isAdmin = realmRoles.contains("admin");
-        boolean isBackoffice = realmRoles.contains("backoffice");
-        boolean isPartner = realmRoles.contains("partner");
-        boolean isSystem = realmRoles.contains("system");
+        // Realm roles are issued uppercase (USER, ADMIN, ...); matching must
+        // be case-insensitive or ADMIN/DEFAULT-ROLES-PAYU principals miss
+        // derived permissions (AUTH-REALM-ROLES-001 follow-up, L-520).
+        boolean isUser = hasRoleIgnoreCase(realmRoles, "default-roles-payu")
+                || hasRoleIgnoreCase(realmRoles, "user");
+        boolean isAdmin = hasRoleIgnoreCase(realmRoles, "admin");
+        boolean isBackoffice = hasRoleIgnoreCase(realmRoles, "backoffice");
+        boolean isPartner = hasRoleIgnoreCase(realmRoles, "partner");
+        boolean isSystem = hasRoleIgnoreCase(realmRoles, "system");
 
         if (isUser) {
             authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
