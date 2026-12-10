@@ -1,4 +1,9 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
+
+## Sinkronisasi docs — status kanonik (2026-12-10)
+
+- **Cakupan**: header `TODOS.md` (Last Release v1.18.150, backlog aktif aktual, baris PLAT-DRIFT), header + readiness matrix + versi framework (Java 25 / Spring Boot 4.1.0 / Quarkus 3.33.3) `SERVICES.md`, dan 21 baris tabel Implementation Status ADR yang berubah sejak audit Fase 0. Section historis bertanggal di file-file ini tidak diubah (arsip).
+
 ## Fase 5 — developer experience parity: SDK, webhook self-service, status page (2026-12-10)
 
 - **5A SDK reproducible DONE (`326ec5d85a`)**: snapshot OpenAPI gateway (`/q/openapi`, 36 path, `info.version=1.18.74`=repo `VERSION`) di-commit ke `sdk/openapi/payu-gateway.json` (diambil via `oc port-forward --context admin` — token konteks default kubeconfig kedaluwarsa); `scripts/generate-sdks.sh` dengan openapi-generator-cli ter-pin **7.28.0** (via `version-manager`; wrapper npm `@7.28.0` tidak ada). Python baru (`sdk/python/payu_sdk`) fully generated + version post-stamp dari spec; TS tetap facade hand-written (regenerasi mentah akan menghapus API publik `client.payments/transfers/wallets/transactions` karena surface gateway saat ini tak punya resource tsb — trade-off eksplisit di `sdk/README.md`, TS generated hanya ke `/tmp` sebagai referensi); Java hand-written tetap kanonis. Versi client diselaraskan = versi API **1.18.74** (TS/Java/Python). Bukti: generate exit 0 (2x), TS jest 3/3, Java `mvn test` 8/8 exit 0, Python import+`Configuration` smoke OK via `uv` (pip/apt host tak tersedia sesi itu). `openapitools.json` (pin) ikut ter-commit.

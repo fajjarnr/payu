@@ -13,10 +13,10 @@
 
 ---
 
-| **Last Release** | `1.18.103` (2026-09-10) |
-| **Core Banking MVP** | 🟢 MVP workloads live di 5 environment; CNPG **payu-dev 3/3 2/2 Healthy** `barman-cloud 1/1` `ObjectStore 5/5` `S3 WAL archiving True` `RPO=0`, Tekton **31/31 Succeeded** (cnpg storage 20Gi wal 10Gi 1.18.42, fx-service 1.18.41 FX 0 WARN, transaction 1.18.40 Topics+KEDA, partner SLO 1.18.21, HPA/PDB 1.18.20, Cache Plain 1.18.19, WORM 1.18.27), workloads `49/49 1/1` `1.18.77` `coraza 2/2` `KEDA RH-CMA 5 ScaledObjects` `Litmus 6 pods + Kraken/Cerberus` `SSO sso-dev/sso-sit/sso-uat/preprod/prod 5 env` `CNPG/Kafka/EFS/3scale/RHACS` verified. |
-| **Backlog Aktif** | **0 OPEN + 1 DEFERRED (2026-12-09)**: `CICD-FUZZ-001` CLOSED repo + live in-cluster flag proof (Job `schemathesis-flag-verify`: v3.39.16, `Random seed: 42`, 1 passed) → `CHANGELOG.md` `[Unreleased]`; rerun pipeline SIT penuh menunggu bootstrap platform cluster baru. Sisa: `PLAT-DRIFT-001` (bootstrap ulang cluster OCP 5.0.4 bare + prod) + gates (`DEPLOY-010`, `SEC-020`, `PROD-READINESS`) — eksternal. DEFERRED: `CICD-PERF-004` (retest batch butuh Tekton di cluster baru). |
-| **Last Updated** | 2026-12-05 backlog reconciliation: stale "Service Mesh (OPEN)" section dihapus — seluruh `MESH-001`..`013` sudah CLOSED/advanced di `CHANGELOG.md` + `PROGRESS.md`; **0 actionable item** tersisa. 2026-10-22 loop-4 (actionable run): shell E2E multi-env (`PAYU_ENV`, `env.sh`), UAT final 18/18 + transfer 5000 COMPLETED, Kraken preprod (etcd kill 10s recovery + Cerberus go) + Litmus pod-delete Pass + probe 100%, scope `account:verify` 3 env, tx `1.18.138` recipient fix; lessons L-498..L-500. Loop-3: SIT/UAT/preprod bootstrap. |
+| **Last Release** | `v1.18.150` (2026-12-10) |
+| **Core Banking MVP** | 🟢 OCP **5.0.4**: `payu-dev` + `payu-sit` + `payu-uat` live (32/33 deployment per env, CNPG 3/3 + Kafka Ready, mesh STRICT dev/uat PERMISSIVE sit, Argo per-service Synced); `payu-preprod` namespace saja (bootstrap pending); prod belum (gate eksternal). PITR archiving live 3 env + drill restore sukses dev; quorum RPO=0 deferred. KEDA dev live (CMA 2.19). |
+| **Backlog Aktif** | **0 OPEN internal + deferred/eksternal (2026-12-10)**: Fase 0–5 + deploy dev/sit/uat + upgrade CNPG dev selesai (PROGRESS). Sisa: quorum `synchronous_commit` menunggu CNPG 1.31 stable di katalog; Coraza menunggu keputusan trust signer vs AWS WAF; rotasi secret default Wazuh; kredensial provider (WA/FCM/SMS/biller/QRIS); bootstrap preprod; gate prod `DEPLOY-010`/`SEC-020`/`PROD-READINESS`; `CICD-PERF-004` deferred. Rerun pipeline SIT penuh belum dijalankan. |
+| **Last Updated** | 2026-12-10 sinkronisasi docs pasca Fase 0–5 + upgrade CNPG dev (drill sukses). Section historis bertanggal di bawah tidak diubah. |
 
 ## 🎯 Grill FLOWS.md — Global Bank/E-Wallet Best Practice (2026-08-28)
 
@@ -33,7 +33,7 @@
 | PROD-035 | Mobile idempotency durability (SecureStore 2048B limit) — deferred bersama mobile |
 | PROD-038 | Mobile money precision (JS `number` untuk amount) — deferred bersama mobile |
 | LLM-HARDEN-001 | LLM/RAG + guardrails ([ADR-0067](../adr/0067-llm-integration-for-payu-services-standard.md) DEFERRED NO-GO, B4.6 2026-08-24) — no code; re-evaluasi saat GPU quota `payu-mlops` + demand tervalidasi + pgvector approved. |
-| PITR-DRILL-001 | Restore drill PITR lintas-arsip — platform-blocked pada CNPG 1.30/barman plugin 0.13 (wal-archive guard); jangan restore in-place pada cluster live untuk drill; pantau `ContinuousArchiving`/backup sukses dev/sit/uat; ulangi drill di namespace scratch hanya setelah upgrade CNPG/barman plugin. Bukti: `PROGRESS.md` section Restore drill PITR 2026-12-10 + L-518. | ADR-0031 |
+| PITR-DRILL-001 | Drill lintas-arsip **SUDAH terbukti dev** (2026-12-10, barman plugin 0.14.0 — L-519); sisa deferred = quorum `synchronous_commit` (RPO=0) menunggu CNPG 1.31 masuk channel stable katalog; pantau `ContinuousArchiving` dev/sit/uat; jangan restore in-place pada cluster live untuk drill. | ADR-0031 |
 
 ---
 
@@ -73,7 +73,7 @@ No open gate — PARTNER-PROD-007..011 ✅ Selesai 1.18.9–1.18.21 → `CHANGEL
 
 ## 🚀 Platform Deploy Queue
 
-| PLAT-DRIFT-001 | P3 | Env convergence | ✅ CONVERGED payu-dev 2026-10-12 + **payu-sit/payu-uat/payu-preprod 2026-10-22** — tiap env 33/33 1/1 dari overlay git (digest re-pin dari ImageStream dev + skopeo split-creds, sit/uat/preprod-plain-cache, OIDC per-env, Route SSO first-class). **Reset cluster 2026-12-09**: cluster baru OCP 5.0.4 (`payu`, `~/ocp/auth/kubeconfig`) masih bare — 6 node Ready, 0 namespace `payu-*`, 0 CSV operator (selain packageserver), 0 CRD Tekton → seluruh convergence ini wajib bootstrap ulang via MOP (termasuk rerun pipeline SIT schemathesis). Sisa prod: namespace + backing-store + approval (`PROD-READINESS`). |
+| PLAT-DRIFT-001 | P3 | Env convergence | ✅ **dev/sit/uat converged di OCP 5.0.4** (bootstrap MOP selesai 2026-12-09/10: operator→data→messaging→identity→images→workloads→GitOps→mesh; sit/uat 33/33, dev 32 deployment + KEDA). Sisa: bootstrap `payu-preprod` (namespace saja) + prod (namespace + backing-store + approval `PROD-READINESS`). Riwayat cluster lama 4.22 di PROGRESS. |
 | DEPLOY-010 | — | Deploy 3scale APIManager after external backing-store/Vault secrets exist | `docs/operations/INFRASTRUCTURE_DEPLOYMENT.md#Current Known Gates` |
 | SEC-020 | — | Remediate CIS platform failures | `docs/operations/INFRASTRUCTURE_DEPLOYMENT.md#Current Known Gates` |
 | PROD-READINESS | — | Argo Rollouts, production storage, Vault HA/DR, approvals, and signed-image admission evidence | `docs/operations/INFRASTRUCTURE_DEPLOYMENT.md#Current Known Gates` |

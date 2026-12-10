@@ -1,14 +1,14 @@
 # PayU Backend Services Status
 
-> **Last Updated**: August 24, 2026
+> **Last Updated**: 10 December 2026 (sinkronisasi docs — status live dari PROGRESS)
 > **Total Services**: 28 (23 microservices + 5 simulators) + 1 frontend (web-app)
-> **OpenShift Status**: 🟢 **5 environment hidup penuh** (v1.18.8, snapshot 2026-08-24): `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, dan `payu` (prod, profil lab) — masing-masing menjalankan 25 microservices + 5 simulators + web-app + CNPG PostgreSQL + Kafka + DataGrid + Artemis + Keycloak, semua pod Running Ready, 0 ERROR log. Tekton: 31/31 per-service pipeline Succeeded di dev (zap/k6 120s non-blocking, gitops git-ssh fixed); promotion chain dev→sit→uat→preprod→prod terbukti hijau (pilot account-service).
+> **OpenShift Status**: 🟢 Cluster OCP **5.0.4** (`payu`): `payu-dev` (32 deployment) serta `payu-sit` + `payu-uat` (33 deployment/env) **live** — CNPG 3/3 healthy + WAL archiving, Kafka Ready, Keycloak per-env, Service Mesh Sail (STRICT dev/uat, PERMISSIVE sit), Argo CD per-service Synced. `payu-preprod` baru namespace (bootstrap pending); prod belum ter-bootstrap (gate eksternal). Snapshot 2026-08-24 (5 env v1.18.8) adalah cluster lama — riwayatnya di `PROGRESS.md`.
 >
-> **Sumber kebenaran status kerja**: [`TODOS.md`](./TODOS.md) — file ini ringkasan arsitektur; angka test terverifikasi per 2026-08-11.
+> **Sumber kebenaran status kerja**: [`TODOS.md`](./TODOS.md) + [`PROGRESS.md`](./PROGRESS.md) — file ini ringkasan arsitektur; tabel test di bawah snapshot historis 2026-08-11.
 
 ---
 
-## Quick Test Status (Last Known/Verified 2026-08-11)
+## Quick Test Status (Snapshot Historis 2026-08-11 — bukan status kini)
 
 | Status                  | Count     | Notes                         |
 | ----------------------- | --------- | ----------------------------- |
@@ -36,12 +36,13 @@
 |:-------|:-------|:------------|
 | **Core Banking (Hexagonal)** | ✅ Active | Shared starters (outbox, security, cache, resilience) dipakai services inti |
 | **Event Architecture** | ✅ Live | Outbox + CloudEvents + DLQ live (PARTNER-PROD-004); topik `.v1` versioned |
-| **Security (Zero-Trust)** | ⚠️ Partial | mTLS belum menyeluruh; DB RLS defense-in-depth belum (ACCOUNT-003-RLS); PKCE/MFA (LOGIN-003) |
-| **Testing** | ⚠️ Partial | Account integration context broken pre-existing (INTEGRATION-CTX); 6/8 core service integration gap (TEST-GAP) |
+| **Security (Zero-Trust)** | ⚠️ Partial | mTLS STRICT dev/uat, PERMISSIVE sit; RLS live dev (semua tabel tenant FORCE, Fase 4.1); Coraza BLOCKED trust signer (regex-proxy interim); Wazuh Running (rotasi secret default pending) |
+| **Testing** | ⚠️ Partial | Suite unit per-service hijau menurut laporan Fase 2–5 di PROGRESS; Testcontainers butuh Docker di host; pitest nightly report-only, a11y gate aktif di task node |
 | **Container Hardening** | ✅ UBI9 non-root | Semua workload UBI9, UID 1001, drop ALL caps |
-| **Data Governance (UU PDP)** | ⚠️ Partial | PII ter-enkripsi at-rest + blind index; audit-log masking live; klasifikasi menyeluruh belum |
-| **API Contracts** | ⚠️ Partial | No contract testing (Pact) in CI |
-| **Performance Testing** | 🔴 Empty | Load test scaffold empty, no Gatling simulations |
+| **Data Governance (UU PDP)** | ⚠️ Partial | Enkripsi at-rest + blind index live; `TenantKeyProvider` seam per-tenant (Fase 4.4); audit archive WORM seam kode-siap (sink belum aktif); klasifikasi menyeluruh belum |
+| **API Contracts** | ✅ Active | Pact verify di pipeline CI (40 interaksi, ADR-0056); OpenAPI agregasi portal + SDK generate (Fase 5) |
+| **Performance Testing** | ⚠️ Partial | Task k6/zap ada di pipeline per-service; profil beban produksi dan Gatling belum ada |
+> **Catatan**: tabel coverage per-service di bawah adalah snapshot audit 2026-08-11 dan tidak diperbarui per service pada sinkronisasi ini — status terkini ada di `PROGRESS.md` (laporan suite Fase 2–5). Jangan pakai tabel ini sebagai sumber status kini.
 
 **Services Requiring Immediate Test Coverage:**
 
@@ -63,34 +64,34 @@
 
 | Service                     | Language    | Framework         | Status     | Notes                                                       |
 | --------------------------- | ----------- | ----------------- | ---------- | ----------------------------------------------------------- |
-| **account-service**         | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Hexagonal architecture, eKYC integration, tests (Sec Patch 1.7.6) |
-| **auth-service**            | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Keycloak integration, JWT auth, lockout mechanism, tests    |
-| **wallet-service**          | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Hexagonal architecture, ledger, virtual cards, Kafka events |
-| **transaction-service**     | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Hexagonal architecture, BI-FAST integration, Kafka events   |
-| **billing-service**         | Java 21     | Quarkus 3.32.3    | ✅ Complete | Bill payments, wallet integration, Kafka events, tests      |
-| **notification-service**    | Java 21     | Quarkus 3.32.3    | ✅ Complete | Multi-channel notifications, Kafka consumer, tests          |
-| **gateway-service**         | Java 21     | Quarkus 3.32.3    | ✅ Complete | API routing, rate limiting, circuit breaker, tracing        |
+| **account-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Hexagonal architecture, eKYC integration, tests (Sec Patch 1.7.6) |
+| **auth-service**            | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Keycloak integration, JWT auth, lockout mechanism, tests    |
+| **wallet-service**          | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Hexagonal architecture, ledger, virtual cards, Kafka events |
+| **transaction-service**     | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Hexagonal architecture, BI-FAST integration, Kafka events   |
+| **billing-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | Bill payments, wallet integration, Kafka events, tests      |
+| **notification-service**    | Java 25     | Quarkus 3.33.3    | ✅ Complete | Multi-channel notifications, Kafka consumer, tests          |
+| **gateway-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | API routing, rate limiting, circuit breaker, tracing        |
 | **kyc-service**             | Python 3.12 | FastAPI 0.115.0   | ✅ Complete | OCR, liveness, face matching, tests                         |
 | **analytics-service**       | Python 3.12 | FastAPI 0.115.0   | ✅ Complete | TimescaleDB, ML recommendations, tests                      |
-| **bi-fast-simulator**       | Java 21     | Quarkus 3.32.3    | ✅ Complete | BI-FAST API, latency/failure simulation                     |
-| **dukcapil-simulator**      | Java 21     | Quarkus 3.32.3    | ✅ Complete | NIK verification, face matching simulation                  |
-| **qris-simulator**          | Java 21     | Quarkus 3.32.3    | ✅ Complete | QR generation, payment simulation                           |
-| **compliance-service**      | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Regulatory audits, PCI-DSS                                  |
-| **support-service**         | Java 21     | Quarkus 3.32.3    | ✅ Complete | Support training mgmt                                       |
-| **investment-service**      | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Deposits, Funds, Gold                                       |
-| **lending-service**         | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Loans, PayLater                                             |
-| **promotion-service**       | Java 21     | Quarkus 3.32.3    | ✅ Complete | Rewards, Cashback                                           |
-| **backoffice-service**      | Java 21     | Quarkus 3.32.3    | ✅ Complete | Admin, Fraud Ops                                            |
-| **partner-service**         | Java 21     | Quarkus 3.32.3    | ✅ Complete | SNAP BI Basic                                               |
-| **dispute-service**         | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Refund & Dispute Management                                 |
-| **integration-service**     | Java 21     | Spring Boot 3.4.13 | ✅ Complete | External Swift/ISO20022 Adapter                             |
-| **biller-simulator**        | Java 21     | Quarkus 3.32.3    | ✅ Complete | PLN, PDAM, Telco simulation                                 |
-| **va-simulator**            | Java 21     | Quarkus 3.32.3    | ✅ Complete | Virtual Account simulation                                  |
-| **cms-service**             | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Content Management, Banners                                 |
-| **fx-service**              | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Foreign Exchange Rates                                      |
-| **product-catalog-service** | Java 21     | Spring Boot 3.4.13 | ✅ Complete | Banking products & fees catalog                             |
-| **api-portal-service**      | Java 21     | Quarkus 3.32.3    | ✅ Complete | Centralized OpenAPI Docs & Sandbox                          |
-| **statement-service**       | Java 21     | Spring Boot 3.4.13 | ✅ Complete | E-Statement PDF Generation                                  |
+| **bi-fast-simulator**       | Java 25     | Quarkus 3.33.3    | ✅ Complete | BI-FAST API, latency/failure simulation                     |
+| **dukcapil-simulator**      | Java 25     | Quarkus 3.33.3    | ✅ Complete | NIK verification, face matching simulation                  |
+| **qris-simulator**          | Java 25     | Quarkus 3.33.3    | ✅ Complete | QR generation, payment simulation                           |
+| **compliance-service**      | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Regulatory audits, PCI-DSS                                  |
+| **support-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | Support training mgmt                                       |
+| **investment-service**      | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Deposits, Funds, Gold                                       |
+| **lending-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Loans, PayLater                                             |
+| **promotion-service**       | Java 25     | Quarkus 3.33.3    | ✅ Complete | Rewards, Cashback                                           |
+| **backoffice-service**      | Java 25     | Quarkus 3.33.3    | ✅ Complete | Admin, Fraud Ops                                            |
+| **partner-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | SNAP BI Basic                                               |
+| **dispute-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Refund & Dispute Management                                 |
+| **integration-service**     | Java 25     | Spring Boot 4.1.0 | ✅ Complete | External Swift/ISO20022 Adapter                             |
+| **biller-simulator**        | Java 25     | Quarkus 3.33.3    | ✅ Complete | PLN, PDAM, Telco simulation                                 |
+| **va-simulator**            | Java 25     | Quarkus 3.33.3    | ✅ Complete | Virtual Account simulation                                  |
+| **cms-service**             | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Content Management, Banners                                 |
+| **fx-service**              | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Foreign Exchange Rates                                      |
+| **product-catalog-service** | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Banking products & fees catalog                             |
+| **api-portal-service**      | Java 25     | Quarkus 3.33.3    | ✅ Complete | Centralized OpenAPI Docs & Sandbox                          |
+| **statement-service**       | Java 25     | Spring Boot 4.1.0 | ✅ Complete | E-Statement PDF Generation                                  |
 
 ---
 
