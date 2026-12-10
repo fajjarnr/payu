@@ -23,7 +23,7 @@ admissionController:
     securityContext:
       runAsUser: null
       runAsGroup: null
-  replicas: 1
+  replicas: 2
   # Trust OpenShift internal registry CA for cosign/verifyImages.
   # ConfigMap kyverno-certs is created separately (see certs.yaml) and
   # auto-refreshed by the service-ca operator.
@@ -55,7 +55,7 @@ features:
     enabled: true
 
 backgroundController:
-  replicas: 1
+  replicas: 2
   resources:
     requests:
       cpu: 100m
@@ -90,13 +90,13 @@ backgroundController:
     readOnly: true
 
 cleanupController:
-  replicas: 1
+  replicas: 2
   securityContext:
     runAsUser: null
     runAsGroup: null
 
 reportsController:
-  replicas: 1
+  replicas: 2
   resources:
     requests:
       cpu: 100m

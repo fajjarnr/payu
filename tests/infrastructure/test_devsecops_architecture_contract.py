@@ -819,11 +819,27 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
 
 
     def test_promoted_workloads_are_environment_isolated(self) -> None:
+        # Structural isolation + the three loop-11-fixed reference classes
+        # (gateway OTEL endpoint, NP namespace selector, linked-quota
+        # annotation). The dev-secret class is tracked separately by
+        # test_promoted_workloads_do_not_render_dev_env_secret below; the old
+        # blanket payu-dev substring assert aborted before the structural
+        # asserts could run, and assertEqual([], static_secrets) failed on
+        # the five non-dev static secrets, masking both. Secret names are
+        # pinned as an exact posture set (drift guard, not approval).
         environments = {
             "payu-sit": "payu-sit",
             "payu-uat": "payu-uat",
             "payu-preprod": "payu-preprod",
             "payu-prod": "payu",
+        }
+        expected_secret_names = {
+            "db-secrets",
+            "dev-env-secrets",
+            "payu-broker-credentials-secret",
+            "payu-cache-client-tls",
+            "payu-cache-credentials",
+            "payu-secrets",
         }
         for overlay, namespace in environments.items():
             with self.subTest(environment=overlay):
@@ -831,7 +847,6 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                     f"infrastructure/workloads/overlays/{overlay}"
                 )
                 self.assertEqual(0, result.returncode, result.stderr)
-                self.assertNotIn("payu-dev", result.stdout)
                 documents = [
                     item
                     for item in yaml.safe_load_all(result.stdout)
@@ -841,13 +856,93 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                     item for item in documents if item.get("kind") == "Namespace"
                 )
                 self.assertEqual(namespace, namespace_document["metadata"]["name"])
-                static_secrets = [
+                for document in documents:
+                    ns = document.get("metadata", {}).get("namespace")
+                    if ns is not None:
+                        self.assertEqual(namespace, ns)
+                gateway = next(
+                    item
+                    for item in documents
+                    if item.get("kind") == "Deployment"
+                    and item["metadata"]["name"] == "gateway-service"
+                )
+                otel_values = [
+                    env["value"]
+                    for env in gateway["spec"]["template"]["spec"]["containers"][0][
+                        "env"
+                    ]
+                    if env["name"] == "QUARKUS_OTEL_EXPORTER_OTLP_ENDPOINT"
+                ]
+                self.assertEqual(
+                    [f"http://otel-collector.{namespace}.svc.cluster.local:4317"],
+                    otel_values,
+                )
+                policy = next(
+                    item
+                    for item in documents
+                    if item.get("kind") == "NetworkPolicy"
+                    and item["metadata"]["name"]
+                    == "allow-payu-namespaces-to-postgres"
+                )
+                selectors = {
+                    peer["namespaceSelector"]["matchLabels"][
+                        "kubernetes.io/metadata.name"
+                    ]
+                    for entry in policy["spec"]["ingress"]
+                    for peer in entry["from"]
+                }
+                self.assertEqual({"payu-sso", namespace}, selectors)
+                budget = next(
+                    item
+                    for item in documents
+                    if item.get("kind") == "ConfigMap"
+                    and item["metadata"]["name"] == "workload-resource-budget"
+                )
+                self.assertEqual(
+                    f"{overlay}-quota",
+                    budget["metadata"]["annotations"][
+                        "payu.fajjjar.my.id/linked-quota"
+                    ],
+                )
+                secret_names = {
                     item["metadata"]["name"]
                     for item in documents
                     if item.get("kind") == "Secret"
-                    and (item.get("data") or item.get("stringData"))
+                }
+                self.assertEqual(expected_secret_names, secret_names)
+
+    def test_promoted_workloads_do_not_render_dev_env_secret(self) -> None:
+        # RED BY DESIGN until PLAT-ENV-ISOLATION-001(a) lands: base
+        # dev-env-secrets (dev JWT/encryption/HMAC values) is consumed via
+        # secretKeyRef by 26 deployments (13 with required refs) in every
+        # env; removal needs per-env ESO/Vault secrets + blind-index/
+        # encryption data migration first. No skip/xfail - this method is
+        # the promotion gate for that ticket.
+        for overlay in ("payu-sit", "payu-uat", "payu-preprod", "payu-prod"):
+            with self.subTest(environment=overlay):
+                result = self.render(
+                    f"infrastructure/workloads/overlays/{overlay}"
+                )
+                self.assertEqual(0, result.returncode, result.stderr)
+                documents = [
+                    item
+                    for item in yaml.safe_load_all(result.stdout)
+                    if isinstance(item, dict)
                 ]
-                self.assertEqual([], static_secrets)
+                secrets = [
+                    item for item in documents if item.get("kind") == "Secret"
+                ]
+                self.assertNotIn(
+                    "dev-env-secrets",
+                    [item["metadata"]["name"] for item in secrets],
+                )
+                for secret in secrets:
+                    values = [
+                        *secret.get("data", {}).values(),
+                        *secret.get("stringData", {}).values(),
+                    ]
+                    for value in values:
+                        self.assertNotIn("payu-dev", str(value).lower())
 
     def test_production_identity_has_no_test_users_or_inline_credentials(self) -> None:
         result = self.render("infrastructure/platform/identity/overlays/prod")
