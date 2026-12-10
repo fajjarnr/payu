@@ -74,10 +74,11 @@ spec:
       archive_timeout: "60s"
       synchronous_commit: "local"
       # ponytail: synchronous quorum (ADR-0031 RPO=0: method any/1 + failoverQuorum)
-      # deferred — CNPG 1.30 instance-manager queries cnpg.synchronous_standby_names_metadata
-      # but PG16.8 image lacks that GUC until CNPG operator + sidecar both upgraded;
-      # enabling now puts cluster into ContinuousArchiving=False + reconciler loop.
-      # Upgrade path: after CNPG operator syncs, re-enable postgresql.synchronous block.
+      # deferred — verified 2026-12-10: GUC cnpg.synchronous_standby_names_metadata
+      # is still absent (SHOW -> unrecognized) on CNPG image 16.10 too (dev trial);
+      # placeholder SET works but CNPG 1.30 instance-manager loop evidence stands.
+      # Revisit when operator 1.31 reaches the RedHat catalog stable-v1 channel
+      # (upstream 1.31.0 stable 2026-12-10; catalog still offers only 1.31.0-rc2).
 
   # 2026-09-11: barman WAL archiver DISABLED — bucket s3://payu-backups-*
   # nonexistent + secret payu-backup-s3 absent (no Vault) on this cluster.
