@@ -145,3 +145,26 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+---
+# Fase 3 penutup: gateway proxy fetches the Coraza WasmPlugin OCI module from
+# the internal registry (svc:5000). Without this rule the fetch times out
+# (proven twice) and the plugin stays unloaded/fail-open.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-to-image-registry
+  namespace: payu-mesh-gateway
+spec:
+  podSelector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-name: payu-public-gateway
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-image-registry
+      ports:
+        - protocol: TCP
+          port: 5000
