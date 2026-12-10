@@ -39,7 +39,7 @@ spec:
         if [[ -f requirements.txt ]]; then
           python -m pip install -r requirements.txt
         fi
-        python -m pip install pytest pytest-html faker
+        python -m pip install pytest pytest-html faker aiosqlite pytest-cov
 
         echo "[*] Running pytest in $(params.TEST_DIR)"
         export PYTHONPATH=.:src:${PYTHONPATH:-}
