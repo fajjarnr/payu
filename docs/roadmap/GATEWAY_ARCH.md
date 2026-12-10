@@ -236,6 +236,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 ---
 
 ## 🚀 3scale API Management — Deployment Workflow
+> ⚠️ **Status di OCP 5.0.4 (2026-12-10): bagian 3scale di bawah adalah snapshot cluster lama (4.22, tervalidasi 2026-06-13), BUKAN runbook live.** Namespace `payu-api-management` tidak ada di cluster ini; 3scale ter-gate `DEPLOY-010` (menunggu external backing-store/Vault secrets — lihat TODOS.md). Manifest tetap di repo (`infrastructure/platform/api-management/3scale/*`) tetapi undeployed. Kredensial/user_key historis di section ini telah diredaksi (nilai lama sudah tidak live; redaksi tidak mempurge git history).
 
 The 3scale stack lives in the `payu-api-management` namespace and fronts the `gateway-service` in `payu-dev`. To enforce strict API security, rate limiting, and access control, the public OpenShift `Route` for `gateway-service` has been removed. 
 
@@ -279,22 +280,22 @@ EOF
 
 # 3. Verify the proxy_config row exists in master API
 oc exec -n payu-api-management apicast-production-... -c apicast-production -- \
-  curl -sS -u "fcBnx0Oo:fcBnx0Oo" \
+  curl -sS -u "<redacted-old-cluster>" \
   "http://system-master:3000/master/api/proxy/configs/production.json" | jq
 
 # 4. Restart APIcast so the boot-loader picks up the new config
 oc delete pod -n payu-api-management -l threescale_component=apicast,threescale_component_element=production
 
 # 5. E2E sanity
-curl -skS "https://payu-product-payu-apicast-production.apps.payu.ocp.fajjjar.my.id/api/v1/products?user_key=04dc03f2e2a776bffcb9b16eb9f93796"
+curl -skS "https://payu-product-payu-apicast-production.apps.payu.ocp.fajjjar.my.id/api/v1/products?user_key=${USER_KEY}"
 ```
 
 ### E2E Test Matrix (validated 2026-06-13)
 
 | Route | user_key | Result |
 |:---|:---|:---|
-| `api-payu-apicast-production` | `f0a4fe95cc59a7e279896f241263b02f` | 200 (public endpoints) / 401 (JWT-protected) |
-| `payu-product-payu-apicast-production` | `04dc03f2e2a776bffcb9b16eb9f93796` | 200 / 401 |
+| `api-payu-apicast-production` | `<redacted-old-cluster>` | 200 (public endpoints) / 401 (JWT-protected) |
+| `payu-product-payu-apicast-production` | `<redacted-old-cluster>` | 200 / 401 |
 | `api-payu-apicast-staging` | same | 200 |
 | `payu-product-payu-apicast-staging` | same | 200 |
 
