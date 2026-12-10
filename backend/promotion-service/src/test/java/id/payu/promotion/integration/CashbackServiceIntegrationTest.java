@@ -175,8 +175,8 @@ class CashbackServiceIntegrationTest {
 
         Cashback cashback = cashbackService.createCashback(request);
 
-        // 3% of 99999 = 2999.97
-        Assertions.assertEquals(new BigDecimal("2999.97"), cashback.getCashbackAmount());
+        // 3% of 99999 = 2999.9700 (DECIMAL(19,4) money standard)
+        Assertions.assertEquals(new BigDecimal("2999.9700"), cashback.getCashbackAmount());
     }
 
     @Test
@@ -363,8 +363,8 @@ class CashbackServiceIntegrationTest {
 
         Cashback cashback = cashbackService.createCashback(request);
 
-        // 3% of 999,999,999 = 29,999,999.97
-        Assertions.assertEquals(new BigDecimal("29999999.97"), cashback.getCashbackAmount());
+        // 3% of 999,999,999 = 29,999,999.9700 (DECIMAL(19,4) money standard)
+        Assertions.assertEquals(new BigDecimal("29999999.9700"), cashback.getCashbackAmount());
     }
 
     @Test

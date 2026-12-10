@@ -48,8 +48,9 @@ public class CashbackSagaContext implements Serializable {
             };
         }
 
+        // Money standard DECIMAL(19,4): keep 4dp (HALF_EVEN); entity column is precision=19,scale=4.
         return request.transactionAmount().multiply(percentage)
-            .setScale(2, java.math.RoundingMode.HALF_EVEN);
+            .setScale(4, java.math.RoundingMode.HALF_EVEN);
     }
 
     public CreateCashbackRequest getRequest() {

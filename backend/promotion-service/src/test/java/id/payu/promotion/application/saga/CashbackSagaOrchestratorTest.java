@@ -94,7 +94,7 @@ class CashbackSagaOrchestratorTest {
 
         verify(walletServicePort).creditWallet(
             eq(TEST_ACCOUNT_ID),
-            eq(new BigDecimal("20.00")),
+            eq(new BigDecimal("20.0000")),
             eq(TEST_TRANSACTION_ID),
             contains("Cashback")
         );
@@ -215,7 +215,7 @@ class CashbackSagaOrchestratorTest {
 
         CashbackSagaContext context = new CashbackSagaContext(groceryRequest);
 
-        assertEquals(new BigDecimal("20.00"), context.getAmount());
+        assertEquals(new BigDecimal("20.0000"), context.getAmount());
 
         // DINING category = 3%
         CreateCashbackRequest diningRequest = new CreateCashbackRequest(
@@ -225,7 +225,7 @@ class CashbackSagaOrchestratorTest {
 
         CashbackSagaContext diningContext = new CashbackSagaContext(diningRequest);
 
-        assertEquals(new BigDecimal("30.00"), diningContext.getAmount());
+        assertEquals(new BigDecimal("30.0000"), diningContext.getAmount());
 
         // SHOPPING category = 1.5%
         CreateCashbackRequest shoppingRequest = new CreateCashbackRequest(
@@ -235,7 +235,7 @@ class CashbackSagaOrchestratorTest {
 
         CashbackSagaContext shoppingContext = new CashbackSagaContext(shoppingRequest);
 
-        assertEquals(new BigDecimal("15.00"), shoppingContext.getAmount());
+        assertEquals(new BigDecimal("15.0000"), shoppingContext.getAmount());
 
         // Default category = 1%
         CreateCashbackRequest defaultRequest = new CreateCashbackRequest(
@@ -245,7 +245,20 @@ class CashbackSagaOrchestratorTest {
 
         CashbackSagaContext defaultContext = new CashbackSagaContext(defaultRequest);
 
-        assertEquals(new BigDecimal("10.00"), defaultContext.getAmount());
+        assertEquals(new BigDecimal("10.0000"), defaultContext.getAmount());
+    }
+
+    @Test
+    void testSagaContext_PreservesFourDecimalPlaces() {
+        // 10005.50 x 1% (OTHER) = 100.0550 — scale 2 would round to 100.06 (HALF_EVEN);
+        // money standard DECIMAL(19,4) must keep 100.0550.
+        CreateCashbackRequest req = new CreateCashbackRequest(
+            TEST_ACCOUNT_ID, TEST_TRANSACTION_ID,
+            new BigDecimal("10005.50"), "MERCHANT001", "OTHER", null
+        );
+        CashbackSagaContext ctx = new CashbackSagaContext(req);
+        assertEquals(4, ctx.getAmount().scale());
+        assertEquals(new BigDecimal("100.0550"), ctx.getAmount());
     }
 
     @Test

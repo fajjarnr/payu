@@ -162,7 +162,7 @@ class CashbackServiceTest {
 
         CashbackCommand capturedContext = contextCaptor.getValue();
         assertEquals(TEST_ACCOUNT_ID, capturedContext.accountId());
-        assertEquals(new BigDecimal("20.00"), new CashbackSagaContext(request).getAmount());
+        assertEquals(new BigDecimal("20.0000"), new CashbackSagaContext(request).getAmount());
     }
 
     @Test
@@ -199,8 +199,8 @@ class CashbackServiceTest {
         assertEquals(new BigDecimal("2.0000"), result.getPercentage());
 
         CashbackCommand capturedContext = contextCaptor.getValue();
-        assertEquals(new BigDecimal("20.00"), new CashbackSagaContext(request).getAmount(),
-            "GROCERY category should calculate 2% of 1000.00 = 20.00");
+        assertEquals(new BigDecimal("20.0000"), new CashbackSagaContext(request).getAmount(),
+            "GROCERY category should calculate 2% of 1000.00 = 20.0000");
     }
 
     @Test
@@ -237,8 +237,8 @@ class CashbackServiceTest {
         assertEquals(new BigDecimal("3.0000"), result.getPercentage());
 
         CashbackCommand capturedContext = contextCaptor.getValue();
-        assertEquals(new BigDecimal("30.00"), new CashbackSagaContext(request).getAmount(),
-            "DINING category should calculate 3% of 1000.00 = 30.00");
+        assertEquals(new BigDecimal("30.0000"), new CashbackSagaContext(request).getAmount(),
+            "DINING category should calculate 3% of 1000.00 = 30.0000");
     }
 
     @Test
@@ -275,8 +275,8 @@ class CashbackServiceTest {
         assertEquals(new BigDecimal("1.5000"), result.getPercentage());
 
         CashbackCommand capturedContext = contextCaptor.getValue();
-        assertEquals(new BigDecimal("15.00"), new CashbackSagaContext(request).getAmount(),
-            "SHOPPING category should calculate 1.5% of 1000.00 = 15.00");
+        assertEquals(new BigDecimal("15.0000"), new CashbackSagaContext(request).getAmount(),
+            "SHOPPING category should calculate 1.5% of 1000.00 = 15.0000");
     }
 
     @Test
@@ -313,8 +313,8 @@ class CashbackServiceTest {
         assertEquals(new BigDecimal("1.0000"), result.getPercentage());
 
         CashbackCommand capturedContext = contextCaptor.getValue();
-        assertEquals(new BigDecimal("10.00"), new CashbackSagaContext(request).getAmount(),
-            "DEFAULT (OTHER) category should calculate 1% of 1000.00 = 10.00");
+        assertEquals(new BigDecimal("10.0000"), new CashbackSagaContext(request).getAmount(),
+            "DEFAULT (OTHER) category should calculate 1% of 1000.00 = 10.0000");
     }
 
     @Test
