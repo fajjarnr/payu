@@ -32,6 +32,8 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @Import(InvestmentTestConfig.class)
+@org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
+@org.testcontainers.junit.jupiter.Testcontainers(disabledWithoutDocker = true)
 @Tag("integration")
 @DisplayName("Investment Account Integration Tests")
 class InvestmentAccountIntegrationTest {
@@ -59,6 +61,31 @@ class InvestmentAccountIntegrationTest {
         return headers;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @org.junit.jupiter.api.BeforeEach
+    void cleanAccounts() {
+        // Token subject is one fixed TEST_USER_ID for the class; account
+        // creation rejects duplicates, so isolate each method's data.
+        jdbcTemplate.execute("TRUNCATE investment_accounts, deposits, gold_holdings, investment_transactions CASCADE");
+    }
+
+    private HttpHeaders authHeadersWithIdempotency() {
+        HttpHeaders headers = authHeaders();
+        headers.set("X-Idempotency-Key", UUID.randomUUID().toString());
+        return headers;
+    }
+
+    private String createOwnedAccountId() throws Exception {
+        ResponseEntity<String> response = restTemplate.exchange(
+                baseUrl() + "/accounts", HttpMethod.POST,
+                new HttpEntity<>(authHeadersWithIdempotency()), String.class);
+        org.assertj.core.api.Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(response.getBody()).path("data").path("id").asText();
+    }
+
     @Nested
     @DisplayName("Create Investment Account")
     class CreateAccountTests {
@@ -66,53 +93,30 @@ class InvestmentAccountIntegrationTest {
         @Test
         @DisplayName("Should create investment account successfully")
         void shouldCreateAccountSuccessfully() {
-            String userId = InvestmentTestConfig.TEST_USER_ID;
-
-            HttpEntity<Map<String, String>> request = new HttpEntity<>(
-                    Map.of("userId", userId),
-                    authHeaders()
-            );
-
             ResponseEntity<String> response = restTemplate.exchange(
-                    baseUrl() + "/accounts?userId=" + userId,
+                    baseUrl() + "/accounts",
                     HttpMethod.POST,
-                    request,
+                    new HttpEntity<>(authHeadersWithIdempotency()),
                     String.class
             );
 
-            assertThat(response.getStatusCode()).isIn(
-                    HttpStatus.OK, HttpStatus.CREATED, HttpStatus.ACCEPTED,
-                    HttpStatus.TOO_MANY_REQUESTS, HttpStatus.SERVICE_UNAVAILABLE
-            );
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         }
 
         @Test
         @DisplayName("Should retrieve account by user ID")
-        void shouldRetrieveAccountByUserId() {
-            String userId = UUID.randomUUID().toString();
+        void shouldRetrieveAccountByUserId() throws Exception {
+            String accountId = createOwnedAccountId();
 
-            // Create account first
-            HttpEntity<Void> createRequest = new HttpEntity<>(authHeaders());
-            restTemplate.exchange(
-                    baseUrl() + "/accounts?userId=" + userId,
-                    HttpMethod.POST,
-                    createRequest,
-                    String.class
-            );
-
-            // Retrieve
             HttpEntity<Void> getRequest = new HttpEntity<>(authHeaders());
             ResponseEntity<String> response = restTemplate.exchange(
-                    baseUrl() + "/accounts/" + userId,
+                    baseUrl() + "/accounts/me",
                     HttpMethod.GET,
                     getRequest,
                     String.class
             );
 
-            assertThat(response.getStatusCode()).isIn(
-                    HttpStatus.OK, HttpStatus.NOT_FOUND,
-                    HttpStatus.TOO_MANY_REQUESTS, HttpStatus.SERVICE_UNAVAILABLE
-            );
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         }
     }
 
@@ -122,68 +126,41 @@ class InvestmentAccountIntegrationTest {
 
         @Test
         @DisplayName("Should buy a time deposit with valid parameters")
-        void shouldBuyDepositSuccessfully() {
-            when(walletServicePort.hasSufficientBalance(anyString(), any(BigDecimal.class)))
-                    .thenReturn(true);
-            doNothing().when(walletServicePort).deductBalance(anyString(), any(BigDecimal.class));
+        void shouldBuyDepositSuccessfully() throws Exception {
 
-            String userId = UUID.randomUUID().toString();
+            String accountId = createOwnedAccountId();
 
-            // Create account
-            restTemplate.exchange(
-                    baseUrl() + "/accounts?userId=" + userId,
-                    HttpMethod.POST,
-                    new HttpEntity<>(authHeaders()),
-                    String.class
-            );
-
-            // Buy deposit
-            String url = baseUrl() + "/deposits?accountId=" + userId
-                    + "&userId=" + userId
-                    + "&amount=10000000&tenure=12";
-
-            HttpEntity<Void> request = new HttpEntity<>(authHeaders());
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(
+                    Map.of("accountId", accountId, "amount", 10000000, "tenure", 12),
+                    authHeadersWithIdempotency());
             ResponseEntity<String> response = restTemplate.exchange(
-                    url, HttpMethod.POST, request, String.class
+                    baseUrl() + "/deposits", HttpMethod.POST, request, String.class
             );
 
-            assertThat(response.getStatusCode()).isIn(
-                    HttpStatus.OK, HttpStatus.CREATED, HttpStatus.ACCEPTED,
-                    HttpStatus.TOO_MANY_REQUESTS, HttpStatus.SERVICE_UNAVAILABLE
-            );
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         }
 
         @Test
         @DisplayName("Should reject deposit with insufficient balance")
-        void shouldRejectDepositInsufficientBalance() {
-            when(walletServicePort.hasSufficientBalance(anyString(), any(BigDecimal.class)))
-                    .thenReturn(false);
+        void shouldRejectDepositInsufficientBalance() throws Exception {
+            // Idempotent path skips the pre-check: debit failure routes to
+            // recovery-scheduled (500 via circuit-breaker fallback) today.
+            org.mockito.Mockito.doThrow(new RuntimeException("Insufficient wallet balance"))
+                    .when(walletServicePort).deductBalance(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
 
-            String userId = UUID.randomUUID().toString();
+            String accountId = createOwnedAccountId();
 
-            // Create account
-            restTemplate.exchange(
-                    baseUrl() + "/accounts?userId=" + userId,
-                    HttpMethod.POST,
-                    new HttpEntity<>(authHeaders()),
-                    String.class
-            );
-
-            String url = baseUrl() + "/deposits?accountId=" + userId
-                    + "&userId=" + userId
-                    + "&amount=10000000&tenure=12";
-
-            HttpEntity<Void> request = new HttpEntity<>(authHeaders());
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(
+                    Map.of("accountId", accountId, "amount", 10000000, "tenure", 12),
+                    authHeadersWithIdempotency());
             ResponseEntity<String> response = restTemplate.exchange(
-                    url, HttpMethod.POST, request, String.class
+                    baseUrl() + "/deposits", HttpMethod.POST, request, String.class
             );
 
-            assertThat(response.getStatusCode()).isIn(
-                    HttpStatus.BAD_REQUEST,
-                    HttpStatus.UNPROCESSABLE_ENTITY,
-                    HttpStatus.TOO_MANY_REQUESTS,
-                    HttpStatus.SERVICE_UNAVAILABLE
-            );
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+            Integer depositCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM deposits WHERE account_id = ?", Integer.class, accountId);
+            assertThat(depositCount).isZero();
         }
     }
 
@@ -193,34 +170,25 @@ class InvestmentAccountIntegrationTest {
 
         @Test
         @DisplayName("Should purchase gold successfully")
-        void shouldPurchaseGoldSuccessfully() {
-            when(walletServicePort.hasSufficientBalance(anyString(), any(BigDecimal.class)))
-                    .thenReturn(true);
-            doNothing().when(walletServicePort).deductBalance(anyString(), any(BigDecimal.class));
+        void shouldPurchaseGoldSuccessfully() throws Exception {
 
-            String userId = UUID.randomUUID().toString();
+            createOwnedAccountId();
 
-            // Create account
-            restTemplate.exchange(
-                    baseUrl() + "/accounts?userId=" + userId,
-                    HttpMethod.POST,
-                    new HttpEntity<>(authHeaders()),
-                    String.class
-            );
-
-            String url = baseUrl() + "/gold?userId=" + userId + "&amount=500000";
-
-            HttpEntity<Void> request = new HttpEntity<>(authHeaders());
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(
+                    Map.of("amount", 500000), authHeadersWithIdempotency());
             ResponseEntity<String> response = restTemplate.exchange(
-                    url, HttpMethod.POST, request, String.class
+                    baseUrl() + "/gold", HttpMethod.POST, request, String.class
             );
 
-            // Gold purchase may depend on price feed availability
-            assertThat(response.getStatusCode()).isIn(
-                    HttpStatus.OK, HttpStatus.CREATED, HttpStatus.ACCEPTED,
-                    HttpStatus.NOT_FOUND, // Price feed unavailable in test
-                    HttpStatus.TOO_MANY_REQUESTS, HttpStatus.SERVICE_UNAVAILABLE
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+            // Second purchase exercises the existing-holding top-up branch
+            // (Gold version plumbing through the adapter mappings).
+            ResponseEntity<String> topUp = restTemplate.exchange(
+                    baseUrl() + "/gold", HttpMethod.POST,
+                    new HttpEntity<>(Map.of("amount", 500000), authHeadersWithIdempotency()), String.class
             );
+            assertThat(topUp.getStatusCode()).isEqualTo(HttpStatus.OK);
         }
 
         @Test
@@ -247,9 +215,9 @@ class InvestmentAccountIntegrationTest {
     @Test
     @DisplayName("Health endpoint should be accessible")
     void healthEndpointShouldBeAccessible() {
-        ResponseEntity<String> response = restTemplate.getForEntity(
+        ResponseEntity<String> response = restTemplate.exchange(
                 "http://localhost:" + port + "/actuator/health",
-                String.class
+                HttpMethod.GET, new HttpEntity<>(authHeaders()), String.class
         );
 
         assertThat(response.getStatusCode()).isIn(

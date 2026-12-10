@@ -96,7 +96,7 @@ public class InvestmentPersistenceAdapter implements InvestmentPersistencePort {
     @Transactional
     public Gold saveGold(Gold gold) {
         GoldEntity entity = toGoldEntity(gold);
-        GoldEntity savedEntity = goldRepository.save(entity);
+        GoldEntity savedEntity = goldRepository.saveAndFlush(entity);
         return toGoldDomain(savedEntity);
     }
 
@@ -132,7 +132,9 @@ public class InvestmentPersistenceAdapter implements InvestmentPersistencePort {
     @Override
     @Transactional
     public InvestmentOperation saveInvestmentOperation(InvestmentOperation operation) {
-        return toOperationDomain(operationRepository.save(toOperationEntity(operation)));
+        // Flush so the returned domain carries the post-increment @Version;
+        // callers re-save the same operation later in the purchase flow.
+        return toOperationDomain(operationRepository.saveAndFlush(toOperationEntity(operation)));
     }
 
     @Override
@@ -304,6 +306,7 @@ public class InvestmentPersistenceAdapter implements InvestmentPersistencePort {
                 .lastPriceUpdate(entity.getLastPriceUpdate())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
+                .version(entity.getVersion())
                 .build();
     }
 
@@ -319,6 +322,7 @@ public class InvestmentPersistenceAdapter implements InvestmentPersistencePort {
                 .lastPriceUpdate(domain.getLastPriceUpdate())
                 .createdAt(domain.getCreatedAt())
                 .updatedAt(domain.getUpdatedAt())
+                .version(domain.getVersion())
                 .build();
     }
 

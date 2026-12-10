@@ -42,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 )
 @ContextConfiguration(initializers = InvestmentIntegrationTest.ContainerInitializer.class)
 @Testcontainers(disabledWithoutDocker = true)
+@org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Investment Service Integration Tests")

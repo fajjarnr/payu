@@ -27,4 +27,5 @@ public class Gold {
     private LocalDateTime lastPriceUpdate;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Long version;
 }

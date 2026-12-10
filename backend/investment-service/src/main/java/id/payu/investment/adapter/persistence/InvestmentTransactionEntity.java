@@ -19,7 +19,6 @@ import id.payu.security.annotation.SensitivityLevel;
 public class InvestmentTransactionEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Sensitive(value = SensitivityLevel.HIGH)

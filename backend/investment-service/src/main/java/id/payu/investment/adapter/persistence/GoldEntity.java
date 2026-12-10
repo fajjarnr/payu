@@ -17,7 +17,6 @@ import java.util.UUID;
 public class GoldEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "user_id", nullable = false, unique = true)

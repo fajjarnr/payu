@@ -17,7 +17,6 @@ import java.util.UUID;
 public class DepositEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "account_id", nullable = false)

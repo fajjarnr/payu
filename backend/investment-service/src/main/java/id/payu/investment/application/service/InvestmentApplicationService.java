@@ -150,7 +150,7 @@ public class InvestmentApplicationService implements
 
         boolean walletDebitConfirmed = false;
         try {
-            debitWallet(userId, amount, operation);
+            operation = debitWallet(userId, amount, operation);
             walletDebitConfirmed = true;
 
             LocalDateTime now = LocalDateTime.now();
@@ -264,7 +264,7 @@ public class InvestmentApplicationService implements
 
         boolean walletDebitConfirmed = false;
         try {
-            debitWallet(userId, amount, operation);
+            operation = debitWallet(userId, amount, operation);
             walletDebitConfirmed = true;
 
             BigDecimal price = operation != null && operation.getPrice() != null
@@ -359,7 +359,7 @@ public class InvestmentApplicationService implements
 
         boolean walletDebitConfirmed = false;
         try {
-            debitWallet(userId, amount, operation);
+            operation = debitWallet(userId, amount, operation);
             walletDebitConfirmed = true;
 
             Gold gold = investmentPersistencePort.findGoldByUserId(userId).orElse(null);
@@ -554,16 +554,19 @@ public class InvestmentApplicationService implements
         }
     }
 
-    private void debitWallet(String userId, BigDecimal amount, InvestmentOperation operation) {
+    private InvestmentOperation debitWallet(String userId, BigDecimal amount, InvestmentOperation operation) {
         if (operation == null) {
             walletServicePort.deductBalance(userId, amount);
-            return;
+            return null;
         }
         if (operation.getStatus() == InvestmentOperationStatus.DEBIT_REQUESTED) {
             walletServicePort.deductBalance(userId, amount, operation.getDebitReference());
             operation.markDebited();
-            investmentPersistencePort.saveInvestmentOperation(operation);
+            // Return the saved copy: its version is refreshed, the caller's
+            // snapshot would merge stale and fail optimistic locking later.
+            return investmentPersistencePort.saveInvestmentOperation(operation);
         }
+        return operation;
     }
 
     private <T> CompletableFuture<T> failedPurchase(String kind, String userId, BigDecimal amount,

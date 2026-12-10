@@ -17,7 +17,6 @@ import java.util.UUID;
 public class MutualFundEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "code", nullable = false, unique = true, length = 20)
