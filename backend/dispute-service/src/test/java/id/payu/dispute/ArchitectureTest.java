@@ -41,6 +41,7 @@ class ArchitectureTest {
                 .layer("Adapter.Persistence").definedBy("..adapter.persistence..")
                 .layer("Adapter.Client").definedBy("..adapter.client..")
                 .layer("Adapter.Messaging").definedBy("..adapter.messaging..")
+                .layer("Adapter.Storage").definedBy("..adapter.storage..")
                 .layer("Application").definedBy("..application..")
                 .layer("Domain").definedBy("..domain..")
                 .layer("Config").definedBy("..config..")
@@ -49,8 +50,9 @@ class ArchitectureTest {
                 .whereLayer("Adapter.Persistence").mayOnlyBeAccessedByLayers("Application")
                 .whereLayer("Adapter.Client").mayNotBeAccessedByAnyLayer()
                 .whereLayer("Adapter.Messaging").mayNotBeAccessedByAnyLayer()
+                .whereLayer("Adapter.Storage").mayNotBeAccessedByAnyLayer()
                 .whereLayer("Application").mayOnlyBeAccessedByLayers("Adapter.Web")
-                .whereLayer("Domain").mayOnlyBeAccessedByLayers("Adapter.Web", "Adapter.Persistence", "Adapter.Client", "Adapter.Messaging", "Application", "Dto")
+                .whereLayer("Domain").mayOnlyBeAccessedByLayers("Adapter.Web", "Adapter.Persistence", "Adapter.Client", "Adapter.Messaging", "Adapter.Storage", "Application", "Dto")
                 .whereLayer("Dto").mayOnlyBeAccessedByLayers("Adapter.Web", "Adapter.Client", "Application")
                 .check(classes);
     }

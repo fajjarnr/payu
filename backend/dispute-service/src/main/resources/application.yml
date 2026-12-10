@@ -102,6 +102,16 @@ payu:
     redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
+  dispute:
+    # ADR-0054 dispute evidence S3 (env-backed; empty bucket = fail-closed)
+    evidence:
+      s3:
+        bucket: ${DISPUTE_EVIDENCE_S3_BUCKET:}
+        region: ${DISPUTE_EVIDENCE_S3_REGION:ap-southeast-1}
+        endpoint: ${DISPUTE_EVIDENCE_S3_ENDPOINT:}
+        access-key: ${DISPUTE_EVIDENCE_S3_ACCESS_KEY:}
+        secret-key: ${DISPUTE_EVIDENCE_S3_SECRET_KEY:}
+        prefix: ${DISPUTE_EVIDENCE_S3_PREFIX:disputes/}
 
 # OpenTelemetry
 otel:
