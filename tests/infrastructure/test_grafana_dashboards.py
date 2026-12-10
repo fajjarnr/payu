@@ -4,7 +4,6 @@ Standalone tests for Grafana dashboards - no docker-compose required
 
 import os
 import json
-import pytest
 
 
 class TestGrafanaDashboards:
@@ -37,7 +36,7 @@ class TestGrafanaDashboards:
                 try:
                     dashboard = json.load(f)
                 except json.JSONDecodeError as e:
-                    pytest.fail(f"Dashboard file {dashboard_file} contains invalid JSON: {e}")
+                    raise AssertionError(f"Dashboard file {dashboard_file} contains invalid JSON: {e}")
 
     def test_dashboard_structure_valid(self):
         """Test that dashboards have required structure"""

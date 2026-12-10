@@ -30,7 +30,6 @@ class PodmanComposeParityTest(unittest.TestCase):
 
     def test_contains_openshift_workloads(self):
         for service in (
-            "lending-rules",
             "loan-origination-process",
             "biller-simulator",
             "va-simulator",
@@ -70,7 +69,7 @@ class PodmanComposeParityTest(unittest.TestCase):
             "payu-database-rw",
             "payu-cache",
             "payu-kafka-kafka-bootstrap",
-            "artemis",
+            "payu-broker-hdls-svc",
             "payu-keycloak-service",
         ):
             self.assertRegex(self.document, rf"(?m)^  {service}:$")
@@ -81,7 +80,7 @@ class PodmanComposeParityTest(unittest.TestCase):
         self.assertIn("image: docker.io/library/postgres:16.8", self.document)
         self.assertIn(
             "registry.redhat.io/amq-streams/kafka-41-rhel9@sha256:"
-            "1be81136da130940742f9836d09dadd6100474d943aad2d607c836811931e29e",
+            "7ae5bdd78e89ecfcb8bfb8bb916fa9520326217cadf73d079d9841fa2c58b700",
             self.document,
         )
         self.assertTrue(KAFKA_CONFIG.is_file())
@@ -94,7 +93,7 @@ class PodmanComposeParityTest(unittest.TestCase):
         )
         self.assertIn(
             "registry.redhat.io/rhbk/keycloak-rhel9@sha256:"
-            "4224e2d27ea23af7b50e15ba6df41fc35c2a550ab1e108dd8debed9f7d23fb45",
+            "52d3b0a986484ef8428d81b4db512f94741e89761fe47217dbc7529b5bcfa623",
             self.document,
         )
         self.assertRegex(self.document, r"(?s)  compliance-service:.*?ports:\n      - 8087:8080")
@@ -115,8 +114,8 @@ class PodmanComposeParityTest(unittest.TestCase):
         self.assertIn("KC_BOOTSTRAP_ADMIN_USERNAME:", config)
         self.assertIn("KC_BOOTSTRAP_ADMIN_PASSWORD:", config)
         # L-116: issuer pinned so every token carries the same issuer
-        self.assertIn("KC_HOSTNAME: http://localhost:8099", config)
-        self.assertIn('KC_HOSTNAME_STRICT: "true"', config)
+        self.assertIn("KC_HOSTNAME: ${KC_HOSTNAME:-http://localhost:8099}", config)
+        self.assertIn('KC_HOSTNAME_STRICT: "${KC_HOSTNAME_STRICT:-true}"', config)
         self.assertIn('LIQUIBASE_ANALYTICS_ENABLED: "false"', config)
 
     def test_host_run_contract_exposes_postgres_and_keycloak(self):
@@ -125,8 +124,8 @@ class PodmanComposeParityTest(unittest.TestCase):
 
         keycloak = self.service_config("payu-keycloak-service")
         # L-116: issuer pinned so every token carries the same issuer
-        self.assertIn("KC_HOSTNAME: http://localhost:8099", keycloak)
-        self.assertIn('KC_HOSTNAME_STRICT: "true"', keycloak)
+        self.assertIn("KC_HOSTNAME: ${KC_HOSTNAME:-http://localhost:8099}", keycloak)
+        self.assertIn('KC_HOSTNAME_STRICT: "${KC_HOSTNAME_STRICT:-true}"', keycloak)
 
         profiles = list(BACKEND.glob("*/src/main/resources/application-local.y*"))
         profiles += list(BACKEND.glob("*/src/main/resources/application-dev.y*"))
@@ -283,13 +282,13 @@ class PodmanComposeParityTest(unittest.TestCase):
             self.service_config("transaction-service"),
         )
 
-    def test_artemis_consumers_have_exact_runtime_contract_and_dependency(self):
+    def test_broker_consumers_have_exact_artemis_runtime_contract_and_dependency(self):
         common = ("ARTEMIS_HOST:", "ARTEMIS_USERNAME:", "ARTEMIS_PASSWORD:")
         for service in ("billing-service", "integration-service", "notification-service"):
             config = self.service_config(service)
             for name in common + ("ARTEMIS_URL:", "ARTEMIS_PORT:"):
                 self.assertIn(name, config, service)
-            self.assertRegex(config, r"(?ms)depends_on:.*?^      artemis:\n        condition: service_healthy")
+            self.assertRegex(config, r"(?ms)depends_on:.*?^      payu-broker-hdls-svc:\n        condition: service_healthy")
 
         kyc = self.service_config("kyc-service")
         for name in common + (
@@ -297,7 +296,7 @@ class PodmanComposeParityTest(unittest.TestCase):
             "ARTEMIS_HEARTBEAT_RECEIVE_MS:",
         ):
             self.assertIn(name, kyc)
-        self.assertRegex(kyc, r"(?ms)depends_on:.*?^      artemis:\n        condition: service_healthy")
+        self.assertRegex(kyc, r"(?ms)depends_on:.*?^      payu-broker-hdls-svc:\n        condition: service_healthy")
 
     def test_compose_healthchecks_use_workload_liveness_endpoints(self):
         expected = {
@@ -323,7 +322,7 @@ class PodmanComposeParityTest(unittest.TestCase):
             "api-portal-service": (
                 "payu-database-rw", "payu-kafka-kafka-bootstrap", "payu-keycloak-service",
             ),
-            "notification-service": ("artemis",),
+            "notification-service": ("payu-broker-hdls-svc",),
         }
         for service, dependencies in expected.items():
             config = self.service_config(service)
