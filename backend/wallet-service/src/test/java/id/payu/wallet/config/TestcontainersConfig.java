@@ -3,16 +3,13 @@ package id.payu.wallet.config;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
-import org.testcontainers.containers.KafkaContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
 
 /**
  * Testcontainers configuration for integration tests.
  *
- * This configuration class provides Docker containers for integration testing:
- * - PostgreSQL 16 for database testing
- * - Kafka for event streaming testing
+ * This configuration class provides the PostgreSQL container for integration testing:
+ *
  *
  * Usage: Import this configuration in integration tests that need Docker containers.
  *
@@ -20,6 +17,11 @@ import org.testcontainers.utility.DockerImageName;
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfig {
+
+    public static final PostgreSQLContainer<?> POSTGRESQL = new PostgreSQLContainer<>("postgres:16-alpine")
+            .withDatabaseName("wallet_test")
+            .withUsername("test")
+            .withPassword("test");
 
     /**
      * PostgreSQL container for database integration tests.
@@ -29,17 +31,7 @@ public class TestcontainersConfig {
     @Bean
     @ServiceConnection
     public PostgreSQLContainer<?> postgreSQLContainer() {
-        return new PostgreSQLContainer<>("postgres:16-alpine")
-                .withDatabaseName("wallet_test")
-                .withUsername("test")
-                .withPassword("test");
+        return POSTGRESQL;
     }
 
-    /**
-     * Kafka container for messaging integration tests.
-     */
-    @Bean
-    public KafkaContainer kafkaContainer() {
-        return new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.0"));
-    }
 }

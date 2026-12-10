@@ -14,7 +14,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import com.zaxxer.hikari.HikariDataSource;
 import id.payu.wallet.application.service.WalletService;
 import java.math.BigDecimal;
 
@@ -61,7 +60,8 @@ class TransactionalPoolAutoCommitTest {
     TransactionTemplate transactionTemplate;
 
     @Autowired
-    HikariDataSource dataSource;
+    @org.springframework.beans.factory.annotation.Qualifier("primaryDataSource")
+    javax.sql.DataSource dataSource;
 
     @BeforeEach
     void seedWallet() {

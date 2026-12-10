@@ -55,6 +55,7 @@ public abstract class ContractVerifierBase {
                 .claim("account_id", ACCOUNT_ID)
                 .claim("sub", ACCOUNT_ID)
                 .claim("azp", "payu-backend")
+                .claim("preferred_username", "service-account-payu-backend")
                 .build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
 

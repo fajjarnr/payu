@@ -14,6 +14,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -33,8 +36,23 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = {"payu.grpc.server.port=0"})
 @Import(TestcontainersConfig.class)
+@Testcontainers(disabledWithoutDocker = true)
 @DisplayName("QAMVP-007 — escrow journey (real PostgreSQL)")
 class EscrowServiceIntegrationTest {
+
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        // App binds spring.datasource.primary.hikari.*; plain spring.datasource.url is ignored.
+        registry.add("spring.datasource.primary.hikari.jdbc-url", () -> {
+            if (!TestcontainersConfig.POSTGRESQL.isRunning()) {
+                TestcontainersConfig.POSTGRESQL.start();
+            }
+            return TestcontainersConfig.POSTGRESQL.getJdbcUrl();
+        });
+        registry.add("spring.datasource.primary.hikari.username", TestcontainersConfig.POSTGRESQL::getUsername);
+        registry.add("spring.datasource.primary.hikari.password", TestcontainersConfig.POSTGRESQL::getPassword);
+        registry.add("spring.datasource.primary.hikari.driver-class-name", () -> "org.postgresql.Driver");
+    }
 
     @Autowired
     private EscrowService escrowService;

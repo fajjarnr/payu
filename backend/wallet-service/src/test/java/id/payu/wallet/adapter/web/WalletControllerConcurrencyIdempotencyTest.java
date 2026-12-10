@@ -65,10 +65,14 @@ class WalletControllerConcurrencyIdempotencyTest {
     }
 
     private static void withAuthenticatedWalletOwner(Runnable action) {
+        // SEC-WALLET-001 trusted shape: azp matches WalletController ctor arg
+        // ("payu-backend" in buildMockMvc) + explicit service-account username.
         var jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("test-token")
                 .header("alg", "none")
                 .claim("account_id", ACCOUNT_ID)
                 .claim("sub", ACCOUNT_ID)
+                .claim("azp", "payu-backend")
+                .claim("preferred_username", "service-account-payu-backend")
                 .build();
         var auth = new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jwt);
         var context = org.springframework.security.core.context.SecurityContextHolder.createEmptyContext();
