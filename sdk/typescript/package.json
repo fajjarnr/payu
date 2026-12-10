@@ -1,6 +1,6 @@
 {
   "name": "@payu/sdk",
-  "version": "1.0.0",
+  "version": "1.18.74",
   "description": "PayU TypeScript SDK for payment gateway integration",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

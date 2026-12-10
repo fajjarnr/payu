@@ -20,9 +20,55 @@ npm install @payu/sdk
 <dependency>
     <groupId>id.payu</groupId>
     <artifactId>payu-java-sdk</artifactId>
-    <version>1.0.0</version>
+    <version>1.18.74</version>
 </dependency>
 ```
+
+### Python
+
+```bash
+pip install ./sdk/python   # or: uv pip install ./sdk/python
+```
+
+Client library version = generated API version (`1.18.74`, repo `VERSION`):
+TypeScript `@payu/sdk@1.18.74`, Java `id.payu:payu-java-sdk:1.18.74`,
+Python `payu_sdk==1.18.74`.
+
+## SDK generation (reproducible)
+
+Canonical spec snapshot: `sdk/openapi/payu-gateway.json` (36 paths surface of
+gateway-service `/q/openapi`, `info.version=1.18.74`; snapshot taken 2026-12-10
+from the running payu-dev gateway via `oc port-forward` with the admin cert
+context — the default kubeconfig context token was expired).
+Refresh the snapshot the same way (port-forward to `gateway-service` in
+payu-dev, GET `/q/openapi` YAML, convert to JSON, set `info.version` to repo
+`VERSION`), then regenerate:
+
+```bash
+bash scripts/generate-sdks.sh
+```
+
+- Generator pinned: `@openapitools/openapi-generator-cli` **7.28.0** via `npx`
+  (`version-manager set 7.28.0` once per machine; the npm wrapper version is
+  not installable as `@7.28.0`, the pin selects the generator jar version).
+- **Python** (`sdk/python/payu_sdk`): fully generated, committed. Post-process
+  in the script stamps `__version__`/`VERSION` from the spec version.
+  Smoke: import + `Configuration(host=...)` (needs pydantic>=2, urllib3,
+  python-dateutil — see `sdk/python/requirements.txt`).
+- **TypeScript**: hand-written facade (`src/client.ts`, `errors.ts`,
+  `interceptors/`) + hand-maintained `src/generated/api.ts|models.ts` are the
+  public API (`client.payments/transfers/wallets/transactions`). Trade-off
+  (explicit): the current gateway surface has no Payments/Wallets/Transfers
+  resources, so a raw typescript-axios regeneration would delete that public
+  API and break consumers/tests. The script therefore generates TS to
+  `/tmp/sdk-ts-gen` as reference only and does **not** overwrite the facade.
+  When the gateway exposes those resources, migrate the facade onto the
+  generated clients in one deliberate change.
+- **Java**: hand-written client (`sdk/java`) remains canonical; no generated
+  Java is emitted (same facade reason). Verified with `mvn test`.
+
+Verified 2026-12-10: TS jest 3/3, Java `mvn test` 8/8, Python import+config
+smoke OK (via `uv run --with pydantic` — host pip/apt unavailable in that env).
 
 ## Quick Start
 

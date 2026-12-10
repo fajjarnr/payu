@@ -62,7 +62,7 @@ export class PayUClient {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'X-PayU-SDK': 'typescript-1.0.0'
+        'X-PayU-SDK': 'typescript-1.18.74'
       }
     });
   }
