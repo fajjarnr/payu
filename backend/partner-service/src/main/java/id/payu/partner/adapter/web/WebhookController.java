@@ -244,4 +244,35 @@ public class WebhookController extends BaseController {
         Pageable pageable = PageRequest.of(page, Math.min(size, 100));
         return ok(webhookService.getDeliveries(partnerId, webhookId, pageable));
     }
+
+    @PostMapping("/{webhookId}/deliveries/{deliveryId}/replay")
+    @Operation(
+        summary = "Replay a webhook delivery",
+        description = "Resends the stored payload of one delivery under the same event id. "
+            + "No new event or delivery is created. A replay while a delivery attempt is "
+            + "in flight (DELIVERING) is a no-op."
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Delivery replayed",
+            content = @Content(schema = @Schema(implementation = ApiResponse.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "Webhook, delivery, or partner not found",
+            content = @Content(schema = @Schema(implementation = ApiResponse.class))
+        )
+    })
+    @SecurityRequirement(name = OpenApiConstants.SECURITY_SCHEME_BEARER)
+    @Audited(operation = AuditOperation.UPDATE, entityType = "WebhookDeliveryEntity", level = AuditLevel.WARN)
+    public ResponseEntity<?> replayDelivery(
+            @Parameter(description = "PartnerEntity ID", required = true)
+            @PathVariable Long partnerId,
+            @Parameter(description = "Webhook subscription ID", required = true)
+            @PathVariable Long webhookId,
+            @Parameter(description = "Webhook delivery ID", required = true)
+            @PathVariable Long deliveryId) {
+        return ok(webhookService.replayDelivery(partnerId, webhookId, deliveryId));
+    }
 }

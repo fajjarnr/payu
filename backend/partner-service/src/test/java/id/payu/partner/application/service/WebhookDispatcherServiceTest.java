@@ -36,6 +36,9 @@ class WebhookDispatcherServiceTest {
     private WebhookDeliveryRepository deliveryRepository;
 
     @Mock
+    private id.payu.partner.adapter.persistence.repository.WebhookAttemptRepository attemptRepository;
+
+    @Mock
     private HttpClient httpClient;
 
     private WebhookDispatcherService dispatcher;
@@ -47,7 +50,7 @@ class WebhookDispatcherServiceTest {
     void setUp() {
         webhookHandler = org.mockito.Mockito.mock(id.payu.api.common.webhook.WebhookHandler.class);
         dispatcher = new WebhookDispatcherService(subscriptionRepository, deliveryRepository,
-                httpClient, new WebhookUrlValidatorService(), java.util.List.of(webhookHandler));
+                attemptRepository, httpClient, new WebhookUrlValidatorService(), java.util.List.of(webhookHandler));
 
         partner = new PartnerEntity();
         partner.setId(1L);

@@ -1,7 +1,9 @@
 package id.payu.partner.application.service;
 
+import id.payu.partner.adapter.persistence.repository.WebhookAttemptRepository;
 import id.payu.partner.adapter.persistence.repository.WebhookDeliveryRepository;
 import id.payu.partner.adapter.persistence.repository.WebhookSubscriptionRepository;
+import id.payu.partner.adapter.persistence.entity.WebhookAttemptEntity;
 import id.payu.partner.adapter.persistence.entity.WebhookDeliveryEntity;
 import id.payu.partner.adapter.persistence.entity.WebhookSubscriptionEntity;
 import org.slf4j.Logger;
@@ -42,9 +44,12 @@ public class WebhookDispatcherService {
     private static final Logger log = LoggerFactory.getLogger(WebhookDispatcherService.class);
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final int MAX_RESPONSE_BODY_BYTES = 64 * 1024;
+    /** Envelope/header event format version (Fase 5B); bump on breaking payload change. */
+    static final String EVENT_VERSION = "1";
 
     private final WebhookSubscriptionRepository subscriptionRepository;
     private final WebhookDeliveryRepository deliveryRepository;
+    private final WebhookAttemptRepository attemptRepository;
     private final WebhookUrlValidatorService webhookUrlValidator;
     private final HttpClient httpClient;
     private final java.util.List<id.payu.api.common.webhook.WebhookHandler> webhookHandlers;
@@ -52,9 +57,10 @@ public class WebhookDispatcherService {
     @Autowired
     public WebhookDispatcherService(WebhookSubscriptionRepository subscriptionRepository,
                                     WebhookDeliveryRepository deliveryRepository,
+                                    WebhookAttemptRepository attemptRepository,
                                     WebhookUrlValidatorService webhookUrlValidator,
                                     org.springframework.beans.factory.ObjectProvider<java.util.List<id.payu.api.common.webhook.WebhookHandler>> webhookHandlersProvider) {
-        this(subscriptionRepository, deliveryRepository, HttpClient.newBuilder()
+        this(subscriptionRepository, deliveryRepository, attemptRepository, HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build(), webhookUrlValidator,
@@ -64,11 +70,13 @@ public class WebhookDispatcherService {
     // Visible for testing
     WebhookDispatcherService(WebhookSubscriptionRepository subscriptionRepository,
                              WebhookDeliveryRepository deliveryRepository,
+                             WebhookAttemptRepository attemptRepository,
                              HttpClient httpClient,
                              WebhookUrlValidatorService webhookUrlValidator,
                              java.util.List<id.payu.api.common.webhook.WebhookHandler> webhookHandlers) {
         this.subscriptionRepository = subscriptionRepository;
         this.deliveryRepository = deliveryRepository;
+        this.attemptRepository = attemptRepository;
         this.webhookUrlValidator = webhookUrlValidator;
         this.httpClient = httpClient;
         this.webhookHandlers = webhookHandlers != null ? webhookHandlers : java.util.List.of();
@@ -219,6 +227,7 @@ public class WebhookDispatcherService {
                     .header("Content-Type", "application/json")
                     .header("User-Agent", "PayU-Webhook/1.0")
                     .header("X-PayU-Event", delivery.getEventType())
+                    .header("X-PayU-Event-Version", EVENT_VERSION)
                     .header("X-PayU-Delivery-Id", String.valueOf(delivery.getId()))
                     .header("X-PayU-Event-Id", delivery.getEventId())
                     .header("X-PayU-Timestamp", timestamp)
@@ -258,7 +267,53 @@ public class WebhookDispatcherService {
                     delivery.getAttemptCount(), delivery.getMaxAttempts());
         }
 
+        recordAttempt(delivery);
         persistState(delivery);
+    }
+
+    /**
+     * Fase 5B: record one immutable per-attempt history row. Numbering is
+     * monotonic per delivery (count of prior attempts + 1) so a manual
+     * replay continues the sequence instead of restarting it.
+     */
+    private void recordAttempt(WebhookDeliveryEntity delivery) {
+        if (attemptRepository == null || delivery.getId() == null) {
+            return;
+        }
+        try {
+            long prior = attemptRepository.countByDelivery_Id(delivery.getId());
+            attemptRepository.save(new WebhookAttemptEntity(delivery,
+                    (int) prior + 1, delivery.getStatus().name(),
+                    delivery.getResponseCode(), delivery.getErrorMessage()));
+        } catch (Exception e) {
+            log.warn("Failed to record webhook attempt for delivery {}: {}",
+                    delivery.getId(), e.getMessage());
+        }
+    }
+
+    /**
+     * Fase 5B: manual replay of a single delivery. Resends the SAME stored
+     * payload under the SAME event id; never creates a new delivery/event.
+     * Concurrent replay while DELIVERING is a no-op (the in-flight attempt
+     * owns the delivery), which is the idempotency guard for double-submit.
+     * The retry budget is reset so an EXHAUSTED delivery can be retried by
+     * an operator; per-attempt history is preserved in webhook_attempts.
+     */
+    @Transactional
+    public WebhookDeliveryEntity replayDelivery(Long deliveryId) {
+        WebhookDeliveryEntity delivery = deliveryRepository.findById(deliveryId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Webhook delivery not found: " + deliveryId));
+        if (delivery.getStatus() == Status.DELIVERING) {
+            log.info("Replay skipped: delivery {} is DELIVERING (concurrent replay no-op)", deliveryId);
+            return delivery;
+        }
+        delivery.setStatus(Status.PENDING);
+        delivery.setAttemptCount(0);
+        delivery.setNextRetryAt(null);
+        delivery.setErrorMessage(null);
+        attemptDelivery(delivery, delivery.getSubscription());
+        return delivery;
     }
 
     /**
@@ -311,6 +366,7 @@ public class WebhookDispatcherService {
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("id", eventId);
         envelope.put("type", eventType);
+        envelope.put("version", EVENT_VERSION);
         envelope.put("created", Instant.now().toString());
         envelope.put("data", payload);
         return envelope;

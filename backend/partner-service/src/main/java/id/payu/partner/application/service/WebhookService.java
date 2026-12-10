@@ -39,15 +39,18 @@ public class WebhookService {
     private final WebhookDeliveryRepository deliveryRepository;
     private final PartnerRepository partnerRepository;
     private final WebhookUrlValidatorService webhookUrlValidator;
+    private final WebhookDispatcherService webhookDispatcher;
 
     public WebhookService(WebhookSubscriptionRepository subscriptionRepository,
                           WebhookDeliveryRepository deliveryRepository,
                           PartnerRepository partnerRepository,
-                          WebhookUrlValidatorService webhookUrlValidator) {
+                          WebhookUrlValidatorService webhookUrlValidator,
+                          WebhookDispatcherService webhookDispatcher) {
         this.subscriptionRepository = subscriptionRepository;
         this.deliveryRepository = deliveryRepository;
         this.partnerRepository = partnerRepository;
         this.webhookUrlValidator = webhookUrlValidator;
+        this.webhookDispatcher = webhookDispatcher;
     }
 
     /**
@@ -171,6 +174,27 @@ public class WebhookService {
         findSubscriptionForPartner(partnerId, subscriptionId);
         return deliveryRepository.findBySubscriptionIdOrderByCreatedAtDesc(subscriptionId, pageable)
                 .map(this::toDeliveryDTO);
+    }
+
+    /**
+     * Fase 5B: manual replay of one delivery (same payload, same event id).
+     * Ownership is verified against partner + subscription before delegating
+     * to the dispatcher, whose DELIVERING guard makes concurrent replays no-ops.
+     */
+    public WebhookDeliveryDTO replayDelivery(Long partnerId, Long subscriptionId, Long deliveryId) {
+        findSubscriptionForPartner(partnerId, subscriptionId);
+        WebhookDeliveryEntity delivery = deliveryRepository.findById(deliveryId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Webhook delivery not found: " + deliveryId));
+        if (delivery.getSubscription() == null
+                || !Objects.equals(delivery.getSubscription().getId(), subscriptionId)) {
+            throw new IllegalArgumentException(
+                    "Webhook delivery " + deliveryId + " does not belong to subscription " + subscriptionId);
+        }
+        WebhookDeliveryEntity replayed = webhookDispatcher.replayDelivery(deliveryId);
+        log.info("Replayed webhook delivery {} (subscription {} partner {})",
+                deliveryId, subscriptionId, partnerId);
+        return toDeliveryDTO(replayed);
     }
 
 

@@ -73,7 +73,7 @@ class PartnerIsolationMatrixTest {
 
         apiKeyService = new ApiKeyService(apiKeyRepository, partnerRepository);
         webhookService = new WebhookService(subscriptionRepository, deliveryRepository,
-                partnerRepository, new WebhookUrlValidatorService());
+                partnerRepository, new WebhookUrlValidatorService(), webhookDispatcher);
         paymentLinkService = new PaymentLinkService(paymentLinkRepository, partnerRepository,
                 webhookDispatcher, outboxService);
         merchantService = new MerchantService(merchantRepository, qrPaymentRepository,

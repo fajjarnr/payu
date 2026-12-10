@@ -172,7 +172,7 @@ class WebhookServiceTest {
             when(partnerRepository.findById(1L)).thenReturn(Optional.of(activePartner));
 
             WebhookService realValidatorService = new WebhookService(
-                    subscriptionRepository, deliveryRepository, partnerRepository, new WebhookUrlValidatorService());
+                    subscriptionRepository, deliveryRepository, partnerRepository, new WebhookUrlValidatorService(), null);
 
             assertThrows(IllegalArgumentException.class,
                     () -> realValidatorService.createSubscription(1L, dto));
