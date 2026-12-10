@@ -16,7 +16,7 @@ import java.util.Map;
 
 // ponytail: local-only stub; production uses the configured provider or fails closed.
 @Component
-@Profile("local")
+@Profile("local & !container")
 @ConditionalOnMissingBean(name = "realFxRateProvider")
 public class StubFxRateProviderAdapter implements FxRateProviderPort {
 

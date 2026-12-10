@@ -13,7 +13,7 @@ import java.util.Map;
  * Fail-closed provider used outside local/test until a real, audited provider is configured.
  */
 @Component
-@Profile("!local & !test")
+@Profile("!test & (!local | container)")
 @ConditionalOnMissingBean(name = "realFxRateProvider")
 public class UnavailableFxRateProviderAdapter implements FxRateProviderPort {
 

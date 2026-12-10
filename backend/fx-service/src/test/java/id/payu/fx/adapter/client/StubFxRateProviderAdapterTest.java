@@ -23,6 +23,6 @@ class StubFxRateProviderAdapterTest {
         Profile profile = StubFxRateProviderAdapter.class.getAnnotation(Profile.class);
 
         assertThat(profile).isNotNull();
-        assertThat(profile.value()).containsExactly("local");
+        assertThat(profile.value()).containsExactly("local & !container");
     }
 }
