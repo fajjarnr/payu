@@ -184,22 +184,38 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertIn('name: EXIT_CODE\n          value: "1"', pipeline)
         self.assertNotIn("onError: continue", pipeline)
 
-    def test_analytics_ci_is_reproducible_without_external_services(self) -> None:
-        workflow = (
-            REPO_ROOT / ".github/workflows/analytics-tests.yml"
-        ).read_text(encoding="utf-8")
+    def test_analytics_tekton_pipeline_supplies_reproducible_test_env(self) -> None:
+        # Successor to the deleted GitHub workflow (a92a27314: Tekton is the
+        # single CI source). Reproducibility now comes from the digest-pinned
+        # pytest image and self-supplied test env (conftest), not GH secrets.
+        tekton_root = REPO_ROOT / "infrastructure/platform/cicd/tekton"
+        pipeline = load_documents(
+            tekton_root / "pipelines/per-service/analytics-service-pipeline.yaml"
+        )[0]
+        tasks = {task["name"]: task for task in pipeline["spec"]["tasks"]}
+        self.assertEqual("pytest", tasks["test"]["taskRef"]["name"])
+        self.assertIn("test", tasks["build"].get("runAfter") or [])
+
+        pytest_task = load_documents(tekton_root / "tasks/pytest-task.yaml")[0]
+        params = {param["name"]: param for param in pytest_task["spec"]["params"]}
+        self.assertRegex(
+            params["PYTHON_IMAGE"]["default"],
+            r"@sha256:[0-9a-f]{64}$",
+        )
+
         pyproject = (
             REPO_ROOT / "backend/analytics-service/pyproject.toml"
         ).read_text(encoding="utf-8")
-
-        self.assertIn("SECRET_KEY: ci-test-${{ github.run_id }}-${{ github.sha }}", workflow)
-        self.assertIn('ENABLE_TRACING: "false"', workflow)
-        self.assertIn('ENABLE_METRICS: "false"', workflow)
-        self.assertIn("Faker==30.0.0", workflow)
         self.assertIn(
-            "asyncio_default_fixture_loop_scope = \"function\"",
+            'asyncio_default_fixture_loop_scope = "function"',
             pyproject,
         )
+
+        conftest = (
+            REPO_ROOT / "backend/analytics-service/tests/conftest.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn('os.environ.setdefault("SECRET_KEY"', conftest)
+        self.assertIn("@pytest.fixture(autouse=True)\ndef isolate_app_runtime", conftest)
 
     def test_mandatory_security_tasks_are_fail_closed(self) -> None:
         tasks = REPO_ROOT / "infrastructure/platform/cicd/tekton/tasks"
@@ -796,23 +812,6 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         }
         self.assertIn("payu-keycloak-client-secrets", resource_names)
 
-    def test_analytics_ci_supplies_required_test_environment_and_dependencies(self) -> None:
-        workflow = (
-            REPO_ROOT / ".github/workflows/analytics-tests.yml"
-        ).read_text(encoding="utf-8")
-        self.assertIn(
-            "SECRET_KEY: ci-test-${{ github.run_id }}-${{ github.sha }}",
-            workflow,
-        )
-        self.assertIn("Faker==30.0.0", workflow)
-
-        pyproject = (
-            REPO_ROOT / "backend/analytics-service/pyproject.toml"
-        ).read_text(encoding="utf-8")
-        self.assertIn(
-            'asyncio_default_fixture_loop_scope = "function"',
-            pyproject,
-        )
 
     def test_promoted_workloads_are_environment_isolated(self) -> None:
         environments = {
