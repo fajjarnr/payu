@@ -211,6 +211,12 @@
             <artifactId>api-commons</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
+        <!-- ADR-0063: AWS S3 SDK for WORM audit archive (same version as statement/dispute) -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>2.25.16</version>
+        </dependency>
     </dependencies>
 
     <dependencyManagement>

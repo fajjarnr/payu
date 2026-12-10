@@ -70,6 +70,7 @@ class ArchitectureTest {
                         "org.springframework..",
                         "org.slf4j..",
                         "lombok..",
+                        "software.amazon.awssdk..",
                         "jakarta..",
                         "io.swagger.."
                 )

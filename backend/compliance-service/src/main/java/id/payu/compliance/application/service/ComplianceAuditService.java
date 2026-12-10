@@ -30,6 +30,9 @@ public class ComplianceAuditService implements AuditReportUseCase {
 
     private final AuditReportPersistencePort persistencePort;
 
+    /** ADR-0063 seam: nullable in tests (DB-only when no archive bean wired). */
+    private id.payu.compliance.domain.port.out.AuditArchivePort auditArchivePort;
+
     @Override
     @CircuitBreaker(name = "compliance", fallbackMethod = "createAuditReportFallback")
     @Transactional
@@ -59,6 +62,16 @@ public class ComplianceAuditService implements AuditReportUseCase {
 
         AuditReport savedReport = persistencePort.save(report);
 
+
+        // ADR-0063: best-effort WORM archive AFTER the DB write; never fails the audit.
+        if (auditArchivePort != null) {
+            try {
+                auditArchivePort.archive(savedReport.getId(), merchantId, savedReport.getCreatedAt(),
+                        "{\"transactionId\":\"" + transactionId + "\",\"overallStatus\":\"" + overallStatus + "\"}");
+            } catch (Exception e) {
+                log.error("Audit archive failed (DB record retained): id={}, error={}", savedReport.getId(), e.getMessage());
+            }
+        }
         log.info("Audit report created with ID: {}, overall status: {}", savedReport.getId(), overallStatus);
 
         return savedReport;
