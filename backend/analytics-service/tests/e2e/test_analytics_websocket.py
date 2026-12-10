@@ -12,6 +12,19 @@ from app.websocket.connection_manager import manager  # noqa: E402
 
 
 
+@pytest.fixture(autouse=True)
+def _accept_test_jwt(monkeypatch):
+    """Test double for verify_jwt: prod verifies cryptographically against
+    Keycloak JWKS (AI-AUTH-001); these e2e tests mint unsigned tokens, so
+    derive sub from unverified claims purely to exercise handler binding."""
+    from jose import jwt as jose_jwt
+
+    async def _fake_verify(token):
+        return {"sub": jose_jwt.get_unverified_claims(token)["sub"]}
+
+    monkeypatch.setattr("app.jwt_auth.verify_jwt", _fake_verify)
+
+
 
 def _websocket_url(user_id: str) -> str:
     def encode_part(value: dict) -> str:

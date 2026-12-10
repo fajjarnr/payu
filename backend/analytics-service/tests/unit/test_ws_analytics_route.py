@@ -7,7 +7,6 @@ httpOnly session cookie) or the existing Keycloak `token` query param.
 The push payload is the existing DashboardEvent dump:
   {"event_type": "WALLET_BALANCE_CHANGED", "user_id", "timestamp", "data"}
 """
-import asyncio
 import base64
 import hashlib
 import hmac
@@ -126,8 +125,8 @@ def test_analytics_ws_receives_wallet_balance_changed(ws_client, ticket_secret, 
             "timestamp": "2026-10-13T00:00:00Z",
             "data": {"balance": "9970000.0000", "change_amount": "-30000.0000"},
         }
-        asyncio.get_event_loop().run_until_complete(
-            manager.broadcast_to_user(event, ACCOUNT, "WALLET_BALANCE_CHANGED")
+        ws_client.portal.call(
+            manager.broadcast_to_user, event, ACCOUNT, "WALLET_BALANCE_CHANGED"
         )
         msg = ws.receive_json()
         assert msg["event_type"] == "WALLET_BALANCE_CHANGED"

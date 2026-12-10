@@ -58,7 +58,10 @@ def _make_mock_request(*, with_limiter: bool = False):
         "client": ("127.0.0.1", 1234),
         "server": ("test", 80),
     }
-    request = Request(scope)
+    async def _receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    request = Request(scope, receive=_receive)
     request.state.request_id = "test-request-id"
     if with_limiter:
         app_mock = MagicMock()
