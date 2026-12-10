@@ -1,7 +1,50 @@
-# ADR-0032 EnvoyFilter / WasmPlugin for Istio ingressgateway (future mesh activation)
-# When payu-mesh (Sail OSSM 3.x) is live, this enforces Coraza at the gateway.
-# Until then, the SPOA Deployment (coraza-waf) serves traffic via OpenShift Route.
-# Both layers satisfy defense-in-depth; SPOA is portable to bare-metal DR.
+# ADR-0032 Coraza WASM at the Istio gateway (Fase 3, 2026-12-10).
+# Live target is the Sail-managed gateway Deployment in payu-mesh-gateway
+# (pod label gateway.networking.k8s.io/gateway-name=payu-public-gateway) —
+# there is NO istio:ingressgateway workload in istio-system on this cluster,
+# so the old selector/namespaces matched nothing. WasmPlugin lives in the
+# gateway's namespace; only this WasmPlugin is applied from this file in dev
+# (the kustomization also carries the interim regex-proxy SPOA tier).
+---
+apiVersion: extensions.istio.io/v1alpha1
+kind: WasmPlugin
+metadata:
+  name: coraza-waf
+  namespace: payu-mesh-gateway
+  labels:
+    app.kubernetes.io/name: coraza-waf
+spec:
+  selector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-name: payu-public-gateway
+  url: oci://ghcr.io/corazawaf/coraza-wasm:0.3.0
+  phase: AUTHN
+  priority: 10
+  # Istio WasmPlugin v1alpha1 on OSSM 3.4 has NO failStrategy enum in schema:
+  # default behavior is fail-open if the wasm fails to load. Mitigation here is
+  # detection, not schema: SecRuleEngine On + the 403 evidence gate in PROGRESS;
+  # if the plugin stops loading, route health checks (below) alarm via status.
+  # Revisit FAIL_CLOSED when CRD gains the field (Istio >=1.24 typed plugin).
+  pluginConfig:
+    directives_map:
+      default: |
+        Include @crs-setup.conf
+        Include @owasp_crs/*.conf
+        SecRuleEngine On
+        SecRequestBodyAccess On
+        SecRequestBodyLimit 131072
+        SecDefaultAction "phase:1,log,auditlog,deny,status:403"
+        SecDefaultAction "phase:2,log,auditlog,deny,status:403"
+        # SNAP-BI exclusions (narrow, per rule-id):
+        # 942100/941110 credential-stuffing/SQLi FPs on Base64 HMAC X-SIGNATURE value
+        SecRule REQUEST_HEADERS:X-Signature "@contains =" SecAction:id:900001,phase:1,pass,nolog
+        SecRuleUpdateTargetById 942100 "!ARGS:x-signature"
+        SecRuleUpdateTargetById 941110 "!ARGS:x-signature"
+    default_directives: default
+    metric_labels:
+      identifier: coraza_waf
+---
+# --- legacy multi-doc tail below (retained for reference; NOT applied live) ---
 ---
 apiVersion: extensions.istio.io/v1alpha1
 kind: WasmPlugin
