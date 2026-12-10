@@ -112,6 +112,12 @@ spec:
         generators:
           - list:
               elements:
+              # dev first (order 0): overlay exists and was applied manually;
+              # generates data-dev + messaging-dev apps like other envs
+                - name: dev
+                  namespace: payu-dev
+                  project: payu-dev
+                  promotionOrder: "0"
                 - name: sit
                   namespace: payu-sit
                   project: payu-sit
