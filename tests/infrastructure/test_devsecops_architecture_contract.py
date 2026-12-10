@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -548,15 +549,48 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertIn('id = "postgres-uri-credentials"', config)
         self.assertIn("replication-lag-service-monitor", config)
 
-    def test_account_image_patches_os_and_postgresql_cves(self) -> None:
+    def test_account_image_uses_pinned_runtime_base_and_postgresql_cve_pin(self) -> None:
         containerfile = (
             REPO_ROOT / "backend/account-service/Containerfile"
         ).read_text(encoding="utf-8")
         backend_pom = (REPO_ROOT / "backend/pom.xml").read_text(encoding="utf-8")
-        self.assertNotIn("microdnf update -y", containerfile)
-        self.assertIn("glib2-2.68.4-19.el9_8.2", containerfile)
-        self.assertIn("libacl-2.4.0-1.el9_8", containerfile)
-        self.assertIn("python3-3.9.25-7.el9_8.2", containerfile)
+        # Runtime-only pattern (commit d6a37a2b2 "microdnf diet"): exact distro
+        # package pins were superseded by a pinned current base image. Residual
+        # OS-CVE coverage is the pinned base stream + report-only scans (Trivy
+        # EXIT_CODE=0, RHACS non-blocking today) — no blocking CVE gate backs
+        # this pin. Re-pin exact packages if a scan flags glib2/libacl/python3
+        # on the account image. Emergency OS patch via pinned installs requires
+        # deliberately amending the package-manager ban below.
+        code = "\n".join(
+            line
+            for line in containerfile.splitlines()
+            if not line.lstrip().startswith("#")
+        )
+        self.assertIsNone(
+            re.search(
+                r"(microdnf|dnf|yum|apt-get|apk)\b(?:\s+(?:--?[A-Za-z0-9_=-]+|\\))*\s*(update|upgrade|install|add)\b",
+                code,
+            )
+        )
+        from_refs = re.findall(
+            r"(?im)^\s*FROM\s+(?:--platform(?:=|\s+)\S+\s+|--\S+\s+)*(\S+)", code
+        )
+        self.assertTrue(from_refs)
+        for ref in from_refs:
+            self.assertRegex(ref, r"(@sha256:[0-9a-f]{64}|:[A-Za-z0-9_.-]+)$")
+            if "@sha256:" not in ref:
+                self.assertNotIn(":latest", ref)
+        runtime_refs = [
+            ref
+            for ref in from_refs
+            if re.match(
+                r"registry\.access\.redhat\.com/ubi9/openjdk-25-runtime(?=[:@])", ref
+            )
+        ]
+        self.assertTrue(runtime_refs)
+        for ref in runtime_refs:
+            self.assertRegex(ref, r"(@sha256:[0-9a-f]{64}|:\d+\.\d+-\d+)$")
+        # Deliberate driver CVE pin; bump deliberately with driver security updates.
         self.assertIn("<postgresql.version>42.7.12</postgresql.version>", backend_pom)
 
     def test_buildah_merges_red_hat_and_openshift_registry_auth(self) -> None:
