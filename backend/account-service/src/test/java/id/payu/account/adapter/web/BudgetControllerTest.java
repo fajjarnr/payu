@@ -99,13 +99,14 @@ class BudgetControllerTest {
     void updateBudget() throws Exception {
         UUID accountId = UUID.randomUUID();
         Budget b = budget(accountId);
-        when(service.updateBudget(eq(accountId), eq(b.getId()), eq(new BigDecimal("2000.0000")),
+        when(service.updateBudget(eq(accountId), eq(b.getId()), eq(new BigDecimal("2000")),
                 eq(BudgetPeriod.WEEKLY), eq(true))).thenReturn(b);
 
         mvc.perform(put("/api/v1/accounts/{accountId}/budgets/{budgetId}", accountId, b.getId())
                         .contentType("application/json")
                         .content("{\"limitAmount\":2000,\"period\":\"WEEKLY\",\"active\":true}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.category").value("FOOD"));
     }
 
     @Test

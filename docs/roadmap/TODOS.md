@@ -99,7 +99,6 @@ No open gate — PARTNER-PROD-007..011 ✅ Selesai 1.18.9–1.18.21 → `CHANGEL
 | PROD-READINESS | — | Argo Rollouts, production storage, Vault HA/DR, approvals, and signed-image admission evidence | `docs/operations/INFRASTRUCTURE_DEPLOYMENT.md#Current Known Gates` |
 | ACCOUNT-TENANT-USERNAME-001 | — | Username masih global-unique (V1, tak pernah di-drop) → `existsByUsername` adalah oracle eksistensi lintas-tenant dan menghalangi username sama di tenant lain. Per-tenant username butuh Flyway composite `(tenant_id, username)` + predikat eksplisit seperti blind-index (loop 25). Keputusan produk: apakah username memang identifier platform-global? Ref: L-544 (F2). |
 | ACCOUNT-ENTITY-UNIQUE-DRIFT-001 | — | `UserEntity.username/external_id/email/phone_number` masih `unique=true` di anotasi padahal Flyway V6/V105 sudah composite — `ddl-auto: validate` tak menangkap unique drift. Bersihkan anotasi agar entity = schema (loop 25 F4). |
-| ACCOUNT-BUDGET-405-001 | — | `BudgetControllerTest` 3 failure 405 (create/update/reject-invalid-body) identik di clean HEAD 11d7a2d53 — mapping controller `@PostMapping`/`@PutMapping` tampak benar; diagnosa test-slice/context (kemungkinan handler ter-shadow). Bukan regresi loop 25 (bukti baseline worktree). |
 
 ---
 

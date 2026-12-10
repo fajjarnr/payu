@@ -44,6 +44,7 @@ public class BudgetController {
 
     /**
      * Create a new budget.
+     */
     @PostMapping
     @Idempotent(required = true)
     @PreAuthorize("hasRole('USER') and @accountSecurityService.isAccountOwner(#accountId, authentication)")
@@ -114,6 +115,7 @@ public class BudgetController {
 
     /**
      * Update a budget.
+     */
     @PutMapping("/{budgetId}")
     @Idempotent(required = true)
     @PreAuthorize("hasRole('USER') and @accountSecurityService.isAccountOwner(#accountId, authentication)")
@@ -121,8 +123,7 @@ public class BudgetController {
     @ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Budget updated successfully",
             content = @Content(schema = @Schema(implementation = Budget.class))),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Budget not found"),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request or budget not found"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Unauthorized"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Forbidden - not account owner")
     })
