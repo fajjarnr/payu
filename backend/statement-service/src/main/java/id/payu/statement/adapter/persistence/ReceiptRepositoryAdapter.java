@@ -55,6 +55,7 @@ public class ReceiptRepositoryAdapter implements ReceiptRepositoryPort {
         return ReceiptEntity.builder()
                 .id(receipt.getId())
                 .transactionId(receipt.getTransactionId())
+                .customerId(receipt.getCustomerId())
                 .amount(receipt.getAmount())
                 .currency(receipt.getCurrency())
                 .senderName(receipt.getSenderInfo().getName())
@@ -70,6 +71,7 @@ public class ReceiptRepositoryAdapter implements ReceiptRepositoryPort {
                 .accessCount(receipt.getAccessCount())
                 .lastAccessedAt(receipt.getLastAccessedAt())
                 .createdAt(receipt.getCreatedAt())
+                .version(receipt.getVersion())
                 .build();
     }
 
@@ -97,6 +99,8 @@ public class ReceiptRepositoryAdapter implements ReceiptRepositoryPort {
                 .accessCount(entity.getAccessCount() != null ? entity.getAccessCount() : 0)
                 .lastAccessedAt(entity.getLastAccessedAt())
                 .createdAt(entity.getCreatedAt())
+                .customerId(entity.getCustomerId())
+                .version(entity.getVersion())
                 .build();
     }
 }

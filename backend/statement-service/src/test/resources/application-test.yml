@@ -41,7 +41,14 @@ payu:
     enabled: false
   cache:
     enabled: false
+  grpc:
+    clients:
+      wallet-service:
+        address: static://localhost:9090
 
+services:
+  wallet:
+    url: http://localhost:8004
 logging:
   level:
     id.payu.statement: DEBUG

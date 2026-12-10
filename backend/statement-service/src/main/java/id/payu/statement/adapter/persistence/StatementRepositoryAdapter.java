@@ -110,6 +110,7 @@ public class StatementRepositoryAdapter implements StatementRepositoryPort {
                 .lastAccessedAt(statement.getLastAccessedAt())
                 .createdAt(statement.getCreatedAt())
                 .updatedAt(statement.getUpdatedAt())
+                .version(statement.getVersion())
                 .build();
     }
 
@@ -132,6 +133,7 @@ public class StatementRepositoryAdapter implements StatementRepositoryPort {
                 .lastAccessedAt(entity.getLastAccessedAt())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
+                .version(entity.getVersion())
                 .build();
     }
 }

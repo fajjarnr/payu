@@ -24,6 +24,7 @@ import java.util.UUID;
  * Uses H2 in-memory database configured in application-test.yml
  */
 @TestConfiguration(proxyBeanMethods = false)
+@org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 public class TestContainersConfig {
 
     /** Fixed customer ID used for all test tokens unless overridden. */
@@ -41,6 +42,38 @@ public class TestContainersConfig {
     @Primary
     JwtDecoder jwtDecoder() {
         return token -> buildTestJwt(TEST_CUSTOMER_ID);
+    }
+
+    /**
+     * Loop 30: test-profile resource-server chain (starter chain is
+     * @Profile("!test")) defaults to SCOPE_* authorities only, so the mock
+     * Jwt's "roles" claim must be mapped explicitly or hasRole checks deny all.
+     */
+    @Bean
+    org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter jwtAuthenticationConverter() {
+        org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter converter =
+                new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            java.util.List<org.springframework.security.core.GrantedAuthority> auths =
+                    new java.util.ArrayList<>(new org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter().convert(jwt));
+            Object roles = jwt.getClaim("roles");
+            if (roles instanceof java.util.Collection<?> cols) {
+                cols.forEach(r -> auths.add(new org.springframework.security.core.authority.SimpleGrantedAuthority(r.toString())));
+            }
+            return auths;
+        });
+        return converter;
+    }
+
+    /**
+     * Loop 30: payu.outbox.enabled=false (test profile) removes the starter
+     * bean StatementService requires. Sole caller discards the return value
+     * (publishStatementGeneratedEvent), so a mock is behavior-faithful here.
+     */
+    @Bean
+    @Primary
+    id.payu.outbox.service.OutboxService outboxService() {
+        return org.mockito.Mockito.mock(id.payu.outbox.service.OutboxService.class);
     }
 
     /**

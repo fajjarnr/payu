@@ -42,5 +42,9 @@ public class ReceiptResponse {
     private ReceiptStatus status;
     private LocalDateTime expiryDate;
     private long daysUntilExpiry;
-    private boolean isExpired;
+    // Loop 30: field named `expired` (not `isExpired`) so Jackson 3 maps the
+    // wire property "expired" onto the Lombok setter; `isExpired` field made
+    // the property invisible on deserialize and primitive-null failed the read.
+    // Wire format unchanged: Lombok getter isExpired() serializes "expired".
+    private boolean expired;
 }

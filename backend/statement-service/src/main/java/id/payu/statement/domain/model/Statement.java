@@ -38,6 +38,7 @@ public class Statement {
     private LocalDateTime lastAccessedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Long version;
 
     public void markCompleted(String storagePath, Long fileSizeBytes) {
         this.storagePath = storagePath;

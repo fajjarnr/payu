@@ -98,18 +98,26 @@ public class StatementService {
             return;
         }
 
+        // Create statement entity (id is DB-generated; version starts null)
+        Statement statement = Statement.builder()
+            .customerId(request.getCustomerId())
+            .accountNumber(request.getAccountNumber())
+            .statementPeriod(statementPeriod)
+            .status(StatementStatus.GENERATING)
+            .build();
+
+        statement = statementRepository.save(statement);
+        generateForStatement(statement, request, statementPeriod);
+    }
+
+    /**
+     * Loop 30 (audit P1): shared generation body for generate + regenerate.
+     * Regenerate reuses the loaded row — routing it through generateStatement
+     * hit the exists-guard (the row itself exists) and stranded the statement
+     * in GENERATING forever after its PDF was deleted.
+     */
+    private void generateForStatement(Statement statement, StatementGenerationRequest request, LocalDate statementPeriod) {
         try {
-            // Create statement entity
-            Statement statement = Statement.builder()
-                .id(UUID.randomUUID())
-                .customerId(request.getCustomerId())
-                .accountNumber(request.getAccountNumber())
-                .statementPeriod(statementPeriod)
-                .status(StatementStatus.GENERATING)
-                .build();
-
-            statement = statementRepository.save(statement);
-
             // Fetch data from wallet and transaction services
             StatementData data = fetchStatementData(request.getCustomerId(), statementPeriod);
 
@@ -159,7 +167,7 @@ public class StatementService {
     @Transactional
     public StatementResponse getStatement(UUID statementId, String customerId) {
         Statement statement = statementRepository.findByIdAndCustomerId(statementId, customerId)
-            .orElseThrow(() -> new StatementException("STATEMENT_002", "StatementEntity not found"));
+            .orElseThrow(() -> new StatementException(StatementException.STATEMENT_NOT_FOUND, "StatementEntity not found"));
 
         statement.recordAccess();
         statementRepository.save(statement);
@@ -200,7 +208,7 @@ public class StatementService {
     @Retry(name = "statement")
     public byte[] getStatementPdf(UUID statementId, String customerId) {
         Statement statement = statementRepository.findByIdAndCustomerId(statementId, customerId)
-            .orElseThrow(() -> new StatementException("STATEMENT_002", "StatementEntity not found"));
+            .orElseThrow(() -> new StatementException(StatementException.STATEMENT_NOT_FOUND, "StatementEntity not found"));
 
         if (statement.getStatus() != StatementStatus.COMPLETED) {
             throw new StatementException("STATEMENT_003", "StatementEntity is not ready for download");
@@ -235,7 +243,7 @@ public class StatementService {
     @Async
     public void regenerateStatement(UUID statementId) {
         Statement statement = statementRepository.findById(statementId)
-            .orElseThrow(() -> new StatementException("STATEMENT_002", "StatementEntity not found"));
+            .orElseThrow(() -> new StatementException(StatementException.STATEMENT_NOT_FOUND, "StatementEntity not found"));
 
         StatementGenerationRequest request = StatementGenerationRequest.builder()
             .customerId(statement.getCustomerId())
@@ -253,11 +261,12 @@ public class StatementService {
             }
         }
 
-        // Reset and regenerate
+        // Reset and regenerate: reuse the loaded row via generateForStatement —
+        // generateStatement's exists-guard would no-op on this very row and
+        // strand it in GENERATING with its PDF already deleted.
         statement.setStatus(StatementStatus.GENERATING);
-        statementRepository.save(statement);
-
-        generateStatement(request);
+        statement = statementRepository.save(statement);
+        generateForStatement(statement, request, statement.getStatementPeriod());
     }
 
     private StatementResponse getStatementFallback(UUID statementId, String customerId, Exception ex) {
@@ -265,7 +274,8 @@ public class StatementService {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                || ex instanceof StatementException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for getStatement: {}", ex.getMessage());
@@ -277,7 +287,8 @@ public class StatementService {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                || ex instanceof StatementException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for listStatements: {}", ex.getMessage());
@@ -289,7 +300,8 @@ public class StatementService {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                || ex instanceof StatementException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for getLatestStatement: {}", ex.getMessage());
@@ -301,7 +313,8 @@ public class StatementService {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                || ex instanceof StatementException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for getStatementPdf: {}", ex.getMessage());

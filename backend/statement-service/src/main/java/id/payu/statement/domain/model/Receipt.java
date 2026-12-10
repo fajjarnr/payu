@@ -51,6 +51,7 @@ public class Receipt {
     private LocalDateTime createdAt;
     private LocalDateTime lastAccessedAt;
     private int accessCount;
+    private Long version;
 
     /**
      * Factory method to generate a new receipt.

@@ -36,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureTestEntityManager
 @ActiveProfiles("test")
 @Tag("integration")
+@org.springframework.context.annotation.Import(TestContainersConfig.class)
 @DisplayName("StatementEntity Repository Integration Tests")
 class StatementRepositoryIntegrationTest {
 

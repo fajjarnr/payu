@@ -186,7 +186,7 @@ class StatementServiceTest {
             when(statementRepository.existsByCustomerIdAndStatementPeriod(testUserId.toString(), LocalDate.of(2024, 1, 1)))
                     .thenReturn(false);
             when(statementRepository.save(any(Statement.class)))
-                    .thenAnswer(inv -> inv.getArgument(0));
+                    .thenAnswer(inv -> { Statement s = inv.getArgument(0); if (s.getId() == null) s.setId(java.util.UUID.randomUUID()); return s; });
             when(s3StorageAdapter.isEnabled()).thenReturn(true);
             when(s3StorageAdapter.uploadPdf(any(), any())).thenReturn("/s3/statement.pdf");
         }
@@ -365,23 +365,45 @@ class StatementServiceTest {
         }
 
         @Test
-        @DisplayName("should reset status to generating")
+        @DisplayName("should reset status to generating and complete regeneration")
         void shouldResetStatusToGenerating() {
+            org.springframework.test.util.ReflectionTestUtils.setField(statementService, "companyName", "PayU");
+            org.springframework.test.util.ReflectionTestUtils.setField(statementService, "companyAddress", "Jakarta");
             when(statementRepository.findById(testStatementId))
                     .thenReturn(Optional.of(testStatement));
             when(statementRepository.save(any(Statement.class))).thenAnswer(inv -> inv.getArgument(0));
-            // Mock the exists check to return true so generateStatement doesn't run
-            when(statementRepository.existsByCustomerIdAndStatementPeriod(any(), any()))
-                    .thenReturn(true);
+            // Loop 30 (audit P1): regenerate reuses the loaded row via
+            // generateForStatement — stub the fetch/store path like the
+            // ledger tests so regeneration runs to completion.
+            LocalDate period = LocalDate.of(2024, 1, 1);
+            LocalDate endDate = period.plusMonths(1).minusDays(1);
+            when(walletServiceClient.getCurrentBalance(testUserId.toString()))
+                    .thenReturn(new java.math.BigDecimal("25000000"));
+            when(transactionServiceClient.getTransactions(testUserId.toString(), period, endDate))
+                    .thenReturn(List.of(new TransactionRecord(
+                            LocalDate.of(2024, 1, 15), "topup", new BigDecimal("2000000"),
+                            TransactionType.CREDIT)));
+            when(transactionServiceClient.getTransactions(testUserId.toString(), endDate.plusDays(1), LocalDate.now()))
+                    .thenReturn(List.of(new TransactionRecord(
+                            LocalDate.of(2024, 2, 5), "purchase", new BigDecimal("5000000"),
+                            TransactionType.DEBIT)));
+            when(walletServiceClient.getBalanceAsOf(anyString(), any()))
+                    .thenReturn(Optional.empty());
+            when(s3StorageAdapter.isEnabled()).thenReturn(true);
+            when(s3StorageAdapter.uploadPdf(any(), any())).thenReturn("/s3/statement.pdf");
 
             statementService.regenerateStatement(testStatementId);
 
             ArgumentCaptor<Statement> captor = ArgumentCaptor.forClass(Statement.class);
             verify(statementRepository, atLeast(1)).save(captor.capture());
 
-            // One of the saved statements should have GENERATING status
+            // Regeneration must run to completion (previously stranded in
+            // GENERATING by generateStatement's exists-guard). The mock
+            // returns the same instance, so intermediate GENERATING is not
+            // observable here — final persisted status is the assertion.
             List<Statement> savedStatements = captor.getAllValues();
-            assertThat(savedStatements).anyMatch(s -> s.getStatus() == StatementStatus.GENERATING);
+            assertThat(savedStatements.get(savedStatements.size() - 1).getStatus())
+                    .isEqualTo(StatementStatus.COMPLETED);
         }
     }
 }

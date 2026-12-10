@@ -130,7 +130,7 @@ public class ReceiptService {
      */
     @CircuitBreaker(name = "statement", fallbackMethod = "getReceiptFallback")
     @Retry(name = "statement")
-    @Transactional(readOnly = true)
+    @Transactional
     public ReceiptResponse getReceipt(UUID receiptId, String customerId) {
         log.info("Fetching receipt: {} for customer: {}", receiptId, customerId);
 
@@ -219,7 +219,8 @@ public class ReceiptService {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                || ex instanceof ReceiptException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for generateReceipt: {}", ex.getMessage());
@@ -231,7 +232,8 @@ public class ReceiptService {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                || ex instanceof ReceiptException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for getReceipt: {}", ex.getMessage());
@@ -243,7 +245,8 @@ public class ReceiptService {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                || ex instanceof ReceiptException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for generatePdf: {}", ex.getMessage());
@@ -609,7 +612,7 @@ public class ReceiptService {
                 .status(receipt.getStatus())
                 .expiryDate(receipt.getExpiryDate())
                 .daysUntilExpiry(receipt.getDaysUntilExpiry())
-                .isExpired(receipt.isExpired())
+                .expired(receipt.isExpired())
                 .build();
     }
 

@@ -1,5 +1,6 @@
 package id.payu.statement.integration;
 
+import id.payu.api.common.response.ApiResponse;
 import id.payu.statement.adapter.persistence.entity.ReceiptEntity;
 import id.payu.statement.adapter.persistence.repository.ReceiptJpaRepository;
 import id.payu.statement.interfaces.dto.ReceiptGenerationRequest;
@@ -15,6 +16,7 @@ import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.*;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -28,9 +30,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * Epic E-19: Transaction Proof & Receipts (IMP-055)
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 @ContextConfiguration(initializers = TestContainersConfig.Initializer.class)
-@ActiveProfiles("integration-test")
+@ActiveProfiles("test")
 @Tag("integration")
+@Import(TestContainersConfig.class)
 @DisplayName("Receipt Integration Tests")
 class ReceiptIntegrationTest {
 
@@ -63,17 +67,19 @@ class ReceiptIntegrationTest {
         headers.set("Authorization", authToken);
         HttpEntity<ReceiptGenerationRequest> entity = new HttpEntity<>(request, headers);
 
-        ResponseEntity<ReceiptResponse> response = restTemplate.postForEntity(
+        ResponseEntity<ApiResponse<ReceiptResponse>> response = restTemplate.exchange(
                 "/api/v1/statements/receipts/generate",
+                HttpMethod.POST,
                 entity,
-                ReceiptResponse.class
+                new org.springframework.core.ParameterizedTypeReference<ApiResponse<ReceiptResponse>>() {}
         );
+        ReceiptResponse body = response.getBody().getData();
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals("TXN-INT-001", response.getBody().getTransactionId());
-        assertNotNull(response.getBody().getReceiptId());
-        assertEquals(ReceiptStatus.GENERATED, response.getBody().getStatus());
+        assertNotNull(body);
+        assertEquals("TXN-INT-001", body.getTransactionId());
+        assertNotNull(body.getReceiptId());
+        assertEquals(ReceiptStatus.GENERATED, body.getStatus());
 
         assertTrue(receiptJpaRepository.existsByTransactionId("TXN-INT-001"));
     }
@@ -82,6 +88,7 @@ class ReceiptIntegrationTest {
     @DisplayName("Should return existing receipt when regenerating")
     void shouldReturnExistingReceiptWhenRegenerating() {
         ReceiptEntity existingReceipt = ReceiptEntity.builder()
+                .customerId(TestContainersConfig.TEST_CUSTOMER_ID)
                 .id(UUID.randomUUID())
                 .transactionId("TXN-INT-002")
                 .amount(new BigDecimal("250000.00"))
@@ -110,15 +117,17 @@ class ReceiptIntegrationTest {
         headers.set("Authorization", authToken);
         HttpEntity<ReceiptGenerationRequest> entity = new HttpEntity<>(request, headers);
 
-        ResponseEntity<ReceiptResponse> response = restTemplate.postForEntity(
+        ResponseEntity<ApiResponse<ReceiptResponse>> response = restTemplate.exchange(
                 "/api/v1/statements/receipts/generate",
+                HttpMethod.POST,
                 entity,
-                ReceiptResponse.class
+                new org.springframework.core.ParameterizedTypeReference<ApiResponse<ReceiptResponse>>() {}
         );
+        ReceiptResponse body = response.getBody().getData();
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals(existingReceipt.getId(), response.getBody().getReceiptId());
+        assertNotNull(body);
+        assertEquals(existingReceipt.getId(), body.getReceiptId());
 
         ReceiptEntity updated = receiptJpaRepository.findByTransactionId("TXN-INT-002").orElseThrow();
         assertEquals(1, updated.getAccessCount());
@@ -129,6 +138,7 @@ class ReceiptIntegrationTest {
     void shouldGetReceiptById() {
         UUID receiptId = UUID.randomUUID();
         ReceiptEntity receipt = ReceiptEntity.builder()
+                .customerId(TestContainersConfig.TEST_CUSTOMER_ID)
                 .id(receiptId)
                 .transactionId("TXN-INT-003")
                 .amount(new BigDecimal("500000.00"))
@@ -151,19 +161,20 @@ class ReceiptIntegrationTest {
         headers.set("Authorization", authToken);
         HttpEntity<Void> entity = new HttpEntity<>(headers);
 
-        ResponseEntity<ReceiptResponse> response = restTemplate.exchange(
+        ResponseEntity<ApiResponse<ReceiptResponse>> response = restTemplate.exchange(
                 "/api/v1/statements/receipts/" + receiptId,
                 HttpMethod.GET,
                 entity,
-                ReceiptResponse.class
+                new org.springframework.core.ParameterizedTypeReference<ApiResponse<ReceiptResponse>>() {}
         );
+        ReceiptResponse body = response.getBody().getData();
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals(receiptId, response.getBody().getReceiptId());
-        assertEquals("TXN-INT-003", response.getBody().getTransactionId());
-        assertEquals("Alice", response.getBody().getSenderName());
-        assertEquals("Bob", response.getBody().getRecipientName());
+        assertNotNull(body);
+        assertEquals(receiptId, body.getReceiptId());
+        assertEquals("TXN-INT-003", body.getTransactionId());
+        assertEquals("Alice", body.getSenderName());
+        assertEquals("Bob", body.getRecipientName());
     }
 
     @Test
@@ -190,6 +201,7 @@ class ReceiptIntegrationTest {
     void shouldGetReceiptByTransactionId() {
         UUID receiptId = UUID.randomUUID();
         ReceiptEntity receipt = ReceiptEntity.builder()
+                .customerId(TestContainersConfig.TEST_CUSTOMER_ID)
                 .id(receiptId)
                 .transactionId("TXN-INT-004")
                 .amount(new BigDecimal("750000.00"))
@@ -212,17 +224,18 @@ class ReceiptIntegrationTest {
         headers.set("Authorization", authToken);
         HttpEntity<Void> entity = new HttpEntity<>(headers);
 
-        ResponseEntity<ReceiptResponse> response = restTemplate.exchange(
+        ResponseEntity<ApiResponse<ReceiptResponse>> response = restTemplate.exchange(
                 "/api/v1/statements/receipts/transaction/TXN-INT-004",
                 HttpMethod.GET,
                 entity,
-                ReceiptResponse.class
+                new org.springframework.core.ParameterizedTypeReference<ApiResponse<ReceiptResponse>>() {}
         );
+        ReceiptResponse body = response.getBody().getData();
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals(receiptId, response.getBody().getReceiptId());
-        assertEquals("Charlie", response.getBody().getSenderName());
+        assertNotNull(body);
+        assertEquals(receiptId, body.getReceiptId());
+        assertEquals("Charlie", body.getSenderName());
     }
 
     @Test
@@ -230,6 +243,7 @@ class ReceiptIntegrationTest {
     void shouldDownloadReceiptPdf() {
         UUID receiptId = UUID.randomUUID();
         ReceiptEntity receipt = ReceiptEntity.builder()
+                .customerId(TestContainersConfig.TEST_CUSTOMER_ID)
                 .id(receiptId)
                 .transactionId("TXN-INT-005")
                 .amount(new BigDecimal("1000000.00"))
@@ -274,6 +288,7 @@ class ReceiptIntegrationTest {
     void shouldReturn410ForExpiredReceiptPdfDownload() {
         UUID receiptId = UUID.randomUUID();
         ReceiptEntity expiredReceipt = ReceiptEntity.builder()
+                .customerId(TestContainersConfig.TEST_CUSTOMER_ID)
                 .id(receiptId)
                 .transactionId("TXN-INT-006")
                 .amount(new BigDecimal("200000.00"))
@@ -311,6 +326,7 @@ class ReceiptIntegrationTest {
     void shouldReturnMaskedAccountNumbers() {
         UUID receiptId = UUID.randomUUID();
         ReceiptEntity receipt = ReceiptEntity.builder()
+                .customerId(TestContainersConfig.TEST_CUSTOMER_ID)
                 .id(receiptId)
                 .transactionId("TXN-INT-007")
                 .amount(new BigDecimal("300000.00"))
@@ -333,16 +349,17 @@ class ReceiptIntegrationTest {
         headers.set("Authorization", authToken);
         HttpEntity<Void> entity = new HttpEntity<>(headers);
 
-        ResponseEntity<ReceiptResponse> response = restTemplate.exchange(
+        ResponseEntity<ApiResponse<ReceiptResponse>> response = restTemplate.exchange(
                 "/api/v1/statements/receipts/" + receiptId,
                 HttpMethod.GET,
                 entity,
-                ReceiptResponse.class
+                new org.springframework.core.ParameterizedTypeReference<ApiResponse<ReceiptResponse>>() {}
         );
+        ReceiptResponse body = response.getBody().getData();
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals("****7890", response.getBody().getSenderAccountMasked());
-        assertEquals("****4321", response.getBody().getRecipientAccountMasked());
+        assertNotNull(body);
+        assertEquals("****7890", body.getSenderAccountMasked());
+        assertEquals("****4321", body.getRecipientAccountMasked());
     }
 }

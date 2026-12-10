@@ -33,6 +33,7 @@ import static org.mockito.Mockito.when;
  * GET /api/v1/statements, and GET /api/v1/statements/{id}/download endpoints.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 @ActiveProfiles("test")
 @Tag("integration")
 @Import(TestContainersConfig.class)
@@ -174,7 +175,6 @@ class StatementControllerIntegrationTest {
         void getStatement_withExistingId_shouldReturn200() {
             // Create a statement first
             StatementEntity statement = StatementEntity.builder()
-                    .id(UUID.randomUUID())
                     .customerId(TestContainersConfig.TEST_CUSTOMER_ID)
                     .accountNumber(TestContainersConfig.TEST_ACCOUNT_NUMBER)
                     .statementPeriod(LocalDate.of(2026, 2, 1))
@@ -377,13 +377,15 @@ class StatementControllerIntegrationTest {
 
         @Test
         @DisplayName("Should return PDF for completed statement")
-        void downloadStatement_withCompletedStatus_shouldReturnPdf() {
+        void downloadStatement_withCompletedStatus_shouldReturnPdf() throws Exception {
             // Create a completed statement
+            java.nio.file.Path pdfFile = java.nio.file.Files.createTempFile("statement", ".pdf");
+            java.nio.file.Files.write(pdfFile, "%PDF-1.4 test".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             StatementEntity statement = StatementEntity.builder()
                     .customerId(TestContainersConfig.TEST_CUSTOMER_ID)
                     .accountNumber(TestContainersConfig.TEST_ACCOUNT_NUMBER)
                     .statementPeriod(LocalDate.of(2026, 2, 1))
-                    .storagePath("classpath:test-statement.pdf")
+                    .storagePath(pdfFile.toString())
                     .fileSizeBytes(1024L)
                     .openingBalance(new BigDecimal("1000000.00"))
                     .closingBalance(new BigDecimal("1200000.00"))
