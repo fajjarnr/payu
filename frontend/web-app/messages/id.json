@@ -1223,164 +1223,114 @@
     "typeRequired": "Tipe merchant wajib dipilih"
   },
   "landing": {
-    "heroTitle": "Solusi Finansial<br />Masa Depan.",
-    "heroSubtitle": "Nikmati kemudahan bertransaksi, menabung, dan berinvestasi dalam satu aplikasi yang aman dan terpercaya.",
-    "getStarted": "Buka Rekening",
-    "login": "Masuk",
-    "demo": "Demo",
-    "trustedBy": "Dipercaya oleh {count} Pengguna",
-    "trustedByLabel": "Nasabah Aktif",
-    "badge": "Terpercaya & Aman",
     "nav": {
       "features": "Fitur",
-      "about": "Tentang",
+      "how": "Cara kerja",
+      "security": "Keamanan",
       "support": "Bantuan",
-      "contact": "Kontak",
       "login": "Masuk",
-      "openAccount": "Buka Rekening"
-    },
-    "features": {
-      "qris": {
-        "title": "Bayar dengan QRIS",
-        "desc": "Scan, konfirmasi, selesai. Bayar dan terima pembayaran di jutaan merchant."
-      },
-      "pockets": {
-        "title": "Pocket & Sub-akun",
-        "desc": "Pisahkan dana untuk tabungan, usaha, dan kebutuhan harian dalam satu akun."
-      },
-      "bills": {
-        "title": "Tagihan Otomatis",
-        "desc": "Listrik, air, pulsa, dan cicilan terbayar tepat waktu dengan penjadwalan otomatis."
-      }
-    },
-    "about": {
-      "badge": "Visi Kami",
-      "title": "Melampaui Perbankan Tradisional.",
-      "desc": "Kami membangun PayU untuk memecahkan hambatan finansial yang ada. Dengan teknologi blockchain-ready dan infrastruktur cloud-native, kami memberikan kontrol penuh atas aset Anda tanpa perantara yang lambat.",
-      "mission1": {
-        "title": "Transparansi Total",
-        "desc": "Tanpa biaya tersembunyi. Setiap transaksi tercatat dengan enkripsi tingkat tinggi."
-      },
-      "mission2": {
-        "title": "Inklusi Finansial",
-        "desc": "Memberikan akses perbankan kelas atas untuk semua orang, di mana saja."
-      }
-    },
-    "support": {
-      "subtitle": "Pusat bantuan kami aktif 24/7 untuk memastikan keamanan transaksi Anda.",
-      "liveChat": "Live Chat",
-      "liveChatDesc": "Estimasi respon kurang dari 2 menit.",
-      "securitySupport": "Email Support",
-      "emailDesc": "Untuk bantuan teknis dan keamanan mendalam.",
-      "faqs": "FAQs",
-      "faqsDesc": "Cari jawaban cepat di database pengetahuan kami."
-    },
-    "bento": {
-      "title": "Fitur Pintar untuk Gaya Hidup Modern.",
-      "subtitle": "Satu aplikasi, jutaan kemungkinan. Kami merancang setiap piksel untuk kemudahan finansial Anda.",
-      "analytics": {
-        "title": "Wawasan Finansial AI",
-        "desc": "Analisis pengeluaran otomatis yang membantu Anda berhemat hingga 20% setiap bulan dengan rekomendasi cerdas."
-      },
-      "security": {
-        "tag": "AMAN",
-        "title": "Proteksi Berlapis",
-        "desc": "Enkripsi AES-256, Biometrik, dan deteksi fraud real-time menjaga aset Anda tetap aman 24/7.",
-        "features": {
-          "faceAuth": "Otorisasi Wajah",
-          "encryption": "Enkripsi Data Privasi",
-          "guarantee": "Garansi Saldo 100%"
-        }
-      },
-      "global": {
-        "title": "Transaksi Global",
-        "desc": "Kirim uang ke 50+ negara dengan kurs kompetitif dan biaya transparan."
-      },
-      "invest": {
-        "title": "Mulai Investasi",
-        "desc": "Beli Reksadana & Emas mulai dari Rp 10.000. Tumbuhkan aset Anda sekarang.",
-        "returnRate": "Return / Thn",
-        "risk": "Resiko"
-      }
-    },
-    "stats": {
-      "activeUsers": "Pengguna Aktif",
-      "transactionVolume": "Volume Transaksi",
-      "uptime": "SLA Uptime",
-      "latency": "Latency",
-      "support": "Support"
-    },
-    "cta": {
-      "title": "Siap Melangkah Maju?",
-      "subtitle": "Bergabunglah dengan revolusi perbankan digital hari ini. Tanpa biaya admin bulanan. Tanpa kerumitan.",
-      "button": "Buka Rekening Gratis",
-      "marketing": "Standar Baru Perbankan."
-    },
-    "footer": {
-      "tagline": "Solusi finansial modern untuk individu dan bisnis.",
-      "product": "Produk",
-      "help": "Bantuan"
-    },
-    "ticker": {
-      "label": "Dipercaya oleh Pemimpin:"
+      "openAccount": "Buka rekening"
     },
     "hero": {
-      "freeAdmin": "Bebas Biaya Admin Bulanan"
+      "title": "Solusi finansial",
+      "titleEm": "masa depan.",
+      "subtitle": "Satu aplikasi untuk transfer, bayar, menabung, dan berinvestasi dengan aman.",
+      "cta": "Buka rekening gratis",
+      "note": "Tanpa biaya admin bulanan · Verifikasi 5 menit"
     },
-    "slide2": {
-      "badge": "Inovasi Digital",
-      "title": "Ekosistem",
-      "titleHighlight": "Terintegrasi.",
-      "subtitle": "Platform perbankan yang menghubungkan setiap aspek kebutuhan finansial Anda dengan teknologi terkini.",
+    "converter": {
+      "title": "Simulasi kurs",
+      "rate": "1 USD = Rp 16.250",
+      "from": "Anda kirim",
+      "to": "Penerima dapat",
+      "foot": "Kurs contoh, diperbarui tiap menit.",
+      "check": "Cek kurs",
+      "swap": "Tukar mata uang"
+    },
+    "features": {
+      "title": "Ekosistem finansial yang terintegrasi.",
+      "subtitle": "Setiap kebutuhan uang Anda dalam satu tempat yang rapi, dari bayar harian sampai pertumbuhan jangka panjang.",
       "analytics": {
-        "title": "Analitik Cerdas",
-        "desc": "Pantau pengeluaran dan pemasukan dengan laporan detail real-time."
+        "title": "Analitik yang benar-benar berguna",
+        "desc": "Pengeluaran per kategori, tren bulanan, dan pengingat yang membantu Anda mengambil keputusan."
       },
-      "connectivity": {
-        "title": "Konektivitas",
-        "desc": "Transaksi tanpa batas ke berbagai bank dan merchant di seluruh dunia."
+      "qris": {
+        "title": "Bayar dengan QRIS",
+        "desc": "Scan, konfirmasi, selesai. Berlaku di jutaan merchant di seluruh Indonesia."
       },
-      "security": {
-        "title": "Keamanan",
-        "desc": "Perlindungan data pribadi dan aset Anda dengan enkripsi tingkat lanjut."
+      "pockets": {
+        "title": "Pocket & sub-akun",
+        "desc": "Pisahkan dana untuk tabungan, usaha, dan kebutuhan harian tanpa rekening tambahan.",
+        "emergency": "Dana darurat",
+        "emergencyAmount": "Rp 42 jt",
+        "holiday": "Liburan Jepang",
+        "holidayAmount": "Rp 18,5 jt"
+      },
+      "bills": {
+        "title": "Tagihan otomatis",
+        "desc": "Listrik, air, dan langganan terbayar tepat waktu dengan penjadwalan yang bisa diatur.",
+        "electric": "Listrik PLN",
+        "electricAmount": "Rp 452 rb",
+        "electricDue": "Besok · otomatis",
+        "internet": "IndiHome",
+        "internetAmount": "Rp 415 rb",
+        "internetDue": "12 Des · otomatis"
+      },
+      "global": {
+        "title": "Transaksi global",
+        "desc": "Kirim dan terima uang dari 50+ negara dengan kurs kompetitif dan biaya transparan.",
+        "currencies": "12 mata uang"
       }
     },
-    "slide3": {
-      "badge": "Tanpa Batas",
-      "title": "Akses Global",
-      "titleHighlight": "Kapan Saja.",
-      "statsAnnual": "Bayar QRIS & tagihan",
-      "statsTrusted": "Transfer BI-FAST & SNAP-BI"
-    },
-    "slide4": {
-      "title": "Mulai Perjalanan",
-      "titleHighlight": "Sekarang.",
-      "subtitle": "Daftar dalam 5 menit dan nikmati layanan perbankan modern.",
-      "button": "Mulai Gratis",
-      "terms": "Syarat & Ketentuan",
-      "privacy": "Privacy Policy"
-    },
-    "how": {
-      "title": "Mulai dalam 3 langkah",
+    "steps": {
+      "title": "Mulai dalam tiga langkah.",
+      "subtitle": "Dari daftar sampai transaksi pertama, semuanya bisa diselesaikan dalam satu sesi.",
+      "kicker": "Langkah {n}",
       "step1": {
         "title": "Daftar & verifikasi",
-        "desc": "Buat akun dan lengkapi verifikasi identitas kurang dari 5 menit."
+        "desc": "Buat akun dan lengkapi verifikasi identitas kurang dari lima menit."
       },
       "step2": {
-        "title": "Top up saldo",
-        "desc": "Isi saldo lewat bank, virtual account, atau e-wallet favoritmu."
+        "title": "Isi saldo",
+        "desc": "Top up lewat bank, virtual account, atau e-wallet favorit Anda."
       },
       "step3": {
         "title": "Mulai bertransaksi",
-        "desc": "Kirim uang, bayar tagihan, dan kelola keuangan tanpa batas."
-      },
-      "stepLabel": "Langkah {n}"
+        "desc": "Transfer, bayar tagihan, dan kelola keuangan tanpa batas."
+      }
     },
-    "secure": {
-      "item1": "Enkripsi end-to-end",
-      "item2": "Verifikasi biometrik",
-      "item3": "Berlisensi & diaudit",
-      "cta": "Pelajari keamanan"
+    "security": {
+      "title": "Aman secara desain.",
+      "desc": "Perlindungan data pribadi dan aset Anda dengan enkripsi tingkat lanjut, terhubung ke seluruh bank dan merchant.",
+      "cta": "Pelajari keamanan",
+      "item1": "Enkripsi end-to-end untuk setiap transaksi",
+      "item2": "Verifikasi biometrik dan perangkat tepercaya",
+      "item3": "Berlisensi dan diaudit secara berkala",
+      "item4": "Deteksi fraud real-time 24/7"
+    },
+    "cta": {
+      "title": "Mulai perjalanan finansial Anda.",
+      "subtitle": "Daftar dalam lima menit dan nikmati layanan perbankan modern.",
+      "button": "Buka rekening gratis"
+    },
+    "footer": {
+      "tagline": "Solusi finansial modern untuk individu dan bisnis.",
+      "produk": "Produk",
+      "bantuan": "Bantuan",
+      "legal": "Legal",
+      "transfer": "Transfer",
+      "qris": "QRIS",
+      "pocket": "Pocket",
+      "invest": "Investasi",
+      "help": "Pusat bantuan",
+      "status": "Status layanan",
+      "merchant": "Merchant",
+      "securityLink": "Keamanan",
+      "terms": "Syarat & ketentuan",
+      "privacy": "Kebijakan privasi",
+      "compliance": "Kepatuhan",
+      "copyright": "© 2026 PayU. Seluruh hak dilindungi.",
+      "regulated": "Terdaftar & diawasi OJK · Peserta SNAP-BI"
     }
   },
   "lending": {

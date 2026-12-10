@@ -6,7 +6,7 @@ import { Menu, X } from "@/components/icons";
 import { Button, Flex } from "antd";
 import { useState } from "react";
 
-export const NAV_TARGETS = ["features", "how", "about"] as const;
+export const NAV_TARGETS = ["fitur", "cara-kerja", "keamanan"] as const;
 
 export interface LandingNavProps {
   /** Brand mark rendered by the server (serializable node). */
@@ -14,8 +14,9 @@ export interface LandingNavProps {
 }
 
 /**
- * Landing nav-bar (Wise `nav-bar`): sticky white bar, ink 14/600 links.
- * The ONLY client leaf in the landing header — everything else is server.
+ * Landing nav-bar (figcraft/web/index.html `mkt-nav`): sticky bar, muted
+ * 14/500 links, Masuk ghost + Buka rekening primary actions.
+ * The ONLY client leaf in the landing header - everything else is server.
  */
 export function LandingNav({ brand }: LandingNavProps) {
   const t = useTranslations("landing");
@@ -28,9 +29,9 @@ export function LandingNav({ brand }: LandingNavProps) {
   };
 
   const navLabels: Record<(typeof NAV_TARGETS)[number], string> = {
-    features: t("nav.features"),
-    how: t("how.title"),
-    about: t("nav.about"),
+    fitur: t("nav.features"),
+    "cara-kerja": t("nav.how"),
+    keamanan: t("nav.security"),
   };
 
   return (
@@ -44,7 +45,7 @@ export function LandingNav({ brand }: LandingNavProps) {
       }}
     >
       <style>{`
-        .payu-landing-bar { height: 72px !important; }
+        .payu-landing-bar { height: 76px !important; }
         .payu-landing-links { display: none !important; }
         .payu-landing-ctas { display: none !important; }
         @media (min-width: 640px) {
@@ -62,52 +63,66 @@ export function LandingNav({ brand }: LandingNavProps) {
         className="payu-landing-bar"
         style={{ maxWidth: 1200, margin: "0 auto", padding: "0 16px" }}
       >
-        <Link
-          href={"/"}
-          aria-label="PayU Home"
-          style={{ cursor: "pointer", textDecoration: "none", color: "inherit" }}
-        >
-          {brand}
-        </Link>
+        <Flex align="center" gap={32} style={{ minWidth: 0 }}>
+          <Link
+            href={"/"}
+            aria-label="PayU, beranda"
+            style={{ cursor: "pointer", textDecoration: "none", color: "inherit" }}
+          >
+            {brand}
+          </Link>
 
-        <Flex
-          component="nav"
-          align="center"
-          gap={32}
-          aria-label="Main"
-          className="payu-landing-links"
-        >
-          {NAV_TARGETS.map((target) => (
-            <Button
-              key={target}
-              type="text"
-              href={`#${target}`}
-              onClick={(e) => handleNavClick(e, target)}
-              style={{ fontWeight: 600, fontSize: 14 }}
+          <Flex
+            component="nav"
+            align="center"
+            gap={28}
+            aria-label="Navigasi utama"
+            className="payu-landing-links"
+          >
+            {NAV_TARGETS.map((target) => (
+              <Button
+                key={target}
+                type="text"
+                href={`#${target}`}
+                onClick={(e) => handleNavClick(e, target)}
+                style={{ fontWeight: 500, fontSize: 14, color: "var(--ant-color-text-secondary)", padding: 0 }}
+              >
+                {navLabels[target]}
+              </Button>
+            ))}
+            <Link
+              href="/support"
+              style={{
+                cursor: "pointer",
+                textDecoration: "none",
+                fontSize: 14,
+                fontWeight: 500,
+                color: "var(--ant-color-text-secondary)",
+              }}
             >
-              {navLabels[target]}
-            </Button>
-          ))}
+              {t("nav.support")}
+            </Link>
+          </Flex>
         </Flex>
 
-        <Flex align="center" gap={10}>
-          <span className="payu-landing-ctas" style={{ gap: 10, alignItems: "center" }}>
+        <Flex align="center" gap={8}>
+          <span className="payu-landing-ctas" style={{ gap: 8, alignItems: "center" }}>
             <Link href={"/login"} style={{ cursor: "pointer", textDecoration: "none" }}>
-              <Button type="default">{t("nav.login")}</Button>
+              <Button type="text">{t("nav.login")}</Button>
             </Link>
             <Link
               href={"/onboarding"}
               style={{ cursor: "pointer", textDecoration: "none" }}
             >
-              <Button type="primary">{t("getStarted")}</Button>
+              <Button type="primary">{t("nav.openAccount")}</Button>
             </Link>
           </span>
           <Button
-            type="default"
+            type="text"
             className="payu-landing-burger"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-expanded={mobileMenuOpen}
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
             icon={
               mobileMenuOpen ? (
                 <X style={{ fontSize: 20 }} />
@@ -149,6 +164,22 @@ export function LandingNav({ brand }: LandingNavProps) {
                 {navLabels[target]}
               </Button>
             ))}
+            <Link
+              href="/support"
+              style={{
+                cursor: "pointer",
+                textDecoration: "none",
+                height: 44,
+                display: "flex",
+                alignItems: "center",
+                padding: "0 15px",
+                fontWeight: 600,
+                fontSize: 14,
+                borderRadius: 8,
+              }}
+            >
+              {t("nav.support")}
+            </Link>
             <Flex gap={10} style={{ marginTop: 8 }}>
               <Link
                 href={"/login"}
@@ -163,7 +194,7 @@ export function LandingNav({ brand }: LandingNavProps) {
                 style={{ cursor: "pointer", textDecoration: "none", flex: 1 }}
               >
                 <Button type="primary" block>
-                  {t("getStarted")}
+                  {t("nav.openAccount")}
                 </Button>
               </Link>
             </Flex>

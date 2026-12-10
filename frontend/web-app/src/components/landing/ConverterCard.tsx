@@ -1,168 +1,139 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ArrowRightLeft, Plus, QrCode, Wallet, Zap } from "@/components/icons";
-import { Button, Card, Col, Flex, Input, Row, Typography } from "antd";
+import { Link } from "@/lib/navigation";
+import { ArrowRightLeft } from "@/components/icons";
+import { Button, Card, Flex, Input } from "antd";
 import { useState } from "react";
 
-const { Text } = Typography;
+/** Demo rate used by the hero simulation; the live converter is /exchange. */
+const DEMO_RATE = 16_250;
 
-const QUICK_ACTIONS = [
-  { icon: QrCode, label: "QRIS" },
-  { icon: Zap, label: "Kirim" },
-  { icon: Plus, label: "Top Up" },
-  { icon: Wallet, label: "Pocket" },
-];
+type Direction = "usdToIdr" | "idrToUsd";
 
-const DEMO_TRANSACTIONS = [
-  { name: "QRIS Merchant", amount: "-Rp45.000", positive: false },
-  { name: "Top Up Pocket", amount: "+Rp500.000", positive: true },
-  { name: "Transfer", amount: "-Rp120.000", positive: false },
-];
+const idr = new Intl.NumberFormat("id-ID");
 
+function formatMoney(currency: string, value: number): string {
+  return currency === "USD" ? value.toLocaleString("en-US") : `Rp ${idr.format(value)}`;
+}
 /**
- * Wise `currency-converter-card` on the hero band: white card, 1px ink
- * border, 24px radius. The ONLY interactive leaf in the hero — amount
- * inputs are demo-local state; the real converter lives on /exchange.
+ * Hero converter card (`mkt-converter` in figcraft/web/index.html): white
+ * card on the hero band, two currency fields with a swap control.
+ * The ONLY interactive leaf in the hero - amounts are demo-local state;
+ * the real converter lives on /exchange.
  */
 export function ConverterCard() {
   const t = useTranslations("landing");
-  const [fromAmount, setFromAmount] = useState("1000000");
-  const [toAmount, setToAmount] = useState("62.50");
+  const [direction, setDirection] = useState<Direction>("usdToIdr");
+  const [amount, setAmount] = useState("1000");
+
+  const input = Number.parseInt(amount.replace(/\D/g, ""), 10) || 0;
+  const output = direction === "usdToIdr" ? input * DEMO_RATE : Math.floor(input / DEMO_RATE);
+
+  const fromCurrency = direction === "usdToIdr" ? "USD" : "IDR";
+  const toCurrency = direction === "usdToIdr" ? "IDR" : "USD";
+  const fromFlag = direction === "usdToIdr" ? "🇺🇸" : "🇮🇩";
+  const toFlag = direction === "usdToIdr" ? "🇮🇩" : "🇺🇸";
 
   return (
     <Card
-      aria-label={t("slide2.connectivity.title")}
+      aria-label={t("converter.title")}
       style={{
-        border: "1px solid var(--ant-color-text)",
         borderRadius: 24,
-        boxShadow: "none",
+        boxShadow: "0 34px 80px -34px rgba(4, 46, 24, 0.38)",
+        textAlign: "left",
       }}
-      styles={{ body: { padding: 24 } }}
+      styles={{ body: { padding: 20 } }}
     >
-      <Flex vertical gap={12}>
-        <div>
-          <Text strong style={{ display: "block", fontSize: 12 }}>
-            {t("slide2.connectivity.title")}
-          </Text>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {t("slide2.connectivity.desc")}
-          </Text>
-        </div>
-        <div>
-          <label
-            htmlFor="landing-from-amount"
-            style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4 }}
-          >
-            IDR
-          </label>
-          <Input
-            id="landing-from-amount"
-            inputMode="decimal"
-            value={fromAmount}
-            onChange={(e) => setFromAmount(e.target.value)}
-            suffix={<Text type="secondary">IDR</Text>}
-          />
-        </div>
-        <Flex justify="center" aria-hidden="true">
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 44,
-              height: 44,
-              borderRadius: "50%",
-              background: "var(--ant-color-bg-layout)",
-            }}
-          >
-            <ArrowRightLeft style={{ fontSize: 18 }} />
+      <Flex align="center" justify="space-between" gap={12} style={{ marginBottom: 14 }}>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>{t("converter.title")}</span>
+        <span style={{ fontSize: 14, color: "var(--ant-color-text-secondary)", fontVariantNumeric: "tabular-nums" }}>
+          {t("converter.rate")}
+        </span>
+      </Flex>
+
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 8 }}>
+        <label
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            padding: "10px 14px",
+            border: "1px solid var(--ant-color-border)",
+            borderRadius: 16,
+            background: "var(--ant-color-bg-container)",
+          }}
+        >
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--ant-color-text-secondary)" }}>
+              {t("converter.from")}
+            </span>
+            <Input
+              aria-label={t("converter.from")}
+              inputMode="decimal"
+              value={formatMoney(fromCurrency, input)}
+              onChange={(e) => setAmount(e.target.value)}
+              variant="borderless"
+              style={{ padding: 0, fontSize: 20, fontWeight: 600 }}
+            />
           </span>
-        </Flex>
-        <div>
-          <label
-            htmlFor="landing-to-amount"
-            style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4 }}
-          >
-            USD
-          </label>
-          <Input
-            id="landing-to-amount"
-            inputMode="decimal"
-            value={toAmount}
-            onChange={(e) => setToAmount(e.target.value)}
-            suffix={<Text type="secondary">USD</Text>}
-          />
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600, fontSize: 14 }}>
+            <span aria-hidden="true">{fromFlag}</span> {fromCurrency}
+          </span>
+        </label>
+
+        <Button
+          type="default"
+          aria-label={t("converter.swap")}
+          onClick={() => setDirection((d) => (d === "usdToIdr" ? "idrToUsd" : "usdToIdr"))}
+          icon={<ArrowRightLeft />}
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 2,
+            width: 36,
+            height: 36,
+            borderRadius: 9999,
+          }}
+        />
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            padding: "10px 14px",
+            border: "1px solid var(--ant-color-border)",
+            borderRadius: 16,
+            background: "var(--ant-color-fill-quaternary)",
+          }}
+        >
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--ant-color-text-secondary)" }}>
+              {t("converter.to")}
+            </span>
+            <span
+              aria-live="polite"
+              style={{ display: "block", fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
+            >
+              {formatMoney(toCurrency, output)}
+            </span>
+          </span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600, fontSize: 14 }}>
+            <span aria-hidden="true">{toFlag}</span> {toCurrency}
+          </span>
         </div>
-        <Button type="primary" size="large" block href="/exchange">
-          {t("getStarted")}
-        </Button>
+      </div>
 
-        <Row gutter={8} aria-hidden="true">
-          {QUICK_ACTIONS.map(({ icon: Icon, label }) => (
-            <Col span={6} key={label}>
-              <Flex vertical align="center" gap={6}>
-                <Flex
-                  align="center"
-                  justify="center"
-                  style={{
-                    width: "100%",
-                    height: 44,
-                    borderRadius: 12,
-                    background: "var(--ant-color-primary-bg)",
-                    color: "var(--ant-color-primary-text)",
-                  }}
-                >
-                  <Icon style={{ fontSize: 18 }} />
-                </Flex>
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  {label}
-                </Text>
-              </Flex>
-            </Col>
-          ))}
-        </Row>
-
-        <Flex vertical gap={12} aria-hidden="true">
-          {DEMO_TRANSACTIONS.map((tx) => (
-            <Flex key={tx.name} align="center" justify="space-between">
-              <Flex align="center" gap={10}>
-                <Flex
-                  align="center"
-                  justify="center"
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: "50%",
-                    background: tx.positive
-                      ? "var(--ant-color-primary-bg)"
-                      : "var(--ant-color-fill-tertiary)",
-                    color: tx.positive
-                      ? "var(--ant-color-primary-text)"
-                      : "var(--ant-color-text-secondary)",
-                  }}
-                >
-                  {tx.positive ? (
-                    <Plus style={{ fontSize: 14 }} />
-                  ) : (
-                    <QrCode style={{ fontSize: 14 }} />
-                  )}
-                </Flex>
-                <Text style={{ fontSize: 12, fontWeight: 500 }}>{tx.name}</Text>
-              </Flex>
-              <Text
-                strong
-                style={{
-                  fontSize: 12,
-                  fontVariantNumeric: "tabular-nums",
-                  color: tx.positive ? "var(--ant-color-primary-text)" : undefined,
-                }}
-              >
-                {tx.amount}
-              </Text>
-            </Flex>
-          ))}
-        </Flex>
+      <Flex align="center" justify="space-between" gap={12} style={{ marginTop: 12 }}>
+        <span style={{ fontSize: 12, color: "var(--ant-color-text-tertiary)" }}>{t("converter.foot")}</span>
+        <Link href="/exchange" style={{ textDecoration: "none" }}>
+          <Button size="small">{t("converter.check")}</Button>
+        </Link>
       </Flex>
     </Card>
   );

@@ -1,7 +1,6 @@
 import { Link } from "@/lib/navigation";
 import { getTranslations } from "next-intl/server";
-import { Button, Col, Flex, Row, Tag } from "antd";
-import { HeroTitle } from "@/components/landing/HeroTitle";
+import { Button, Flex } from "antd";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { ConverterCard } from "@/components/landing/ConverterCard";
 import { LandingIcon, type LandingIconName } from "@/components/landing/LandingIcon";
@@ -9,175 +8,202 @@ import { INK_SURFACE, LIME_ACCENT, ON_BRAND, ON_LIME } from "@/theme/tokens";
 import type { CSSProperties, ReactNode } from "react";
 
 const CONTENT_WIDTH = 1200;
-const BRAND_TEXT = ON_BRAND;
 const BRAND_MUTED = "rgba(242, 251, 234, 0.72)";
-const LIME_TEXT = ON_LIME;
 const LIME_MUTED = "rgba(18, 51, 13, 0.72)";
 
-// Server-safe type: antd `Typography` and `Card` call client-only context at
-// module level, so the server landing renders semantic HTML with the same
-// Wise roles (display-sm 32/600, display-xs 24/600, body 16/14).
-function H2({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return (
-    <h2 style={{ margin: 0, fontSize: 32, fontWeight: 600, letterSpacing: "-0.96px", lineHeight: 1.2, ...style }}>
-      {children}
-    </h2>
-  );
+type Tone = "plain" | "brand" | "lime";
+
+interface FeatureProps {
+  span: 7 | 5 | 4;
+  tone?: Tone;
+  icon: LandingIconName;
+  title: string;
+  desc: string;
+  children?: ReactNode;
 }
 
-function H3({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return (
-    <h3 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: "-0.48px", lineHeight: 1.3, ...style }}>
-      {children}
-    </h3>
-  );
-}
+/**
+ * Bento card (`feature` in figcraft/web/index.html): icon tile, copy, and a
+ * decorative figure pinned to the bottom edge.
+ */
+function Feature({ span, tone = "plain", icon, title, desc, children }: FeatureProps) {
+  const surface: CSSProperties =
+    tone === "brand"
+      ? { background: "var(--ant-color-primary)", borderColor: "var(--ant-color-primary)", color: ON_BRAND }
+      : tone === "lime"
+        ? { background: LIME_ACCENT, borderColor: LIME_ACCENT, color: ON_LIME }
+        : {};
 
-function Body({ children, style, muted }: { children: ReactNode; style?: CSSProperties; muted?: boolean }) {
+  const iconTile: CSSProperties =
+    tone === "brand"
+      ? { background: "rgba(159, 232, 112, 0.16)", color: LIME_ACCENT }
+      : tone === "lime"
+        ? { background: "rgba(18, 51, 13, 0.1)", color: ON_LIME }
+        : { background: "var(--ant-color-primary-bg)", color: "var(--ant-color-primary-text)" };
+
   return (
-    <p
+    <article
+      className={`payu-mkt-feature payu-span-${span}`}
       style={{
-        margin: 0,
-        fontSize: 16,
-        lineHeight: 1.5,
-        color: muted ? "var(--ant-color-text-secondary)" : undefined,
-        ...style,
-      }}
-    >
-      {children}
-    </p>
-  );
-}
-
-function ServerCard({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return (
-    <div
-      style={{
-        background: "var(--ant-color-bg-container)",
-        border: "1px solid var(--ant-color-border-secondary)",
-        borderRadius: 24,
+        position: "relative",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        gap: 24,
+        minHeight: 220,
         padding: 24,
-        height: "100%",
-        ...style,
+        borderRadius: 24,
+        border: "1px solid var(--ant-color-border-secondary)",
+        background: "var(--ant-color-bg-container)",
+        ...surface,
       }}
     >
-      {children}
-    </div>
-  );
-}
-
-function SectionHead({ title, subtitle, tag }: { title: ReactNode; subtitle: string; tag?: string }) {
-  return (
-    <div style={{ maxWidth: 720, marginBottom: 32 }}>
-      {tag ? (
-        <Tag
+      <div>
+        <span
           style={{
-            margin: 0,
-            border: "none",
-            borderRadius: 9999,
-            padding: "4px 12px",
-            fontSize: 14,
-            fontWeight: 600,
-            background: "var(--ant-color-primary-bg)",
-            color: "var(--ant-color-primary-text)",
+            display: "grid",
+            placeItems: "center",
+            width: 44,
+            height: 44,
+            borderRadius: 12,
+            ...iconTile,
           }}
         >
-          {tag}
-        </Tag>
+          <LandingIcon name={icon} style={{ fontSize: 22 }} />
+        </span>
+        <h3 style={{ margin: "16px 0 0", fontSize: 18, letterSpacing: "-0.02em" }}>{title}</h3>
+        <p
+          style={{
+            margin: "8px 0 0",
+            maxWidth: "44ch",
+            fontSize: 14,
+            color:
+              tone === "brand"
+                ? BRAND_MUTED
+                : tone === "lime"
+                  ? LIME_MUTED
+                  : "var(--ant-color-text-secondary)",
+          }}
+        >
+          {desc}
+        </p>
+      </div>
+      {children ? (
+        <div
+          aria-hidden="true"
+          style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}
+        >
+          {children}
+        </div>
       ) : null}
-      <H2 style={{ marginTop: tag ? 16 : 0 }}>{title}</H2>
-      <Body muted style={{ marginTop: 12 }}>{subtitle}</Body>
-    </div>
+    </article>
   );
 }
 
 /**
- * Wise re-skin 2026-10-27: the landing page is a Server Component. Client
- * leaves — `LandingNav` (mobile menu + smooth scroll), `ConverterCard`
- * (demo-local amount state), `LandingIcon` (antd icons are client-only).
- * Composition follows figcraft/web/index.html: centered hero with the
- * converter below, a bento feature grid, a ruled three-step row, a security
- * band, a lime CTA band, and a light multi-column footer.
+ * Marketing landing: composition follows figcraft/web/index.html (hero with
+ * the converter, bento feature grid, three-step row, security band, lime CTA
+ * band, multi-column footer). Server Component; the only client leaves are
+ * `LandingNav` (mobile menu + smooth scroll), `ConverterCard` (demo-local
+ * amount state) and `LandingIcon` (antd icons are client-only).
  */
 export default async function LandingPage() {
   const t = await getTranslations("landing");
 
-  const features: Array<{ icon: LandingIconName; title: string; desc: string }> = [
-    { icon: "barChart3", title: t("slide2.analytics.title"), desc: t("slide2.analytics.desc") },
-    { icon: "qrCode", title: t("features.qris.title"), desc: t("features.qris.desc") },
-    { icon: "wallet", title: t("features.pockets.title"), desc: t("features.pockets.desc") },
-    { icon: "receiptText", title: t("features.bills.title"), desc: t("features.bills.desc") },
-    { icon: "globe", title: t("slide2.connectivity.title"), desc: t("slide2.connectivity.desc") },
-    { icon: "shield", title: t("slide2.security.title"), desc: t("slide2.security.desc") },
-  ];
+  const steps = [1, 2, 3].map((n) => ({
+    title: t(`steps.step${n}.title` as "steps.step1.title"),
+    desc: t(`steps.step${n}.desc` as "steps.step1.desc"),
+  }));
+  const securityItems = [t("security.item1"), t("security.item2"), t("security.item3"), t("security.item4")];
 
-  const steps = [
-    { n: 1, title: t("how.step1.title"), desc: t("how.step1.desc") },
-    { n: 2, title: t("how.step2.title"), desc: t("how.step2.desc") },
-    { n: 3, title: t("how.step3.title"), desc: t("how.step3.desc") },
-  ];
-
-  const securityItems: Array<{ icon: LandingIconName; label: string }> = [
-    { icon: "lock", label: t("secure.item1") },
-    { icon: "fingerprint", label: t("secure.item2") },
-    { icon: "badgeCheck", label: t("secure.item3") },
+  const footerGroups = [
+    {
+      title: t("footer.produk"),
+      links: [
+        { href: "/transfer", label: t("footer.transfer") },
+        { href: "/qris", label: t("footer.qris") },
+        { href: "/pockets", label: t("footer.pocket") },
+        { href: "/investments", label: t("footer.invest") },
+      ],
+    },
+    {
+      title: t("footer.bantuan"),
+      links: [
+        { href: "/support", label: t("footer.help") },
+        { href: "/support", label: t("footer.status") },
+        { href: "/merchant", label: t("footer.merchant") },
+        { href: "/security", label: t("footer.securityLink") },
+      ],
+    },
+    {
+      title: t("footer.legal"),
+      links: [
+        { href: "/legal/terms", label: t("footer.terms") },
+        { href: "/legal/privacy", label: t("footer.privacy") },
+        { href: "/legal/terms", label: t("footer.compliance") },
+      ],
+    },
   ];
 
   const brandMark = (
     <Flex align="center" gap={6}>
-      <span style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.02em" }}>PayU</span>
-      <span
-        aria-hidden="true"
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: "50%",
-          background: "var(--ant-color-primary)",
-          display: "inline-block",
-        }}
-      />
+      <span style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.02em" }}>
+        Pay<span style={{ color: "var(--ant-color-primary-text)" }}>U</span>
+      </span>
     </Flex>
   );
 
-  const footerLinks: Array<{ title: string; links: Array<{ href: string; label: string }> }> = [
-    {
-      title: t("footer.product"),
-      links: [
-        { href: "#features", label: t("nav.features") },
-        { href: "#about", label: t("nav.about") },
-      ],
-    },
-    {
-      title: t("footer.help"),
-      links: [
-        { href: "/support", label: t("nav.support") },
-        { href: "/login", label: t("nav.login") },
-      ],
-    },
-    {
-      title: "Legal",
-      links: [
-        { href: "/terms", label: t("slide4.terms") },
-        { href: "/privacy", label: t("slide4.privacy") },
-      ],
-    },
-  ];
-
-  // Bento spans mirror the design's 7/5/4/4/4 rhythm on the 24-column grid.
-  const featureSpans = [14, 10, 8, 8, 8, 24];
+  const checkSvg = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
 
   return (
-    <Flex
-      vertical
-      style={{ minHeight: "100vh", background: "var(--ant-color-bg-container)", color: "var(--ant-color-text)" }}
-    >
+    <Flex vertical style={{ minHeight: "100vh", background: "var(--ant-color-bg-container)", color: "var(--ant-color-text)" }}>
+      <style>{`
+        .payu-mkt-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+        .payu-mkt-grid > .payu-mkt-feature { grid-column: span 12; }
+        .payu-mkt-steps { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--ant-color-border-secondary); }
+        .payu-mkt-step { padding: 24px 0 0; border-bottom: 1px solid var(--ant-color-border-secondary); }
+        .payu-mkt-step:last-child { border-bottom: 0; }
+        .payu-mkt-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+        .payu-mkt-security { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center; }
+        @media (min-width: 768px) {
+          .payu-mkt-steps { grid-template-columns: repeat(3, 1fr); }
+          .payu-mkt-step { padding: 32px 24px 0 0; border-right: 1px solid var(--ant-color-border-secondary); border-bottom: 0; }
+          .payu-mkt-step + .payu-mkt-step { padding-left: 24px; }
+          .payu-mkt-step:last-child { border-right: 0; padding-right: 0; }
+          .payu-mkt-footer { grid-template-columns: 1.4fr repeat(3, 1fr); }
+          .payu-mkt-security { grid-template-columns: 1.1fr 0.9fr; gap: clamp(24px, 4vw, 64px); }
+        }
+        @media (min-width: 1024px) {
+          .payu-mkt-grid > .payu-span-7 { grid-column: span 7; }
+          .payu-mkt-grid > .payu-span-5 { grid-column: span 5; }
+          .payu-mkt-grid > .payu-span-4 { grid-column: span 4; }
+        }
+      `}</style>
+
       <LandingNav brand={brandMark} />
 
       <main style={{ flex: 1 }}>
-        {/* Hero: centered display headline, CTAs, note, converter below. */}
-        <section style={{ background: "var(--ant-color-bg-layout)", padding: "48px 0 56px" }}>
+        {/* Hero: display headline, CTA, trust note, converter. */}
+        <section style={{ position: "relative", padding: "clamp(32px, 5vw, 72px) 0 clamp(40px, 5vw, 64px)", overflow: "hidden" }}>
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: "-80px 0 auto 0",
+              height: 560,
+              pointerEvents: "none",
+              background:
+                "radial-gradient(58% 62% at 50% 0%, rgba(159, 232, 112, 0.32), transparent 70%), radial-gradient(40% 50% at 85% 20%, rgba(5, 77, 40, 0.1), transparent 70%)",
+            }}
+          />
           <div
             style={{
+              position: "relative",
               maxWidth: CONTENT_WIDTH,
               margin: "0 auto",
               padding: "0 16px",
@@ -187,255 +213,344 @@ export default async function LandingPage() {
               textAlign: "center",
             }}
           >
-            <Tag
-              className="animate-fade-in"
+            <h1
+              className="payu-display"
               style={{
                 margin: 0,
-                border: "none",
-                borderRadius: 9999,
-                padding: "4px 12px",
-                fontSize: 14,
-                fontWeight: 600,
-                background: "var(--ant-color-primary-bg)",
-                color: "var(--ant-color-primary-text)",
-              }}
-            >
-              {t("badge")}
-            </Tag>
-            <h1
-              className="payu-display animate-fade-in"
-              style={{
-                marginTop: 24,
-                marginBottom: 0,
                 maxWidth: "15ch",
-                fontSize: "clamp(40px, 6vw, 64px)",
-                letterSpacing: "-0.055em",
+                fontSize: "clamp(46px, 6.4vw, 92px)",
                 lineHeight: 0.96,
+                letterSpacing: "-0.055em",
+                fontWeight: 600,
                 textWrap: "balance",
-                animationDelay: "80ms",
               }}
             >
-              <HeroTitle rawTitle={t.raw("heroTitle") as string} />
+              {t("hero.title")}{" "}
+              <em style={{ fontStyle: "normal", color: "var(--ant-color-primary-text)", whiteSpace: "nowrap" }}>
+                {t("hero.titleEm")}
+              </em>
             </h1>
-            <Body
-              muted
-              style={{ marginTop: 20, maxWidth: 520, fontSize: 18 }}
+            <p
+              style={{
+                margin: "20px 0 0",
+                maxWidth: "52ch",
+                fontSize: "clamp(16px, 1.3vw, 18px)",
+                color: "var(--ant-color-text-secondary)",
+                textWrap: "pretty",
+              }}
             >
-              <span className="animate-fade-in" style={{ display: "block", animationDelay: "160ms" }}>
-                {t("slide4.subtitle")}
-              </span>
-            </Body>
-            <Flex
-              wrap
-              justify="center"
-              align="center"
-              gap={12}
-              className="animate-fade-in"
-              style={{ marginTop: 28, animationDelay: "240ms" }}
-            >
-              <Link href={"/onboarding"} style={{ cursor: "pointer", textDecoration: "none" }}>
+              {t("hero.subtitle")}
+            </p>
+            <Flex wrap justify="center" gap={10} style={{ marginTop: 28 }}>
+              <Link href={"/onboarding"} style={{ textDecoration: "none" }}>
                 <Button type="primary" size="large">
-                  {t("getStarted")}
-                </Button>
-              </Link>
-              <Link href={"/login"} style={{ cursor: "pointer", textDecoration: "none" }}>
-                <Button type="default" size="large">
-                  {t("nav.login")}
+                  {t("hero.cta")}
                 </Button>
               </Link>
             </Flex>
-            <Body muted style={{ marginTop: 14, fontSize: 12 }}>
-              <span className="animate-fade-in" style={{ display: "block", animationDelay: "300ms" }}>
-                {t("hero.freeAdmin")}
+            <p
+              style={{
+                margin: "14px 0 0",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 7,
+                fontSize: 14,
+                color: "var(--ant-color-text-tertiary)",
+              }}
+            >
+              <span aria-hidden="true" style={{ display: "inline-flex", width: 14, height: 14 }}>
+                {checkSvg}
               </span>
-            </Body>
+              {t("hero.note")}
+            </p>
 
-            <div style={{ width: "min(560px, 100%)", marginTop: 40, textAlign: "left" }}>
+            <div style={{ width: "min(560px, 100%)", marginTop: "clamp(32px, 4vw, 48px)" }}>
               <ConverterCard />
             </div>
           </div>
         </section>
 
         {/* Features: bento grid. */}
-        <section id="features" style={{ scrollMarginTop: 96, padding: "56px 0" }}>
+        <section id="fitur" style={{ scrollMarginTop: 96, padding: "clamp(48px, 7vw, 96px) 0" }}>
           <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
-            <SectionHead
-              tag={t("slide2.badge")}
-              title={
-                <>
-                  {t("slide2.title")}{" "}
-                  <span style={{ color: "var(--ant-color-primary-text)" }}>{t("slide2.titleHighlight")}</span>
-                </>
-              }
-              subtitle={t("slide2.subtitle")}
-            />
+            <div style={{ maxWidth: 720, marginBottom: "clamp(28px, 4vw, 48px)" }}>
+              <h2 style={{ margin: 0, fontSize: "clamp(30px, 3.4vw, 48px)", letterSpacing: "-0.045em", lineHeight: 1.02 }}>
+                {t("features.title")}
+              </h2>
+              <p style={{ margin: "16px 0 0", maxWidth: "58ch", color: "var(--ant-color-text-secondary)" }}>
+                {t("features.subtitle")}
+              </p>
+            </div>
 
-            <Row gutter={[16, 16]}>
-              {features.map(({ icon, title, desc }, index) => {
-                const isBrand = index === 1;
-                const isLime = index === 4;
-                const toneStyle = isBrand
-                  ? { background: "var(--ant-color-primary-text)", borderColor: "var(--ant-color-primary-text)" }
-                  : isLime
-                    ? { background: "var(--ant-color-primary)", borderColor: "var(--ant-color-primary)" }
-                    : undefined;
-                return (
-                  <Col key={title} xs={24} lg={featureSpans[index] ?? 12}>
-                    <ServerCard style={toneStyle}>
-                      <Flex
-                        align="center"
-                        justify="center"
-                        style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 12,
-                          background: isBrand
-                            ? "rgba(159, 232, 112, 0.16)"
-                            : isLime
-                              ? "rgba(18, 51, 13, 0.1)"
-                              : "var(--ant-color-primary-bg)",
-                          color: isBrand
-                            ? LIME_ACCENT
-                            : isLime
-                              ? LIME_TEXT
-                              : "var(--ant-color-primary-text)",
-                        }}
-                      >
-                        <LandingIcon name={icon} style={{ fontSize: 22 }} />
-                      </Flex>
-                      <H3
-                        style={{
-                          marginTop: 20,
-                          fontSize: 20,
-                          color: isBrand ? BRAND_TEXT : isLime ? LIME_TEXT : undefined,
-                        }}
-                      >
-                        {title}
-                      </H3>
-                      <Body
-                        muted={!isBrand && !isLime}
-                        style={{
-                          marginTop: 8,
-                          fontSize: 14,
-                          lineHeight: 1.6,
-                          color: isBrand ? BRAND_MUTED : isLime ? LIME_MUTED : undefined,
-                        }}
-                      >
-                        {desc}
-                      </Body>
-                    </ServerCard>
-                  </Col>
-                );
-              })}
-            </Row>
+            <div className="payu-mkt-grid">
+              <Feature span={7} icon="barChart3" title={t("features.analytics.title")} desc={t("features.analytics.desc")}>
+                <svg viewBox="0 0 320 90" width="100%" height="90" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="payu-landing-chart" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" style={{ stopColor: "var(--ant-color-primary-text)", stopOpacity: 0.25 }} />
+                      <stop offset="1" style={{ stopColor: "var(--ant-color-primary-text)", stopOpacity: 0 }} />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M0 70 C40 66 56 48 84 52 S130 68 160 52 206 24 240 30 288 14 320 10 L320 90 L0 90 Z"
+                    fill="url(#payu-landing-chart)"
+                  />
+                  <path
+                    d="M0 70 C40 66 56 48 84 52 S130 68 160 52 206 24 240 30 288 14 320 10"
+                    fill="none"
+                    stroke="var(--ant-color-primary-text)"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </Feature>
+
+              <Feature span={5} tone="brand" icon="qrCode" title={t("features.qris.title")} desc={t("features.qris.desc")}>
+                <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true" fill="currentColor" style={{ color: LIME_ACCENT, marginLeft: "auto" }}>
+                  <rect x="0" y="0" width="34" height="34" rx="6" fill="none" stroke="currentColor" strokeWidth="7" />
+                  <rect x="12" y="12" width="10" height="10" rx="2" />
+                  <rect x="86" y="0" width="34" height="34" rx="6" fill="none" stroke="currentColor" strokeWidth="7" />
+                  <rect x="98" y="12" width="10" height="10" rx="2" />
+                  <rect x="0" y="86" width="34" height="34" rx="6" fill="none" stroke="currentColor" strokeWidth="7" />
+                  <rect x="12" y="98" width="10" height="10" rx="2" />
+                  <rect x="48" y="0" width="8" height="8" />
+                  <rect x="64" y="8" width="8" height="8" />
+                  <rect x="48" y="24" width="8" height="8" />
+                  <rect x="72" y="24" width="8" height="8" />
+                  <rect x="0" y="48" width="8" height="8" />
+                  <rect x="16" y="56" width="8" height="8" />
+                  <rect x="32" y="48" width="8" height="8" />
+                  <rect x="8" y="72" width="8" height="8" />
+                  <rect x="48" y="48" width="8" height="8" />
+                  <rect x="64" y="56" width="8" height="8" />
+                  <rect x="80" y="48" width="8" height="8" />
+                  <rect x="96" y="64" width="8" height="8" />
+                  <rect x="56" y="72" width="8" height="8" />
+                  <rect x="72" y="88" width="8" height="8" />
+                  <rect x="48" y="96" width="8" height="8" />
+                  <rect x="96" y="96" width="8" height="8" />
+                  <rect x="112" y="80" width="8" height="8" />
+                </svg>
+              </Feature>
+
+              <Feature span={4} icon="wallet" title={t("features.pockets.title")} desc={t("features.pockets.desc")}>
+                <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+                  <Flex justify="space-between" gap={16}>
+                    <span style={{ fontSize: 14, color: "var(--ant-color-text-secondary)" }}>{t("features.pockets.emergency")}</span>
+                    <strong style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{t("features.pockets.emergencyAmount")}</strong>
+                  </Flex>
+                  <div style={{ height: 8, borderRadius: 9999, background: "var(--ant-color-fill-secondary)", overflow: "hidden" }}>
+                    <span style={{ display: "block", height: "100%", width: "70%", background: "var(--ant-color-primary-text)" }} />
+                  </div>
+                  <Flex justify="space-between" gap={16}>
+                    <span style={{ fontSize: 14, color: "var(--ant-color-text-secondary)" }}>{t("features.pockets.holiday")}</span>
+                    <strong style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{t("features.pockets.holidayAmount")}</strong>
+                  </Flex>
+                  <div style={{ height: 8, borderRadius: 9999, background: "var(--ant-color-fill-secondary)", overflow: "hidden" }}>
+                    <span style={{ display: "block", height: "100%", width: "53%", background: LIME_ACCENT }} />
+                  </div>
+                </div>
+              </Feature>
+
+              <Feature span={4} icon="receiptText" title={t("features.bills.title")} desc={t("features.bills.desc")}>
+                <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
+                  <Flex align="center" gap={10}>
+                    <span
+                      style={{
+                        display: "grid",
+                        placeItems: "center",
+                        width: 36,
+                        height: 36,
+                        flex: "none",
+                        borderRadius: 9999,
+                        background: "var(--ant-color-primary-bg)",
+                        color: "var(--ant-color-primary-text)",
+                        fontSize: 16,
+                      }}
+                    >
+                      <LandingIcon name="receiptText" />
+                    </span>
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span style={{ display: "block", fontSize: 14, fontWeight: 600 }}>{t("features.bills.electric")}</span>
+                      <span style={{ display: "block", fontSize: 12, color: "var(--ant-color-text-secondary)" }}>{t("features.bills.electricDue")}</span>
+                    </span>
+                    <strong style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{t("features.bills.electricAmount")}</strong>
+                  </Flex>
+                  <Flex align="center" gap={10}>
+                    <span
+                      style={{
+                        display: "grid",
+                        placeItems: "center",
+                        width: 36,
+                        height: 36,
+                        flex: "none",
+                        borderRadius: 9999,
+                        background: "var(--ant-color-fill-secondary)",
+                        color: "var(--ant-color-text-secondary)",
+                        fontSize: 16,
+                      }}
+                    >
+                      <LandingIcon name="globe" />
+                    </span>
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span style={{ display: "block", fontSize: 14, fontWeight: 600 }}>{t("features.bills.internet")}</span>
+                      <span style={{ display: "block", fontSize: 12, color: "var(--ant-color-text-secondary)" }}>{t("features.bills.internetDue")}</span>
+                    </span>
+                    <strong style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{t("features.bills.internetAmount")}</strong>
+                  </Flex>
+                </div>
+              </Feature>
+
+              <Feature span={4} tone="lime" icon="globe" title={t("features.global.title")} desc={t("features.global.desc")}>
+                <Flex align="center" justify="space-between" gap={16} style={{ width: "100%" }}>
+                  <span style={{ fontSize: 24, letterSpacing: "0.06em" }}>🇮🇩 🇸🇬 🇺🇸 🇯🇵 🇪🇺</span>
+                  <strong style={{ fontSize: 18, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{t("features.global.currencies")}</strong>
+                </Flex>
+              </Feature>
+            </div>
           </div>
         </section>
 
-        {/* How it works: ruled three-step row. */}
-        <section id="how" style={{ scrollMarginTop: 96, paddingBottom: 56 }}>
+        {/* How it works: three-step ruled row. */}
+        <section id="cara-kerja" style={{ scrollMarginTop: 96, paddingBottom: "clamp(48px, 7vw, 96px)" }}>
           <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
-            <style>{`@media (min-width: 768px) { .payu-step { border-right: 1px solid var(--ant-color-border-secondary); padding: 32px 24px 0 0 !important; } .payu-step + .payu-step { padding-left: 24px !important; } .payu-step:last-child { border-right: 0; padding-right: 0 !important; } }`}</style>
-            <H2>{t("how.title")}</H2>
-            <div style={{ borderTop: "1px solid var(--ant-color-border-secondary)", marginTop: 32 }}>
-              <Row gutter={0}>
-                {steps.map(({ n, title, desc }) => (
-                  <Col xs={24} md={8} key={n} className="payu-step" style={{ padding: "24px 0 0", borderBottom: "1px solid var(--ant-color-border-secondary)" }}>
-                    <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--ant-color-primary-text)", fontVariantNumeric: "tabular-nums" }}>
-                      {t("how.stepLabel", { n })}
-                    </span>
-                    <H3 style={{ marginTop: 12, fontSize: 20 }}>{title}</H3>
-                    <Body muted style={{ marginTop: 8, fontSize: 14, maxWidth: 340 }}>
-                      {desc}
-                    </Body>
-                  </Col>
-                ))}
-              </Row>
+            <div style={{ maxWidth: 720, marginBottom: "clamp(28px, 4vw, 48px)" }}>
+              <h2 style={{ margin: 0, fontSize: "clamp(30px, 3.4vw, 48px)", letterSpacing: "-0.045em", lineHeight: 1.02 }}>
+                {t("steps.title")}
+              </h2>
+              <p style={{ margin: "16px 0 0", maxWidth: "58ch", color: "var(--ant-color-text-secondary)" }}>
+                {t("steps.subtitle")}
+              </p>
+            </div>
+            <div className="payu-mkt-steps">
+              {steps.map((step, index) => (
+                <div key={step.title} className="payu-mkt-step">
+                  <span
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 600,
+                      color: "var(--ant-color-primary-text)",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {t("steps.kicker", { n: index + 1 })}
+                  </span>
+                  <h3 style={{ margin: "12px 0 0", fontSize: 18 }}>{step.title}</h3>
+                  <p style={{ margin: "8px 0 0", maxWidth: "34ch", fontSize: 14, color: "var(--ant-color-text-secondary)" }}>
+                    {step.desc}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
         {/* Security band. */}
-        <section id="about" style={{ scrollMarginTop: 96, paddingBottom: 56 }}>
+        <section id="keamanan" style={{ scrollMarginTop: 96, paddingBottom: "clamp(48px, 7vw, 96px)" }}>
           <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
-            <Row gutter={[48, 32]} align="middle">
-              <Col xs={24} lg={12}>
-                <Tag
-                  style={{
-                    margin: 0,
-                    border: "none",
-                    borderRadius: 9999,
-                    padding: "4px 12px",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    background: "var(--ant-color-primary-bg)",
-                    color: "var(--ant-color-primary-text)",
-                  }}
-                >
-                  {t("slide3.badge")}
-                </Tag>
-                <H2 style={{ marginTop: 16 }}>
-                  {t("slide3.title")} <span style={{ color: "var(--ant-color-primary-text)" }}>{t("slide3.titleHighlight")}</span>
-                </H2>
-                <Body muted style={{ marginTop: 16, maxWidth: 448, lineHeight: 1.6 }}>
-                  {t("slide2.security.desc")}
-                </Body>
+            <div
+              className="payu-mkt-security"
+              style={{
+                position: "relative",
+                isolation: "isolate",
+                overflow: "hidden",
+                padding: "clamp(24px, 4vw, 48px)",
+                borderRadius: 24,
+                background: "var(--ant-color-primary)",
+                color: ON_BRAND,
+              }}
+            >
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  inset: "-40% -10% auto auto",
+                  width: 520,
+                  height: 520,
+                  borderRadius: "50%",
+                  zIndex: -1,
+                  background: "radial-gradient(circle at center, rgba(159, 232, 112, 0.4), transparent 62%)",
+                }}
+              />
+              <div>
+                <h2 style={{ margin: 0, fontSize: "clamp(30px, 3.4vw, 48px)", letterSpacing: "-0.045em" }}>
+                  {t("security.title")}
+                </h2>
+                <p style={{ margin: "14px 0 0", maxWidth: "46ch", color: BRAND_MUTED }}>{t("security.desc")}</p>
                 <Link href="/security" style={{ textDecoration: "none" }}>
-                  <Button type="primary" style={{ marginTop: 20 }}>
-                    {t("secure.cta")}
+                  <Button
+                    style={{
+                      marginTop: 20,
+                      background: LIME_ACCENT,
+                      borderColor: "transparent",
+                      color: ON_LIME,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {t("security.cta")}
                   </Button>
                 </Link>
-              </Col>
-
-              <Col xs={24} lg={12}>
-                <Flex vertical gap={12} component="ul" style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                  {securityItems.map(({ icon, label }) => (
-                    <li key={label}>
-                      <Flex
-                        align="center"
-                        gap={16}
-                        style={{ borderRadius: 16, background: "var(--ant-color-fill-quaternary)", padding: "16px 20px" }}
-                      >
-                        <Flex
-                          align="center"
-                          justify="center"
-                          style={{ width: 40, height: 40, flex: "none", borderRadius: 12, background: "var(--ant-color-primary-bg)", color: "var(--ant-color-primary-text)" }}
-                        >
-                          <LandingIcon name={icon} style={{ fontSize: 18 }} />
-                        </Flex>
-                        <strong style={{ fontSize: 14, fontWeight: 600 }}>{label}</strong>
-                      </Flex>
-                    </li>
-                  ))}
-                </Flex>
-              </Col>
-            </Row>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {securityItems.map((item) => (
+                  <div
+                    key={item}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      padding: "14px 16px",
+                      borderRadius: 12,
+                      background: "rgba(255, 255, 255, 0.07)",
+                      border: "1px solid rgba(255, 255, 255, 0.1)",
+                      fontSize: 14,
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "grid",
+                        placeItems: "center",
+                        width: 24,
+                        height: 24,
+                        flex: "none",
+                        borderRadius: "50%",
+                        background: LIME_ACCENT,
+                        color: ON_LIME,
+                      }}
+                    >
+                      <span style={{ display: "inline-flex", width: 14, height: 14 }}>{checkSvg}</span>
+                    </span>
+                    {item}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* CTA band. */}
-        <section id="support" style={{ scrollMarginTop: 96, paddingBottom: 56 }}>
+        {/* Lime CTA band. */}
+        <section style={{ paddingBottom: "clamp(48px, 7vw, 96px)" }}>
           <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
             <div
               style={{
-                background: "var(--ant-color-primary)",
-                borderRadius: 24,
-                padding: "clamp(24px, 4vw, 48px)",
                 display: "flex",
                 flexWrap: "wrap",
                 alignItems: "center",
                 justifyContent: "space-between",
                 gap: 24,
+                padding: "clamp(28px, 4vw, 48px)",
+                borderRadius: 24,
+                background: LIME_ACCENT,
+                color: ON_LIME,
               }}
             >
               <div style={{ minWidth: 0, flex: "1 1 320px" }}>
-                <h2 style={{ margin: 0, maxWidth: "16ch", fontSize: "clamp(24px, 3vw, 32px)", fontWeight: 600, letterSpacing: "-0.045em", color: LIME_TEXT }}>
-                  {t("slide4.title")} {t("slide4.titleHighlight")}
+                <h2 style={{ margin: 0, maxWidth: "16ch", fontSize: "clamp(30px, 3.4vw, 48px)", letterSpacing: "-0.045em" }}>
+                  {t("cta.title")}
                 </h2>
-                <Body style={{ marginTop: 8, maxWidth: 448, color: LIME_MUTED }}>
-                  {t("slide4.subtitle")}
-                </Body>
+                <p style={{ margin: "8px 0 0", maxWidth: "44ch", color: LIME_MUTED }}>{t("cta.subtitle")}</p>
               </div>
-              <Link href={"/onboarding"} style={{ cursor: "pointer", textDecoration: "none" }}>
+              <Link href={"/onboarding"} style={{ textDecoration: "none" }}>
                 <Button
                   size="large"
                   style={{
@@ -445,7 +560,7 @@ export default async function LandingPage() {
                     fontWeight: 600,
                   }}
                 >
-                  {t("slide4.button")}
+                  {t("cta.button")}
                 </Button>
               </Link>
             </div>
@@ -453,21 +568,29 @@ export default async function LandingPage() {
         </section>
       </main>
 
-      <footer style={{ borderTop: "1px solid var(--ant-color-border-secondary)", padding: "40px 0 28px" }}>
+      <footer
+        style={{
+          marginTop: "clamp(32px, 5vw, 64px)",
+          padding: "48px 0 32px",
+          borderTop: "1px solid var(--ant-color-border-secondary)",
+        }}
+      >
         <div style={{ maxWidth: CONTENT_WIDTH, margin: "0 auto", padding: "0 16px" }}>
-          <Row gutter={[32, 32]}>
-            <Col xs={24} md={9}>
-              {brandMark}
-              <Body muted style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6, maxWidth: 320 }}>
+          <div className="payu-mkt-footer">
+            <div>
+              <Link href={"/"} style={{ textDecoration: "none", color: "inherit" }}>
+                {brandMark}
+              </Link>
+              <p style={{ margin: "12px 0 0", maxWidth: "32ch", fontSize: 14, color: "var(--ant-color-text-secondary)" }}>
                 {t("footer.tagline")}
-              </Body>
-            </Col>
-            {footerLinks.map((group) => (
-              <Col xs={12} md={5} key={group.title}>
+              </p>
+            </div>
+            {footerGroups.map((group) => (
+              <div key={group.title}>
                 <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 600 }}>{group.title}</h4>
                 <Flex vertical gap={8} component="ul" style={{ margin: 0, padding: 0, listStyle: "none" }}>
                   {group.links.map((link) => (
-                    <li key={link.href}>
+                    <li key={`${group.title}-${link.label}`}>
                       <Link
                         href={link.href}
                         style={{ textDecoration: "none", color: "var(--ant-color-text-secondary)", fontSize: 14 }}
@@ -477,19 +600,24 @@ export default async function LandingPage() {
                     </li>
                   ))}
                 </Flex>
-              </Col>
+              </div>
             ))}
-          </Row>
+          </div>
           <div
             style={{
               marginTop: 40,
               paddingTop: 24,
               borderTop: "1px solid var(--ant-color-border-secondary)",
-              fontSize: 12,
-              color: "var(--ant-color-text-secondary)",
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 16,
+              justifyContent: "space-between",
+              fontSize: 14,
+              color: "var(--ant-color-text-tertiary)",
             }}
           >
-            © 2026 PayU. All rights reserved.
+            <span>{t("footer.copyright")}</span>
+            <span>{t("footer.regulated")}</span>
           </div>
         </div>
       </footer>
