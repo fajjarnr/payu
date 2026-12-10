@@ -17,7 +17,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: payu
     payu.io/chaos: istio-fault
-    payu.io/expires: "2026-12-10T06:00:00Z"
+    payu.io/expires: "window-15m-max"
 spec:
   hosts:
     - analytics-service.payu-uat.svc.cluster.local
