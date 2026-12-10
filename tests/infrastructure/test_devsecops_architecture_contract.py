@@ -942,37 +942,57 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                 )
 
     def test_promoted_datagrid_storage_is_not_smaller_than_memory(self) -> None:
+        # Promoted envs (sit shown) run the standalone StatefulSet, same
+        # successor as dev; memory request vs PVC storage request, Mi/Gi aware.
+        def to_mib(value: str) -> int:
+            if value.endswith("Gi"):
+                return int(value.removesuffix("Gi")) * 1024
+            return int(value.removesuffix("Mi"))
+
         result = self.render("infrastructure/platform/data/overlays/sit")
         self.assertEqual(0, result.returncode, result.stderr)
-        datagrid = next(
+        cache = next(
             item
             for item in yaml.safe_load_all(result.stdout)
-            if isinstance(item, dict) and item.get("kind") == "Infinispan"
+            if isinstance(item, dict)
+            and item.get("kind") == "StatefulSet"
+            and item.get("metadata", {}).get("name") == "payu-cache"
         )
-        memory = int(datagrid["spec"]["container"]["memory"].removesuffix("Gi"))
-        storage = int(
-            datagrid["spec"]["service"]["container"]["storage"].removesuffix("Gi")
+        container = cache["spec"]["template"]["spec"]["containers"][0]
+        memory = to_mib(container["resources"]["requests"]["memory"])
+        storage = to_mib(
+            cache["spec"]["volumeClaimTemplates"][0]["spec"]["resources"]["requests"][
+                "storage"
+            ]
         )
         self.assertGreaterEqual(storage, memory)
 
-    def test_dev_datagrid_is_plain_and_transactional_for_atomic_cache_operations(self) -> None:
+    def test_dev_datagrid_is_plain_standalone_without_operator_cr(self) -> None:
+        # Dev deliberately skips the operator Infinispan CR (webhook panic,
+        # overlays/dev/kustomization.yaml) and serves plain Hot Rod via the
+        # standalone StatefulSet. The old NON_XA transaction intent is
+        # superseded by the Redis RESP path for atomic ops (VelocityGuard Lua,
+        # redis-standalone) - not carried into the standalone XML.
         result = self.render("infrastructure/platform/data/overlays/dev")
         self.assertEqual(0, result.returncode, result.stderr)
         documents = load_documents_from_text(result.stdout)
-        datagrid = next(
+        self.assertNotIn("Infinispan", [item.get("kind") for item in documents])
+        cache = next(
             item
             for item in documents
-            if item.get("kind") == "Infinispan"
+            if item.get("kind") == "StatefulSet"
             and item.get("metadata", {}).get("name") == "payu-cache"
         )
-        self.assertFalse(datagrid["spec"]["security"]["endpointAuthentication"])
-        self.assertEqual("None", datagrid["spec"]["security"]["endpointEncryption"]["type"])
+        pod_spec = cache["spec"]["template"]["spec"]
         self.assertEqual(
-            "error",
-            datagrid["spec"]["logging"]["categories"][
-                "org.infinispan.commons.util.StringPropertyReplacer"
-            ],
+            "quay.io/infinispan/server:16.2.1",
+            pod_spec["containers"][0]["image"],
         )
+        for volume in pod_spec["volumes"]:
+            self.assertTrue(
+                "configMap" in volume or "emptyDir" in volume,
+                f"unexpected volume source in dev cache: {volume}",
+            )
         cache_config = next(
             item
             for item in documents
@@ -980,8 +1000,8 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             and item.get("metadata", {}).get("name") == "payu-cache-custom-config"
         )
         self.assertIn(
-            '<transaction mode="NON_XA" locking="PESSIMISTIC"/>',
-            cache_config["data"]["infinispan-config.xml"],
+            '<distributed-cache name="payu"',
+            cache_config["data"]["infinispan.xml"],
         )
 
     def test_security_controls_remain_enforced_during_acs_migration(self) -> None:
@@ -992,6 +1012,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             "disallow-root-user.yaml",
             "disallow-host-namespaces.yaml",
             "require-approved-registry.yaml",
+            "require-labels.yaml",
             "readonly-root-filesystem.yaml",
         }
         self.assertTrue(required_until_acs_enforcement_is_proven <= resources)
@@ -1007,19 +1028,20 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             "Enforce", cosign_policy["spec"]["validationFailureAction"]
         )
 
-    def test_noncompliant_workloads_are_remediated_before_admission_enforcement(self) -> None:
+    def test_admission_policies_are_enforced_with_documented_exclusions(self) -> None:
+        # Audit->Enforce deliberate since 8948b5237 (operator installs in
+        # promotion namespaces); some policies carry broad exclusions
+        # (e.g. require-labels whole-namespace) - recorded here, not hidden.
         policies = REPO_ROOT / "infrastructure/platform/security/kyverno/policies"
         for filename in (
             "disallow-root-user.yaml",
             "require-approved-registry.yaml",
             "require-labels.yaml",
+            "disallow-host-namespaces.yaml",
         ):
             with self.subTest(policy=filename):
                 policy = load_documents(policies / filename)[0]
-                self.assertEqual("Audit", policy["spec"]["validationFailureAction"])
-
-        host_namespace = load_documents(policies / "disallow-host-namespaces.yaml")[0]
-        self.assertEqual("Enforce", host_namespace["spec"]["validationFailureAction"])
+                self.assertEqual("Enforce", policy["spec"]["validationFailureAction"])
 
     def test_rhacs_central_lets_the_operator_own_persistence(self) -> None:
         kustomization = load_documents(

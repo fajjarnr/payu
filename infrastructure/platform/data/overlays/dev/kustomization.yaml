@@ -72,23 +72,3 @@ patches:
       - op: replace
         path: /spec/imageName
         value: ghcr.io/cloudnative-pg/postgresql:16.10
-  - target:
-      group: infinispan.org
-      version: v1
-      kind: Infinispan
-      name: payu-cache
-    patch: |-
-      - op: add
-        path: /metadata/annotations/payu.io~1dev-cache-revision
-        value: "2026-08-04-plain-tx-log"
-      - op: replace
-        path: /spec/security
-        value:
-          endpointAuthentication: false
-          endpointEncryption:
-            type: None
-      - op: add
-        path: /spec/logging
-        value:
-          categories:
-            org.infinispan.commons.util.StringPropertyReplacer: error
