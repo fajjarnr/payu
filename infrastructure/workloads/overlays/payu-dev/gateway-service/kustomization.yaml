@@ -10,7 +10,7 @@ components:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/gateway-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/gateway-service
-    newTag: "1.18.136"
+    newTag: "1.18.137"
 patches:
   - target:
       kind: Deployment
