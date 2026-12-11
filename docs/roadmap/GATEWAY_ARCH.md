@@ -73,9 +73,9 @@ Berikut adalah fitur yang **belum ada sama sekali** tapi wajib untuk payment gat
 
 | ID          | Gap                                     | Detail                                                                                                                                                                                                                                              | Relevan Untuk                                                                                                                                                  |
 | :---------- | :-------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ~~GAP-001~~ | ✅ **Outbound Webhook**                 | ~~PayU harus bisa notify partner saat transaksi selesai/gagal.~~ **COMPLETED Mar 16**: Created `FinancialEventConsumer` in partner-service — multi-topic Kafka consumer (20 financial + 5 escrow topics) routing events to `WebhookDispatcherService` with HMAC-SHA256 signed delivery. Refactored `SubscriptionEventConsumer` for StringDeserializer compatibility. | TokoBapak (payment confirmation), Nobar (subscription activated), Dolan (booking confirmed/cancelled), Sinau (enrollment confirmed), Maca (purchase delivered) |
+| ~~GAP-001~~ | ✅ **Outbound Webhook**                 | ~~PayU harus bisa notify partner saat transaksi selesai/gagal.~~ **COMPLETED Mar 16**: Created `FinancialEventConsumer` in partner-service — multi-topic Kafka consumer (20 topics total: 15 financial + 5 escrow) routing events to `WebhookDispatcherService` with HMAC-SHA256 signed delivery. Refactored `SubscriptionEventConsumer` for StringDeserializer compatibility. | TokoBapak (payment confirmation), Nobar (subscription activated), Dolan (booking confirmed/cancelled), Sinau (enrollment confirmed), Maca (purchase delivered) |
 | ~~GAP-002~~ | ✅ **Multi-Tenancy**                    | ~~`partner-service` menyimpan partner tapi tidak ada data isolation.~~ **COMPLETED Mar 16**: Added `@TenantAware` + `TenantEntityListener` + `tenantId` column across 23 microservices. Flyway migrations for all tables. Gateway `TenantFilter` updated with `X-Partner-Id` fallback. | Semua project client                                                                                                                                           |
-| ~~GAP-006~~ | ✅ **Idempotency Global**               | ~~Semua payment endpoint harus support `X-Idempotency-Key`.~~ **COMPLETED Mar 16**: `@Idempotent(required=true)` annotations added to 48 financial endpoints across 5 services (lending, fx, dispute, transaction, wallet). Gateway `IdempotencyFilter` FINANCIAL_PATHS expanded from 9 to 28. | Semua financial endpoints                                                                                                                                      |
+| ~~GAP-006~~ | ✅ **Idempotency Global**               | ~~Semua payment endpoint harus support `X-Idempotency-Key`.~~ **COMPLETED Mar 16**: `@Idempotent(required=true)` annotations added to 48 financial endpoints across 5 services (lending, fx, dispute, transaction, wallet). Gateway `IdempotencyFilter` FINANCIAL_PATHS expanded from 9 to 28. **Errata 2026-12-11 (loop 48)**: recount saat ini — 85 penggunaan `@Idempotent` di 11 service; `FINANCIAL_PATHS` kini 24 entri (`IdempotencyFilter.java:60`). Angka di atas adalah klaim per-tanggal selesai; hitungan drift seiring adopsi anotasi. | Semua financial endpoints                                                                                                                                      |
 | ~~GAP-007~~ | ✅ **Escrow / Payment Holding Enhanced** | ~~Escrow mechanism sudah ada di wallet-service.~~ **COMPLETED Mar 16**: Added Kafka event publishing for escrow state changes (held/released/settled/refunded/expired) via transactional outbox pattern. `WalletEventPublisherPort` extended with 5 escrow event methods. `FinancialEventConsumer` listens to 5 escrow topics for webhook delivery. | TokoBapak, Dolan                                                                                                                                               |
 | ~~GAP-008~~ | ✅ **Recurring / Subscription Billing** | ~~Nobar: auto-debit streaming bulanan.~~ **COMPLETED Feb 28**: Subscription event webhooks dengan `SubscriptionEventAdapter`, event types: `subscription.created`, `subscription.renewed`, `subscription.cancelled`, `subscription.payment_failed`. | Nobar, Sinau, Maca                                                                                                                                             |
 
@@ -184,9 +184,9 @@ Yang sudah ada dan relevan untuk payment gateway:
 - [x] ~~Fix BUG-BE-002 — Auth in-memory state → Redis~~ ✅ Fully moved to Redis
 - [x] ~~Fix BUG-BE-035 — Partner token store → Redis~~ ✅ Fixed
 - [x] ~~Implement GAP-002 — Multi-tenancy (data isolation per partner)~~ ✅ Feb 26 — `TenantFilter`, `@TenantAware`, `TenantEntityListener` in `security-starter`
-- [x] ~~Implement GAP-006 — Idempotency key support~~ ✅ Feb 26 — Redis-backed `X-Idempotency-Key` in gateway `IdempotencyFilter`, 24h TTL
-- [x] ~~Implement IMP-003 — Wire circuit breaker + retry di gateway~~ ✅ Feb 26 — Resilience4j `@CircuitBreaker`, `@Retry`, `@Bulkhead` on gateway proxy
-- [x] ~~Implement IMP-005 — Konsolidasi rate limiting~~ ✅ Feb 26 — Redis sliding-window `RateLimitFilter` with per-endpoint categories
+- [x] ~~Implement GAP-006 — Idempotency key support~~ ✅ Feb 26 — Hot Rod Data Grid-backed `X-Idempotency-Key` in gateway `IdempotencyFilter`, 24h TTL
+- [x] ~~Implement IMP-003 — Wire circuit breaker + retry di gateway~~ ✅ Feb 26 — MicroProfile Fault Tolerance `@CircuitBreaker`/`@Retry`/`@Timeout` (`SimulatorGatewayResource`); custom `CircuitBreakerService` di jalur dispatch utama; tidak ada `@Bulkhead`
+- [x] ~~Implement IMP-005 — Konsolidasi rate limiting~~ ✅ Feb 26 — Hot Rod sliding-window `RateLimitFilter` with per-endpoint categories
 
 ### Phase 2: TokoBapak Integration ✅ COMPLETED
 
@@ -219,10 +219,10 @@ Yang sudah ada dan relevan untuk payment gateway:
 
 ### Phase 6: Developer Hub & Platform Maturity ✅ COMPLETED
 
-- [x] ~~Implement IMP-021 — Deploy Red Hat Developer Hub~~ ✅ Mar 02 — RHDH manifests in `infrastructure/backstage/`
+- [x] ~~Implement IMP-021 — Deploy Red Hat Developer Hub~~ ✅ Mar 02 — RHDH manifests in `infrastructure/platform/devportal/backstage/`
 - [x] ~~Implement IMP-022 — `catalog-info.yaml` untuk 23 services~~ ✅ Mar 22
 - [x] ~~Implement IMP-023 — OpenAPI coverage 80%+~~ ✅ Mar 01 — Annotations on gateway, account, partner, transaction, wallet
-- [x] ~~Implement IMP-024 — Backstage software template~~ ✅ Mar 01 — `.agent/resources/templates/payu-microservice-template/`
+- [x] ~~Implement IMP-024 — Backstage software template~~ ✅ Mar 01 — `.agents/resources/templates/payu-microservice-template/`
 - [x] ~~Implement IMP-025 — TechDocs integration~~ ✅ Mar 01 — `mkdocs.yml` with Material theme
 
 ### Phase 7: Scale & API Management ✅ COMPLETED
