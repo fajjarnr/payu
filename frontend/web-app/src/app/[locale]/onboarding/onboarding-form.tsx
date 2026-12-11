@@ -18,6 +18,7 @@ import {
 import { registerUserSchema, type RegisterUserRequest } from "@/types";
 import { zodFieldRule } from "@/lib/zodForm";
 import api from "@/lib/api";
+import { getFinancialMutationHeaders } from "@/lib/utils";
 import { useRouter } from "@/lib/navigation";
 import {
   Camera,
@@ -90,7 +91,9 @@ export default function OnboardingForm() {
     mutationFn: async (data: RegisterUserRequest) => {
       const { confirmPassword: _confirmPassword, ...payload } =
         data as RegisterUserRequest & { confirmPassword?: string };
-      const res = await api.post("/accounts/register", payload);
+      const res = await api.post("/accounts/register", payload, {
+        headers: getFinancialMutationHeaders(),
+      });
       // ponytail: upload KTP to kyc-service if present — Flow #28 minimal, non-blocking KYC
       if (ktpFile) {
         try {

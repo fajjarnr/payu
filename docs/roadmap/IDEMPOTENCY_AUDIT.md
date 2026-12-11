@@ -80,3 +80,8 @@ statement, support.
 Bukti aktivasi live (log `Registering IdempotencyInterceptor…`)
 hanya untuk fx, billing, dispute — service lain masih memakai
 starter lama sampai rebuild masing-masing.
+
+## Disposisi loop 44 (2026-12-11)
+
+- `IDEMPOTENCY-CALLER-FIX-001` SELESAI kecuali budgets: onboarding register kirim header UUID di kedua situs; fallback terakhir `generateUUID` kini UUID-shaped; `WalletSettlementAdapter` derive UUID deterministik (`UUID.nameUUIDFromBytes` atas seed komposit — pola sama dengan `VaSimulatorService`); `@Idempotent` dicabut dari callback disbursement (dedupe milik IMP-5 state machine; kontrak webhook eksternal tanpa key). Residual terbuka: caller mutasi budgets tak teridentifikasi (tetap di tiket yang sama, disempitkan).
+- Callback via gateway tetap terblokir dua lapis (401 AuthorizationFilter + 400 IdempotencyFilter) — jalur ter-deploy langsung ke service; tiket baru `IDEMPOTENCY-GATEWAY-CALLBACK-001`.

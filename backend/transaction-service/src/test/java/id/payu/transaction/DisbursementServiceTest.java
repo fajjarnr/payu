@@ -233,5 +233,26 @@ class DisbursementServiceTest {
             assertThat(result.getCompletedAt()).isNotNull();
             verify(walletService).releaseBalance(any(), any(), eq("reservation-001"), any());
         }
+
+        @Test
+        @DisplayName("Double FAILED callback is a no-op, release runs once (IMP-5)")
+        void shouldNotReleaseTwiceOnDoubleFailCallback() {
+            DisbursementEntity disbursement = DisbursementEntity.createWithIdempotencyKey(
+                    SOURCE_ACCOUNT_ID, AMOUNT, BANK_CODE, ACCOUNT_NUMBER, ACCOUNT_NAME, "idem-999"
+            );
+            disbursement.process();
+            disbursement.setReservationId("reservation-009");
+
+            when(disbursementRepository.findByIdForUpdate(any()))
+                    .thenReturn(Optional.of(disbursement));
+            when(disbursementRepository.save(any()))
+                    .thenAnswer(invocation -> invocation.getArgument(0));
+
+            disbursementService.failDisbursement(disbursement.getId(), "Invalid account");
+            DisbursementEntity second = disbursementService.failDisbursement(disbursement.getId(), "Invalid account");
+
+            assertThat(second.getStatus()).isEqualTo(DisbursementStatus.FAILED);
+            verify(walletService, times(1)).releaseBalance(any(), any(), eq("reservation-009"), any());
+        }
     }
 }

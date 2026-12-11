@@ -135,8 +135,10 @@ public class DisbursementController {
         return ResponseEntity.ok(responses);
     }
 
+    // Loop 44: deliberately no @Idempotent here — external BI-FAST callbacks
+    // carry HMAC signature headers, not an idempotency key, and dedupe is
+    // owned by complete/failDisbursement (IMP-5: row lock + terminal no-op).
     @PostMapping("/callback")
-    @Idempotent(required = true)
     @Operation(summary = "BI-FAST callback", description = "Callback endpoint for BI-FAST transfer status updates")
     public ResponseEntity<DisbursementResponse> handleCallback(
             @Valid @RequestBody DisbursementCallbackRequest request) {

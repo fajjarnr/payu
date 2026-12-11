@@ -32,7 +32,13 @@ export function generateUUID(): string {
       });
     }
   } catch {}
-  return `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 10)}-${Math.random().toString(36).substring(2, 10)}`;
+  // Last resort: Math.random nibble template keeps the UUID shape the
+  // api-commons interceptor validates (loop 44; mirrors FxService fallback).
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
 
 /**

@@ -25,6 +25,7 @@ class WalletSettlementAdapterTest {
     private AtomicInteger commitCalls;
     private AtomicInteger creditCalls;
     private AtomicInteger transferCalls;
+    private java.util.concurrent.atomic.AtomicReference<String> capturedIdempotencyKeys;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -34,6 +35,7 @@ class WalletSettlementAdapterTest {
         commitCalls = new AtomicInteger();
         creditCalls = new AtomicInteger();
         transferCalls = new AtomicInteger();
+        capturedIdempotencyKeys = new java.util.concurrent.atomic.AtomicReference<>();
         server = HttpServer.create(new InetSocketAddress(0), 0);
         server.createContext("/realms/payu/protocol/openid-connect/token", exchange -> {
             tokenRequests.incrementAndGet();
@@ -53,9 +55,13 @@ class WalletSettlementAdapterTest {
         });
         server.createContext("/api/v1/wallets/transfer", exchange -> {
             transferCalls.incrementAndGet();
+            capturedIdempotencyKeys.set(exchange.getRequestHeaders().getFirst("X-Idempotency-Key"));
             this.checkServiceToken(exchange);
         });
-        server.createContext("/api/v1/wallets/transfer/reverse", this::checkServiceToken);
+        server.createContext("/api/v1/wallets/transfer/reverse", exchange -> {
+            capturedIdempotencyKeys.set(exchange.getRequestHeaders().getFirst("X-Idempotency-Key"));
+            this.checkServiceToken(exchange);
+        });
         server.start();
     }
 
@@ -105,6 +111,35 @@ class WalletSettlementAdapterTest {
 
         assertTrue(walletCallsUseServiceToken.get());
         assertEquals(1, tokenRequests.get());
+    }
+
+    @Test
+    void idempotencyKeyIsDeterministicUuidPerReference() {
+        String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+        WalletSettlementAdapter adapter = new WalletSettlementAdapter(
+                baseUrl, baseUrl, "payu", "payu-backend", "backend-secret");
+
+        adapter.settle("ACC-001", "ACC-002", java.math.BigDecimal.ONE, "IDR", "snap-ref-44");
+        String firstKey = capturedIdempotencyKeys.get();
+        adapter.settle("ACC-001", "ACC-002", java.math.BigDecimal.ONE, "IDR", "snap-ref-44");
+        String retryKey = capturedIdempotencyKeys.get();
+        adapter.settle("ACC-001", "ACC-002", java.math.BigDecimal.ONE, "IDR", "snap-ref-45");
+        String otherKey = capturedIdempotencyKeys.get();
+        UUID refundId = UUID.randomUUID();
+        adapter.reverse("ACC-001", "ACC-002", java.math.BigDecimal.ONE, "IDR", refundId, "refund");
+        String refundKey = capturedIdempotencyKeys.get();
+
+        var uuidShape = java.util.regex.Pattern.compile(
+                "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
+        assertTrue(uuidShape.matcher(firstKey).matches(), "transfer key must be UUID-shaped: " + firstKey);
+        assertEquals(firstKey, retryKey, "same reference must reuse the same key");
+        assertTrue(!firstKey.equals(otherKey), "different reference must derive a different key");
+        assertTrue(uuidShape.matcher(refundKey).matches(), "refund key must be UUID-shaped: " + refundKey);
+        adapter.settle("ACC-001", "ACC-002", java.math.BigDecimal.ONE, "IDR", refundId.toString());
+        String transferSameIdKey = capturedIdempotencyKeys.get();
+        assertTrue(!refundKey.equals(transferSameIdKey),
+                "same identifier across transfer/refund domains must derive different keys");
+        assertTrue(!firstKey.equals(refundKey), "transfer and refund domains must not collide");
     }
 
     private void checkServiceToken(HttpExchange exchange) throws IOException {

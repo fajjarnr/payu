@@ -66,7 +66,9 @@ describe('AccountService', () => {
 
       const result = await service.registerUser(mockRequest);
 
-      expect(api.post).toHaveBeenCalledWith('/accounts/register', mockRequest);
+      expect(api.post).toHaveBeenCalledWith('/accounts/register', mockRequest, {
+        headers: { 'X-Idempotency-Key': expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) },
+      });
       expect(result).toEqual(mockUser);
       // Security: User data is NOT stored in localStorage
       // It should be stored via auth store by the calling component
@@ -97,7 +99,9 @@ describe('AccountService', () => {
 
       const result = await service.registerUser(mockRequest);
 
-      expect(api.post).toHaveBeenCalledWith('/accounts/register', mockRequest);
+      expect(api.post).toHaveBeenCalledWith('/accounts/register', mockRequest, {
+        headers: { 'X-Idempotency-Key': expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) },
+      });
       expect(result).toEqual(mockUser);
       // Security: User data is NOT stored in localStorage
     });

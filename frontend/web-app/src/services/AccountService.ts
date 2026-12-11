@@ -74,7 +74,7 @@ export class AccountService {
   }
 
   async registerUser(request: RegisterUserRequest): Promise<User> {
-    const response = await api.post<User>('/accounts/register', request);
+    const response = await api.post<User>('/accounts/register', request, { headers: getFinancialMutationHeaders() });
 
     const user = response.data;
     // SECURITY: User data is stored via auth store, NOT localStorage

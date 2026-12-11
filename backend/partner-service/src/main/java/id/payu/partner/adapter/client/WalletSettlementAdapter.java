@@ -88,7 +88,10 @@ public class WalletSettlementAdapter implements WalletSettlementPort {
     private HttpHeaders headers(String idempotencyKey) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("X-Idempotency-Key", idempotencyKey);
+        // Loop 44: derive a deterministic UUID from the composite seed so the
+        // wallet interceptor's UUID validation passes while retries of the same
+        // logical settlement (same reference) reuse the same key.
+        headers.set("X-Idempotency-Key", UUID.nameUUIDFromBytes(idempotencyKey.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
 
         headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + platformToken());
         return headers;
