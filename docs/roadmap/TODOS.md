@@ -15,8 +15,8 @@
 
 | **Last Release** | `v1.18.150` (2026-12-10) |
 | **Core Banking MVP** | 🟢 OCP **5.0.4**: `payu-dev` + `payu-sit` + `payu-uat` live (32/33 deployment per env, CNPG 3/3 + Kafka Ready, mesh STRICT dev/uat PERMISSIVE sit, Argo per-service Synced); `payu-preprod` namespace saja (bootstrap pending); prod belum (gate eksternal). PITR archiving live 3 env + drill restore sukses dev; quorum RPO=0 deferred. KEDA dev live (CMA 2.19). |
-| **Backlog Aktif** | **0 OPEN internal + deferred/eksternal (2026-12-10)**: Fase 0–5 + deploy dev/sit/uat + upgrade CNPG dev selesai (PROGRESS). Sisa: quorum `synchronous_commit` menunggu CNPG 1.31 stable di katalog; Coraza menunggu keputusan trust signer vs AWS WAF; rotasi secret default Wazuh; kredensial provider (WA/FCM/SMS/biller/QRIS); bootstrap preprod; gate prod `DEPLOY-010`/`SEC-020`/`PROD-READINESS`; `CICD-PERF-004` deferred. Rerun pipeline SIT penuh belum dijalankan. |
-| **Last Updated** | 2026-12-10 sinkronisasi docs pasca Fase 0–5 + upgrade CNPG dev (drill sukses). Section historis bertanggal di bawah tidak diubah. |
+| **Backlog Aktif** | **0 OPEN internal + deferred/eksternal (2026-12-11)**: loop 44–49 menutup IDEMPOTENCY-CALLER-FIX-001 (kecuali residual budgets), IDEMPOTENCY-ENV-AUDIT-001, IDEMPOTENCY-MOBILE-KEY-001 + hardening skema cache dan drift dokumen (PROGRESS loop 44–49). Sisa Platform Deploy Queue = keputusan/gate eksternal: PLAT-DRIFT-001 (sisa bootstrap preprod/prod), DEPLOY-010, SEC-020, PLAT-CIS-PCI-001, PLAT-DATAGRID-BASE-001, PLAT-RHACS-ADMISSION-001, CICD-CHAIN-TLOG-001, PROD-READINESS, ACCOUNT-TENANT-USERNAME-001, ACCOUNT-BLINDINDEX-REINDEX-001, IDEMPOTENCY-PARTNER-PATH-001, IDEMPOTENCY-CALLER-FIX-001 (residual budgets), IDEMPOTENCY-GATEWAY-CALLBACK-001, PRODUCT-DUPLICATE-409-001. Deferred scope tidak berubah. |
+| **Last Updated** | 2026-12-11 — loop 44–49 (penutupan idempotency caller/env/mobile + hardening); header ini disinkronkan ke antrean di bawah. Section historis bertanggal di bawah tidak diubah. |
 
 ## 🎯 Grill FLOWS.md — Global Bank/E-Wallet Best Practice (2026-08-28)
 
