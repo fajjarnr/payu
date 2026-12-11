@@ -33,8 +33,6 @@ quarkus:
     # Default persistence unit
     schema-management:
       strategy: drop-and-create
-    database:
-      dialect: org.hibernate.dialect.PostgreSQLDialect
     sql-load-script: no-file
     packages: "id.payu.partner.domain"
     # Exclude Kafka checkpoint entities from default persistence unit
