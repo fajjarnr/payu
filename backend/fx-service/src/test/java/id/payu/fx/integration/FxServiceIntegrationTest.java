@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 @org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 @ActiveProfiles("test")
 @Tag("integration")
+@org.springframework.context.annotation.Import(FxTestConfig.class)
 @DisplayName("FX Service Integration Tests")
 class FxServiceIntegrationTest {
 
@@ -81,6 +82,12 @@ class FxServiceIntegrationTest {
         HttpHeaders headers = new HttpHeaders();
         headers.set("Authorization", "Bearer test-token");
         headers.setContentType(MediaType.APPLICATION_JSON);
+        return headers;
+    }
+
+    private HttpHeaders idempotentHeaders() {
+        HttpHeaders headers = authHeaders();
+        headers.set("X-Idempotency-Key", UUID.randomUUID().toString());
         return headers;
     }
 
@@ -185,7 +192,7 @@ class FxServiceIntegrationTest {
                     "amount", 50
             );
 
-            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, authHeaders());
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, idempotentHeaders());
             ResponseEntity<String> response = restTemplate.exchange(
                     baseUrl() + "/conversions",
                     HttpMethod.POST,

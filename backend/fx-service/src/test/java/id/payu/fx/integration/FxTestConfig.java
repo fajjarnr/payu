@@ -1,71 +1,69 @@
 package id.payu.fx.integration;
 
+import id.payu.cache.service.DistributedAtomicCache;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.time.Duration;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Shared test configuration for fx-service integration tests.
  *
- * <p>
- * Provides:
- * <ul>
- *   <li>Mock {@link JwtDecoder} that accepts any Bearer token and produces a
- *       deterministic {@link Jwt} with a configurable {@code account_id} claim</li>
- * </ul>
- * <p>
- * Note: Tests use H2 in-memory database configured in application-test.yml
+ * <p>Provides an in-memory {@link DistributedAtomicCache} so the api-commons
+ * idempotency auto-configuration chain (repository → service → interceptor)
+ * activates in tests exactly as in prod (Hot Rod backed). Atomicity is real
+ * ({@link ConcurrentHashMap} put-if-absent/replace); TTLs are ignored, which
+ * is fine for test-scoped entries. The previous mock-JwtDecoder bean in this
+ * class was dead code (imported by no test; both ITs declare their own
+ * {@code @MockitoBean JwtDecoder}) and has been removed.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class FxTestConfig {
 
-    static final String TEST_ACCOUNT_ID = UUID.randomUUID().toString();
-
-    /**
-     * Mock JWT decoder that bypasses real token validation.
-     * Every incoming token string is accepted and mapped to a JWT
-     * with an {@code account_id} claim set to {@link #TEST_ACCOUNT_ID}.
-     */
     @Bean
-    @Primary
-    public JwtDecoder jwtDecoder() {
-        return token -> buildTestJwt(TEST_ACCOUNT_ID);
+    public DistributedAtomicCache distributedAtomicCache() {
+        return new InMemoryDistributedAtomicCache();
     }
 
-    /**
-     * Build a fake JWT with standard claims and an {@code account_id} attribute.
-     *
-     * @param accountId the UUID to embed as the {@code account_id} claim
-     */
-    static Jwt buildTestJwt(String accountId) {
-        return new Jwt(
-                "test-token",
-                Instant.now(),
-                Instant.now().plusSeconds(3600),
-                Map.of("alg", "RS256"),
-                Map.of(
-                        "sub", accountId,
-                        "iss", "https://fake-issuer.example.com",
-                        "account_id", accountId,
-                        "preferred_username", "testuser",
-                        "realm_access", Map.of("roles", List.of("user")),
-                        "scope", "openid profile email"
-                )
-        );
-    }
+    static final class InMemoryDistributedAtomicCache implements DistributedAtomicCache {
 
-    /**
-     * Returns a Bearer Authorization header value suitable for
-     * {@link org.springframework.boot.resttestclient.TestRestTemplate}.
-     */
-    static String bearerToken() {
-        return "Bearer test-token";
+        private final ConcurrentHashMap<String, String> store = new ConcurrentHashMap<>();
+
+        @Override
+        public String getString(String key) {
+            return store.get(key);
+        }
+
+        @Override
+        public void putString(String key, String value, Duration ttl) {
+            store.put(key, value);
+        }
+
+        @Override
+        public boolean putStringIfAbsent(String key, String value, Duration ttl) {
+            return store.putIfAbsent(key, value) == null;
+        }
+
+        @Override
+        public boolean replaceString(String key, String value, Duration ttl) {
+            return store.replace(key, value) != null;
+        }
+
+        @Override
+        public long increment(String key, Duration ttl) {
+            String updated = store.merge(key, "1", (current, one) -> String.valueOf(Long.parseLong(current) + 1));
+            return Long.parseLong(updated);
+        }
+
+        @Override
+        public long getRemainingTtlSeconds(String key) {
+            return -1L;
+        }
+
+        @Override
+        public void evict(String key) {
+            store.remove(key);
+        }
     }
 }

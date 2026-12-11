@@ -37,6 +37,11 @@ spring:
 payu:
   cache:
     enabled: false
+  idempotency:
+    interceptor:
+      path-pattern: "/v1/**"
+    redis:
+      key-prefix: fx-idempotency
 
 fx:
   providers:

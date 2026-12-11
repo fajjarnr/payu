@@ -117,6 +117,15 @@ fx:
 
 # PayU Cache Starter Configuration
 payu:
+  # FX-IDEMPOTENCY-PATH-001: fx handlers live under /v1/**, so the starter
+  # default (/api/**) never applied the interceptor and @Idempotent was inert.
+  # Key prefix namespaces fx entries away from the gateway's "idempotency:"
+  # keys in the shared "payu" cache (incompatible entry formats).
+  idempotency:
+    interceptor:
+      path-pattern: "/v1/**"
+    redis:
+      key-prefix: fx-idempotency
   grpc:
     clients:
       wallet-service:

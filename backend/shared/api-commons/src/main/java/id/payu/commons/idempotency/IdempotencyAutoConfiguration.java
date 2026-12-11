@@ -117,18 +117,25 @@ public class IdempotencyAutoConfiguration {
     public static class IdempotencyWebMvcConfiguration {
 
         @Bean
-        @ConditionalOnBean(IdempotencyInterceptor.class)
         public WebMvcConfigurer idempotencyWebMvcConfigurer(
-                IdempotencyInterceptor idempotencyInterceptor,
+                org.springframework.beans.factory.ObjectProvider<IdempotencyInterceptor> interceptorProvider,
                 IdempotencyProperties properties) {
 
             return new WebMvcConfigurer() {
                 @Override
                 public void addInterceptors(InterceptorRegistry registry) {
-                    String pathPattern = properties.getInterceptor().getPathPattern();
-                    log.info("Registering IdempotencyInterceptor for path pattern: {}", pathPattern);
-                    registry.addInterceptor(idempotencyInterceptor)
-                            .addPathPatterns(pathPattern);
+                    // No @ConditionalOnBean on this bean: same-configuration
+                    // @Bean ordering made the condition evaluate before the
+                    // interceptor bean definition existed, so the configurer
+                    // was silently never created (proven in fx-service test
+                    // and prod logs: interceptor initialized, never registered).
+                    // ObjectProvider resolves at registration time instead.
+                    interceptorProvider.ifAvailable(interceptor -> {
+                        String pathPattern = properties.getInterceptor().getPathPattern();
+                        log.info("Registering IdempotencyInterceptor for path pattern: {}", pathPattern);
+                        registry.addInterceptor(interceptor)
+                                .addPathPatterns(pathPattern);
+                    });
                 }
             };
         }

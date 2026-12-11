@@ -1,6 +1,27 @@
 import api from '@/lib/api';
 import { formatExactDecimal, type Money } from '@/lib/currency';
 
+// FX-IDEMPOTENCY-PATH-001: api-commons IdempotencyKey.of requires UUID shape;
+// the old Date.now()-based fallback was rejected with 400 whenever
+// crypto.randomUUID is unavailable (insecure contexts). Null-safe hex keeps
+// the 8-4-4-4-12 shape in every environment.
+function newIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const hex = (bytes: number) =>
+      Array.from(crypto.getRandomValues(new Uint8Array(bytes)))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    return `${hex(4)}-${hex(2)}-${hex(2)}-${hex(2)}-${hex(6)}`;
+  }
+  const hex = (bytes: number) =>
+    Array.from({ length: bytes }, () =>
+      ((Math.random() * 256) | 0).toString(16).padStart(2, '0')).join('');
+  return `${hex(4)}-${hex(2)}-${hex(2)}-${hex(2)}-${hex(6)}`;
+}
+
 export interface FxRate {
   id: string;
   fromCurrency: string;
@@ -145,7 +166,7 @@ export class FxService {
   }
 
   async createConversion(request: FxConversionRequest): Promise<FxConversionResponse> {
-    const idem = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
+    const idem = newIdempotencyKey();
     const response = await api.post<FxConversionResponse>(
       `${this.baseUrl}/conversions`,
       request,
@@ -166,7 +187,7 @@ export class FxService {
     return response.data;
   }
   async reverseConversion(conversionId: string): Promise<FxConversionResponse> {
-    const idem = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
+    const idem = newIdempotencyKey();
     const response = await api.post<FxConversionResponse>(
       `${this.baseUrl}/conversions/${conversionId}/reverse`,
       {},

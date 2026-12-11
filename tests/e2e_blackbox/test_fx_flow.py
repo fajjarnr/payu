@@ -51,7 +51,7 @@ class TestFxServiceFlow:
             "toCurrency": "IDR",
             "amount": 50.00
         }
-        response = authenticated_api.post("/api/v1/fx/conversions", json=payload)
+        response = authenticated_api.post("/api/v1/fx/conversions", json=payload, headers={"X-Idempotency-Key": str(uuid.uuid4())})
         assert response.status_code in [200, 201, 400, 422, 429, 500, 503], f"Unexpected status: {response.status_code}"
         if response.status_code in [200, 201]:
             conversion = response.json()
