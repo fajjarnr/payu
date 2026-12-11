@@ -102,3 +102,14 @@ starter lama sampai rebuild masing-masing.
   lain (wallet/auth/account/transaction terlog `localhost:11222`)
   — audit + patch sebelum batch rebuild; prod tetap gerbang
   PROD-READINESS.
+
+## Disposisi loop 46 (2026-12-11)
+
+- `IDEMPOTENCY-ENV-AUDIT-001` SELESAI: patch plain-cache di 46 overlay
+  per-service (14× sit/uat + 18 preprod). Sit/uat live: 28/28
+  `servers: payu-cache:11222`; baris `Registering…` tetap hanya
+  partner+transaction (image starter baru) — 12 service lain menunggu
+  rebuild batch (env kini benar, aktivasi interceptor menyusul image).
+- Preprod: patch git-only; dijaga deny syncWindow proyek `payu-preprod`
+  dan ConfigMap `service-endpoints` yang belum ada (0 pod). Inert sampai
+  bootstrap preprod. Prod: tak disentuh (PROD-READINESS, bentuk mTLS).
