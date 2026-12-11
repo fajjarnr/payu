@@ -11,6 +11,25 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
+import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpInputMessage;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
@@ -253,5 +272,161 @@ class ProblemDetailTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody().getStatus()).isEqualTo(404);
+    }
+
+    // ---- Loop 75: remaining Rfc9457 handlers (legacy twin covered in GlobalExceptionHandlerTest) ----
+
+    @SuppressWarnings("unused")
+    private void dummy(@org.springframework.web.bind.annotation.RequestBody Object payload) {
+    }
+
+    private org.springframework.core.MethodParameter dummyParameter() throws Exception {
+        return new org.springframework.core.MethodParameter(
+                ProblemDetailTest.class.getDeclaredMethod("dummy", Object.class), 0);
+    }
+
+    @Test
+    @DisplayName("ValidationException: violations mapped, null fieldErrors -> null errors")
+    void validationExceptionHandler() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/transfers");
+        var fieldError = id.payu.api.common.response.FieldError.builder()
+                .field("amount").message("must be positive").rejectedValue(-100).build();
+        id.payu.api.common.exception.ValidationException ex =
+                new id.payu.api.common.exception.ValidationException("VAL_001", "bad input", List.of(fieldError));
+
+        ResponseEntity<ProblemDetail> response = handler.handleValidationException(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getTitle()).isEqualTo("Validation failed");
+        assertThat(response.getBody().getErrorCode()).isEqualTo("VAL_001");
+        assertThat(response.getBody().getErrors()).hasSize(1);
+        assertThat(response.getBody().getErrors().get(0).getField()).isEqualTo("amount");
+
+        id.payu.api.common.exception.ValidationException nullErrors =
+                new id.payu.api.common.exception.ValidationException("VAL_002", "bad input", null);
+        ResponseEntity<ProblemDetail> nullResponse = handler.handleValidationException(nullErrors, request);
+        assertThat(nullResponse.getBody().getErrors()).isNull();
+    }
+
+    @Test
+    @DisplayName("MethodArgumentNotValid: violations carry field/message/rejectedValue/code")
+    void methodArgumentNotValidHandler() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/transfers");
+        BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "payload");
+        bindingResult.addError(new org.springframework.validation.FieldError(
+                "payload", "amount", -100, false, new String[]{"Min"}, null, "must be positive"));
+        MethodArgumentNotValidException ex =
+                new MethodArgumentNotValidException(dummyParameter(), bindingResult);
+
+        ResponseEntity<ProblemDetail> response = handler.handleMethodArgumentNotValid(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getDetail()).isEqualTo("Request body failed validation");
+        assertThat(response.getBody().getErrorCode()).isEqualTo("VALIDATION_ERROR");
+        assertThat(response.getBody().getErrors()).hasSize(1);
+        assertThat(response.getBody().getErrors().get(0).getField()).isEqualTo("amount");
+        assertThat(response.getBody().getErrors().get(0).getCode()).isEqualTo("Min");
+    }
+
+    @Test
+    @DisplayName("ConstraintViolation handler: dotted path stripped, null path unknown")
+    void constraintViolationHandler() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/x");
+        ConstraintViolation<?> dotted = mock(ConstraintViolation.class);
+        Path path = mock(Path.class);
+        when(path.toString()).thenReturn("com.example.Foo.amount");
+        when(dotted.getPropertyPath()).thenReturn(path);
+        when(dotted.getMessage()).thenReturn("must be positive");
+        when(dotted.getInvalidValue()).thenReturn(-100);
+        ConstraintViolation<?> noPath = mock(ConstraintViolation.class);
+        when(noPath.getPropertyPath()).thenReturn(null);
+        when(noPath.getMessage()).thenReturn("blank");
+        when(noPath.getInvalidValue()).thenReturn("");
+
+        ResponseEntity<ProblemDetail> response = handler.handleConstraintViolation(
+                new ConstraintViolationException(java.util.Set.of(dotted, noPath)), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().getDetail()).isEqualTo("Request parameters failed validation");
+        assertThat(response.getBody().getErrors()).extracting(FieldViolation::getField)
+                .containsExactlyInAnyOrder("amount", "unknown");
+    }
+
+    @Test
+    @DisplayName("IllegalArgument/IllegalState: fixed titles and codes")
+    void illegalArgAndState() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/x");
+
+        ResponseEntity<ProblemDetail> arg = handler.handleIllegalArgumentException(
+                new IllegalArgumentException("bad input"), request);
+        assertThat(arg.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(arg.getBody().getTitle()).isEqualTo("Invalid argument");
+        assertThat(arg.getBody().getErrorCode()).isEqualTo("INVALID_ARGUMENT");
+        assertThat(arg.getBody().getDetail()).isEqualTo("bad input");
+
+        ResponseEntity<ProblemDetail> state = handler.handleIllegalStateException(
+                new IllegalStateException("wrong state"), request);
+        assertThat(state.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(state.getBody().getTitle()).isEqualTo("Invalid state");
+        assertThat(state.getBody().getErrorCode()).isEqualTo("INVALID_STATE");
+    }
+
+    @Test
+    @DisplayName("Missing parameter/header and type mismatch formats")
+    void missingAndTypeMismatch() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/x");
+
+        ResponseEntity<ProblemDetail> missingParam = handler.handleMissingParameter(
+                new MissingServletRequestParameterException("tenantId", "String"), request);
+        assertThat(missingParam.getBody().getDetail()).isEqualTo("Required parameter 'tenantId' is missing");
+        assertThat(missingParam.getBody().getErrorCode()).isEqualTo("MISSING_PARAMETER");
+
+        ResponseEntity<ProblemDetail> missingHeader = handler.handleMissingRequestHeader(
+                new MissingRequestHeaderException("X-Tenant-Id", dummyParameter()), request);
+        assertThat(missingHeader.getBody().getDetail()).isEqualTo("Required header 'X-Tenant-Id' is missing");
+        assertThat(missingHeader.getBody().getErrorCode()).isEqualTo("MISSING_REQUIRED_HEADER");
+
+        MethodArgumentTypeMismatchException mismatch = new MethodArgumentTypeMismatchException(
+                "abc", Integer.class, "amount", dummyParameter(), null);
+        ResponseEntity<ProblemDetail> typeMismatch = handler.handleTypeMismatch(mismatch, request);
+        assertThat(typeMismatch.getBody().getDetail())
+                .isEqualTo("Parameter 'amount' has invalid value 'abc'");
+        assertThat(typeMismatch.getBody().getErrorCode()).isEqualTo("INVALID_PARAMETER");
+    }
+
+    @Test
+    @DisplayName("Not readable / not found / method not supported / access denied / no resource")
+    void miscHandlers() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/x");
+
+        ResponseEntity<ProblemDetail> notReadable = handler.handleMessageNotReadable(
+                new HttpMessageNotReadableException("bad json", mock(HttpInputMessage.class)), request);
+        assertThat(notReadable.getBody().getErrorCode()).isEqualTo("INVALID_JSON");
+        assertThat(notReadable.getBody().getDetail()).isEqualTo("Request body is malformed or unreadable");
+
+        ResponseEntity<ProblemDetail> notFound = handler.handleNotFound(
+                new NoHandlerFoundException("GET", "/nope", new HttpHeaders()), request);
+        assertThat(notFound.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(notFound.getBody().getDetail()).isEqualTo("The requested resource was not found");
+
+        ResponseEntity<ProblemDetail> methodNotAllowed = handler.handleMethodNotSupported(
+                new HttpRequestMethodNotSupportedException("POST", List.of("GET")), request);
+        assertThat(methodNotAllowed.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(methodNotAllowed.getBody().getDetail()).isEqualTo("Method POST not allowed. Supported: GET");
+        // Divergence pin (API-RFC9457-ALLOW-001): no Allow header here,
+        assertThat(methodNotAllowed.getHeaders().getFirst("Allow")).isNull();
+
+        ResponseEntity<ProblemDetail> denied = handler.handleAccessDenied(
+                new AccessDeniedException("nope"), request);
+        assertThat(denied.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(denied.getBody().getDetail()).isEqualTo("Insufficient permissions");
+        assertThat(denied.getBody().getErrorCode()).isEqualTo("ACCESS_DENIED");
+
+        NoResourceFoundException noResourceEx = mock(NoResourceFoundException.class);
+        when(noResourceEx.getMessage()).thenReturn("No resource exists at /static/missing.css");
+        ResponseEntity<ProblemDetail> noResource = handler.handleNoResourceFound(noResourceEx, request);
+        assertThat(noResource.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(noResource.getBody().getDetail()).contains("missing.css");
+        assertThat(noResource.getBody().getErrorCode()).isEqualTo("NOT_FOUND");
     }
 }

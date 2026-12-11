@@ -31,7 +31,8 @@ import static org.mockito.Mockito.when;
  * Characterization of the legacy {@link GlobalExceptionHandler} (loop 75) —
  * direct invocation with real exception fixtures (dummy MethodParameter +
  * BeanPropertyBindingResult; mocks only for ConstraintViolation/Path/
- * HttpInputMessage interfaces). determineHttpStatus precedence is pinned
+ * HttpInputMessage interfaces and the null-supported-methods case of
+ * HttpRequestMethodNotSupportedException). determineHttpStatus precedence is pinned
  * exactly: instanceof chain beats code patterns, first pattern wins.
  * Scope honesty: this advice is picked up only via broad component scans
  * (e.g. backoffice); the Rfc9457 twin is the fleet-wide path.
@@ -81,6 +82,8 @@ class GlobalExceptionHandlerTest {
         assertBusinessStatus(new BusinessException("TXN_VAL_001", "m"), HttpStatus.BAD_REQUEST);
         assertBusinessStatus(new BusinessException("VALIDATION_FAILED", "m"), HttpStatus.BAD_REQUEST);
         assertBusinessStatus(new BusinessException("TXN_VAL_NOT_FOUND", "m"), HttpStatus.BAD_REQUEST);
+        assertBusinessStatus(new BusinessException("TXN_VAL_BUS_001", "m"), HttpStatus.BAD_REQUEST);
+        assertBusinessStatus(new BusinessException("TXN_BUS_EXT_001", "m"), HttpStatus.UNPROCESSABLE_ENTITY);
         assertBusinessStatus(new BusinessException("TXN_BUS_NOT_FOUND_001", "m"), HttpStatus.UNPROCESSABLE_ENTITY);
         assertBusinessStatus(new BusinessException("TXN_EXT_NOT_FOUND_001", "m"), HttpStatus.BAD_GATEWAY);
         assertBusinessStatus(new BusinessException("ACCOUNT_NOT_FOUND", "m"), HttpStatus.NOT_FOUND);
