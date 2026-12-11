@@ -66,7 +66,7 @@ class GrpcTracingInterceptorTest {
         assertThat(headers.get(GrpcTracingInterceptor.SAMPLED_KEY)).isEqualTo("1");
     }
 
-    /** Captures {MDC traceId, Context traceId} as seen by the downstream handler during onHalfClose. */
+    /** Captures {MDC traceId, Context traceId, MDC spanId, Context spanId} as seen downstream during onHalfClose. */
     @SuppressWarnings("unchecked")
     private AtomicReference<String[]> captureDuringHalfClose(Metadata headers) {
         AtomicReference<String[]> captured = new AtomicReference<>();
@@ -79,7 +79,9 @@ class GrpcTracingInterceptorTest {
         Mockito.doAnswer(inv -> {
                     captured.set(new String[]{
                             MDC.get("traceId"),
-                            GrpcTracingInterceptor.TRACE_ID_CONTEXT_KEY.get()});
+                            GrpcTracingInterceptor.TRACE_ID_CONTEXT_KEY.get(),
+                            MDC.get("spanId"),
+                            GrpcTracingInterceptor.SPAN_ID_CONTEXT_KEY.get()});
                     return null;
                 })
                 .when(downstream).onHalfClose();
@@ -111,17 +113,18 @@ class GrpcTracingInterceptorTest {
     }
 
     @Test
-    void mdcNotPopulatedDuringCallbackDeferredDefect() {
-        // PINNED CURRENT BEHAVIOR (loop 60, GRPC-TRACING-MDC-001): the outer
-        // wrapper reads TRACE_ID_CONTEXT_KEY from the caller's context, where
-        // the interceptor's values are not yet attached (they are attached by
-        // the inner Contexts listener), so setMdc() is a no-op and handler
-        // logging runs without traceId in MDC. Fix: put the closure-captured
-        // traceId/spanId in setMdc() instead of reading Context keys.
+    void mdcPopulatedDuringCallbackFromClosureCaptures() {
+        // Loop 61 fix (GRPC-TRACING-MDC-001): setMdc() now puts the
+        // closure-captured trace/span ids resolved in interceptCall()
+        // instead of reading not-yet-attached Context keys, so handler
+        // logging sees traceId/spanId in MDC during callbacks.
         Metadata headers = new Metadata();
         headers.put(GrpcTracingInterceptor.TRACE_ID_KEY, "trace-abc");
+        headers.put(GrpcTracingInterceptor.SPAN_ID_KEY, "span-def");
         String[] seen = captureDuringHalfClose(headers).get();
-        assertThat(seen[0]).isNull();
+        assertThat(seen[0]).isEqualTo("trace-abc");
+        assertThat(seen[2]).isEqualTo("span-def");
         assertThat(seen[1]).isEqualTo("trace-abc");
+        assertThat(seen[3]).isEqualTo("span-def");
     }
 }

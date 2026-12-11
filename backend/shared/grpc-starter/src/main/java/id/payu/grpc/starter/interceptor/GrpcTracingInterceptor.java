@@ -59,6 +59,12 @@ public class GrpcTracingInterceptor {
                 spanId = generateSpanId();
             }
 
+            // Closure captures for per-callback MDC (loop 61, GRPC-TRACING-MDC-001):
+            // the outer wrapper runs before the inner Contexts listener attaches
+            // the modified Context, so reading Context keys there always misses.
+            final String effectiveTraceId = traceId;
+            final String effectiveSpanId = spanId;
+
             // Set in MDC for logging (on interceptor thread — may differ from handler thread)
             MDC.put(MDC_TRACE_ID, traceId);
             MDC.put(MDC_SPAN_ID, spanId);
@@ -79,10 +85,8 @@ public class GrpcTracingInterceptor {
             return new ForwardingServerCallListener.SimpleForwardingServerCallListener<ReqT>(listener) {
 
                 private void setMdc() {
-                    String tid = TRACE_ID_CONTEXT_KEY.get();
-                    String sid = SPAN_ID_CONTEXT_KEY.get();
-                    if (tid != null) MDC.put(MDC_TRACE_ID, tid);
-                    if (sid != null) MDC.put(MDC_SPAN_ID, sid);
+                    MDC.put(MDC_TRACE_ID, effectiveTraceId);
+                    MDC.put(MDC_SPAN_ID, effectiveSpanId);
                 }
 
                 private void clearMdc() {
