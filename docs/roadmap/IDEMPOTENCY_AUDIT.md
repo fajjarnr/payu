@@ -85,3 +85,20 @@ starter lama sampai rebuild masing-masing.
 
 - `IDEMPOTENCY-CALLER-FIX-001` SELESAI kecuali budgets: onboarding register kirim header UUID di kedua situs; fallback terakhir `generateUUID` kini UUID-shaped; `WalletSettlementAdapter` derive UUID deterministik (`UUID.nameUUIDFromBytes` atas seed komposit — pola sama dengan `VaSimulatorService`); `@Idempotent` dicabut dari callback disbursement (dedupe milik IMP-5 state machine; kontrak webhook eksternal tanpa key). Residual terbuka: caller mutasi budgets tak teridentifikasi (tetap di tiket yang sama, disempitkan).
 - Callback via gateway tetap terblokir dua lapis (401 AuthorizationFilter + 400 IdempotencyFilter) — jalur ter-deploy langsung ke service; tiket baru `IDEMPOTENCY-GATEWAY-CALLBACK-001`.
+
+## Disposisi loop 45 (2026-12-11)
+
+- `IDEMPOTENCY-LOAN-ENV-001` SELESAI: wiring HotRod per-service sit/uat untuk
+  fx/billing/dispute/loan kini memakai patch env plain-cache yang sama
+  (server-list/cache-name dari ConfigMap `service-endpoints`,
+  `USE_SSL=false`); log live `servers: payu-cache:11222` di semua sel.
+  Loan di-rebuild ke 1.18.76 — baris `Registering…` kini muncul di
+  dev/sit/uat SETELAH fix starter `orderedStream()` (`getIfAvailable()`
+  terbukti kosong di loan pada urutan bean-nya).
+- Bukti aktivasi live kini: fx, billing, dispute, loan-origination-process
+  (log registrasi terverifikasi ketiga env).
+- Tiket baru `IDEMPOTENCY-ENV-AUDIT-001`: kelas defect yang sama di
+  overlay per-service preprod (render 0 env cache) dan service sit live
+  lain (wallet/auth/account/transaction terlog `localhost:11222`)
+  — audit + patch sebelum batch rebuild; prod tetap gerbang
+  PROD-READINESS.
