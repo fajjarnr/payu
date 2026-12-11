@@ -55,8 +55,6 @@ public class OpenApiAutoConfiguration {
         List<Server> servers = new ArrayList<>();
         servers.add(new Server().url("http://localhost:" + serverPort).description("Local Development"));
         
-        String cleanAppName = applicationName.replace("-service", "");
-        servers.add(new Server().url("https://" + cleanAppName + "-service.payu.fajjjar.my.id").description("Production"));
         openAPI.servers(servers);
 
         if (properties.isAddBearerAuth()) {
