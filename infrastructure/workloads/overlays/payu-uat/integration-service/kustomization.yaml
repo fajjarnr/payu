@@ -32,3 +32,31 @@ patches:
                     value: "https://sso-uat.apps.payu.ocp.fajjjar.my.id/realms/payu"
                   - name: OIDC_JWK_SET_URI
                     value: "http://payu-keycloak-service.payu-uat.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
+  # Loop 46: plain Hot Rod env (uat cache plain by design — root uat-plain-cache rationale).
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: integration-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: PAYU_CACHE_PROVIDER
+                    value: hotrod
+                  - name: PAYU_CACHE_HOTROD_SERVER_LIST
+                    valueFrom:
+                      configMapKeyRef:
+                        name: service-endpoints
+                        key: DATAGRID_HOTROD_SERVER_LIST
+                  - name: PAYU_CACHE_HOTROD_CACHE_NAME
+                    valueFrom:
+                      configMapKeyRef:
+                        name: service-endpoints
+                        key: DATAGRID_CACHE_NAME
+                  - name: PAYU_CACHE_HOTROD_USE_SSL
+                    value: "false"
+                  - name: PAYU_CACHE_HOTROD_SNI_HOST_NAME
+                    value: payu-cache
