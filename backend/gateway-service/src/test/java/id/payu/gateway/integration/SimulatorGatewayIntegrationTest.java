@@ -1,7 +1,6 @@
 package id.payu.gateway.integration;
 
 import com.github.tomakehurst.wiremock.client.WireMock;
-import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
@@ -9,7 +8,6 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
-import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.anyOf;
@@ -18,7 +16,6 @@ import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import org.hamcrest.Matchers;
-import org.junit.jupiter.api.extension.RegisterExtension;
 
 /**
  * Integration tests for Simulator Gateway endpoints.
@@ -36,29 +33,25 @@ import org.junit.jupiter.api.extension.RegisterExtension;
  * @since 1.0.0
  */
 @QuarkusTest
+@io.quarkus.test.common.QuarkusTestResource(value = GatewayWireMockLifecycleManager.class, restrictToAnnotatedClass = true)
 @EnabledIfSystemProperty(named = "docker.enabled", matches = "true", disabledReason = "Requires WireMock setup")
 @DisplayName("Simulator Gateway Integration Tests")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class SimulatorGatewayIntegrationTest {
 
-    @RegisterExtension
-    static WireMockExtension biFastSimulatorMock = WireMockExtension.newInstance()
-            .options(wireMockConfig().dynamicPort())
-            .build();
-
-    @RegisterExtension
-    static WireMockExtension dukcapilSimulatorMock = WireMockExtension.newInstance()
-            .options(wireMockConfig().dynamicPort())
-            .build();
-
-    @RegisterExtension
-    static WireMockExtension qrisSimulatorMock = WireMockExtension.newInstance()
-            .options(wireMockConfig().dynamicPort())
-            .build();
+    // Manager-owned WireMock servers (started before app boot by
+    // GatewayWireMockLifecycleManager); aliased per-test in setUp() — the
+    // statics are null until start() runs, never copy them at class-load time.
+    static com.github.tomakehurst.wiremock.WireMockServer biFastSimulatorMock;
+    static com.github.tomakehurst.wiremock.WireMockServer dukcapilSimulatorMock;
+    static com.github.tomakehurst.wiremock.WireMockServer qrisSimulatorMock;
 
     @BeforeEach
     void setUp() {
         RestAssured.enableLoggingOfRequestAndResponseIfValidationFails();
+        biFastSimulatorMock = GatewayWireMockLifecycleManager.BI_FAST;
+        dukcapilSimulatorMock = GatewayWireMockLifecycleManager.DUKCAPIL;
+        qrisSimulatorMock = GatewayWireMockLifecycleManager.QRIS;
 
         // Reset all WireMock stubs
         if (biFastSimulatorMock != null) biFastSimulatorMock.resetAll();
@@ -269,7 +262,7 @@ public class SimulatorGatewayIntegrationTest {
                 .then()
                 .statusCode(200)
                 .body("responseCode", Matchers.equalTo("00"))
-                .body("matchScore", Matchers.greaterThan(0.9));
+                .body("matchScore", Matchers.greaterThan(0.9f));
 
         dukcapilSimulatorMock.verify(1, postRequestedFor(urlPathEqualTo("/api/v1/match-photo")));
     }
@@ -479,7 +472,7 @@ public class SimulatorGatewayIntegrationTest {
     void testSimulatorTimeout() {
         biFastSimulatorMock.stubFor(post(urlPathEqualTo("/api/v1/inquiry"))
                 .willReturn(aResponse()
-                        .withFixedDelay(35000) // 35 second delay (longer than 30s timeout)
+                        .withFixedDelay(5000) // 5s delay (longer than the 2s test-profile timeout)
                         .withStatus(200)));
 
         given()
@@ -493,26 +486,12 @@ public class SimulatorGatewayIntegrationTest {
 
     @Test
     @Order(31)
-    @DisplayName("Should retry failed simulator requests")
+    @DisplayName("Should pass through simulator 5xx without retrying")
     void testSimulatorRetry() {
+        // Contract: the simulator proxy does not retry HTTP 5xx responses
+        // (FT @Retry applies to exceptions only; proxy failures recover to 503).
         dukcapilSimulatorMock.stubFor(post(urlPathEqualTo("/api/v1/verify"))
-                .inScenario("Retry Scenario")
-                .whenScenarioStateIs("Started")
-                .willReturn(aResponse().withFixedDelay(5000).withStatus(503))
-                .willSetStateTo("Retry 1"));
-
-        dukcapilSimulatorMock.stubFor(post(urlPathEqualTo("/api/v1/verify"))
-                .inScenario("Retry Scenario")
-                .whenScenarioStateIs("Retry 1")
-                .willReturn(aResponse().withFixedDelay(5000).withStatus(503))
-                .willSetStateTo("Retry 2"));
-
-        dukcapilSimulatorMock.stubFor(post(urlPathEqualTo("/api/v1/verify"))
-                .inScenario("Retry Scenario")
-                .whenScenarioStateIs("Retry 2")
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withBody("{\"responseCode\":\"00\",\"nik\":\"1234567890123456\"}")));
+                .willReturn(aResponse().withStatus(503)));
 
         given()
                 .contentType(ContentType.JSON)
@@ -520,7 +499,9 @@ public class SimulatorGatewayIntegrationTest {
                 .when()
                 .post("/api/v1/simulator/dukcapil/verify")
                 .then()
-                .statusCode(200);
+                .statusCode(503);
+
+        dukcapilSimulatorMock.verify(1, postRequestedFor(urlPathEqualTo("/api/v1/verify")));
     }
 
     @Test

@@ -35,13 +35,3 @@ gateway:
     enabled: false
     partner-keys:
       partner-1: dGVzdC1zZWNyZXQta2V5
-  services:
-    account-service:
-      url: http://localhost:8001
-      timeout: 30s
-    auth-service:
-      url: http://localhost:8002
-      timeout: 10s
-    transaction-service:
-      url: http://localhost:8003
-      timeout: 30s

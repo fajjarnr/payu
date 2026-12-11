@@ -48,7 +48,7 @@ public class SimulatorGatewayResource {
 
     @POST
     @Path("/bifast/inquiry")
-    @Timeout(value = 30, unit = ChronoUnit.SECONDS)
+    @Timeout(value = 35, unit = ChronoUnit.SECONDS)
     @Retry(maxRetries = 2, delay = 500)
     @CircuitBreaker(requestVolumeThreshold = 10, failureRatio = 0.5, delay = 30000)
     public Uni<Response> bifastInquiry(String body, @Context HttpHeaders headers) {
@@ -57,7 +57,7 @@ public class SimulatorGatewayResource {
 
     @POST
     @Path("/bifast/transfer")
-    @Timeout(value = 30, unit = ChronoUnit.SECONDS)
+    @Timeout(value = 35, unit = ChronoUnit.SECONDS)
     @Retry(maxRetries = 1, delay = 1000)
     @CircuitBreaker(requestVolumeThreshold = 10, failureRatio = 0.5, delay = 30000)
     public Uni<Response> bifastTransfer(String body, @Context HttpHeaders headers) {
@@ -66,7 +66,7 @@ public class SimulatorGatewayResource {
 
     @GET
     @Path("/bifast/status/{ref}")
-    @Timeout(value = 15, unit = ChronoUnit.SECONDS)
+    @Timeout(value = 35, unit = ChronoUnit.SECONDS)
     @Retry(maxRetries = 3, delay = 500)
     public Uni<Response> bifastStatus(@PathParam("ref") String ref, @Context HttpHeaders headers) {
         return proxy("bi-fast", "/api/v1/status/" + ref, "GET", null, headers);
@@ -74,7 +74,7 @@ public class SimulatorGatewayResource {
 
     @POST
     @Path("/dukcapil/verify")
-    @Timeout(value = 30, unit = ChronoUnit.SECONDS)
+    @Timeout(value = 35, unit = ChronoUnit.SECONDS)
     @Retry(maxRetries = 2, delay = 500)
     @CircuitBreaker(requestVolumeThreshold = 10, failureRatio = 0.5, delay = 30000)
     public Uni<Response> dukcapilVerify(String body, @Context HttpHeaders headers) {
@@ -92,7 +92,7 @@ public class SimulatorGatewayResource {
 
     @GET
     @Path("/dukcapil/nik/{nik}")
-    @Timeout(value = 15, unit = ChronoUnit.SECONDS)
+    @Timeout(value = 35, unit = ChronoUnit.SECONDS)
     @Retry(maxRetries = 3, delay = 500)
     public Uni<Response> dukcapilGetNik(@PathParam("nik") String nik, @Context HttpHeaders headers) {
         return proxy("dukcapil", "/api/v1/nik/" + nik, "GET", null, headers);
@@ -100,7 +100,7 @@ public class SimulatorGatewayResource {
 
     @POST
     @Path("/qris/generate")
-    @Timeout(value = 15, unit = ChronoUnit.SECONDS)
+    @Timeout(value = 20, unit = ChronoUnit.SECONDS)
     @Retry(maxRetries = 2, delay = 500)
     @CircuitBreaker(requestVolumeThreshold = 10, failureRatio = 0.5, delay = 30000)
     public Uni<Response> qrisGenerate(String body, @Context HttpHeaders headers) {
@@ -109,7 +109,7 @@ public class SimulatorGatewayResource {
 
     @POST
     @Path("/qris/pay")
-    @Timeout(value = 15, unit = ChronoUnit.SECONDS)
+    @Timeout(value = 20, unit = ChronoUnit.SECONDS)
     @Retry(maxRetries = 1, delay = 1000)
     @CircuitBreaker(requestVolumeThreshold = 10, failureRatio = 0.5, delay = 30000)
     public Uni<Response> qrisPay(String body, @Context HttpHeaders headers) {
@@ -118,7 +118,7 @@ public class SimulatorGatewayResource {
 
     @GET
     @Path("/qris/status/{qrId}")
-    @Timeout(value = 10, unit = ChronoUnit.SECONDS)
+    @Timeout(value = 20, unit = ChronoUnit.SECONDS)
     @Retry(maxRetries = 3, delay = 500)
     public Uni<Response> qrisStatus(@PathParam("qrId") String qrId, @Context HttpHeaders headers) {
         return proxy("qris", "/api/v1/status/" + qrId, "GET", null, headers);
@@ -162,6 +162,10 @@ public class SimulatorGatewayResource {
         } else {
             responseUni = request.send();
         }
+        // Reactive timeout from simulator config; the failure is recovered to
+        // 503 below. Method-level @Timeout values are backstops above the
+        // config timeouts — if one fires first it drops the response.
+        responseUni = responseUni.ifNoItem().after(simulatorConfig.timeout()).fail();
 
         return responseUni.map(response -> {
             Log.debugf("Response from %s: status=%d", simulator, response.statusCode());

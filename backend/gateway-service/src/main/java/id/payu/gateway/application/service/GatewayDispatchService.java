@@ -131,7 +131,10 @@ public class GatewayDispatchService {
 
         if (headers != null) {
             headers.getRequestHeaders().forEach((k, v) -> {
-                if (!k.equalsIgnoreCase("Host") && !k.equalsIgnoreCase("Content-Length")) {
+                // Accept-Encoding stripped: the response body is re-emitted as a
+                // String entity, so an upstream-gzipped body would corrupt.
+                if (!k.equalsIgnoreCase("Host") && !k.equalsIgnoreCase("Content-Length")
+                        && !k.equalsIgnoreCase("Accept-Encoding")) {
                     request.putHeader(k, v);
                 }
             });
@@ -159,7 +162,12 @@ public class GatewayDispatchService {
             }
 
             response.headers().forEach(entry -> {
-                if (!entry.getKey().equalsIgnoreCase("Transfer-Encoding")) {
+                // Content-Encoding/Content-Length describe the upstream wire bytes;
+                // the entity above is a decoded String, so both must be dropped
+                // (downstream ResponseCompressionFilter re-applies gzip correctly).
+                if (!entry.getKey().equalsIgnoreCase("Transfer-Encoding")
+                        && !entry.getKey().equalsIgnoreCase("Content-Encoding")
+                        && !entry.getKey().equalsIgnoreCase("Content-Length")) {
                     builder.header(entry.getKey(), entry.getValue());
                 }
             });
