@@ -52,14 +52,9 @@ public class TransactionalMethodCondition extends ArchCondition<JavaMethod> {
         }
 
         if (!allowReadOnly) {
-            // Note: Full attribute checking would require more complex annotation processing
-            // This is a simplified check
             boolean isReadOnly = method.getAnnotations().stream()
-                    .anyMatch(annotation -> {
-                        String annotationType = annotation.getRawType().getName();
-                        return TRANSACTIONAL_ANNOTATIONS.contains(annotationType)
-                                && annotation.toString().contains("readOnly=true");
-                    });
+                    .anyMatch(annotation -> TRANSACTIONAL_ANNOTATIONS.contains(annotation.getRawType().getName())
+                            && annotation.get("readOnly").filter(Boolean.TRUE::equals).isPresent());
 
             if (isReadOnly) {
                 events.add(SimpleConditionEvent.violated(method,
