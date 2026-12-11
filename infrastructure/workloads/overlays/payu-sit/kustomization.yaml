@@ -116,7 +116,7 @@ images:
   digest: sha256:f670ecc50004335da4e81f0a319523dd967675dcfcdca0baeb4a702cb856ed8f
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/loan-origination-process
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/loan-origination-process
-  digest: sha256:851fe3f61bb58bff8bcf08df8def60ed9a597223dbc87467c561bbd254b18fbc
+  digest: sha256:8413f7595088ec2d84306c04b8e24addf583f0176e6c435269d217a4d876c4dc
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/notification-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/notification-service
   digest: sha256:5e05759f2519b79738a48360eb1dd0a9219a33928e1c9ba355d73b69e8d790b0
