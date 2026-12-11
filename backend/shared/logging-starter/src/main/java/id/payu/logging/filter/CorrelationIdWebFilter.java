@@ -15,9 +15,11 @@ import java.util.UUID;
  * Reactive WebFilter that manages correlation ID for incoming requests.
  * Equivalent of {@link CorrelationIdFilter} for WebFlux applications.
  *
- * <p>Since MDC is thread-local and reactive pipelines switch threads,
- * this filter uses Reactor Context to propagate the correlation ID
- * and sets MDC in each signal (via contextWrite + deferContextual).</p>
+ * <p>Correlation ID travels via Reactor Context ({@code contextWrite});
+ * MDC is set on the subscribing thread via {@code doFirst} — synchronous
+ * pipelines only. Async thread-switching inside the chain loses MDC and
+ * leaks it on the subscribing thread (deferred defect
+ * LOGGING-WEBFLUX-MDC-001, loop 63).
  */
 public class CorrelationIdWebFilter implements WebFilter {
 
