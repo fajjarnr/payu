@@ -26,18 +26,54 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * QAMVP-014 (cms): unauthenticated → 401; authenticated without
  * admin/cms_editor/cms_admin authority → 403 (RBAC); with authority → 201.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
-        "spring.datasource.url=jdbc:postgresql://localhost:5432/payu_cms",
-        "spring.datasource.username=payu",
-        "spring.datasource.password=payu_secret",
-        "spring.datasource.driver-class-name=org.postgresql.Driver",
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=none"
-})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+@org.testcontainers.junit.jupiter.Testcontainers(disabledWithoutDocker = true)
+@org.springframework.test.context.ActiveProfiles("container")
 @AutoConfigureMockMvc
 @Import(id.payu.cms.config.TestSecurityConfig.class)
 @DisplayName("QAMVP-014 — cms security: 401/403 RBAC")
 class ContentSecurityTest {
+
+    // Loop 42 (CMS-SECURITY-TEST-001): harness aligned with
+    // ContentRepositoryIntegrationTest — Testcontainers PG instead of the
+    // hardcoded localhost:5432 that failed context startup everywhere.
+    // @Testcontainers is load-bearing (auto-start before context load +
+    // dockerless skip); the manual start/stop mirrors the repo IT verbatim
+    // (GenericContainer.start() early-returns when already running).
+    @org.testcontainers.junit.jupiter.Container
+    static org.testcontainers.containers.PostgreSQLContainer<?> postgres = new org.testcontainers.containers.PostgreSQLContainer<>("postgres:16-alpine")
+            .withDatabaseName("cms_test")
+            .withUsername("test")
+            .withPassword("test");
+
+    @org.junit.jupiter.api.BeforeAll
+    static void startContainer() {
+        postgres.start();
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void stopContainer() {
+        if (postgres != null && postgres.isRunning()) {
+            postgres.stop();
+        }
+    }
+
+    @org.springframework.test.context.DynamicPropertySource
+    static void configureProperties(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        // Override both spring.datasource.url AND spring.flyway.url to bypass
+        // hardcoded application.yml url + ensure Flyway picks up the container URL.
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        registry.add("spring.flyway.url", postgres::getJdbcUrl);
+        registry.add("spring.flyway.user", postgres::getUsername);
+        registry.add("spring.flyway.password", postgres::getPassword);
+        // Profile "container" counts as prod for SecurityAutoConfiguration
+        // GAP-30 validation — pin test-only encryption material (loop 33).
+        registry.add("payu.security.encryption.salt", () -> "test-salt-for-it-only");
+        registry.add("payu.security.encryption.password", () -> "test-password-for-it-only");
+    }
 
     @Autowired
     private MockMvc mockMvc;
