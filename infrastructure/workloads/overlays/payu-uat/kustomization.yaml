@@ -86,7 +86,7 @@ images:
   digest: sha256:d65dd62c2c12695a89b432bd60112e54d936e463717d92f850c68101f2ecbf43
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/billing-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-uat/billing-service
-  digest: sha256:26bd38231bf8223af7f5fd4f8685687c432d9aa0d4d02807ef8c199518bcb246
+  digest: sha256:437bf491cc17b16e640553aacc02f3ab7e2b5b86db5fba9a58f5842db85b73d4
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/cms-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-uat/cms-service
   digest: sha256:b6e6f2231aced6833aafb34fe5510285dce2c57a1692ed226175dcdb82b0bb5b
@@ -98,7 +98,7 @@ images:
   digest: sha256:b61b2d8fdb8ef90d44b038d56430ccee8ee7c06d65a718de54c72eeac332060b
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/fx-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-uat/fx-service
-  digest: sha256:d721648586bf6619e69734999d0c4cf54244442dec58cfdd4118494ab4fe2ecf
+  digest: sha256:528c7efb7e9b069dff3fd79ee85f67e83714b6564d5add71d613e35cac06409c
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/gateway-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-uat/gateway-service
   digest: sha256:7da59ef3762470369b11d23f50a226890240889b1855ffa3757fc5867da8ecb0
@@ -143,7 +143,7 @@ images:
   digest: sha256:5fb232b4a8d1ac7205d932e15b309230cea6523502d5f7834e841f629c969501
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/web-app
   newName: image-registry.openshift-image-registry.svc:5000/payu-uat/web-app
-  digest: sha256:d539c08afc9472daf686c8f474e6eccb5d4dfdefe95439bd5315a55acab9e51d
+  digest: sha256:9e6ad9dc9e59024d999f6cc876f9e096e02c4ff4cea32ee7c2150b459cdc4866
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/bi-fast-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-uat/bi-fast-simulator
   digest: sha256:f933e7e09c9d48c2b208b7cf0891a6e81c129d19b18b5a5b68c4163c2799d2ee
