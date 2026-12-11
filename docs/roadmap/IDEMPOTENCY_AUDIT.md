@@ -113,3 +113,12 @@ starter lama sampai rebuild masing-masing.
 - Preprod: patch git-only; dijaga deny syncWindow proyek `payu-preprod`
   dan ConfigMap `service-endpoints` yang belum ada (0 pod). Inert sampai
   bootstrap preprod. Prod: tak disentuh (PROD-READINESS, bentuk mTLS).
+
+## Disposisi loop 47 (2026-12-11)
+
+- `IDEMPOTENCY-MOBILE-KEY-001` SELESAI: semua situs generate mobile
+  (transfer/topup/qris/wallet/offline-queue) kini menghasilkan UUID polos;
+  key komposit legacy di dua store (keystore + offline queue) dinormalkan
+  di lapisan api saat kirim — tanpa migrasi, kedaluwarsa alami 24 jam.
+- Mobile kini memenuhi kontrak wire starter di kelima situs; aktivasi
+  penuh (READY-061) tetap terpisah.
