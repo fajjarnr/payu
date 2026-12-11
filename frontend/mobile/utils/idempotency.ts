@@ -53,24 +53,24 @@ export function generateUUID(): string {
   });
 }
 
-/** Builds a "{operation}::{userId}::{uuid}" idempotency key. */
-export function generateIdempotencyKey(operation: string, userId?: string): string {
-  const uuid = generateUUID();
-
-  if (userId) {
-    return `${operation}::${userId}::${uuid}`;
-  }
-
-  return `${operation}::${uuid}`;
+/** Returns a plain UUID v4 idempotency key (loop 47: backend validates UUID shape).
+ * operation/userId params retained for caller compatibility — metadata is stored
+ * separately via saveIdempotencyKey, not encoded in the key. */
+export function generateIdempotencyKey(_operation: string, _userId?: string): string {
+  return generateUUID();
 }
 
 export function parseIdempotencyKey(
   key: string
-): { operation: string; userId?: string; uuid: string } | null {
+): { operation?: string; userId?: string; uuid: string } | null {
+  if (isValidUUID(key)) {
+    return { uuid: key };
+  }
+
   const parts = key.split('::');
   if (parts.length < 2) return null;
 
-  // Format: operation::userId::uuid or operation::uuid
+  // Legacy formats: operation::userId::uuid or operation::uuid
   if (parts.length === 2) {
     const [operation, uuid] = parts;
     return { operation, uuid };
@@ -82,6 +82,18 @@ export function parseIdempotencyKey(
   }
 
   return null;
+}
+
+/**
+ * Normalizes a stored/caller-supplied key to wire format (loop 47):
+ * plain UUID passes through; legacy composites yield their UUID segment
+ * (last `::` segment, any part count); non-UUID keys pass through unchanged.
+ */
+export function toWireIdempotencyKey(key: string): string {
+  if (isValidUUID(key)) return key;
+  const segments = key.split('::');
+  const last = segments[segments.length - 1];
+  return segments.length > 1 && isValidUUID(last) ? last : key;
 }
 
 export function isValidUUID(uuid: string): boolean {

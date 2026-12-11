@@ -8,6 +8,8 @@ import {
   parseIdempotencyKey,
   removeIdempotencyKey,
   saveIdempotencyKey,
+  isValidUUID,
+  toWireIdempotencyKey,
 } from '../idempotency';
 import { storage } from '../storage';
 
@@ -37,20 +39,66 @@ describe('Idempotency Utility', () => {
   });
 
   describe('generateIdempotencyKey', () => {
-    it('generates unique, parseable keys', () => {
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    it('generates plain UUID keys (loop 47: wire format must pass backend UUID validation)', () => {
       const key1 = generateIdempotencyKey('transfer', 'user123');
       const key2 = generateIdempotencyKey('transfer', 'user123');
 
       expect(key1).not.toBe(key2);
-      expect(parseIdempotencyKey(key1)).toEqual(
-        expect.objectContaining({ operation: 'transfer', userId: 'user123' })
-      );
+      expect(key1).toMatch(UUID_RE);
+      expect(isValidUUID(key1)).toBe(true);
+      expect(key1).not.toContain('::');
     });
 
-    it('supports keys without a user id', () => {
+    it('supports keys without a user id (still plain UUID)', () => {
       const key = generateIdempotencyKey('topup');
 
-      expect(parseIdempotencyKey(key)).toEqual(expect.objectContaining({ operation: 'topup' }));
+      expect(key).toMatch(UUID_RE);
+      expect(parseIdempotencyKey(key)).toEqual({ uuid: key });
+    });
+  });
+
+  describe('parseIdempotencyKey', () => {
+    const uuid = '123e4567-e89b-42d3-a456-426614174000';
+
+    it('parses a plain UUID key', () => {
+      expect(parseIdempotencyKey(uuid)).toEqual({ uuid });
+    });
+
+    it('still parses legacy composite keys from storage', () => {
+      expect(parseIdempotencyKey(`transfer::user123::${uuid}`)).toEqual({
+        operation: 'transfer',
+        userId: 'user123',
+        uuid,
+      });
+      expect(parseIdempotencyKey(`topup::${uuid}`)).toEqual({ operation: 'topup', uuid });
+    });
+
+    it('returns null for non-key strings', () => {
+      expect(parseIdempotencyKey('not-a-key')).toBeNull();
+    });
+  });
+
+  describe('toWireIdempotencyKey (loop 47 send-time normalization)', () => {
+    const uuid = '123e4567-e89b-42d3-a456-426614174000';
+
+    it('passes plain UUIDs through unchanged', () => {
+      expect(toWireIdempotencyKey(uuid)).toBe(uuid);
+    });
+
+    it('extracts the UUID from legacy 2- and 3-part composites', () => {
+      expect(toWireIdempotencyKey(`topup::${uuid}`)).toBe(uuid);
+      expect(toWireIdempotencyKey(`transfer::user123::${uuid}`)).toBe(uuid);
+    });
+
+    it('extracts the UUID tail from >3-part composites', () => {
+      expect(toWireIdempotencyKey(`a::b::c::${uuid}`)).toBe(uuid);
+    });
+
+    it('leaves non-UUID keys unchanged (pre-existing behavior preserved)', () => {
+      expect(toWireIdempotencyKey('transfer::one')).toBe('transfer::one');
+      expect(toWireIdempotencyKey('not-a-key')).toBe('not-a-key');
     });
   });
 

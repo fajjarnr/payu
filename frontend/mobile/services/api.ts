@@ -2,6 +2,7 @@ import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig, AxiosRequ
 import { API_CONFIG, AUTH_CONFIG } from '@/constants/config';
 import { storage } from '@/utils/storage';
 import { Logger } from '@/utils/logger';
+import { toWireIdempotencyKey } from '@/utils/idempotency';
 import { AuthTokens } from '@/types';
 
 const MAX_RETRY_ATTEMPTS = 3;
@@ -67,6 +68,12 @@ class ApiClient {
           config.headers.Authorization = `Bearer ${tokens.accessToken}`;
         }
 
+        // Normalize once, in place (loop 47): header, pending-set add/delete
+        // and logging all see the wire key; retry re-entry is idempotent.
+        if (config.idempotencyKey) {
+          config.idempotencyKey = toWireIdempotencyKey(config.idempotencyKey);
+        }
+
         // Add idempotency key if provided
         if (config.idempotencyKey) {
           config.headers['X-Idempotency-Key'] = config.idempotencyKey;
@@ -75,7 +82,7 @@ class ApiClient {
           if (!config.skipIdempotencyCheck) {
             if (this.pendingIdempotencyKeys.has(config.idempotencyKey)) {
               Logger.warn('API', 'Duplicate idempotency key detected', {
-                keyFormat: config.idempotencyKey.split('::')[0],
+                keyFormat: 'uuid',
               });
             }
             this.pendingIdempotencyKeys.add(config.idempotencyKey);
@@ -304,7 +311,7 @@ class ApiClient {
         error,
         {
           duration,
-          idempotencyKeyFormat: idempotencyKey.split('::')[0],
+          idempotencyKeyFormat: 'uuid',
         }
       );
       throw error;

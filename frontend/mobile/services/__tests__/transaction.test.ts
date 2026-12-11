@@ -220,7 +220,7 @@ describe('transactionService', () => {
       expect(mockPostWithIdempotency).toHaveBeenCalledWith(
         '/transactions/transfer',
         transferData,
-        expect.any(String)
+        expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
       );
       expect(mockPostWithIdempotency).toHaveBeenCalledTimes(1);
       expect(result).toEqual(mockTransaction);
@@ -245,7 +245,7 @@ describe('transactionService', () => {
       expect(mockPostWithIdempotency).toHaveBeenCalledWith(
         '/transactions/transfer',
         scheduledTransferData,
-        expect.any(String)
+        expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
       );
       expect(result.status).toBe('pending');
     });
@@ -306,7 +306,7 @@ describe('transactionService', () => {
       expect(mockPostWithIdempotency).toHaveBeenCalledWith(
         '/transactions/topup',
         { amount, paymentMethod },
-        expect.any(String)
+        expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
       );
       expect(mockPostWithIdempotency).toHaveBeenCalledTimes(1);
       expect(result).toEqual(mockTransaction);
@@ -329,7 +329,7 @@ describe('transactionService', () => {
           amount: 100000,
           paymentMethod: 'debit_card',
         },
-        expect.any(String)
+        expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
       );
     });
 
@@ -383,7 +383,7 @@ describe('transactionService', () => {
       expect(mockPostWithIdempotency).toHaveBeenCalledWith(
         '/transactions/qris',
         qrisData,
-        expect.any(String)
+        expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
       );
       expect(mockPostWithIdempotency).toHaveBeenCalledTimes(1);
       expect(result).toEqual(mockTransaction);
