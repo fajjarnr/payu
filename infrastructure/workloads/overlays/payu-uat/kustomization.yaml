@@ -98,7 +98,7 @@ images:
   digest: sha256:b61b2d8fdb8ef90d44b038d56430ccee8ee7c06d65a718de54c72eeac332060b
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/fx-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-uat/fx-service
-  digest: sha256:9c2945f09223975432deaf293ab53fc8f3ed023ae5bb66dfbfdd40b05a9bc8fe
+  digest: sha256:d721648586bf6619e69734999d0c4cf54244442dec58cfdd4118494ab4fe2ecf
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/gateway-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-uat/gateway-service
   digest: sha256:7da59ef3762470369b11d23f50a226890240889b1855ffa3757fc5867da8ecb0
