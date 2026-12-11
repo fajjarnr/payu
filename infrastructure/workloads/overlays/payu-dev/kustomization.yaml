@@ -103,7 +103,7 @@ images:
     newTag: "1.18.138"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/dispute-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/dispute-service
-    newTag: "1.18.128"
+    newTag: "1.18.129"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/fx-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/fx-service
     newTag: "1.18.136"
