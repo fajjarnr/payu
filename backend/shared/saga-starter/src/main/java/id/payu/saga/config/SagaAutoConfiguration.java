@@ -135,7 +135,7 @@ public class SagaAutoConfiguration {
             if (properties.getDefaultMaxRetries() < 0) {
                 throw new IllegalArgumentException("Saga defaultMaxRetries must be >= 0");
             }
-            if (properties.getDefaultTimeout().isNegative() || properties.getDefaultTimeout().isZero()) {
+            if (properties.getDefaultTimeout() == null || properties.getDefaultTimeout().isNegative() || properties.getDefaultTimeout().isZero()) {
                 throw new IllegalArgumentException("Saga defaultTimeout must be positive");
             }
             log.info("Saga configuration validated successfully");
