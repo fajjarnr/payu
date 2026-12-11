@@ -15,6 +15,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Currency;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -398,11 +399,12 @@ public final class Money implements Serializable, Comparable<Money> {
     public Money convertTo(String targetCurrencyCode, CurrencyConverter converter) {
         Objects.requireNonNull(targetCurrencyCode, "Target currency code must not be null");
         Objects.requireNonNull(converter, "Converter must not be null");
-        if (this.currencyCode.equals(targetCurrencyCode)) {
+        String normalizedTarget = validateCurrencyCode(targetCurrencyCode);
+        if (this.currencyCode.equals(normalizedTarget)) {
             return this;
         }
-        BigDecimal convertedAmount = converter.convert(this.amount, this.currencyCode, targetCurrencyCode);
-        return new Money(convertedAmount, targetCurrencyCode);
+        BigDecimal convertedAmount = converter.convert(this.amount, this.currencyCode, normalizedTarget);
+        return new Money(convertedAmount, normalizedTarget);
     }
 
     /**
@@ -458,7 +460,7 @@ public final class Money implements Serializable, Comparable<Money> {
      * @throws IllegalArgumentException if currency code is invalid
      */
     private static String validateCurrencyCode(String currencyCode) {
-        String upperCode = currencyCode.toUpperCase();
+        String upperCode = currencyCode.toUpperCase(Locale.ROOT);
         try {
             Currency.getInstance(upperCode);
             return upperCode;

@@ -703,6 +703,50 @@ class MoneyTest {
                     .isInstanceOf(NullPointerException.class)
                     .hasMessageContaining("Converter must not be null");
         }
+        @Test
+        @DisplayName("Should return same instance for lowercase same-currency target without calling converter (loop 54 parity)")
+        void shouldReturnSameInstanceForLowercaseSameCurrency() {
+            Money idr = Money.of(new BigDecimal("10000.00"), "IDR");
+            java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+            CurrencyConverter converter = (amount, from, to) -> {
+                calls.incrementAndGet();
+                return amount;
+            };
+
+            assertThat(idr.convertTo("idr", converter)).isSameAs(idr);
+            assertThat(calls.get()).isZero();
+        }
+
+        @Test
+        @DisplayName("Should pass normalized uppercase target to converter (loop 54 parity)")
+        void shouldPassNormalizedTargetToConverter() {
+            Money idr = Money.of(new BigDecimal("10000.00"), "IDR");
+            java.util.concurrent.atomic.AtomicReference<String> seenTarget = new java.util.concurrent.atomic.AtomicReference<>();
+            CurrencyConverter converter = (amount, from, to) -> {
+                seenTarget.set(to);
+                return amount.multiply(new BigDecimal("0.000065"));
+            };
+
+            Money usd = idr.convertTo("usd", converter);
+
+            assertThat(seenTarget.get()).isEqualTo("USD");
+            assertThat(usd.getCurrencyCode()).isEqualTo("USD");
+        }
+
+        @Test
+        @DisplayName("Should reject invalid target before invoking converter (loop 54 parity)")
+        void shouldRejectInvalidTargetBeforeConverter() {
+            Money idr = Money.of(new BigDecimal("10000.00"), "IDR");
+            java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+            CurrencyConverter converter = (amount, from, to) -> {
+                calls.incrementAndGet();
+                return amount;
+            };
+
+            assertThatThrownBy(() -> idr.convertTo("ZZ", converter))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThat(calls.get()).isZero();
+        }
     }
 
     //endregion
