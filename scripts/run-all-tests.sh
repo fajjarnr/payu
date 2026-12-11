@@ -10,7 +10,7 @@
 #   - E2E tests
 #
 # Usage: ./scripts/run-all-tests.sh [options]
-#   --skip-build        Skip building shared dependencies
+#   --skip-build        Accepted for compatibility (no-op; shared modules build via reactor)
 #   --skip-unit         Skip unit tests
 #   --skip-integration  Skip integration tests
 #   --skip-e2e          Skip E2E tests
@@ -84,7 +84,7 @@ while [[ $# -gt 0 ]]; do
             echo "Usage: ./scripts/run-all-tests.sh [options]"
             echo ""
             echo "Options:"
-            echo "  --skip-build        Skip building shared dependencies"
+            echo "  --skip-build        Accepted for compatibility (no-op; shared modules build via reactor)"
             echo "  --skip-unit         Skip unit tests"
             echo "  --skip-integration  Skip integration tests"
             echo "  --skip-e2e          Skip E2E tests"
@@ -117,32 +117,43 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-print_section "Step 0: Installing shared dependencies"
+# Service inventories defined ONCE (loop 50) — mirrors the core <modules>
+# block in backend/pom.xml (services only, order preserved). Steps 2/3/8
+# share these lists; do not redefine them per-step (that was the drift).
+JAVA_SERVICES=(
+    "account-service"
+    "auth-service"
+    "product-catalog-service"
+    "wallet-service"
+    "transaction-service"
+    "investment-service"
+    "lending-service"
+    "loan-origination-process"
+    "statement-service"
+    "billing-service"
+    "notification-service"
+    "gateway-service"
+    "backoffice-service"
+    "partner-service"
+    "promotion-service"
+    "support-service"
+    "compliance-service"
+    "fx-service"
+    "cms-service"
+    "api-portal-service"
+    "dispute-service"
+    "integration-service"
+)
 
-if [ "$SKIP_BUILD" = false ] && [ "$SKIP_BACKEND" = false ]; then
-    print_info "Building and installing shared libraries..."
+PYTHON_SERVICES=(
+    "kyc-service"
+    "analytics-service"
+)
 
-    SHARED_STARTERS=("cache-starter" "resilience-starter" "security-starter" "outbox-starter" "saga-starter" "events-starter" "archunit-starter")
-
-    for starter in "${SHARED_STARTERS[@]}"; do
-        print_info "Building $starter..."
-        cd "$PROJECT_ROOT/backend/shared/$starter"
-        if mvn clean install -DskipTests -q; then
-            print_status 0 "$starter installed"
-        else
-            print_status 1 "$starter failed to build"
-            print_warning "Some tests may fail due to missing dependencies"
-            OVERALL_SUCCESS=false
-        fi
-        cd "$PROJECT_ROOT"
-    done
-else
-    if [ "$SKIP_BACKEND" = true ]; then
-        print_info "Skipping backend dependency build (--skip-backend)"
-    else
-        print_info "Skipping build (--skip-build)"
-    fi
-fi
+# Step 0 removed (loop 50): shared modules are built from source by the
+# backend reactor (-am) in Step 2. Pre-installing a subset to .m2 was the
+# drift source (SCRIPT-TEST-001). --skip-build is still parsed above
+# (Makefile test-local depends on the flag; the Step 1 guard reads it).
 
 print_section "Step 1: Starting test environment"
 
@@ -169,27 +180,6 @@ fi
 if [ "$SKIP_UNIT" = false ] && [ "$COVERAGE_ONLY" = false ] && [ "$SKIP_BACKEND" = false ]; then
     print_section "Step 2: Running Backend Unit Tests"
 
-    JAVA_SERVICES=(
-        "account-service"
-        "auth-service"
-        "transaction-service"
-        "wallet-service"
-        "billing-service"
-        "notification-service"
-        "gateway-service"
-        "investment-service"
-        "lending-service"
-        "fx-service"
-        "statement-service"
-        "backoffice-service"
-        "partner-service"
-        "promotion-service"
-        "support-service"
-        "compliance-service"
-        "cms-service"
-        "ab-testing-service"
-        "api-portal-service"
-    )
 
     print_info "Running Java service tests..."
     for service in "${JAVA_SERVICES[@]}"; do
@@ -197,16 +187,8 @@ if [ "$SKIP_UNIT" = false ] && [ "$COVERAGE_ONLY" = false ] && [ "$SKIP_BACKEND"
             TOTAL_TESTS=$((TOTAL_TESTS + 1))
             print_info "Testing $service..."
 
-            cd "$PROJECT_ROOT/backend/$service"
-
-            if [ -f "pom.xml" ]; then
-                if [ -f "mvnw" ]; then
-                    CMD="./mvnw"
-                else
-                    CMD="mvn"
-                fi
-
-                if $CMD test -q > /dev/null 2>&1; then
+            if [ -f "$PROJECT_ROOT/backend/$service/pom.xml" ]; then
+                if mvn -f "$PROJECT_ROOT/backend/pom.xml" test -pl "$service" -am -q > /dev/null 2>&1; then
                     print_status 0 "$service unit tests passed"
                     PASSED_TESTS=$((PASSED_TESTS + 1))
                 else
@@ -216,17 +198,11 @@ if [ "$SKIP_UNIT" = false ] && [ "$COVERAGE_ONLY" = false ] && [ "$SKIP_BACKEND"
             else
                 print_warning "$service has no pom.xml, skipping..."
             fi
-
-            cd "$PROJECT_ROOT"
         else
             print_warning "$service directory not found, skipping..."
         fi
     done
 
-    PYTHON_SERVICES=(
-        "kyc-service"
-        "analytics-service"
-    )
 
     print_info "Running Python service tests..."
     for service in "${PYTHON_SERVICES[@]}"; do
@@ -267,41 +243,20 @@ if [ "$SKIP_UNIT" = false ] || [ "$COVERAGE_ONLY" = true ]; then
     if [ "$SKIP_BACKEND" = false ]; then
         print_info "Generating Java service coverage reports..."
 
-        JAVA_SERVICES=(
-            "account-service"
-            "auth-service"
-            "transaction-service"
-            "wallet-service"
-            "billing-service"
-            "notification-service"
-            "gateway-service"
-        )
 
         for service in "${JAVA_SERVICES[@]}"; do
-            if [ -d "$PROJECT_ROOT/backend/$service" ] && [ -f "$PROJECT_ROOT/backend/$service/pom.xml" ]; then
+            if [ -f "$PROJECT_ROOT/backend/$service/target/jacoco.exec" ]; then
                 print_info "Generating coverage for $service..."
-                cd "$PROJECT_ROOT/backend/$service"
-
-                if [ -f "mvnw" ]; then
-                    CMD="./mvnw"
-                else
-                    CMD="mvn"
-                fi
-
-                if $CMD jacoco:report -q > /dev/null 2>&1; then
+                if mvn -f "$PROJECT_ROOT/backend/pom.xml" org.jacoco:jacoco-maven-plugin:report -pl "$service" -am -q > /dev/null 2>&1; then
                     print_status 0 "$service coverage report generated"
                 else
                     print_status 1 "$service coverage report failed"
                 fi
-
-                cd "$PROJECT_ROOT"
+            else
+                print_info "Skipping coverage for $service (no target/jacoco.exec; run its tests first)"
             fi
         done
 
-        PYTHON_SERVICES=(
-            "kyc-service"
-            "analytics-service"
-        )
 
         print_info "Generating Python service coverage reports..."
         for service in "${PYTHON_SERVICES[@]}"; do
