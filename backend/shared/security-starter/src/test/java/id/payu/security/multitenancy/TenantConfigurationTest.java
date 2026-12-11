@@ -32,6 +32,21 @@ class TenantConfigurationTest {
         });
     }
 
+    @Test
+    void backsOffWhenServiceDefinesTenantInterceptor() {
+        // Loop 72: type-based back-off at TenantConfiguration:40 was the one
+        // registration condition not yet pinned (behavior is pinned separately
+        // by TenantInterceptorTest).
+        contextRunner.withUserConfiguration(ServiceTenantInterceptorConfiguration.class).run(context -> {
+            assertThat(context).hasNotFailed();
+            // Definition-level back-off: instantiating would trigger
+            // @PersistenceContext injection (no JPA in runner) — assert the
+            // surviving definition is the service's, not TenantConfiguration's.
+            assertThat(context.getBeanFactory().getBeanDefinition("tenantInterceptor").getFactoryBeanName())
+                    .endsWith("ServiceTenantInterceptorConfiguration");
+        });
+    }
+
     @Configuration(proxyBeanMethods = false)
     static class ServiceTenantConfiguration {
         private static final Object FILTER = new Object();
@@ -39,6 +54,17 @@ class TenantConfigurationTest {
         @Bean("tenantFilter")
         Object tenantFilter() {
             return FILTER;
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class ServiceTenantInterceptorConfiguration {
+        private static final TenantInterceptor INTERCEPTOR = new TenantInterceptor();
+
+        @Bean("tenantInterceptor")
+        @org.springframework.context.annotation.Lazy
+        TenantInterceptor tenantInterceptor() {
+            return INTERCEPTOR;
         }
     }
 }
