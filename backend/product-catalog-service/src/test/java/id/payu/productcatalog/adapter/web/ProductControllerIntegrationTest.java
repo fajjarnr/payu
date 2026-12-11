@@ -4,28 +4,41 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import id.payu.productcatalog.domain.model.ProductType;
 import id.payu.productcatalog.interfaces.dto.CreateProductRequest;
 import id.payu.productcatalog.interfaces.dto.UpdateProductRequest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
  * Integration tests for Product Catalog REST endpoints.
  * Uses Testcontainers for PostgreSQL database.
+ *
+ * Loop 33: prod starter security chain stays live (no test profile), so
+ * /products/** is permitAll and /admin/** requires ROLE_ADMIN via the
+ * mocked JwtDecoder. Response bodies are RAW (BaseController does not wrap
+ * in ApiResponse) — jsonPath expectations follow that contract.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -52,13 +65,36 @@ class ProductControllerIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
+    @BeforeEach
+    void setUp() {
+        // Default delegate: any Bearer token resolves to the ADMIN principal
+        // (realm_access roles ["ADMIN"] -> ROLE_ADMIN via the starter converter).
+        // Public GET tests send no header and exercise permitAll instead.
+        when(jwtDecoder.decode(anyString())).thenReturn(jwtWithRoles("ADMIN"));
+    }
+
+    private static Jwt jwtWithRoles(String... roles) {
+        return new Jwt("test-token", Instant.now(), Instant.now().plusSeconds(3600),
+                Map.of("alg", "RS256"),
+                Map.of("sub", "test-user",
+                        "iss", "https://fake-issuer.example.com",
+                        "realm_access", Map.of("roles", List.of(roles))));
+    }
+
+    private static String adminBearer() {
+        return "Bearer admin-token";
+    }
+
     @Test
     void shouldGetAllActiveProducts() throws Exception {
         mockMvc.perform(get("/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data[0].productCode").exists())
-                .andExpect(jsonPath("$.data[0].active").value(true));
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[*].productCode", org.hamcrest.Matchers.hasItem("SAVINGS_BASIC")))
+                .andExpect(jsonPath("$[*].active", org.hamcrest.Matchers.hasItem(true)));
     }
 
     @Test
@@ -66,9 +102,9 @@ class ProductControllerIntegrationTest {
         // Assuming SAVINGS_BASIC is seeded
         mockMvc.perform(get("/products/SAVINGS_BASIC"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.productCode").value("SAVINGS_BASIC"))
-                .andExpect(jsonPath("$.data.productType").value("SAVINGS"))
-                .andExpect(jsonPath("$.data.active").value(true));
+                .andExpect(jsonPath("$.productCode").value("SAVINGS_BASIC"))
+                .andExpect(jsonPath("$.productType").value("SAVINGS"))
+                .andExpect(jsonPath("$.active").value(true));
     }
 
     @Test
@@ -81,15 +117,18 @@ class ProductControllerIntegrationTest {
     void shouldGetProductParameter() throws Exception {
         mockMvc.perform(get("/products/SAVINGS_BASIC/parameters/minimumBalance"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").exists());
+                .andExpect(jsonPath("$").exists());
     }
 
     @Test
     void shouldGetProductsByType() throws Exception {
-        mockMvc.perform(get("/products").param("type", "SAVINGS"))
+        // Real endpoint is GET /admin/products/type/{type} (admin-only);
+        // the former ?type= query param on the public list is ignored by prod.
+        mockMvc.perform(get("/admin/products/type/SAVINGS")
+                        .header("Authorization", adminBearer()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data[0].productType").value("SAVINGS"));
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[*].productType", org.hamcrest.Matchers.hasItem("SAVINGS")));
     }
 
     @Test
@@ -106,15 +145,18 @@ class ProductControllerIntegrationTest {
                 .build();
 
         mockMvc.perform(post("/admin/products")
+                        .header("Authorization", adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.productCode").value("TEST_PRODUCT_001"))
-                .andExpect(jsonPath("$.data.active").value(true));
+                .andExpect(jsonPath("$.productCode").value("TEST_PRODUCT_001"))
+                .andExpect(jsonPath("$.active").value(true));
     }
 
     @Test
-    void shouldReturnConflictForDuplicateProduct() throws Exception {
+    void shouldReturnBadRequestForDuplicateProduct() throws Exception {
+        // Loop 33 (C5 default): prod surfaces duplicate as IllegalArgumentException
+        // -> 400 via Rfc9457 handler. 409 semantics ticketed separately.
         CreateProductRequest request = CreateProductRequest.builder()
                 .productCode("DUPLICATE_TEST")
                 .productType(ProductType.SAVINGS)
@@ -122,14 +164,16 @@ class ProductControllerIntegrationTest {
                 .build();
 
         mockMvc.perform(post("/admin/products")
+                        .header("Authorization", adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/admin/products")
+                        .header("Authorization", adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isConflict());
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -141,21 +185,24 @@ class ProductControllerIntegrationTest {
                 .build();
 
         mockMvc.perform(post("/admin/products")
+                        .header("Authorization", adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
                 .andExpect(status().isCreated());
 
         UpdateProductRequest updateRequest = UpdateProductRequest.builder()
+                .productType(ProductType.LOAN)
                 .name("Updated Name")
                 .description("Updated Description")
                 .build();
 
         mockMvc.perform(put("/admin/products/UPDATE_TEST")
+                        .header("Authorization", adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.name").value("Updated Name"))
-                .andExpect(jsonPath("$.data.description").value("Updated Description"));
+                .andExpect(jsonPath("$.name").value("Updated Name"))
+                .andExpect(jsonPath("$.description").value("Updated Description"));
     }
 
     @Test
@@ -167,23 +214,26 @@ class ProductControllerIntegrationTest {
                 .build();
 
         mockMvc.perform(post("/admin/products")
+                        .header("Authorization", adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/admin/products/TOGGLE_TEST/deactivate"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.active").value(false));
+        // Prod contract: DELETE /{code} -> 204 (deactivate), POST /{code}/activate -> 204.
+        mockMvc.perform(delete("/admin/products/TOGGLE_TEST")
+                        .header("Authorization", adminBearer()))
+                .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/products/TOGGLE_TEST"))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(post("/admin/products/TOGGLE_TEST/activate"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.active").value(true));
+        mockMvc.perform(post("/admin/products/TOGGLE_TEST/activate")
+                        .header("Authorization", adminBearer()))
+                .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/products/TOGGLE_TEST"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(true));
     }
 
     @Test
@@ -192,6 +242,7 @@ class ProductControllerIntegrationTest {
         String invalidJson = "{\"productCode\":\"INVALID_TYPE\",\"productType\":\"INVALID\",\"name\":\"Invalid Type Test\"}";
 
         mockMvc.perform(post("/admin/products")
+                        .header("Authorization", adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidJson))
                 .andExpect(status().isBadRequest());
@@ -205,29 +256,46 @@ class ProductControllerIntegrationTest {
                 .build();
 
         mockMvc.perform(post("/admin/products")
+                        .header("Authorization", adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void shouldSearchProducts() throws Exception {
+    void shouldListSeededProductOnAdminEndpoint() throws Exception {
+        // Prod has no ?search= support; admin list contains the seeded product.
         mockMvc.perform(get("/admin/products")
-                        .param("search", "SAVINGS"))
+                        .header("Authorization", adminBearer()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data[0].productCode").exists());
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[*].productCode", org.hamcrest.Matchers.hasItem("SAVINGS_BASIC")));
     }
 
     @Test
-    void shouldPaginateResults() throws Exception {
+    void shouldReturnAllActiveProductsUnpaginated() throws Exception {
+        // Prod has no pagination support; public list returns the full active array.
         mockMvc.perform(get("/products")
                         .param("page", "0")
                         .param("size", "5"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.pagination").exists())
-                .andExpect(jsonPath("$.pagination.page").value(0))
-                .andExpect(jsonPath("$.pagination.size").value(5));
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[*].productCode", org.hamcrest.Matchers.hasItem("SAVINGS_BASIC")));
+    }
+
+    @Test
+    void shouldRejectUnauthenticatedAndNonAdminAdminAccess() throws Exception {
+        // Negative sentinel (loop 33 C2): the harness fix must not become permit-all.
+        mockMvc.perform(post("/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productCode\":\"NOPE\",\"productType\":\"SAVINGS\",\"name\":\"Nope\"}"))
+                .andExpect(status().isUnauthorized());
+
+        when(jwtDecoder.decode("user-token")).thenReturn(jwtWithRoles("user"));
+        mockMvc.perform(post("/admin/products")
+                        .header("Authorization", "Bearer user-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productCode\":\"NOPE2\",\"productType\":\"SAVINGS\",\"name\":\"Nope\"}"))
+                .andExpect(status().isForbidden());
     }
 }

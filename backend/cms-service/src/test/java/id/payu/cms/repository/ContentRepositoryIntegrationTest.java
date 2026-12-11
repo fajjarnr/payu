@@ -9,7 +9,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
@@ -37,9 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @DataJpaTest and @AutoConfigureTestDatabase were removed in Spring Boot 4.0+;
  * replaced with @SpringBootTest + @AutoConfigureTestEntityManager.
  */
-@Disabled("Requires Docker. Podman socket substitute doesn't work with Testcontainers 2.0.5. Re-enable when Docker available.")
 @SpringBootTest
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @ActiveProfiles("container")  // Excludes DataSourceConfiguration custom beans (profile=!container)
 @Tag("integration")
 @DisplayName("ContentJpaRepository Integration Tests")
@@ -62,6 +60,10 @@ class ContentRepositoryIntegrationTest {
         registry.add("spring.flyway.url", postgres::getJdbcUrl);
         registry.add("spring.flyway.user", postgres::getUsername);
         registry.add("spring.flyway.password", postgres::getPassword);
+        // Profile "container" counts as production for SecurityAutoConfiguration
+        // GAP-30 validation — pin test-only encryption material (loop 33).
+        registry.add("payu.security.encryption.salt", () -> "test-salt-for-it-only");
+        registry.add("payu.security.encryption.password", () -> "test-password-for-it-only");
     }
 
     @Autowired
@@ -203,9 +205,18 @@ class ContentRepositoryIntegrationTest {
                 .updatedBy("admin")
                 .build();
 
-        contentRepository.saveAll(List.of(
+        // Loop 33: fixtures preset version=1L, so Spring Data merges (not
+        // persists) and returns managed copies with generated ids — capture
+        // the returned list or fixture ids stay null.
+        java.util.List<ContentEntity> saved = contentRepository.saveAll(List.of(
                 banner1, banner2, promo1, scheduledContent, expiredContent, alertContent
         ));
+        banner1 = saved.get(0);
+        banner2 = saved.get(1);
+        promo1 = saved.get(2);
+        scheduledContent = saved.get(3);
+        expiredContent = saved.get(4);
+        alertContent = saved.get(5);
     }
 
     @Test
@@ -232,7 +243,6 @@ class ContentRepositoryIntegrationTest {
         ContentEntity content = contentRepository.findById(banner1.getId()).orElseThrow();
         content.setTitle("Updated Banner Title");
         content.setPriority(200);
-        content.setVersion(2L);
         contentRepository.saveAndFlush(content);
 
         ContentEntity updated = contentRepository.findById(banner1.getId()).orElseThrow();
