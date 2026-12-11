@@ -107,4 +107,15 @@ class ArchitectureTest {
                 .because("Hexagonal architecture dependencies must flow inward")
                 .check(classes);
     }
+
+    @Test
+    @DisplayName("POST endpoints in adapter.web must carry @PreAuthorize (POST-only scope; no PUT/PATCH/DELETE exists in fx web layer)")
+    void postEndpointsMustDeclareMethodSecurity() {
+        methods()
+                .that().areAnnotatedWith(org.springframework.web.bind.annotation.PostMapping.class)
+                .and().areDeclaredInClassesThat().resideInAPackage("..adapter.web..")
+                .should().beAnnotatedWith(org.springframework.security.access.prepost.PreAuthorize.class)
+                .because("every fx POST handler must declare method security like its siblings (FX-REVERSE-AUTHZ-001); the chain alone is not the contract")
+                .check(classes);
+    }
 }

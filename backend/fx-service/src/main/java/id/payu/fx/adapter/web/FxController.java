@@ -223,6 +223,7 @@ public class FxController extends BaseController {
 
     @PostMapping("/conversions/{conversionId}/reverse")
     @Idempotent(required = true)
+    @PreAuthorize("isAuthenticated()")
     @Audited(
             operation = id.payu.security.annotation.AuditOperation.OTHER,
             entityType = "FxConversion",
