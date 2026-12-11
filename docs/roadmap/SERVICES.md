@@ -56,6 +56,8 @@
 | `ab-testing-service` | ⚠️ Minimal | 🔴 ZERO | P1 |
 | `statement-service` | 🔴 Minimal | 🔴 ZERO | P1 |
 
+> **Errata (2026-12-11, loop 48)**: baris `outbox-starter`/`saga-starter` "ZERO" salah bahkan pada tanggal snapshot — keduanya punya test tree sejak 2026-02-09 (10 dan 12 file test hari ini); jangan tindaklanjuti baris itu. Baris `ab-testing-service` juga salah — modul tersebut tidak ada di repo. Baris lain tidak diverifikasi loop ini.
+
 ---
 
 ## Services Overview
@@ -68,26 +70,26 @@
 | **auth-service**            | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Keycloak integration, JWT auth, lockout mechanism, tests    |
 | **wallet-service**          | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Hexagonal architecture, ledger, virtual cards, Kafka events |
 | **transaction-service**     | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Hexagonal architecture, BI-FAST integration, Kafka events   |
-| **billing-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | Bill payments, wallet integration, Kafka events, tests      |
+| **billing-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Bill payments, wallet integration, Kafka events, tests      |
 | **notification-service**    | Java 25     | Quarkus 3.33.3    | ✅ Complete | Multi-channel notifications, Kafka consumer, tests          |
 | **gateway-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | API routing, rate limiting, circuit breaker, tracing        |
 | **kyc-service**             | Python 3.12 | FastAPI 0.115.0   | ✅ Complete | OCR, liveness, face matching, tests                         |
 | **analytics-service**       | Python 3.12 | FastAPI 0.115.0   | ✅ Complete | TimescaleDB, ML recommendations, tests                      |
-| **bi-fast-simulator**       | Java 25     | Quarkus 3.33.3    | ✅ Complete | BI-FAST API, latency/failure simulation                     |
-| **dukcapil-simulator**      | Java 25     | Quarkus 3.33.3    | ✅ Complete | NIK verification, face matching simulation                  |
-| **qris-simulator**          | Java 25     | Quarkus 3.33.3    | ✅ Complete | QR generation, payment simulation                           |
+| **bi-fast-simulator**       | Java 25     | Quarkus 3.36.3    | ✅ Complete | BI-FAST API, latency/failure simulation                     |
+| **dukcapil-simulator**      | Java 25     | Quarkus 3.36.3    | ✅ Complete | NIK verification, face matching simulation                  |
+| **qris-simulator**          | Java 25     | Quarkus 3.36.3    | ✅ Complete | QR generation, payment simulation                           |
 | **compliance-service**      | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Regulatory audits, PCI-DSS                                  |
-| **support-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | Support training mgmt                                       |
+| **support-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Support training mgmt                                       |
 | **investment-service**      | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Deposits, Funds, Gold                                       |
 | **lending-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Loans, PayLater                                             |
 | **loan-origination-process** | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Loan origination multi-step approval — manual state machine (BPMN deferred), tests |
-| **promotion-service**       | Java 25     | Quarkus 3.33.3    | ✅ Complete | Rewards, Cashback                                           |
-| **backoffice-service**      | Java 25     | Quarkus 3.33.3    | ✅ Complete | Admin, Fraud Ops                                            |
-| **partner-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | SNAP BI Basic                                               |
+| **promotion-service**       | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Rewards, Cashback                                           |
+| **backoffice-service**      | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Admin, Fraud Ops                                            |
+| **partner-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | SNAP BI Basic                                               |
 | **dispute-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Refund & Dispute Management                                 |
 | **integration-service**     | Java 25     | Spring Boot 4.1.0 | ✅ Complete | External Swift/ISO20022 Adapter                             |
-| **biller-simulator**        | Java 25     | Quarkus 3.33.3    | ✅ Complete | PLN, PDAM, Telco simulation                                 |
-| **va-simulator**            | Java 25     | Quarkus 3.33.3    | ✅ Complete | Virtual Account simulation                                  |
+| **biller-simulator**        | Java 25     | Quarkus 3.36.3    | ✅ Complete | PLN, PDAM, Telco simulation                                 |
+| **va-simulator**            | Java 25     | Quarkus 3.36.3    | ✅ Complete | Virtual Account simulation                                  |
 | **cms-service**             | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Content Management, Banners                                 |
 | **fx-service**              | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Foreign Exchange Rates                                      |
 | **product-catalog-service** | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Banking products & fees catalog                             |
@@ -98,9 +100,11 @@
 
 ## Service Details
 
+> Port di bawah = container/service port 8080 di semua env (base deployments). Mapping host lokal (mis. `8001:8080`) bervariasi — lihat `infrastructure/local/podman/podman-compose.yml`.
+
 ### Core Banking Services (Spring Boot)
 
-#### 1. account-service (Port 8001)
+#### 1. account-service (Port 8080)
 
 - ✅ User Management (User, Account, Profile)
 - ✅ PII encrypted at rest (AES-GCM) + blind index HMAC lookup (ACCOUNT-001)
@@ -111,7 +115,7 @@
 - ✅ Hexagonal Architecture
 - ✅ Unit tests 128 (OnboardingControllerTest, BeneficiaryControllerAuthorizationTest, BudgetOwnershipTest, TenantFilterTest, RequestDtoMaskingTest, ArchitectureTest)
 
-#### 2. auth-service (Port 8002)
+#### 2. auth-service (Port 8080)
 
 - ✅ Keycloak Admin Client Integration
 - ✅ Login proxy + account lockout (5 attempts / 15 min) + risk evaluation
@@ -122,7 +126,7 @@
 - ⚠️ Password grant masih dipakai (LOGIN-003 PKCE/MFA open)
 - ✅ Unit tests 82
 
-#### 3. wallet-service (Port 8004)
+#### 3. wallet-service (Port 8080)
 
 - ✅ Domain Layer: Wallet, WalletTransaction, Card
 - ✅ Ports: WalletUseCase, CardUseCase (input), Persistence (output)
@@ -132,7 +136,7 @@
 - ✅ Kafka Events: wallet.created, balance.changed, etc.
 - ✅ Unit tests (WalletServiceTest, ControllerTest, ArchitectureTest)
 
-#### 4. transaction-service (Port 8003)
+#### 4. transaction-service (Port 8080)
 
 - ✅ Hexagonal Architecture
 - ✅ Money scale 4 HALF_EVEN — DECIMAL(19,4) parity (PROD-047)
@@ -141,27 +145,27 @@
 - ✅ Kafka Events: transactions.initiated, validated, completed, failed
 - ✅ Unit tests 142
 
-#### 5. compliance-service (Port 8087)
+#### 5. compliance-service (Port 8080)
 
 - ✅ Regulatory Compliance & Audit
 - ✅ Kafka integration
 - ✅ PostgreSQL database
-- ✅ Spring Boot 3.4.1
+- ✅ Spring Boot 4.1.0
 
-### Supporting Services (Quarkus)
+### Supporting Services
 
-#### 6. billing-service (Port 8005)
+#### 6. billing-service (Port 8080)
 
 - ✅ Bill Payments for PLN, PDAM, Pulsa, BPJS
 - ✅ REST API: /billers, /payments
 - ✅ Wallet Integration for balance debit
 - ✅ Kafka Events for payment notifications
-- ✅ Hibernate Panache ORM
+- ✅ Spring Data JPA
 - ✅ Unit tests (PaymentServiceTest)
 - ✅ Architecture Tests
 - ✅ Integration Tests (Testcontainers)
 
-#### 7. notification-service (Port 8006)
+#### 7. notification-service (Port 8080)
 
 - ✅ Multi-channel: Email, SMS, Push, In-App
 - ✅ REST API: /notifications
@@ -176,21 +180,21 @@
 
 - ✅ API Gateway for all backend services
 - ✅ Request Routing to simulators and core services
-- ✅ Distributed Rate Limiting with Redis
+- ✅ Distributed Rate Limiting with Hot Rod (Infinispan Data Grid)
 - ✅ Circuit Breaker with fault tolerance
 - ✅ Correlation ID for distributed tracing
 - ✅ OIDC/JWT Authentication (Red Hat SSO)
 - ✅ Health, Status, Version endpoints
 - ✅ Prometheus Metrics + OpenTelemetry Tracing
-- ✅ Unit tests (ArchitectureTest, CorrelationIdFilterTest, HealthResourceTest)
+- ✅ Unit tests (ArchitectureTest, HealthResourceTest)
 
-#### 9. support-service (Port 8014)
+#### 9. support-service (Port 8080)
 
 - ✅ Support team training management
-- ✅ Hibernate Panache ORM
-- ✅ Quarkus 3.17
+- ✅ Spring Data JPA
+- ✅ Spring Boot 4.1.0
 
-#### 10. dispute-service (Port 8098)
+#### 10. dispute-service (Port 8080)
 
 - ✅ **Refund Management**: Full and partial refunds
 - ✅ **Refund State Machine**: PENDING -> PROCESSING -> COMPLETED/FAILED
@@ -200,15 +204,15 @@
 - ✅ **Unit Tests**: RefundTest, DisputeTest (domain), RefundServiceTest, DisputeServiceTest
 - ✅ **Integration Tests**: Testcontainers with PostgreSQL
 
-#### 11. fx-service (Port 8096)
+#### 11. fx-service (Port 8080)
 
 - ✅ Currency exchange rates & conversion
 - ✅ Daily rate updates via scheduled tasks
 - ✅ Support for major currencies (IDR, USD, EUR, SGD)
-- ✅ REST API: `/fx-api/rates`, `/fx-api/convert`
-- ✅ Spring Boot 3.4.1 + PostgreSQL
+- ✅ REST API: `/v1/rates`, `/v1/conversions`
+- ✅ Spring Boot 4.1.0 + PostgreSQL
 
-#### 12. statement-service (Port 8015)
+#### 12. statement-service (Port 8080)
 
 - ✅ PDF e-Statement generation
 - ✅ Integration with wallet and transaction services
@@ -216,38 +220,38 @@
 - ✅ Async generation via Kafka events
 - ✅ REST API: `/api/v1/statements`
 
-#### 13. integration-service (Port 8101)
+#### 13. integration-service (Port 8080)
 
 - ✅ External Swift/ISO20022 Adapter
 - ✅ Transaction mapping and validation
 - ✅ External system connectivity management
-- ✅ Spring Boot 3.4.1
+- ✅ Spring Boot 4.1.0
 
-#### 14. product-catalog-service (Port 8100)
+#### 14. product-catalog-service (Port 8080)
 
 - ✅ Banking products & fees catalog
 - ✅ Product lifecycle management
 - ✅ Dynamic fee calculation rules
-- ✅ Spring Boot 3.4.1
+- ✅ Spring Boot 4.1.0
 
-#### 15. cms-service (Port 8095)
+#### 15. cms-service (Port 8080)
 
 - ✅ Content Management for Mobile/Web
 - ✅ Dynamic Banners and Promos
 - ✅ In-app notification content
-- ✅ Spring Boot 3.4.1
-- ✅ `cms-service:1.8.12` — `@Cacheable` round-trip fixed (TypedJsonRedisSerializer, 3 characterization tests green, E2E proven in `payu-dev`)
+- ✅ Spring Boot 4.1.0
+- ✅ `cms-service:1.18.74` (base pin)
 
-#### 16. api-portal-service (Port 8021)
+#### 16. api-portal-service (Port 8080)
 
 - ✅ Centralized OpenAPI Docs & Sandbox
 - ✅ Partner developer portal
 - ✅ API documentation aggregation
-- ✅ Quarkus 3.17
+- ✅ Quarkus 3.33.3
 
 ### ML/Data Services (Python)
 
-#### 17. kyc-service (Port 8007)
+#### 17. kyc-service (Port 8080)
 
 - ✅ Full eKYC implementation
 - ✅ **OCR Service**: PaddleOCR for Indonesian KTP scanning
@@ -262,7 +266,7 @@
 - ✅ Monitoring: Prometheus + OpenTelemetry + structured logs
 - ⚠️ Local test setup may require additional Python native libs
 
-#### 18. analytics-service (Port 8008)
+#### 18. analytics-service (Port 8080)
 
 - ✅ Time-series analytics with TimescaleDB
 - ✅ Kafka Consumer for real-time event consumption
@@ -279,7 +283,7 @@
 
 ### External Service Simulators (Quarkus)
 
-#### 19. bi-fast-simulator (Port 8090)
+#### 19. bi-fast-simulator (Port 8080)
 
 - ✅ Account Inquiry endpoint
 - ✅ Fund Transfer endpoint
@@ -291,7 +295,7 @@
 - ✅ Health Checks & Prometheus Metrics
 - ✅ OpenTelemetry Tracing
 
-#### 20. dukcapil-simulator (Port 8091)
+#### 20. dukcapil-simulator (Port 8080)
 
 - ✅ NIK Verification endpoint
 - ✅ Face Matching endpoint
@@ -304,7 +308,7 @@
 - ✅ Verification Audit Logging
 - ✅ Health Checks & Prometheus Metrics
 
-#### 21. qris-simulator (Port 8092)
+#### 21. qris-simulator (Port 8080)
 
 - ✅ QR Code Generation endpoint
 - ✅ Payment Simulation endpoint
@@ -366,7 +370,7 @@ cd backend/<service> && pytest --cov=src            # With coverage
 
 - ✅ KYC Service E2E: Complete workflow (start → KTP → selfie → verified)
 - ✅ Analytics Service E2E: Complete user journey with analytics
-- ✅ podman-compose.yml: Unified dev/test environment
+- ✅ `infrastructure/local/podman/podman-compose.yml`: Unified dev/test environment
 
 ### Unit Tests (terverifikasi 2026-08-11)
 
@@ -383,7 +387,7 @@ cd backend/<service> && pytest --cov=src            # With coverage
 
 ## Summary
 
-**Status**: 28 module ✅ IMPLEMENTED; money-flow live di `payu-dev`; production deployment belum (ACCOUNT-007/CB-006).
+**Status**: 29 backend (24 microservices + 5 simulators) + web-app ✅ IMPLEMENTED; money-flow live di `payu-dev`; production deployment belum (ACCOUNT-007/CB-006).
 
 - Core Banking P0 security: ACCOUNT-001..004, LOGIN-002/004/005, PROD-047 CLOSED (2026-08-11)
 - SNAP-BI partner gates PARTNER-PROD-001..006 LIVE (sandbox)
