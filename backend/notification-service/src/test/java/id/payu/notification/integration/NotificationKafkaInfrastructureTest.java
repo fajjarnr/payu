@@ -109,6 +109,25 @@ public class NotificationKafkaInfrastructureTest {
         }
     }
 
+
+    // Fresh consumer groups replay full topic history (auto.offset.reset=earliest)
+    // so a single poll returns stale records from earlier tests first. Poll until
+    // a record on the wanted topic contains every marker (loop 41). Deadline 30s
+    // (vs twin class's 15s): this class boots no Quarkus app, so subscription
+    // assignment latency under podman dominates the budget.
+    private org.apache.kafka.clients.consumer.ConsumerRecord<String, String> awaitRecord(String topic, String... markers) {
+        var deadline = java.time.Instant.now().plusSeconds(30);
+        while (java.time.Instant.now().isBefore(deadline)) {
+            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(2));
+            for (var record : records) {
+                if (record.topic().equals(topic)
+                        && java.util.Arrays.stream(markers).allMatch(record.value()::contains)) {
+                    return record;
+                }
+            }
+        }
+        throw new AssertionError("No record on " + topic + " containing " + java.util.Arrays.toString(markers));
+    }
     @Test
     @DisplayName("Kafka container should be running")
     void kafkaContainerShouldBeRunning() {
@@ -150,21 +169,8 @@ public class NotificationKafkaInfrastructureTest {
 
         producer.send(new ProducerRecord<>(TOPIC_WALLET_EVENTS, accountId, eventPayload)).get();
 
-        await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
-            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(2));
-            assertThat(records.count()).isGreaterThan(0);
-
-            boolean foundWalletEvent = false;
-            for (var record : records) {
-                if (record.topic().equals(TOPIC_WALLET_EVENTS)) {
-                    foundWalletEvent = true;
-                    assertThat(record.value()).contains("wallet-balance-changed");
-                    assertThat(record.value()).contains(accountId);
-                    break;
-                }
-            }
-            assertThat(foundWalletEvent).as("Should find a wallet balance changed event").isTrue();
-        });
+        var record = awaitRecord(TOPIC_WALLET_EVENTS, accountId);
+        assertThat(record.value()).contains("wallet-balance-changed");
     }
 
     @Test
@@ -179,22 +185,9 @@ public class NotificationKafkaInfrastructureTest {
 
         producer.send(new ProducerRecord<>(TOPIC_TRANSACTION_EVENTS, transactionId, eventPayload)).get();
 
-        await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
-            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(2));
-            assertThat(records.count()).isGreaterThan(0);
-
-            boolean foundTransactionEvent = false;
-            for (var record : records) {
-                if (record.topic().equals(TOPIC_TRANSACTION_EVENTS)) {
-                    foundTransactionEvent = true;
-                    assertThat(record.value()).contains("transaction-completed");
-                    assertThat(record.value()).contains(transactionId);
-                    assertThat(record.value()).contains("test@payu.fajjjar.my.id");
-                    break;
-                }
-            }
-            assertThat(foundTransactionEvent).as("Should find a transaction completed event").isTrue();
-        });
+        var record = awaitRecord(TOPIC_TRANSACTION_EVENTS, transactionId);
+        assertThat(record.value()).contains("transaction-completed");
+        assertThat(record.value()).contains("test@payu.fajjjar.my.id");
     }
 
     @Test
@@ -209,22 +202,9 @@ public class NotificationKafkaInfrastructureTest {
 
         producer.send(new ProducerRecord<>(TOPIC_PAYMENT_EVENTS, paymentId, eventPayload)).get();
 
-        await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
-            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(2));
-            assertThat(records.count()).isGreaterThan(0);
-
-            boolean foundPaymentEvent = false;
-            for (var record : records) {
-                if (record.topic().equals(TOPIC_PAYMENT_EVENTS)) {
-                    foundPaymentEvent = true;
-                    assertThat(record.value()).contains("bill-payment-completed");
-                    assertThat(record.value()).contains(paymentId);
-                    assertThat(record.value()).contains("+628123456789");
-                    break;
-                }
-            }
-            assertThat(foundPaymentEvent).as("Should find a payment event").isTrue();
-        });
+        var record = awaitRecord(TOPIC_PAYMENT_EVENTS, paymentId);
+        assertThat(record.value()).contains("bill-payment-completed");
+        assertThat(record.value()).contains("+628123456789");
     }
 
     @Test
@@ -239,22 +219,8 @@ public class NotificationKafkaInfrastructureTest {
 
         producer.send(new ProducerRecord<>(TOPIC_SPLIT_BILL_EVENTS, splitBillId, eventPayload)).get();
 
-        await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
-            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(2));
-            assertThat(records.count()).isGreaterThan(0);
-
-            boolean foundSplitBillEvent = false;
-            for (var record : records) {
-                if (record.topic().equals(TOPIC_SPLIT_BILL_EVENTS)) {
-                    foundSplitBillEvent = true;
-                    assertThat(record.value()).contains("split-bill-activated");
-                    assertThat(record.value()).contains(splitBillId);
-                    assertThat(record.value()).contains("Makan Siang");
-                    break;
-                }
-            }
-            assertThat(foundSplitBillEvent).as("Should find a split bill invitation event").isTrue();
-        });
+        var record = awaitRecord(TOPIC_SPLIT_BILL_EVENTS, splitBillId, "split-bill-activated");
+        assertThat(record.value()).contains("Makan Siang");
     }
 
     @Test
@@ -299,22 +265,9 @@ public class NotificationKafkaInfrastructureTest {
 
         producer.send(new ProducerRecord<>(TOPIC_NOTIFICATION_EVENTS, notificationId, eventPayload)).get();
 
-        await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
-            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(2));
-            assertThat(records.count()).isGreaterThan(0);
-
-            boolean foundNotificationEvent = false;
-            for (var record : records) {
-                if (record.topic().equals(TOPIC_NOTIFICATION_EVENTS)) {
-                    foundNotificationEvent = true;
-                    assertThat(record.value()).contains(notificationId);
-                    assertThat(record.value()).contains("EMAIL");
-                    assertThat(record.value()).contains("Account Verified");
-                    break;
-                }
-            }
-            assertThat(foundNotificationEvent).as("Should find a direct notification event").isTrue();
-        });
+        var record = awaitRecord(TOPIC_NOTIFICATION_EVENTS, notificationId);
+        assertThat(record.value()).contains("EMAIL");
+        assertThat(record.value()).contains("Account Verified");
     }
 
     @Test
@@ -472,24 +425,11 @@ public class NotificationKafkaInfrastructureTest {
 
         producer.send(new ProducerRecord<>(TOPIC_NOTIFICATION_EVENTS, emailId, emailEvent)).get();
 
-        await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
-            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(2));
-            assertThat(records.count()).isGreaterThan(0);
-
-            boolean foundEmailEvent = false;
-            for (var record : records) {
-                if (record.value().contains("email-notification")) {
-                    foundEmailEvent = true;
-                    assertThat(record.value()).contains("email");
-                    assertThat(record.value()).contains("subject");
-                    assertThat(record.value()).contains("Monthly Statement Available");
-                    assertThat(record.value()).contains("templateId");
-                    assertThat(record.value()).contains("data");
-                    break;
-                }
-            }
-            assertThat(foundEmailEvent).as("Should find an email notification event").isTrue();
-        });
+        var record = awaitRecord(TOPIC_NOTIFICATION_EVENTS, "Monthly Statement Available");
+        assertThat(record.value()).contains("email");
+        assertThat(record.value()).contains("subject");
+        assertThat(record.value()).contains("templateId");
+        assertThat(record.value()).contains("data");
     }
 
     @Test
