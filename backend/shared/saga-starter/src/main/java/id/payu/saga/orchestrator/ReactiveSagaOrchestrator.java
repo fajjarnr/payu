@@ -74,7 +74,7 @@ public abstract class ReactiveSagaOrchestrator<T> {
 
         return Flux.fromIterable(steps)
                 .concatMap(step -> executeSingleStep(sagaId, instance, step, executionState))
-                .takeWhile(result -> result.isSuccess() || shouldContinueOnFailure(result))
+                .takeUntil(result -> !result.isSuccess() && !shouldContinueOnFailure(result))
                 .collectList()
                 .flatMap(results -> {
                     Optional<StepResult<T>> failure = results.stream()
