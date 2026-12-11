@@ -219,5 +219,41 @@ class FxConversionTest {
             assertThat(conv.getConversionDate()).isEqualTo(NOW);
             assertThat(conv.getStatus()).isEqualTo(ConversionStatus.COMPLETED);
         }
+
+ @Test
+ @DisplayName("setToAmount scales to 4 places HALF_EVEN (loop 103 gap-fill)")
+ void setToAmountScalesHalfEven() {
+ FxConversion conv = new FxConversion();
+ conv.setToAmount(new BigDecimal("100.123456"));
+ assertThat(conv.getToAmount()).isEqualTo(new BigDecimal("100.1235"));
+ conv.setToAmount(new BigDecimal("100.12344"));
+ assertThat(conv.getToAmount()).isEqualTo(new BigDecimal("100.1234"));
+ conv.setToAmount(new BigDecimal("7"));
+ assertThat(conv.getToAmount()).isEqualTo(new BigDecimal("7.0000"));
+ }
+
+ @Test
+ @DisplayName("setToAmount null passes through (loop 103 gap-fill)")
+ void setToAmountNullPassthrough() {
+ FxConversion conv = new FxConversion();
+ conv.setToAmount(new BigDecimal("5"));
+ conv.setToAmount(null);
+ assertThat(conv.getToAmount()).isNull();
+ }
+
+ @Test
+ @DisplayName("builder bypasses setToAmount scaling (loop 103 gap-fill)")
+ void builderBypassesScaling() {
+ FxConversion conv = FxConversion.builder().toAmount(new BigDecimal("100.123456")).build();
+ assertThat(conv.getToAmount()).isEqualTo(new BigDecimal("100.123456"));
+ }
+
+ @Test
+ @DisplayName("markCompleted overwrites FAILED unconditionally (loop 103 gap-fill)")
+ void markCompletedOverwritesFailed() {
+ FxConversion conv = buildConversion(ConversionStatus.FAILED, BigDecimal.ZERO);
+ conv.markCompleted();
+ assertThat(conv.getStatus()).isEqualTo(ConversionStatus.COMPLETED);
+ }
     }
 }
