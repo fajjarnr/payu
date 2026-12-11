@@ -145,7 +145,9 @@ public class CacheService {
             if (entry != null) {
                 if (entry.isExpired()) {
                     T value = fallback.get();
-                    put(key, value, softTtl, hardTtl);
+                    if (value != null) {
+                        put(key, value, softTtl, hardTtl);
+                    }
                     return value;
                 }
 
@@ -195,17 +197,19 @@ public class CacheService {
             Duration softTtl,
             Duration hardTtl) {
 
+        CacheEntry<T> entry = null;
         try {
-            CacheEntry<T> entry = distributedCache.getEntry(key, type);
-            if (entry != null && !entry.isExpired()) {
-                T newValue = refresher.get();
-                put(key, newValue, softTtl, hardTtl);
-                return newValue;
-            }
+            entry = distributedCache.getEntry(key, type);
         } catch (Exception e) {
             log.warn("Error in getAndRefresh: {}", e.getMessage());
         }
-
+        if (entry != null && !entry.isExpired()) {
+            T newValue = refresher.get();
+            if (newValue != null) {
+                put(key, newValue, softTtl, hardTtl);
+            }
+            return newValue;
+        }
         T value = refresher.get();
         if (value != null) {
             put(key, value, softTtl, hardTtl);

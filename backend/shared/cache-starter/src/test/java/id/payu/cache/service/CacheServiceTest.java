@@ -25,10 +25,10 @@ import static org.mockito.Mockito.when;
 
 /**
  * Characterization of {@link CacheService} layered get/put/SWR semantics
- * (loop 57) with mocked concrete tiers and a capturing executor.
- * Suspected defects are PINNED with comments, fixed in a separate loop:
- * getAndRefresh stores null on fresh-entry null refresher and invokes
- * the refresher twice when it throws (see L-576). No production change.
+ * with mocked concrete tiers and a capturing executor. Loop 58 flipped the
+ * loop-57 getAndRefresh pins (null result not put, throwing refresher
+ * invoked once; see L-577) and pinned the SWR-expired double-invoke as a
+ * deferred defect (CACHE-SWR-DOUBLEINVOKE-001).
  */
 class CacheServiceTest {
 
@@ -172,16 +172,40 @@ class CacheServiceTest {
     }
 
     @Test
-    void swrExpiredEntryNullFallbackPutsNullUnconditionally() {
-        // PINNED SUSPECT DEFECT (loop 57): expired path puts even a null
-        // fallback result, unlike guarded sibling paths. Fix separately.
+    void swrExpiredEntryNullFallbackDoesNotPut() {
+        // Loop 58 fix (CACHE-GETANDREFRESH-001): expired branch guards null
+        // like sibling paths — a null fallback result leaves the expired
+        // entry in place so the next call retries instead of serving a
+        // null-valued entry until hard TTL.
         when(local.get("k", String.class)).thenReturn(null);
         when(distributed.getEntry("k", String.class)).thenReturn(entry("old", -300, -60));
 
         String result = service.getWithStaleWhileRevalidate("k", String.class, () -> null, SOFT, HARD);
 
         assertThat(result).isNull();
-        verify(distributed).put(eq("k"), isNull(), eq(30L), eq(60L));
+        verify(distributed, never()).put(eq("k"), isNull(), eq(30L), eq(60L));
+    }
+
+    @Test
+    void swrExpiredThrowingFallbackInvokedTwiceDeferredDefect() {
+        // PINNED DEFERRED DEFECT (loop 58 gate): fallback.get() inside the
+        // try at CacheService SWR-expired branch throws -> caught -> invoked
+        // AGAIN in fallthrough (double proceed/DB call), then propagates.
+        // Fix entangled with async-rejection decision (narrowing the try
+        // would propagate RejectedExecutionException instead of serving
+        // stale via sync fallback) — ticketed, not fixed here.
+        when(local.get("k", String.class)).thenReturn(null);
+        when(distributed.getEntry("k", String.class)).thenReturn(entry("old", -300, -60));
+        AtomicInteger calls = new AtomicInteger();
+        Supplier<String> throwing = () -> {
+            calls.incrementAndGet();
+            throw new RuntimeException("fallback boom");
+        };
+
+        assertThatThrownBy(() -> service.getWithStaleWhileRevalidate("k", String.class, throwing, SOFT, HARD))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("fallback boom");
+        assertThat(calls.get()).isEqualTo(2);
     }
 
     @Test
@@ -235,22 +259,22 @@ class CacheServiceTest {
     }
 
     @Test
-    void getAndRefreshFreshEntryNullRefresherPutsNull() {
-        // PINNED SUSPECT DEFECT (loop 57, P2): non-expired branch puts the
-        // refresher result unconditionally — null stores a null-valued entry
-        // until hard TTL. Sole live caller never returns null; fix separately.
+    void getAndRefreshFreshEntryNullRefresherDoesNotPut() {
+        // Loop 58 fix (CACHE-GETANDREFRESH-001): put guarded on non-null in
+        // every branch; return value is the refresher result as-is (null),
+        // consistent with all sibling paths — never the stale entry value.
         when(distributed.getEntry("k", String.class)).thenReturn(entry("old", 60, 300));
 
         String result = service.getAndRefresh("k", String.class, () -> null, SOFT, HARD);
 
         assertThat(result).isNull();
-        verify(distributed).put(eq("k"), isNull(), eq(30L), eq(60L));
+        verify(distributed, never()).put(eq("k"), isNull(), eq(30L), eq(60L));
     }
 
     @Test
-    void getAndRefreshThrowingRefresherIsInvokedTwice() {
-        // PINNED SUSPECT DEFECT (loop 57, P3): refresher throws inside try,
-        // caught, then invoked again in fallthrough — exception propagates.
+    void getAndRefreshThrowingRefresherInvokedOnce() {
+        // Loop 58 fix: refresher runs outside the getEntry try — a throw
+        // propagates from the FIRST invocation (no catch-retry).
         when(distributed.getEntry("k", String.class)).thenReturn(entry("old", 60, 300));
         AtomicInteger calls = new AtomicInteger();
         Supplier<String> throwing = () -> {
@@ -261,7 +285,7 @@ class CacheServiceTest {
         assertThatThrownBy(() -> service.getAndRefresh("k", String.class, throwing, SOFT, HARD))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("refresh boom");
-        assertThat(calls.get()).isEqualTo(2);
+        assertThat(calls.get()).isEqualTo(1);
     }
 
     @Test
