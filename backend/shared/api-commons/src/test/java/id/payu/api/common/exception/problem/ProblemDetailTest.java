@@ -3,6 +3,11 @@ package id.payu.api.common.exception.problem;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import id.payu.api.common.exception.BusinessException;
 import id.payu.api.common.exception.InsufficientFundsException;
+import id.payu.api.common.exception.ConflictException;
+import id.payu.api.common.exception.ExternalServiceException;
+import id.payu.api.common.exception.RateLimitExceededException;
+import id.payu.api.common.exception.ServiceUnavailableException;
+import id.payu.api.common.exception.ValidationException;
 import id.payu.api.common.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -202,6 +207,9 @@ class ProblemDetailTest {
         // SECURITY: detail should NOT leak the original message
         assertThat(response.getBody().getDetail())
                 .doesNotContain("Internal stack trace with sensitive info");
+        assertThat(response.getBody().getDetail())
+                .isEqualTo("An unexpected error occurred. Please try again later.");
+        assertThat(response.getBody().getTitle()).isEqualTo("Internal server error");
     }
 
     @Test
@@ -256,6 +264,8 @@ class ProblemDetailTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody().getStatus()).isEqualTo(400);
         assertThat(response.getBody().getDetail()).contains("At least one search parameter");
+        assertThat(response.getBody().getErrorCode()).isEqualTo("CLIENT_ERROR_400");
+        assertThat(response.getBody().getTitle()).isEqualTo("Bad request");
         assertThat(response.getHeaders().getContentType().toString())
                 .isEqualTo("application/problem+json");
     }
@@ -272,6 +282,8 @@ class ProblemDetailTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody().getStatus()).isEqualTo(404);
+        assertThat(response.getBody().getErrorCode()).isEqualTo("CLIENT_ERROR_404");
+        assertThat(response.getBody().getTitle()).isEqualTo("Resource not found");
     }
 
     // ---- Loop 75: remaining Rfc9457 handlers (legacy twin covered in GlobalExceptionHandlerTest) ----
@@ -301,6 +313,8 @@ class ProblemDetailTest {
         assertThat(response.getBody().getErrorCode()).isEqualTo("VAL_001");
         assertThat(response.getBody().getErrors()).hasSize(1);
         assertThat(response.getBody().getErrors().get(0).getField()).isEqualTo("amount");
+        assertThat(response.getBody().getErrors().get(0).getMessage()).isEqualTo("must be positive");
+        assertThat(response.getBody().getErrors().get(0).getRejectedValue()).isEqualTo(-100);
 
         id.payu.api.common.exception.ValidationException nullErrors =
                 new id.payu.api.common.exception.ValidationException("VAL_002", "bad input", null);
@@ -326,6 +340,8 @@ class ProblemDetailTest {
         assertThat(response.getBody().getErrors()).hasSize(1);
         assertThat(response.getBody().getErrors().get(0).getField()).isEqualTo("amount");
         assertThat(response.getBody().getErrors().get(0).getCode()).isEqualTo("Min");
+        assertThat(response.getBody().getErrors().get(0).getMessage()).isEqualTo("must be positive");
+        assertThat(response.getBody().getErrors().get(0).getRejectedValue()).isEqualTo(-100);
     }
 
     @Test
@@ -350,6 +366,11 @@ class ProblemDetailTest {
         assertThat(response.getBody().getDetail()).isEqualTo("Request parameters failed validation");
         assertThat(response.getBody().getErrors()).extracting(FieldViolation::getField)
                 .containsExactlyInAnyOrder("amount", "unknown");
+        assertThat(response.getBody().getErrors())
+                .extracting(FieldViolation::getField, FieldViolation::getMessage, FieldViolation::getRejectedValue)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.api.Assertions.tuple("amount", "must be positive", -100),
+                        org.assertj.core.api.Assertions.tuple("unknown", "blank", ""));
     }
 
     @Test
@@ -428,5 +449,181 @@ class ProblemDetailTest {
         assertThat(noResource.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(noResource.getBody().getDetail()).contains("missing.css");
         assertThat(noResource.getBody().getErrorCode()).isEqualTo("NOT_FOUND");
+    }
+
+    // ---- Loop 133 delta: determineHttpStatus/titleFor matrix, ResponseStatus edges,
+    // ---- MethodNotSupported null/multi, real NoResourceFoundException.
+    // ---- Null-code cell deliberately NOT pinned (API-LEGACY-NULLCODE-001, TODOS).
+    // ---- instanceof-beats-code cells call handleBusinessException directly: unreachable
+    // ---- via Spring dispatch for Validation/InsufficientFunds (dedicated handlers win).
+
+    private MockHttpServletRequest deltaRequest() {
+        return new MockHttpServletRequest("GET", "/api/v1/delta");
+    }
+
+    @Test
+    @DisplayName("Loop133: ConflictException instanceof -> 409 Conflict")
+    void businessConflictInstanceof409() {
+        ResponseEntity<ProblemDetail> r = handler.handleBusinessException(
+                new ConflictException("CONF_1", "clash"), deltaRequest());
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(r.getBody().getTitle()).isEqualTo("Conflict");
+        assertThat(r.getBody().getErrorCode()).isEqualTo("CONF_1");
+        assertThat(r.getBody().getDetail()).isEqualTo("clash");
+    }
+
+    @Test
+    @DisplayName("Loop133: RateLimitExceededException instanceof -> 429")
+    void businessRateLimitInstanceof429() {
+        ResponseEntity<ProblemDetail> r = handler.handleBusinessException(
+                new RateLimitExceededException("slow down", 30), deltaRequest());
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(r.getBody().getTitle()).isEqualTo("Too many requests");
+        assertThat(r.getBody().getDetail()).isEqualTo("slow down");
+    }
+
+    @Test
+    @DisplayName("Loop133: ServiceUnavailableException instanceof -> 503 (diverges from legacy twin 500)")
+    void businessServiceUnavailableInstanceof503() {
+        ResponseEntity<ProblemDetail> r = handler.handleBusinessException(
+                new ServiceUnavailableException("SVC_1", "down"), deltaRequest());
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(r.getBody().getTitle()).isEqualTo("Service unavailable");
+        assertThat(r.getBody().getErrorCode()).isEqualTo("SVC_1");
+    }
+
+    @Test
+    @DisplayName("Loop133: ExternalServiceException instanceof -> 502 Bad gateway")
+    void businessExternalInstanceof502() {
+        ResponseEntity<ProblemDetail> r = handler.handleBusinessException(
+                new ExternalServiceException("biller-gw", "timeout"), deltaRequest());
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(r.getBody().getTitle()).isEqualTo("Bad gateway");
+    }
+
+    @Test
+    @DisplayName("Loop133: ValidationException via handleBusinessException -> 400 instanceof beats NOT_FOUND code (direct-call only)")
+    void businessValidationInstanceofBeatsCode() {
+        ValidationException ex = new ValidationException("ACC_NOT_FOUND", "bad", List.of());
+
+        ResponseEntity<ProblemDetail> r = handler.handleBusinessException(ex, deltaRequest());
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(r.getBody().getTitle()).isEqualTo("Bad request");
+        assertThat(r.getBody().getErrorCode()).isEqualTo("ACC_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("Loop133: code cascade branches via plain BusinessException")
+    void businessCodeCascadeBranches() {
+        assertBusinessCode("ACC_VAL_X", HttpStatus.BAD_REQUEST, "Bad request");
+        assertBusinessCode("ACC_VALIDATION", HttpStatus.BAD_REQUEST, "Bad request");
+        assertBusinessCode("ACC_BUS_X", HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable entity");
+        assertBusinessCode("ACC_EXT_X", HttpStatus.BAD_GATEWAY, "Bad gateway");
+        assertBusinessCode("ACC_NOT_FOUND", HttpStatus.NOT_FOUND, "Resource not found");
+        assertBusinessCode("ACC_404", HttpStatus.NOT_FOUND, "Resource not found");
+        assertBusinessCode("ACC_FORBIDDEN", HttpStatus.FORBIDDEN, "Forbidden");
+        assertBusinessCode("ACC_UNAUTHORIZED", HttpStatus.UNAUTHORIZED, "Unauthorized");
+    }
+
+    @Test
+    @DisplayName("Loop133: code cascade order _VAL_ beats NOT_FOUND; case-sensitive lowercase falls to 500")
+    void businessCodeCascadeOrderAndCase() {
+        assertBusinessCode("ACC_VAL_NOT_FOUND", HttpStatus.BAD_REQUEST, "Bad request");
+        assertBusinessCode("acc_not_found", HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error");
+        assertBusinessCode("SOMETHING_ELSE", HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error");
+    }
+
+    private void assertBusinessCode(String code, HttpStatus status, String title) {
+        ResponseEntity<ProblemDetail> r = handler.handleBusinessException(
+                new BusinessException(code, "detail-" + code), deltaRequest());
+        assertThat(r.getStatusCode()).isEqualTo(status);
+        assertThat(r.getBody().getTitle()).isEqualTo(title);
+        assertThat(r.getBody().getErrorCode()).isEqualTo(code);
+        assertThat(r.getBody().getDetail()).isEqualTo("detail-" + code);
+    }
+
+    @Test
+    @DisplayName("Loop133: ResponseStatus unknown 599 -> 500 INTERNAL_ERROR, title default reason phrase")
+    void responseStatusUnknown599() {
+        org.springframework.web.server.ResponseStatusException ex =
+                new org.springframework.web.server.ResponseStatusException(599, "weird", null);
+
+        ResponseEntity<ProblemDetail> r = handler.handleResponseStatus(ex, deltaRequest());
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(r.getBody().getErrorCode()).isEqualTo("INTERNAL_ERROR");
+        assertThat(r.getBody().getTitle()).isEqualTo("Internal Server Error");
+        assertThat(r.getBody().getDetail()).isEqualTo("weird");
+    }
+
+    @Test
+    @DisplayName("Loop133: ResponseStatus 5xx -> INTERNAL_ERROR; reason null -> reasonPhrase detail")
+    void responseStatus5xxAndReasonNull() {
+        org.springframework.web.server.ResponseStatusException down =
+                new org.springframework.web.server.ResponseStatusException(503, "down", null);
+        ResponseEntity<ProblemDetail> r5 = handler.handleResponseStatus(down, deltaRequest());
+        assertThat(r5.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(r5.getBody().getErrorCode()).isEqualTo("INTERNAL_ERROR");
+        assertThat(r5.getBody().getTitle()).isEqualTo("Service unavailable");
+
+        org.springframework.web.server.ResponseStatusException noReason =
+                new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST);
+        ResponseEntity<ProblemDetail> r4 = handler.handleResponseStatus(noReason, deltaRequest());
+        assertThat(r4.getBody().getDetail()).isEqualTo("Bad Request");
+        assertThat(r4.getBody().getErrorCode()).isEqualTo("CLIENT_ERROR_400");
+    }
+
+    @Test
+    @DisplayName("Loop133: MethodNotSupported null methods -> unknown; multi join order preserved")
+    void methodNotSupportedNullAndMulti() {
+        HttpRequestMethodNotSupportedException mocked =
+                mock(HttpRequestMethodNotSupportedException.class);
+        when(mocked.getMethod()).thenReturn("POST");
+        when(mocked.getSupportedHttpMethods()).thenReturn(null);
+        ResponseEntity<ProblemDetail> nullCase = handler.handleMethodNotSupported(mocked, deltaRequest());
+        assertThat(nullCase.getBody().getDetail())
+                .isEqualTo("Method POST not allowed. Supported: unknown");
+
+        ResponseEntity<ProblemDetail> multi = handler.handleMethodNotSupported(
+                new HttpRequestMethodNotSupportedException("POST", List.of("GET", "PUT", "DELETE")),
+                deltaRequest());
+        assertThat(multi.getBody().getDetail())
+                .isEqualTo("Method POST not allowed. Supported: GET, PUT, DELETE");
+    }
+
+    @Test
+    @DisplayName("Loop133: NoResourceFoundException real instance detail literal (Spring 7.0.8 probed)")
+    void noResourceFoundRealInstanceDetail() {
+        NoResourceFoundException ex = new NoResourceFoundException(
+                org.springframework.http.HttpMethod.GET, "static/missing.css", null);
+
+        ResponseEntity<ProblemDetail> r = handler.handleNoResourceFound(ex, deltaRequest());
+
+        assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(r.getBody().getDetail())
+                .isEqualTo("No static resource null for request 'static/missing.css'.");
+        assertThat(r.getBody().getErrorCode()).isEqualTo("NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("Loop133: ConstraintViolation single-segment path verbatim")
+    void constraintViolationSingleSegmentPath() {
+        ConstraintViolation<?> violation = mock(ConstraintViolation.class);
+        Path path = mock(Path.class);
+        when(path.toString()).thenReturn("amount");
+        when(violation.getPropertyPath()).thenReturn(path);
+        when(violation.getMessage()).thenReturn("must be positive");
+        when(violation.getInvalidValue()).thenReturn(-100);
+
+        ResponseEntity<ProblemDetail> r = handler.handleConstraintViolation(
+                new ConstraintViolationException(java.util.Set.of(violation)), deltaRequest());
+
+        assertThat(r.getBody().getErrors()).extracting(FieldViolation::getField)
+                .containsExactly("amount");
     }
 }
