@@ -129,10 +129,13 @@ public class IdempotencyAutoConfiguration {
                     // interceptor bean definition existed, so the configurer
                     // was silently never created (proven in fx-service test
                     // and prod logs: interceptor initialized, never registered).
-                    // orderedStream() (not ifAvailable) materializes the bean
-                    // definition on demand: in loan-origination-process the
-                    // configurer ran before the interceptor bean was created
-                    // and ifAvailable silently returned empty (loop 45).
+                    // Empirically (loop 45): loan-origination-process 1.18.75
+                    // (getIfAvailable) logged no registration while 1.18.76
+                    // (orderedStream) did. Loop 49 javap evidence (spring-beans
+                    // 6.2.19 + 7.0.8): BOTH accessors materialize an existing
+                    // bean definition — mechanism of the loan difference is
+                    // unresolved (LESSONS L-568); do not read this accessor
+                    // choice as a materialization guarantee.
                     interceptorProvider.orderedStream().forEach(interceptor -> {
                         String pathPattern = properties.getInterceptor().getPathPattern();
                         log.info("Registering IdempotencyInterceptor for path pattern: {}", pathPattern);
