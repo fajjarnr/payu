@@ -53,7 +53,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Testcontainers(disabledWithoutDocker = true)
 @ActiveProfiles("test")
 @Tag("integration")
-@Import(RefundControllerIntegrationTest.TestSecurityConfiguration.class)
+@Import({RefundControllerIntegrationTest.TestSecurityConfiguration.class, DisputeIdempotencyTestConfig.class})
 @WithMockUser(roles = "DISPUTE_AGENT")
 class RefundControllerIntegrationTest {
 
@@ -122,7 +122,7 @@ class RefundControllerIntegrationTest {
 
         String responseJson = mockMvc.perform(post("/api/v1/refunds/partial")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Idempotency-Key", "refund-create-partial")
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.transactionId").value(TRANSACTION_ID.toString()))
@@ -148,12 +148,12 @@ class RefundControllerIntegrationTest {
         refund = refundPersistencePort.save(refund);
 
         mockMvc.perform(post("/api/v1/refunds/{refundId}/process", refund.getId())
-                        .header("X-Idempotency-Key", "refund-process"))
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PROCESSING"));
 
         mockMvc.perform(post("/api/v1/refunds/{refundId}/complete", refund.getId())
-                        .header("X-Idempotency-Key", "refund-complete"))
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
     }
@@ -194,7 +194,7 @@ class RefundControllerIntegrationTest {
 
         mockMvc.perform(post("/api/v1/refunds/{refundId}/fail", refund.getId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Idempotency-Key", "refund-fail")
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("FAILED"))
@@ -213,7 +213,7 @@ class RefundControllerIntegrationTest {
 
         mockMvc.perform(post("/api/v1/refunds/{refundId}/cancel", refund.getId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("X-Idempotency-Key", "refund-cancel")
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
@@ -232,7 +232,7 @@ class RefundControllerIntegrationTest {
     @DisplayName("Should reject customer refund processing")
     void shouldRejectCustomerRefundProcessing() throws Exception {
         mockMvc.perform(post("/api/v1/refunds/{refundId}/process", UUID.randomUUID())
-                        .header("X-Idempotency-Key", "refund-customer-process"))
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString()))
                 .andExpect(status().isForbidden());
     }
 

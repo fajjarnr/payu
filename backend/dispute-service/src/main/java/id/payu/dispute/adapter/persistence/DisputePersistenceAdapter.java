@@ -14,6 +14,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -107,7 +111,7 @@ public class DisputePersistenceAdapter implements DisputePersistencePort {
 
     // DISPUTE-002: copy state onto the managed entity. The evidence collection
     // is kept as the SAME collection instance (orphan-removal breaks when the
-    // reference is replaced); orphan deletion + reinsert keeps rows consistent.
+    // reference is replaced); entries are reconciled by id, never recreated.
     private DisputeEntity updateEntity(DisputeEntity entity, Dispute dispute) {
         entity.setTransactionId(dispute.getTransactionId());
         entity.setCustomerId(dispute.getCustomerId());
@@ -126,9 +130,37 @@ public class DisputePersistenceAdapter implements DisputePersistencePort {
         entity.setResolvedAt(dispute.getResolvedAt());
         entity.setRejectedAt(dispute.getRejectedAt());
         entity.setEscalatedAt(dispute.getEscalatedAt());
-        entity.getEvidenceList().clear();
-        dispute.getEvidenceList().forEach(evidence ->
-                entity.getEvidenceList().add(toEvidenceEntity(evidence, entity)));
+        // DISPUTE-EVIDENCE-ORPHAN-001: reconcile by identity instead of
+        // clear() + re-add. Clearing schedules orphan deletes for the managed
+        // rows; re-adding NEW instances carrying the same ids then fails the
+        // flush ("deleted object would be re-saved by cascade") on any update
+        // after evidence exists. Keep matched managed instances (update the
+        // four mutable fields in place), drop absent ids from the live
+        // collection (orphanRemoval deletes them), append only new evidence.
+        Map<UUID, DisputeEvidenceEntity> managedById = new HashMap<>();
+        entity.getEvidenceList().forEach(managed -> {
+            if (managed.getId() != null) {
+                managedById.put(managed.getId(), managed);
+            }
+        });
+        Set<UUID> desiredIds = new HashSet<>();
+        dispute.getEvidenceList().forEach(evidence -> {
+            if (evidence.getId() != null) {
+                desiredIds.add(evidence.getId());
+            }
+        });
+        entity.getEvidenceList().removeIf(managed -> !desiredIds.contains(managed.getId()));
+        dispute.getEvidenceList().forEach(evidence -> {
+            DisputeEvidenceEntity managed = evidence.getId() != null ? managedById.get(evidence.getId()) : null;
+            if (managed != null) {
+                managed.setFileName(evidence.getFileName());
+                managed.setFileUrl(evidence.getFileUrl());
+                managed.setUploadedBy(evidence.getUploadedBy());
+                managed.setUploadedAt(evidence.getUploadedAt());
+            } else {
+                entity.getEvidenceList().add(toEvidenceEntity(evidence, entity));
+            }
+        });
         return entity;
     }
 

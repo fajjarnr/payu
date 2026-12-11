@@ -38,6 +38,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -52,7 +55,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Testcontainers(disabledWithoutDocker = true)
 @ActiveProfiles("test")
 @Tag("integration")
-@Import(DisputeControllerIntegrationTest.TestSecurityConfiguration.class)
+@Import({DisputeControllerIntegrationTest.TestSecurityConfiguration.class, DisputeIdempotencyTestConfig.class})
 @WithMockUser(roles = "DISPUTE_AGENT")
 class DisputeControllerIntegrationTest {
 
@@ -124,7 +127,7 @@ class DisputeControllerIntegrationTest {
                 .build();
 
         String responseJson = mockMvc.perform(post("/api/v1/disputes")
-                        .header("Idempotency-Key", "integration-dispute-open")
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -168,6 +171,7 @@ class DisputeControllerIntegrationTest {
                 .build();
 
         mockMvc.perform(post("/api/v1/disputes/{disputeId}/resolve", dispute.getId())
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(resolveRequest)))
                 .andExpect(status().isOk())
@@ -194,6 +198,57 @@ class DisputeControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.evidenceList").isArray())
                 .andExpect(jsonPath("$.evidenceList[0].fileName").value("receipt.pdf"));
+    }
+
+    @Test
+    @DisplayName("Should add second evidence preserving first (orphan-removal regression)")
+    void shouldAddSecondEvidencePreservingFirst() throws Exception {
+        Dispute dispute = Dispute.create(TRANSACTION_ID, CUSTOMER_ID, MERCHANT_ID,
+                new BigDecimal("100000.00"), "IDR", "Test dispute");
+        dispute = disputePersistencePort.save(dispute);
+
+        AddEvidenceRequest first = AddEvidenceRequest.builder()
+                .fileName("receipt.pdf")
+                .fileUrl("https://storage.payu.fajjjar.my.id/evidence/receipt.pdf")
+                .uploadedBy("CUSTOMER")
+                .build();
+        String firstJson = mockMvc.perform(post("/api/v1/disputes/{disputeId}/evidence", dispute.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(first)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String firstEvidenceId = objectMapper.readTree(firstJson).path("evidenceList").get(0).path("id").asText();
+
+        AddEvidenceRequest second = AddEvidenceRequest.builder()
+                .fileName("chat.png")
+                .fileUrl("https://storage.payu.fajjjar.my.id/evidence/chat.png")
+                .uploadedBy("CUSTOMER")
+                .build();
+        mockMvc.perform(post("/api/v1/disputes/{disputeId}/evidence", dispute.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(second)))
+                .andExpect(status().isOk());
+
+        // Fresh load: evidenceList is a bag List without @OrderBy — assert size
+        // and id-set containment, never positions.
+        String fetchedJson = mockMvc.perform(get("/api/v1/disputes/{disputeId}", dispute.getId()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var evidence = objectMapper.readTree(fetchedJson).path("evidenceList");
+        assertThat(evidence.size()).isEqualTo(2);
+        Set<String> evidenceIds = new java.util.HashSet<>();
+        evidence.forEach(node -> evidenceIds.add(node.path("id").asText()));
+        assertThat(evidenceIds).contains(firstEvidenceId);
+
+        // A later generic update (investigate) re-saves the aggregate with
+        // existing evidence and must stay safe too.
+        StartInvestigationRequest investigationRequest = StartInvestigationRequest.builder()
+                .investigationId("INV-002")
+                .build();
+        mockMvc.perform(post("/api/v1/disputes/{disputeId}/investigate", dispute.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(investigationRequest)))
+                .andExpect(status().isOk());
     }
 
     @Test
