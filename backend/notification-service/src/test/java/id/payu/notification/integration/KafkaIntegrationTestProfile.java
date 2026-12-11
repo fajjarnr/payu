@@ -20,9 +20,11 @@ public class KafkaIntegrationTestProfile implements QuarkusTestProfile {
     public Map<String, String> getConfigOverrides() {
         Map<String, String> config = new HashMap<>();
 
-        // Kafka configuration will be set dynamically by Testcontainers
-        // The bootstrap servers will be injected via system properties
-        config.put("kafka.bootstrap.servers", "${kafka.bootstrap.servers}");
+        // kafka.bootstrap.servers is supplied by NotificationKafkaTestResource
+        // (QuarkusTestResourceLifecycleManager.start() runs before app boot).
+        // Do NOT set it here: profile overrides become system properties
+        // (ordinal 400) and shadow the manager's override (399) — the old
+        // self-referencing ${kafka.bootstrap.servers} caused SRCFG00025.
 
         // Enable Kafka for integration tests
         config.put("quarkus.kafka.enabled", "true");
@@ -46,7 +48,7 @@ public class KafkaIntegrationTestProfile implements QuarkusTestProfile {
         config.put("mp.messaging.incoming.wallet-events.topic", "wallet.balance.changed");
         config.put("mp.messaging.incoming.transaction-events.topic", "transaction.completed");
         config.put("mp.messaging.incoming.payment-events.topic", "payment-events");
-        config.put("mp.messaging.incoming.split-bill-events.topic", "split-bill-events");
+        config.put("mp.messaging.incoming.split-bill-events.topics", "split-bill-events");
 
         return config;
     }
