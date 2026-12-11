@@ -512,10 +512,11 @@ if [ "$SKIP_UNIT" = false ] || [ "$COVERAGE_ONLY" = true ]; then
         <h2>Backend Services</h2>
         <h3>Java Services</h3>
         <ul>
-            <li><a href="java/account-service/index.html">Account Service</a></li>
-            <li><a href="java/auth-service/index.html">Auth Service</a></li>
-            <li><a href="java/transaction-service/index.html">Transaction Service</a></li>
-            <li><a href="java/wallet-service/index.html">Wallet Service</a></li>
+EOF
+    for service in "${JAVA_SERVICES[@]}"; do
+        printf '            <li><a href="java/%s/index.html">%s</a></li>\n' "$service" "$service" >> "$COVERAGE_DIR/index.html"
+    done
+    cat >> "$COVERAGE_DIR/index.html" << 'EOF'
         </ul>
         <h3>Python Services</h3>
         <ul>
