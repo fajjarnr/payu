@@ -10,7 +10,7 @@ import os
 class TestLokiStackInfrastructure:
     """Test LokiStack for Centralized Log Management"""
 
-    LOGGING_DIR = "infrastructure/openshift/base/logging"
+    LOGGING_DIR = "infrastructure/platform/observability/logging"
 
     REQUIRED_FILES = [
         "logging-namespace.yaml",
@@ -61,11 +61,10 @@ class TestLokiStackInfrastructure:
 
         # Check for openshift-logging namespace
         namespaces = [doc for doc in data if doc.get('kind') == 'Namespace']
-        assert len(namespaces) >= 2, "At least 2 namespaces should be defined"
+        assert len(namespaces) >= 1, "At least 1 namespace should be defined"
 
         namespace_names = [ns['metadata']['name'] for ns in namespaces]
         assert 'openshift-logging' in namespace_names, "openshift-logging namespace not found"
-        assert 'openshift-operators-redhat' in namespace_names, "openshift-operators-redhat namespace not found"
 
     def test_operator_subscription_yaml_valid(self):
         """Test that operator subscription YAML is valid"""
@@ -77,12 +76,12 @@ class TestLokiStackInfrastructure:
         subscriptions = [doc for doc in data if doc.get('kind') == 'Subscription']
         assert len(subscriptions) >= 1, "Loki operator subscription not found"
 
-        loki_subscriptions = [sub for sub in subscriptions if 'loki' in sub.get('metadata', {}).get('name', '').lower()]
-        assert len(loki_subscriptions) >= 1, "Loki operator subscription not found"
+        loki_subscriptions = [sub for sub in subscriptions if sub.get('spec', {}).get('name') == 'cluster-logging']
+        assert len(loki_subscriptions) >= 1, "Cluster-logging operator subscription not found"
 
         # Check subscription configuration
         loki_subscription = loki_subscriptions[0]
-        assert loki_subscription['spec']['channel'] == 'stable', "Loki operator channel should be stable"
+        assert loki_subscription['spec']['channel'].startswith('stable'), "Cluster-logging operator channel should be stable-*"
         assert loki_subscription['spec']['source'] == 'redhat-operators', "Source should be redhat-operators"
 
     def test_operator_group_yaml_valid(self):

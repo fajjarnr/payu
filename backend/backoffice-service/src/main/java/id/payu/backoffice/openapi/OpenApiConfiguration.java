@@ -45,9 +45,7 @@ public class OpenApiConfiguration {
                                 .name("Proprietary")
                                 .url("https://payu.fajjjar.my.id/terms")))
                 .servers(List.of(
-                        new Server().url("http://localhost:8011").description("Local Development"),
-                        new Server().url("https://staging-api.payu.fajjjar.my.id/backoffice").description("Staging"),
-                        new Server().url("https://api.payu.fajjjar.my.id/backoffice").description("Production")
+                        new Server().url("http://localhost:8011").description("Local Development")
                 ))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
                 .components(new Components()

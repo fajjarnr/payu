@@ -9,7 +9,7 @@ import json
 class TestGrafanaDashboards:
     """Test Grafana dashboard configurations"""
 
-    DASHBOARD_DIR = "infrastructure/containers/grafana/dashboards"
+    DASHBOARD_DIR = "infrastructure/local/podman/config/grafana/dashboards"
 
     REQUIRED_DASHBOARDS = [
         "service-health.json",
