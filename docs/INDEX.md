@@ -24,6 +24,7 @@ Welcome to the PayU Developer Documentation. This platform provides comprehensiv
 - [Feature Flows](product/FLOWS.md) - Per-feature flow diagrams (audit reference)
 - [Event Catalog](architecture/EVENT_CATALOG.md) - Domain events and Kafka topics
 - [Gateway Architecture](roadmap/GATEWAY_ARCH.md) - Payment gateway design for partners
+- [Idempotency Activation Audit](roadmap/IDEMPOTENCY_AUDIT.md) - Per-service @Idempotent activation matrix before batch rebuild (loop 43)
 - [DevSecOps Architecture](architecture/DEVSECOPS_ARCHITECTURE.md) - Pipeline, namespace strategy, security gates
 
 ### Backend Services (Port-Ordered Registry)
