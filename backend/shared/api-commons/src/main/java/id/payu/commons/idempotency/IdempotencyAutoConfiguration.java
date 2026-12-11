@@ -129,8 +129,11 @@ public class IdempotencyAutoConfiguration {
                     // interceptor bean definition existed, so the configurer
                     // was silently never created (proven in fx-service test
                     // and prod logs: interceptor initialized, never registered).
-                    // ObjectProvider resolves at registration time instead.
-                    interceptorProvider.ifAvailable(interceptor -> {
+                    // orderedStream() (not ifAvailable) materializes the bean
+                    // definition on demand: in loan-origination-process the
+                    // configurer ran before the interceptor bean was created
+                    // and ifAvailable silently returned empty (loop 45).
+                    interceptorProvider.orderedStream().forEach(interceptor -> {
                         String pathPattern = properties.getInterceptor().getPathPattern();
                         log.info("Registering IdempotencyInterceptor for path pattern: {}", pathPattern);
                         registry.addInterceptor(interceptor)
