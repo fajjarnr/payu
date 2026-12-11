@@ -38,7 +38,7 @@ public class CacheInvalidationConsumer {
     private final io.micrometer.core.instrument.Counter failedCounter = Metrics.counter("cache.invalidation.failed");
 
     @KafkaListener(
-        topics = "${payu.cache.invalidation.topic:cache-invalidation}",
+        topics = "${payu.cache.invalidation.topic:payu.cache.invalidation.v1}",
         groupId = "${payu.cache.invalidation.consumer-group:cache-invalidation-group}",
         properties = {
             "spring.json.value.default.type=id.payu.cache.model.CacheInvalidationEvent"

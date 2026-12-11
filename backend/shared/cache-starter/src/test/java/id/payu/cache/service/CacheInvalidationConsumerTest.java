@@ -5,6 +5,7 @@ import id.payu.cache.properties.CacheProperties;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -77,5 +78,20 @@ class CacheInvalidationConsumerTest {
         assertThatCode(() -> consumer.handleInvalidation(
                 CacheInvalidationEvent.forKey("accounts", "a1", "account-service")))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void listenerDefaultsMatchPropertyDefaults() throws Exception {
+        // Loop 60 (CACHE-TOPIC-DEFAULT-001): placeholder fallbacks must mirror
+        // CacheProperties defaults so an enabled-but-unconfigured consumer
+        // subscribes to the same topic the publisher sends to.
+        org.springframework.kafka.annotation.KafkaListener ann = CacheInvalidationConsumer.class
+                .getMethod("handleInvalidation", CacheInvalidationEvent.class)
+                .getAnnotation(org.springframework.kafka.annotation.KafkaListener.class);
+        CacheProperties.Invalidation inv = new CacheProperties().getInvalidation();
+        assertThat(ann.topics()[0]).isEqualTo(
+                "${payu.cache.invalidation.topic:" + inv.getTopic() + "}");
+        assertThat(ann.groupId()).isEqualTo(
+                "${payu.cache.invalidation.consumer-group:" + inv.getConsumerGroup() + "}");
     }
 }
