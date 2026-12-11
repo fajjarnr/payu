@@ -54,6 +54,18 @@ class StaticFallbackTest {
     }
 
     @Test
+    void matchingMappingWinsOverMapper() {
+        // Diff-audit loop 62: production scans mappings before the mapper;
+        // pin the joint precedence so reordering the chain goes RED.
+        StaticFallback<String> fallback = StaticFallback.<String>builder()
+                .withDefault("default")
+                .mapException(RuntimeException.class, "mapped")
+                .withExceptionMapper(e -> "mapper:" + e.getMessage())
+                .build();
+        assertThat(fallback.provide(boom)).isEqualTo("mapped");
+    }
+
+    @Test
     void mapperThrowingFallsBackToConfiguredDefault() {
         StaticFallback<String> fallback = StaticFallback.<String>builder()
                 .withDefault("default")
