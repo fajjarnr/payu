@@ -139,9 +139,10 @@ public final class Money implements Serializable, Comparable<Money> {
     public Money convertTo(String targetCurrencyCode, CurrencyConverter converter) {
         Objects.requireNonNull(targetCurrencyCode, "Target currency code must not be null");
         Objects.requireNonNull(converter, "Converter must not be null");
-        if (this.currencyCode.equals(targetCurrencyCode)) return this;
-        BigDecimal convertedAmount = converter.convert(this.amount, this.currencyCode, targetCurrencyCode);
-        return new Money(convertedAmount, targetCurrencyCode);
+        String normalizedTarget = validateCurrencyCode(targetCurrencyCode);
+        if (this.currencyCode.equals(normalizedTarget)) return this;
+        BigDecimal convertedAmount = converter.convert(this.amount, this.currencyCode, normalizedTarget);
+        return new Money(convertedAmount, normalizedTarget);
     }
 
     public Money addPercentage(BigDecimal percentage) {
@@ -166,7 +167,7 @@ public final class Money implements Serializable, Comparable<Money> {
     }
 
     private static String validateCurrencyCode(String currencyCode) {
-        String upperCode = currencyCode.toUpperCase();
+        String upperCode = currencyCode.toUpperCase(java.util.Locale.ROOT);
         try {
             Currency.getInstance(upperCode);
             return upperCode;
