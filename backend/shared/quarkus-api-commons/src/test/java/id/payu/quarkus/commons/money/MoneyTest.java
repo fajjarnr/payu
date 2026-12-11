@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Behavioral characterization of {@link Money} (loop 53) mirroring the
  * Spring sibling's MoneyTest contract: scale-4 HALF_EVEN normalization
  * (AGENTS.md money rule), arithmetic guards, currency validation.
- * Plain JUnit only — this module has no AssertJ/Mockito test deps.
+ * Plain JUnit assertions; AssertJ joined test scope in loop 78, Mockito still absent.
  */
 class MoneyTest {
 
