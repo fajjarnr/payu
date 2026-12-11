@@ -187,13 +187,9 @@ class CacheServiceTest {
     }
 
     @Test
-    void swrExpiredThrowingFallbackInvokedTwiceDeferredDefect() {
-        // PINNED DEFERRED DEFECT (loop 58 gate): fallback.get() inside the
-        // try at CacheService SWR-expired branch throws -> caught -> invoked
-        // AGAIN in fallthrough (double proceed/DB call), then propagates.
-        // Fix entangled with async-rejection decision (narrowing the try
-        // would propagate RejectedExecutionException instead of serving
-        // stale via sync fallback) — ticketed, not fixed here.
+    void swrExpiredThrowingFallbackInvokedOnce() {
+        // Loop 59 fix (CACHE-SWR-DOUBLEINVOKE-001): fallback runs outside the
+        // getEntry try — a throw propagates from the FIRST invocation.
         when(local.get("k", String.class)).thenReturn(null);
         when(distributed.getEntry("k", String.class)).thenReturn(entry("old", -300, -60));
         AtomicInteger calls = new AtomicInteger();
@@ -205,7 +201,29 @@ class CacheServiceTest {
         assertThatThrownBy(() -> service.getWithStaleWhileRevalidate("k", String.class, throwing, SOFT, HARD))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("fallback boom");
-        assertThat(calls.get()).isEqualTo(2);
+        assertThat(calls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void swrStaleAsyncRejectionServesStaleWithoutSyncFallback() {
+        // Loop 59: submit rejection (custom AbortPolicy executors; prod
+        // DiscardPolicy never throws) serves stale — no sync fallback call.
+        when(local.get("k", String.class)).thenReturn(null);
+        when(distributed.getEntry("k", String.class)).thenReturn(entry("stale", -60, 300));
+        CacheService rejectingService = new CacheService(distributed, local, new CacheProperties(),
+                r -> {
+                    throw new java.util.concurrent.RejectedExecutionException("executor full");
+                });
+        AtomicInteger calls = new AtomicInteger();
+
+        String result = rejectingService.getWithStaleWhileRevalidate("k", String.class,
+                () -> {
+                    calls.incrementAndGet();
+                    return "fallback";
+                }, SOFT, HARD);
+
+        assertThat(result).isEqualTo("stale");
+        assertThat(calls.get()).isZero();
     }
 
     @Test

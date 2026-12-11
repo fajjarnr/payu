@@ -10,8 +10,10 @@ import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import id.payu.cache.model.CacheEntry;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class HotRodDistributedCacheServiceTest {
 
@@ -47,5 +49,65 @@ class HotRodDistributedCacheServiceTest {
         DistributedCacheService cache = new DistributedCacheService(() -> remoteCache, new CacheProperties());
 
         assertThat(cache.increment("rate:1", Duration.ofMinutes(1))).isEqualTo(5L);
+    }
+
+    private CacheEntry<String> entry(String value, long softOffsetSec, long hardOffsetSec) {
+        java.time.Instant now = java.time.Instant.now();
+        return new CacheEntry<>(value, now.minusSeconds(3600),
+                now.plusSeconds(softOffsetSec), now.plusSeconds(hardOffsetSec), 0L);
+    }
+
+    @Test
+    void swrExpiredThrowingFallbackInvokedOnce() {
+        RemoteCache<String, Object> remoteCache = mock(RemoteCache.class);
+        when(remoteCache.get(anyString())).thenReturn(entry("old", -300, -60));
+        DistributedCacheService cache = new DistributedCacheService(() -> remoteCache, new CacheProperties());
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+
+        assertThatThrownBy(() -> cache.getWithStaleWhileRevalidate("k", String.class, () -> {
+            calls.incrementAndGet();
+            throw new RuntimeException("fallback boom");
+        }, 30, 60)).isInstanceOf(RuntimeException.class).hasMessageContaining("fallback boom");
+        assertThat(calls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void swrExpiredNullFallbackDoesNotPut() {
+        RemoteCache<String, Object> remoteCache = mock(RemoteCache.class);
+        when(remoteCache.get(anyString())).thenReturn(entry("old", -300, -60));
+        DistributedCacheService cache = new DistributedCacheService(() -> remoteCache, new CacheProperties());
+
+        String result = cache.getWithStaleWhileRevalidate("k", String.class, () -> null, 30, 60);
+
+        assertThat(result).isNull();
+        org.mockito.Mockito.verify(remoteCache, org.mockito.Mockito.never())
+                .put(anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong(),
+                        org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void getMissThrowingFallbackInvokedOnce() {
+        RemoteCache<String, Object> remoteCache = mock(RemoteCache.class);
+        when(remoteCache.get(anyString())).thenReturn(null);
+        DistributedCacheService cache = new DistributedCacheService(() -> remoteCache, new CacheProperties());
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+
+        assertThatThrownBy(() -> cache.get("k", String.class, () -> {
+            calls.incrementAndGet();
+            throw new RuntimeException("fallback boom");
+        })).isInstanceOf(RuntimeException.class).hasMessageContaining("fallback boom");
+        assertThat(calls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void getExpiredNullFallbackDoesNotPut() {
+        RemoteCache<String, Object> remoteCache = mock(RemoteCache.class);
+        when(remoteCache.get(anyString())).thenReturn(entry("old", -300, -60));
+        DistributedCacheService cache = new DistributedCacheService(() -> remoteCache, new CacheProperties());
+
+        assertThat(cache.get("k", String.class, () -> null)).isNull();
+        org.mockito.Mockito.verify(remoteCache, org.mockito.Mockito.never())
+                .put(anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong(),
+                        org.mockito.ArgumentMatchers.any());
     }
 }

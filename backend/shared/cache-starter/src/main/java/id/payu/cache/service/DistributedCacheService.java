@@ -107,7 +107,17 @@ public class DistributedCacheService implements DistributedCache, DistributedAto
         Timer.Sample sample = Timer.start();
 
         try {
-            Object value = getRaw(key);
+            Object value;
+            CacheEntry<T> entry;
+            try {
+                value = getRaw(key);
+                entry = value != null ? convertToCacheEntry(value, type) : null;
+            } catch (Exception e) {
+                errorCounter.increment();
+                log.error("Error getting from cache for key {}: {}", key, e.getMessage());
+                value = null;
+                entry = null;
+            }
 
             if (value == null) {
                 missCounter.increment();
@@ -123,10 +133,6 @@ public class DistributedCacheService implements DistributedCache, DistributedAto
                 return null;
             }
 
-            // BUG-BE-074: Type-safe deserialization via ObjectMapper
-            // GenericJackson2JsonRedisSerializer may return LinkedHashMap instead of CacheEntry
-            CacheEntry<T> entry = convertToCacheEntry(value, type);
-
             if (entry != null) {
                 if (entry.isExpired()) {
                     missCounter.increment();
@@ -134,7 +140,9 @@ public class DistributedCacheService implements DistributedCache, DistributedAto
 
                     if (fallback != null) {
                         T fallbackValue = fallback.get();
-                        put(key, fallbackValue);
+                        if (fallbackValue != null) {
+                            put(key, fallbackValue);
+                        }
                         return fallbackValue;
                     }
                     return null;
@@ -151,15 +159,10 @@ public class DistributedCacheService implements DistributedCache, DistributedAto
                 return entry.getValue();
             }
 
-            // Direct value without CacheEntry wrapper — convert safely
             hitCounter.increment();
             log.debug("Cache hit for key: {}", key);
             return convertToType(value, type);
 
-        } catch (Exception e) {
-            errorCounter.increment();
-            log.error("Error getting from cache for key {}: {}", key, e.getMessage());
-            return fallback != null ? fallback.get() : null;
         } finally {
             sample.stop(getTimer);
         }
@@ -176,12 +179,32 @@ public class DistributedCacheService implements DistributedCache, DistributedAto
             long softTtlSeconds,
             long hardTtlSeconds) {
 
+        Object value;
+        CacheEntry<T> entry;
         try {
-            Object value = getRaw(key);
+            value = getRaw(key);
+            entry = value != null ? convertToCacheEntry(value, type) : null;
+        } catch (Exception e) {
+            errorCounter.increment();
+            log.error("Error in stale-while-revalidate for key {}: {}", key, e.getMessage());
+            value = null;
+            entry = null;
+        }
 
-            if (value == null) {
+        if (value == null) {
+            missCounter.increment();
+            log.debug("Cache miss for key: {}", key);
+            T fallbackValue = fallback.get();
+            if (fallbackValue != null) {
+                put(key, fallbackValue, softTtlSeconds, hardTtlSeconds);
+            }
+            return fallbackValue;
+        }
+
+        if (entry != null) {
+            if (entry.isExpired()) {
                 missCounter.increment();
-                log.debug("Cache miss for key: {}", key);
+                log.debug("Cache entry expired for key: {}", key);
                 T fallbackValue = fallback.get();
                 if (fallbackValue != null) {
                     put(key, fallbackValue, softTtlSeconds, hardTtlSeconds);
@@ -189,38 +212,20 @@ public class DistributedCacheService implements DistributedCache, DistributedAto
                 return fallbackValue;
             }
 
-            // BUG-BE-074: Type-safe conversion
-            CacheEntry<T> entry = convertToCacheEntry(value, type);
-
-            if (entry != null) {
-                if (entry.isExpired()) {
-                    missCounter.increment();
-                    log.debug("Cache entry expired for key: {}", key);
-                    T fallbackValue = fallback.get();
-                    put(key, fallbackValue, softTtlSeconds, hardTtlSeconds);
-                    return fallbackValue;
-                }
-
-                if (entry.isStale()) {
-                    staleCounter.increment();
-                    log.debug("Cache entry stale for key: {}, serving stale data", key);
-                    // Return stale data, caller should schedule refresh
-                    return entry.getValue();
-                }
-
-                hitCounter.increment();
-                log.debug("Cache hit for key: {}", key);
+            if (entry.isStale()) {
+                staleCounter.increment();
+                log.debug("Cache entry stale for key: {}, serving stale data", key);
+                // Return stale data, caller should schedule refresh
                 return entry.getValue();
             }
 
             hitCounter.increment();
-            return convertToType(value, type);
-
-        } catch (Exception e) {
-            errorCounter.increment();
-            log.error("Error in stale-while-revalidate for key {}: {}", key, e.getMessage());
-            return fallback.get();
+            log.debug("Cache hit for key: {}", key);
+            return entry.getValue();
         }
+
+        hitCounter.increment();
+        return convertToType(value, type);
     }
 
     /**

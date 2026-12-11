@@ -140,25 +140,31 @@ public class CacheService {
             }
         }
 
+        CacheEntry<T> entry = null;
         try {
-            CacheEntry<T> entry = distributedCache.getEntry(key, type);
-            if (entry != null) {
-                if (entry.isExpired()) {
-                    T value = fallback.get();
-                    if (value != null) {
-                        put(key, value, softTtl, hardTtl);
-                    }
-                    return value;
+            entry = distributedCache.getEntry(key, type);
+        } catch (Exception e) {
+            log.warn("Distributed cache error in stale-while-revalidate: {}", e.getMessage());
+            localFallbackCounter.increment();
+        }
+        if (entry != null) {
+            if (entry.isExpired()) {
+                T value = fallback.get();
+                if (value != null) {
+                    put(key, value, softTtl, hardTtl);
                 }
+                return value;
+            }
 
-                if (localCache.isEnabled()) {
-                    localCache.put(key, entry.getValue());
-                }
+            if (localCache.isEnabled()) {
+                localCache.put(key, entry.getValue());
+            }
 
-                if (entry.isStale()) {
-                    // IMP-068: Trigger async background refresh using Spring-managed executor
-                    final Duration sTtl = softTtl;
-                    final Duration hTtl = hardTtl;
+            if (entry.isStale()) {
+                // IMP-068: Trigger async background refresh using Spring-managed executor
+                final Duration sTtl = softTtl;
+                final Duration hTtl = hardTtl;
+                try {
                     CompletableFuture.runAsync(() -> {
                         try {
                             T refreshed = fallback.get();
@@ -169,14 +175,16 @@ public class CacheService {
                             log.warn("Async cache refresh failed for key '{}': {}", key, ex.getMessage());
                         }
                     }, cacheRefreshExecutor);
-                    return entry.getValue();
+                } catch (java.util.concurrent.RejectedExecutionException rej) {
+                    // Serve stale (loop 59): prod executor DiscardPolicy never
+                    // throws; explicit for custom AbortPolicy executors instead
+                    // of recovering via a synchronous fallback call.
+                    log.warn("Cache refresh rejected for key '{}', serving stale: {}", key, rej.getMessage());
                 }
-
                 return entry.getValue();
             }
-        } catch (Exception e) {
-            log.warn("Distributed cache error in stale-while-revalidate: {}", e.getMessage());
-            localFallbackCounter.increment();
+
+            return entry.getValue();
         }
 
         T value = fallback.get();
