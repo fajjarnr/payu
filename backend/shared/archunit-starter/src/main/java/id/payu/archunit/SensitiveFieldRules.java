@@ -7,9 +7,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import id.payu.security.annotation.Sensitive;
-import org.springframework.core.annotation.AnnotationUtils;
 
-import java.lang.reflect.Field;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -65,14 +63,17 @@ public final class SensitiveFieldRules {
     private SensitiveFieldRules() {
     }
 
+    private static String normalize(String name) {
+        return name.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
+    }
+
     private static boolean hasSensitiveName(JavaField field) {
         if (field.getModifiers().contains(com.tngtech.archunit.core.domain.JavaModifier.STATIC)) {
             return false;
         }
-        String simpleName = field.getName();
-        String normalised = simpleName.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase();
+        String normalised = normalize(field.getName());
         for (String token : SENSITIVE_TOKENS) {
-            String pattern = "(^|[^a-z])" + Pattern.quote(token.toLowerCase()) + "([^a-z]|$)";
+            String pattern = "(^|[^a-z])" + Pattern.quote(normalize(token)) + "([^a-z]|$)";
             if (normalised.matches(".*" + pattern + ".*")) {
                 return true;
             }
@@ -90,8 +91,9 @@ public final class SensitiveFieldRules {
 
     /**
      * ArchUnit rule: any field whose name matches a {@link #SENSITIVE_TOKENS}
-     * entry must be annotated with {@code @Sensitive}. Skips synthetic /
-     * static / transient fields.
+     * entry must be annotated with {@code @Sensitive}. Skips static fields
+     * (name predicate); transient fields are NOT skipped (loop 56 correction
+     * of the previous javadoc claim).
      */
     public static final ArchRule fieldsMatchingMustBeAnnotated() {
         return fields()
@@ -115,30 +117,15 @@ public final class SensitiveFieldRules {
         return new ArchCondition<>("be annotated with @Sensitive") {
             @Override
             public void check(JavaField field, ConditionEvents events) {
-                Field rawField = resolveField(field);
-                if (rawField == null) {
-                    return;
-                }
-                boolean hasSensitive = rawField.isAnnotationPresent(Sensitive.class)
-                    || AnnotationUtils.findAnnotation(rawField, Sensitive.class) != null;
-                if (!hasSensitive) {
+                // Native direct-only check (loop 56): aligns with DataMaskingAspect,
+                // which reads Field.getAnnotation(Sensitive.class). The previous
+                // reflection path silently passed unresolvable fields (fail-open)
+                // and honored meta-annotations the aspect would never mask.
+                if (!field.isAnnotatedWith(Sensitive.class)) {
                     events.add(new SimpleConditionEvent(field, false, String.format(
                         "Field '%s.%s' must be @Sensitive", field.getOwner().getName(), field.getName())));
                 }
             }
         };
-    }
-
-    private static Field resolveField(JavaField archField) {
-        try {
-            Class<?> declaringClass = Class.forName(archField.getOwner().getName(), false,
-                Thread.currentThread().getContextClassLoader());
-            if (declaringClass == null) {
-                return null;
-            }
-            return declaringClass.getDeclaredField(archField.getName());
-        } catch (NoSuchFieldException | ClassNotFoundException e) {
-            return null;
-        }
     }
 }

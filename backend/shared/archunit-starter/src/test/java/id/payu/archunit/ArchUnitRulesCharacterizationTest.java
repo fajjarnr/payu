@@ -27,9 +27,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Behavioral characterization of ThreadPoolRules, DomainClassPredicate
  * and TransactionalMethodCondition (loop 55) via imported fixtures.
- * SensitiveFieldRules is deliberately NOT covered here: gate found a
- * token-normalization bug + silent-null hole needing its own fix loop
- * (recorded in L-574).
+ * SensitiveFieldRules deferral (loop 55) was resolved in loop 56 — see
+ * SensitiveFieldRulesTest (token normalization fix + native check).
  */
 class ArchUnitRulesCharacterizationTest {
 
