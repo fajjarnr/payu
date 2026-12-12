@@ -110,6 +110,22 @@ public class IdempotencyAutoConfiguration {
     }
 
     /**
+     * Buffers keyed write responses so the interceptor can capture the real
+     * body for replay (loop 158). Order sits immediately inside the request
+     * body filter and outside the logging filter — distinct from both.
+     */
+    @Bean
+    @ConditionalOnBean(IdempotencyInterceptor.class)
+    public FilterRegistrationBean<IdempotencyResponseBodyFilter> idempotencyResponseBodyFilter() {
+        FilterRegistrationBean<IdempotencyResponseBodyFilter> registration = new FilterRegistrationBean<>();
+        registration.setFilter(new IdempotencyResponseBodyFilter());
+        registration.setName("idempotencyResponseBodyFilter");
+        registration.addUrlPatterns("/*");
+        registration.setOrder(Integer.MIN_VALUE + 1);
+        return registration;
+    }
+
+    /**
      * WebMvc configuration for registering the idempotency interceptor.
      */
     @Configuration(proxyBeanMethods = false)

@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class IdempotencyInterceptorTest {
@@ -90,6 +91,43 @@ class IdempotencyInterceptorTest {
         assertThat(response.getStatus())
                 .as("in-progress duplicate must map to a clean 409, never a 500")
                 .isEqualTo(409);
+    }
+
+    @Test
+    void afterCompletionCapturesRawBodyFromSpringWrapper() throws Exception {
+        // Loop 158 capture pin: with the response-caching filter's wrapper in
+        // place, afterCompletion must store the RAW body string (unquoted) —
+        // the service-side String passthrough prevents double-encoding.
+        IdempotencyService service = mock(IdempotencyService.class);
+        IdempotencyInterceptor interceptor = new IdempotencyInterceptor(service, new ObjectMapper());
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/transfers");
+        request.addHeader("X-Idempotency-Key", KEY);
+        request.setContent("{ \"amount\": 100 }".getBytes());
+        Method method = TestController.class.getMethod("create", Map.class);
+        HandlerMethod handler = new HandlerMethod(new TestController(), method);
+        when(service.get(eq(KEY), any())).thenReturn(Optional.empty());
+        when(service.startRequest(eq(KEY), any())).thenReturn(true);
+
+        var springWrapper = new org.springframework.web.util.ContentCachingResponseWrapper(
+                new MockHttpServletResponse());
+        HttpServletRequest[] wrappedRef = new HttpServletRequest[1];
+        new IdempotencyRequestBodyFilter().doFilter(request, springWrapper,
+                (wrapped, ignored) -> {
+                    try {
+                        wrappedRef[0] = (HttpServletRequest) wrapped;
+                        assertThat(interceptor.preHandle((HttpServletRequest) wrapped, springWrapper, handler))
+                                .isTrue();
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+
+        springWrapper.setStatus(201);
+        springWrapper.getWriter().write("{\"id\":1}");
+        interceptor.afterCompletion(wrappedRef[0], springWrapper, handler, null);
+
+        verify(service).storeResponse(eq(KEY), any(),
+                eq(org.springframework.http.HttpStatus.CREATED), eq("{\"id\":1}"));
     }
 
     @RestController

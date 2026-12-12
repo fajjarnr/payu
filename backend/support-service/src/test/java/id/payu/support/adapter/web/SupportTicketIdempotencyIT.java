@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -52,13 +53,21 @@ class SupportTicketIdempotencyIT {
     @MockitoBean
     private SupportOutboxEventAdapter outboxAdapter;
 
+    // Loop 158: the starter's real response-caching filter registration
+    // (package-private filter class — reached via its registration bean,
+    // billing precedent), added to the MockMvc chain like the request
+    // filter mirror in SupportIdempotencyTestConfig.
+    @Autowired
+    private FilterRegistrationBean<?> idempotencyResponseBodyFilter;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(springSecurity())
-                .addFilters(new SupportIdempotencyTestConfig.ReplayableBodyFilter())
+                .addFilters(new SupportIdempotencyTestConfig.ReplayableBodyFilter(),
+                        idempotencyResponseBodyFilter.getFilter())
                 .build();
     }
 
@@ -89,15 +98,16 @@ class SupportTicketIdempotencyIT {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.id").value(id.toString()));
 
-        // Replay: starter returns the cached status with an empty body (its
-        // storeSuccessfulResponse placeholder does not capture the payload
-        // without a caching filter) — the load-bearing assertions are the
-        // 201 status and create/publish happening exactly once.
+        // Replay (loop 158): cached status AND body — the response-caching
+        // filter captures the payload and the service stores it verbatim
+        // (no double-encoding), so the retrying client recovers the created
+        // ticket id. Location header is not captured (ticketed separately).
         mockMvc.perform(post("/api/v1/support/tickets")
                         .header("X-Idempotency-Key", key)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(BODY))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.id").value(id.toString()));
 
         verify(ticketService, times(1)).create(any(), any());
         verify(outboxAdapter, times(1)).publishTicketCreated(any(), any(), any());

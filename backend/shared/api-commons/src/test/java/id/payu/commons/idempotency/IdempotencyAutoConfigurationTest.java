@@ -150,11 +150,21 @@ class IdempotencyAutoConfigurationTest {
             assertThat(context).hasSingleBean(IdempotencyService.class);
             assertThat(context).hasSingleBean(IdempotencyInterceptor.class);
             assertThat(context).hasSingleBean(WebMvcConfigurer.class);
-            assertThat(context).hasSingleBean(FilterRegistrationBean.class);
-            FilterRegistrationBean<?> filterRegistration =
-                    context.getBean(FilterRegistrationBean.class);
-            assertThat(filterRegistration.getUrlPatterns()).containsExactly("/*");
-            assertThat(filterRegistration.getOrder()).isEqualTo(Integer.MIN_VALUE);
+            // Loop 158: request-body filter + response-body filter, both /*,
+            // distinct orders (MIN_VALUE / MIN_VALUE+1).
+            assertThat(context.getBeansOfType(FilterRegistrationBean.class)).hasSize(2);
+            FilterRegistrationBean<?> requestRegistration =
+                    context.getBean("idempotencyRequestBodyFilter", FilterRegistrationBean.class);
+            assertThat(requestRegistration.getUrlPatterns()).containsExactly("/*");
+            assertThat(requestRegistration.getOrder()).isEqualTo(Integer.MIN_VALUE);
+            assertThat(requestRegistration.getFilter())
+                    .isInstanceOf(IdempotencyRequestBodyFilter.class);
+            FilterRegistrationBean<?> responseRegistration =
+                    context.getBean("idempotencyResponseBodyFilter", FilterRegistrationBean.class);
+            assertThat(responseRegistration.getUrlPatterns()).containsExactly("/*");
+            assertThat(responseRegistration.getOrder()).isEqualTo(Integer.MIN_VALUE + 1);
+            assertThat(responseRegistration.getFilter())
+                    .isInstanceOf(IdempotencyResponseBodyFilter.class);
         });
     }
 

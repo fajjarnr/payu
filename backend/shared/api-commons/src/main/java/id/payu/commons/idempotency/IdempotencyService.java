@@ -184,7 +184,12 @@ public class IdempotencyService {
     public void storeResponse(IdempotencyKey key, Object requestBody, HttpStatus httpStatus, Object response) {
         try {
             String fingerprint = computeFingerprint(requestBody);
-            String responseJson = objectMapper.writeValueAsString(response);
+            // Loop 158: the interceptor passes an already-serialized body
+            // string; re-serializing it would store a quoted JSON string
+            // literal and replay would emit that literal instead of the
+            // object. DTO callers still serialize normally.
+            String responseJson = response instanceof String raw
+                    ? raw : objectMapper.writeValueAsString(response);
 
             IdempotencyEntry entry = IdempotencyEntry.completed(
                     key.value(),

@@ -336,8 +336,10 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * Stores a successful response for idempotency.
-     * ponytail: supports both Spring's ContentCachingResponseWrapper and placeholder; stores even if body empty so replay hits cache and prevents duplicate mutation (add caching filter when full body needed).
+     * Stores a successful response for idempotency. The body is captured
+     * from Spring's {@link org.springframework.web.util.ContentCachingResponseWrapper}
+     * installed by {@code IdempotencyResponseBodyFilter} (loop 158); without
+     * a wrapper the body stores empty but the status still replays.
      */
     private void storeSuccessfulResponse(HttpServletRequest request, HttpServletResponse response,
                                         String idempotencyKey, Object requestBody) {
@@ -349,9 +351,6 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             String responseBody = "";
             if (response instanceof org.springframework.web.util.ContentCachingResponseWrapper springWrapper) {
                 byte[] content = springWrapper.getContentAsByteArray();
-                if (content.length > 0) responseBody = new String(content, encoding);
-            } else if (response instanceof ContentCachingResponseWrapper placeholder) {
-                byte[] content = placeholder.getContentAsByteArray();
                 if (content.length > 0) responseBody = new String(content, encoding);
             }
             HttpStatus httpStatus = HttpStatus.valueOf(status);
@@ -385,15 +384,4 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
         objectMapper.writeValue(response.getWriter(), error);
     }
 
-    /**
-     * Wrapper class for caching response content.
-     * This is a simplified version - in production, use Spring's ContentCachingResponseWrapper.
-     */
-    public static class ContentCachingResponseWrapper {
-        // Placeholder - actual implementation would wrap HttpServletResponse
-        // and cache the output stream content
-        public byte[] getContentAsByteArray() {
-            return new byte[0];
-        }
-    }
 }

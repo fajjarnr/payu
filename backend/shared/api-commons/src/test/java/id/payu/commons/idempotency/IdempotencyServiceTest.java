@@ -276,6 +276,27 @@ class IdempotencyServiceTest {
     }
 
     @Test
+    @DisplayName("Should store an already-serialized String response verbatim (no double-encoding)")
+    void shouldStoreRawStringResponseVerbatim() {
+        // Loop 158: the interceptor passes the captured raw body string;
+        // re-serializing it would store a quoted JSON literal that replay
+        // would emit verbatim instead of the original object.
+        TestRequest request = new TestRequest("amount", 100.0);
+
+        service.storeResponse(VALID_KEY, request, HttpStatus.CREATED, "{\"raw\":true}");
+
+        verify(repository).update(
+                argThat(key -> key.value().equals(VALID_KEY)),
+                argThat(entry ->
+                        entry.isCompleted() &&
+                        entry.getHttpStatus() == 201 &&
+                        "{\"raw\":true}".equals(entry.getResponseBody())
+                ),
+                eq(86400L)
+        );
+    }
+
+    @Test
     @DisplayName("Should handle serialization error gracefully when storing response")
     void shouldHandleSerializationErrorGracefully() {
         // Create a request that can't be serialized (circular reference)
