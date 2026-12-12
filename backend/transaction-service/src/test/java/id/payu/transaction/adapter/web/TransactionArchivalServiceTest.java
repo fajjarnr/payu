@@ -40,15 +40,10 @@ import org.springframework.test.util.ReflectionTestUtils;
  * Plain-instantiation characterization of TransactionArchivalService
  * (transaction-service). No prior test exists.
  *
- * <p>KNOWN DEFECT pinned as-is (ticket ARCHIVE-ENUM-MISMATCH-001):
- * convertToArchives uses TransactionArchiveType.valueOf(type.name()) and
- * TransactionArchiveStatus.valueOf(status.name()), but the name sets barely
- * intersect (types: only INTERNAL_TRANSFER/BILL_PAYMENT; statuses: only
- * PENDING/PROCESSING/COMPLETED/FAILED/CANCELLED). A TOP_UP row or a
- * VALIDATING row aborts the run when the batch containing it is converted
- * (earlier batches already archived+deleted) — the scheduler catches and
- * logs, so batches abort nightly. Happy-path fixtures therefore use ONLY
- * the intersection. Production fix is out of scope for this loop.
+ * <p>Ticket ARCHIVE-ENUM-MISMATCH-001 FIXED: convertToArchives uses explicit
+ * exhaustive switch mappings (toArchiveType/toArchiveStatus) covering every
+ * TransactionType/TransactionStatus value, including TOP_UP and VALIDATING
+ * which previously aborted the archival run via valueOf(name()) mismatch.
  * @Transactional per-batch notes bypassed by direct calls; @Value fields set via reflection helper.
  */
 class TransactionArchivalServiceTest {
@@ -241,36 +236,108 @@ class TransactionArchivalServiceTest {
         verify(port, times(4)).archiveTransactions(any());
     }
 
-    // ---------- enum mismatch defect pins (ARCHIVE-ENUM-MISMATCH-001) ----------
+    // ---------- enum mapping (ARCHIVE-ENUM-MISMATCH-001 fixed) ----------
 
     @Test
-    void topUpTypeMismatchIAEBeforeArchiveOrDelete() {
+    void topUpTypeArchivesAsTopUpAndDeletes() {
         when(port.countTransactionsToArchive(any())).thenReturn(1L);
         when(port.getNextBatchId()).thenReturn(77L);
         when(port.findTransactionsToArchive(any(), eq(2)))
                 .thenReturn(List.of(entity("c1", TransactionType.TOP_UP, TransactionStatus.COMPLETED)));
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                service::archiveOldTransactions);
+        ArchivalResult r = service.archiveOldTransactions();
 
-        assertTrue(ex.getMessage().contains("TOP_UP"));
-        verify(port, never()).archiveTransactions(any());
-        verify(port, never()).deleteArchivedTransactions(any());
+        assertEquals(1, r.getArchivedCount());
+        assertEquals("COMPLETED", r.getStatus());
+        @SuppressWarnings("unchecked") ArgumentCaptor<List<id.payu.transaction.adapter.persistence.entity.TransactionArchiveEntity>> captor =
+                ArgumentCaptor.forClass(List.class);
+        verify(port, times(1)).archiveTransactions(captor.capture());
+        var archived = captor.getValue().get(0);
+        assertEquals(TransactionArchiveType.TOP_UP, archived.getType());
+        assertEquals(TransactionArchiveStatus.COMPLETED, archived.getStatus());
+        verify(port, times(1)).deleteArchivedTransactions(any());
     }
 
     @Test
-    void validatingStatusMismatchIAEBeforeArchiveOrDelete() {
+    void validatingStatusArchivesAsValidatingAndDeletes() {
         when(port.countTransactionsToArchive(any())).thenReturn(1L);
         when(port.getNextBatchId()).thenReturn(77L);
         when(port.findTransactionsToArchive(any(), eq(2)))
                 .thenReturn(List.of(entity("b1", TransactionType.INTERNAL_TRANSFER, TransactionStatus.VALIDATING)));
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                service::archiveOldTransactions);
+        ArchivalResult r = service.archiveOldTransactions();
 
-        assertTrue(ex.getMessage().contains("VALIDATING"));
-        verify(port, never()).archiveTransactions(any());
-        verify(port, never()).deleteArchivedTransactions(any());
+        assertEquals(1, r.getArchivedCount());
+        assertEquals("COMPLETED", r.getStatus());
+        @SuppressWarnings("unchecked") ArgumentCaptor<List<id.payu.transaction.adapter.persistence.entity.TransactionArchiveEntity>> captor =
+                ArgumentCaptor.forClass(List.class);
+        verify(port, times(1)).archiveTransactions(captor.capture());
+        var archived = captor.getValue().get(0);
+        assertEquals(TransactionArchiveType.INTERNAL_TRANSFER, archived.getType());
+        assertEquals(TransactionArchiveStatus.VALIDATING, archived.getStatus());
+        verify(port, times(1)).deleteArchivedTransactions(any());
+    }
+
+    @Test
+    void everyTypeAndStatusValueMapsExplicitly() {
+        TransactionArchivalService wide = newService(100);
+
+        // --- every TransactionType (status COMPLETED) ---
+        List<TransactionEntity> typeFixtures = new java.util.ArrayList<>();
+        String[] typeSuffixes = {"d1", "d2", "d3", "d4", "d5", "d6", "d7"};
+        for (int i = 0; i < TransactionType.values().length; i++) {
+            typeFixtures.add(entity(typeSuffixes[i], TransactionType.values()[i], TransactionStatus.COMPLETED));
+        }
+        when(port.countTransactionsToArchive(any())).thenReturn(7L);
+        when(port.getNextBatchId()).thenReturn(88L);
+        when(port.findTransactionsToArchive(any(), eq(100))).thenReturn(typeFixtures);
+
+        ArchivalResult typeResult = wide.archiveOldTransactions();
+        assertEquals(7, typeResult.getArchivedCount());
+
+        @SuppressWarnings("unchecked") ArgumentCaptor<List<id.payu.transaction.adapter.persistence.entity.TransactionArchiveEntity>> typeCaptor =
+                ArgumentCaptor.forClass(List.class);
+        verify(port, times(1)).archiveTransactions(typeCaptor.capture());
+        var typeArchives = typeCaptor.getValue();
+        List<TransactionArchiveType> expectedTypes = List.of(
+                TransactionArchiveType.INTERNAL_TRANSFER,
+                TransactionArchiveType.BI_FAST,
+                TransactionArchiveType.SKN,
+                TransactionArchiveType.RTGS,
+                TransactionArchiveType.QRIS,
+                TransactionArchiveType.BILL_PAYMENT,
+                TransactionArchiveType.TOP_UP);
+        assertEquals(expectedTypes,
+                typeArchives.stream().map(a -> a.getType()).toList());
+
+        // --- every TransactionStatus (type INTERNAL_TRANSFER) ---
+        List<TransactionEntity> statusFixtures = new java.util.ArrayList<>();
+        String[] statusSuffixes = {"e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"};
+        for (int i = 0; i < TransactionStatus.values().length; i++) {
+            statusFixtures.add(entity(statusSuffixes[i], TransactionType.INTERNAL_TRANSFER, TransactionStatus.values()[i]));
+        }
+        when(port.countTransactionsToArchive(any())).thenReturn(8L);
+        when(port.getNextBatchId()).thenReturn(89L);
+        when(port.findTransactionsToArchive(any(), eq(100))).thenReturn(statusFixtures);
+
+        ArchivalResult statusResult = wide.archiveOldTransactions();
+        assertEquals(8, statusResult.getArchivedCount());
+
+        @SuppressWarnings("unchecked") ArgumentCaptor<List<id.payu.transaction.adapter.persistence.entity.TransactionArchiveEntity>> statusCaptor =
+                ArgumentCaptor.forClass(List.class);
+        verify(port, times(2)).archiveTransactions(statusCaptor.capture());
+        var statusArchives = statusCaptor.getAllValues().get(1);
+        List<TransactionArchiveStatus> expectedStatuses = List.of(
+                TransactionArchiveStatus.PENDING,
+                TransactionArchiveStatus.VALIDATING,
+                TransactionArchiveStatus.PROCESSING,
+                TransactionArchiveStatus.COMPLETED,
+                TransactionArchiveStatus.FAILED,
+                TransactionArchiveStatus.CANCELLED,
+                TransactionArchiveStatus.PENDING_COMPLIANCE_REVIEW,
+                TransactionArchiveStatus.PENDING_STEP_UP);
+        assertEquals(expectedStatuses,
+                statusArchives.stream().map(a -> a.getStatus()).toList());
     }
 
     @Test

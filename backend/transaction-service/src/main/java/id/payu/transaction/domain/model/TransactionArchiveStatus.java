@@ -6,5 +6,8 @@ public enum TransactionArchiveStatus {
         COMPLETED,
         FAILED,
         CANCELLED,
-        TIMEOUT
+        TIMEOUT,
+        VALIDATING,
+        PENDING_COMPLIANCE_REVIEW,
+        PENDING_STEP_UP
     }

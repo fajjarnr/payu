@@ -317,7 +317,7 @@ public class TransactionArchiveEntity {
     private String description;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 20)
+    @Column(name = "status", nullable = false, length = 40)
     private TransactionArchiveStatus status;
 
     @Column(name = "failure_reason", length = 500)

@@ -8,5 +8,6 @@ public enum TransactionArchiveType {
         RTGS,
         QRIS,
         SPLIT_BILL,
-        BILL_PAYMENT
+        BILL_PAYMENT,
+        TOP_UP
     }

@@ -20,6 +20,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import id.payu.transaction.domain.model.TransactionArchiveStatus;
 import id.payu.transaction.domain.model.TransactionArchiveType;
+import id.payu.transaction.domain.model.TransactionStatus;
+import id.payu.transaction.domain.model.TransactionType;
 
 @Service
 public class TransactionArchivalService {
@@ -151,11 +153,11 @@ public class TransactionArchivalService {
                     .referenceNumber(transaction.getReferenceNumber())
                     .senderAccountId(transaction.getSenderAccountId())
                     .recipientAccountId(transaction.getRecipientAccountId())
-                    .type(TransactionArchiveType.valueOf(transaction.getType().name()))
+                    .type(toArchiveType(transaction.getType()))
                     .amount(transaction.getAmount().getAmount())
                     .currency(transaction.getAmount().getCurrency().getCurrencyCode())
                     .description(transaction.getDescription())
-                    .status(TransactionArchiveStatus.valueOf(transaction.getStatus().name()))
+                    .status(toArchiveStatus(transaction.getStatus()))
                     .failureReason(transaction.getFailureReason())
                     .metadata(transaction.getMetadata())
                     .createdAt(transaction.getCreatedAt())
@@ -169,5 +171,38 @@ public class TransactionArchivalService {
         }
 
         return archives;
+    }
+
+    // ARCHIVE-ENUM-MISMATCH-001: explicit exhaustive mappings. The source and
+    // archive enum name sets barely intersect, so valueOf(name()) aborted the
+    // archival run on any TOP_UP/BIFAST_TRANSFER/... or VALIDATING/... row.
+    // Switch expressions are exhaustive: a new source enum value fails
+    // compilation here instead of aborting the nightly run. Archive targets
+    // are all permitted by transaction_archives constraints (type has no
+    // CHECK; status CHECK per V33 includes VALIDATING/PENDING_*; V32 widened
+    // the status column to VARCHAR(40)).
+    private static TransactionArchiveType toArchiveType(TransactionType type) {
+        return switch (type) {
+            case INTERNAL_TRANSFER -> TransactionArchiveType.INTERNAL_TRANSFER;
+            case BIFAST_TRANSFER -> TransactionArchiveType.BI_FAST;
+            case SKN_TRANSFER -> TransactionArchiveType.SKN;
+            case RTGS_TRANSFER -> TransactionArchiveType.RTGS;
+            case QRIS_PAYMENT -> TransactionArchiveType.QRIS;
+            case BILL_PAYMENT -> TransactionArchiveType.BILL_PAYMENT;
+            case TOP_UP -> TransactionArchiveType.TOP_UP;
+        };
+    }
+
+    private static TransactionArchiveStatus toArchiveStatus(TransactionStatus status) {
+        return switch (status) {
+            case PENDING -> TransactionArchiveStatus.PENDING;
+            case VALIDATING -> TransactionArchiveStatus.VALIDATING;
+            case PROCESSING -> TransactionArchiveStatus.PROCESSING;
+            case COMPLETED -> TransactionArchiveStatus.COMPLETED;
+            case FAILED -> TransactionArchiveStatus.FAILED;
+            case CANCELLED -> TransactionArchiveStatus.CANCELLED;
+            case PENDING_COMPLIANCE_REVIEW -> TransactionArchiveStatus.PENDING_COMPLIANCE_REVIEW;
+            case PENDING_STEP_UP -> TransactionArchiveStatus.PENDING_STEP_UP;
+        };
     }
 }
