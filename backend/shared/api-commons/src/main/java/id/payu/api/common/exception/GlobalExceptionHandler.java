@@ -289,6 +289,9 @@ public class GlobalExceptionHandler {
             return HttpStatus.CONFLICT;
         } else if (ex instanceof RateLimitExceededException) {
             return HttpStatus.TOO_MANY_REQUESTS;
+        } else if (ex instanceof ServiceUnavailableException) {
+            // API-LEGACY-SU-500-001 fixed: align with Rfc9457 twin (was 500 fallthrough).
+            return HttpStatus.SERVICE_UNAVAILABLE;
         } else if (ex instanceof ExternalServiceException) {
             return HttpStatus.BAD_GATEWAY;
         } else if (ex instanceof ValidationException) {

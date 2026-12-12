@@ -71,10 +71,10 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void serviceUnavailableFallsThroughTo500InLegacyHandler() {
-        // Divergence pin: Rfc9457 twin maps this to 503; legacy has no branch.
+    void serviceUnavailableMapsTo503InLegacyHandler() {
+        // API-LEGACY-SU-500-001 fixed: legacy twin now aligns with Rfc9457 (503).
         assertBusinessStatus(new ServiceUnavailableException("SERVICE_UNAVAILABLE", "down"),
-                HttpStatus.INTERNAL_SERVER_ERROR);
+                HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @Test

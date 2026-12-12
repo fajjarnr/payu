@@ -24,6 +24,7 @@ public class CorrelationIdFilter implements ContainerRequestFilter, ContainerRes
     private static final String CORRELATION_ID_SNAKE = "correlation_id";
     private static final String REQUEST_ID_SNAKE = "request_id";
     private static final String START_TIME_PROPERTY = "request-start-time";
+    private static final String PREVIOUS_MDC_PREFIX = "mdc-prev:";
 
     @Override
     public void filter(ContainerRequestContext requestContext) {
@@ -41,6 +42,13 @@ public class CorrelationIdFilter implements ContainerRequestFilter, ContainerRes
         }
         if (requestId == null || requestId.isBlank()) {
             requestId = UUID.randomUUID().toString().substring(0, 8);
+        }
+
+        // LOGGING-TRACEID-MDC-001 contract (loop 150): split-phase filter —
+        // snapshot previous MDC values into request properties BEFORE
+        // overwriting; the response filter restores them (see below).
+        for (String key : new String[] {CORRELATION_ID, REQUEST_ID, CORRELATION_ID_SNAKE, REQUEST_ID_SNAKE}) {
+            requestContext.setProperty(PREVIOUS_MDC_PREFIX + key, MDC.get(key));
         }
 
         MDC.put(CORRELATION_ID, correlationId);
@@ -87,9 +95,18 @@ public class CorrelationIdFilter implements ContainerRequestFilter, ContainerRes
             }
         }
 
-        MDC.remove(CORRELATION_ID);
-        MDC.remove(REQUEST_ID);
-        MDC.remove(CORRELATION_ID_SNAKE);
-        MDC.remove(REQUEST_ID_SNAKE);
+        // Restore (not unconditional remove): only when the request filter ran
+        // (correlationId property present = marker). Response-only invocation
+        // leaves MDC exactly as found.
+        if (correlationId != null) {
+            for (String key : new String[] {CORRELATION_ID, REQUEST_ID, CORRELATION_ID_SNAKE, REQUEST_ID_SNAKE}) {
+                String previous = (String) requestContext.getProperty(PREVIOUS_MDC_PREFIX + key);
+                if (previous != null) {
+                    MDC.put(key, previous);
+                } else {
+                    MDC.remove(key);
+                }
+            }
+        }
     }
 }

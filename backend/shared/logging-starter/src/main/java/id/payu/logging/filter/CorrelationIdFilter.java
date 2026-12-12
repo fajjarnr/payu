@@ -34,6 +34,17 @@ public class CorrelationIdFilter implements Filter {
             ? properties.getServiceName()
             : "unknown-service";
 
+        // LOGGING-TRACEID-MDC-001 contract (loop 150): snapshot all four keys
+        // before overwriting; restore in finally instead of unconditional
+        // remove (which erased preset values). BUG-BE-101 intent preserved:
+        // still never MDC.clear().
+        java.util.Map<String, String> previous = new java.util.HashMap<>();
+        previous.put(properties.getCorrelation().getMdcKey(),
+                MDC.get(properties.getCorrelation().getMdcKey()));
+        previous.put("service", MDC.get("service"));
+        previous.put("service_version", MDC.get("service_version"));
+        previous.put("environment", MDC.get("environment"));
+
         try {
             MDC.put(properties.getCorrelation().getMdcKey(), correlationId);
             MDC.put("service", serviceName);
@@ -45,12 +56,13 @@ public class CorrelationIdFilter implements Filter {
 
             chain.doFilter(request, response);
         } finally {
-            // BUG-BE-101: Remove only the keys this filter set, not all MDC entries
-            // MDC.clear() would wipe entries set by Spring Security, OpenTelemetry, etc.
-            MDC.remove(properties.getCorrelation().getMdcKey());
-            MDC.remove("service");
-            MDC.remove("service_version");
-            MDC.remove("environment");
+            previous.forEach((key, value) -> {
+                if (value != null) {
+                    MDC.put(key, value);
+                } else {
+                    MDC.remove(key);
+                }
+            });
         }
     }
 

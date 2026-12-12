@@ -127,6 +127,21 @@ class CorrelationIdWebFilterTest {
     }
 
     @Test
+    void presetMdcValuesRestoredAfterRun() {
+        // LOGGING-TRACEID-MDC-001 contract (loop 150): preset values restored
+        // after completion (snapshot inside doFirst, restore in doFinally).
+        MDC.put("correlation_id", "preset-corr");
+        MDC.put("service", "preset-svc");
+        MDC.put("service_version", "preset-ver");
+        MDC.put("environment", "preset-env");
+        run();
+        assertThat(MDC.get("correlation_id")).isEqualTo("preset-corr");
+        assertThat(MDC.get("service")).isEqualTo("preset-svc");
+        assertThat(MDC.get("service_version")).isEqualTo("preset-ver");
+        assertThat(MDC.get("environment")).isEqualTo("preset-env");
+    }
+
+    @Test
     void errorSignalAlsoClearsMdc() {
         requestHeaders.set("X-Correlation-Id", "cid-err");
         WebFilterChain chain = mock(WebFilterChain.class);

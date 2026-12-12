@@ -151,7 +151,9 @@ class CorrelationIdFilterTest {
     }
 
     @Test
-    void responseWithoutPropertiesSetsNoIdHeadersButStillClearsMdc() {
+    void responseWithoutPropertiesSetsNoIdHeadersAndLeavesPresetUntouched() {
+        // LOGGING-TRACEID-MDC-001 contract (loop 150): response-only invocation
+        // (request filter never ran) must NOT clear MDC it never set.
         MDC.put("correlationId", "stale");
         ContainerRequestContext request = requestContext(Map.of(), new HashMap<>());
         MultivaluedMap<String, Object> headers = new MultivaluedHashMap<>();
@@ -160,6 +162,28 @@ class CorrelationIdFilterTest {
 
         assertThat(headers.getFirst("X-Correlation-ID")).isNull();
         assertThat(headers.getFirst("X-Request-ID")).isNull();
-        assertThat(MDC.get("correlationId")).isNull();
+        assertThat(MDC.get("correlationId")).isEqualTo("stale");
+    }
+
+    @Test
+    void requestResponseRoundTripRestoresPresetMdcValues() {
+        MDC.put("correlationId", "preset-corr");
+        MDC.put("requestId", "preset-req");
+        MDC.put("correlation_id", "preset-corr-snake");
+        MDC.put("request_id", "preset-req-snake");
+        Map<String, Object> properties = new HashMap<>();
+        ContainerRequestContext request = requestContext(Map.of(), properties);
+
+        filter.filter(request);
+        // During request phase the generated ids overwrite the presets.
+        assertThat(MDC.get("correlationId")).isNotEqualTo("preset-corr");
+        assertThat(MDC.get("correlation_id")).isNotEqualTo("preset-corr-snake");
+
+        filter.filter(request, responseContext(new MultivaluedHashMap<>()));
+
+        assertThat(MDC.get("correlationId")).isEqualTo("preset-corr");
+        assertThat(MDC.get("requestId")).isEqualTo("preset-req");
+        assertThat(MDC.get("correlation_id")).isEqualTo("preset-corr-snake");
+        assertThat(MDC.get("request_id")).isEqualTo("preset-req-snake");
     }
 }

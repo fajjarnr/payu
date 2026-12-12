@@ -88,11 +88,11 @@ class TraceIdFilterTest {
     }
 
     @Test
-    void invalidSpanRemovesPresetMdcKeysPinnedAsIs() throws Exception {
-        // LOGGING-TRACEID-MDC-001 (suspected defect, pinned as-is loop 64):
-        // preset values stay untouched DURING the chain (filter sets nothing
-        // for invalid spans) but the unconditional finally removes them
-        // afterwards — restore-vs-remove contract undecided.
+    void invalidSpanRestoresPresetMdcKeys() throws Exception {
+        // LOGGING-TRACEID-MDC-001 fixed (loop 150): CONTRACT = restore previous
+        // values (MdcKafkaListenerHelper precedent). Preset values survive
+        // during AND after the chain; the filter only ever restores what it
+        // found, including the no-put invalid-span path.
         MDC.put("trace_id", "preset-trace");
         MDC.put("span_id", "preset-span");
         MDC.put("trace_flags", "preset-flags");
@@ -104,9 +104,9 @@ class TraceIdFilterTest {
                 .containsEntry("trace_id", "preset-trace")
                 .containsEntry("span_id", "preset-span")
                 .containsEntry("trace_flags", "preset-flags");
-        assertThat(MDC.get("trace_id")).isNull();
-        assertThat(MDC.get("span_id")).isNull();
-        assertThat(MDC.get("trace_flags")).isNull();
+        assertThat(MDC.get("trace_id")).isEqualTo("preset-trace");
+        assertThat(MDC.get("span_id")).isEqualTo("preset-span");
+        assertThat(MDC.get("trace_flags")).isEqualTo("preset-flags");
     }
 
     @Test

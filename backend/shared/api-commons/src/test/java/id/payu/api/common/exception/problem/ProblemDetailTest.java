@@ -434,8 +434,8 @@ class ProblemDetailTest {
                 new HttpRequestMethodNotSupportedException("POST", List.of("GET")), request);
         assertThat(methodNotAllowed.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
         assertThat(methodNotAllowed.getBody().getDetail()).isEqualTo("Method POST not allowed. Supported: GET");
-        // Divergence pin (API-RFC9457-ALLOW-001): no Allow header here,
-        assertThat(methodNotAllowed.getHeaders().getFirst("Allow")).isNull();
+        // API-RFC9457-ALLOW-001 fixed: Allow header mirrors the legacy twin.
+        assertThat(methodNotAllowed.getHeaders().getFirst("Allow")).isEqualTo("GET");
 
         ResponseEntity<ProblemDetail> denied = handler.handleAccessDenied(
                 new AccessDeniedException("nope"), request);
@@ -588,12 +588,14 @@ class ProblemDetailTest {
         ResponseEntity<ProblemDetail> nullCase = handler.handleMethodNotSupported(mocked, deltaRequest());
         assertThat(nullCase.getBody().getDetail())
                 .isEqualTo("Method POST not allowed. Supported: unknown");
+        assertThat(nullCase.getHeaders().getFirst("Allow")).isEqualTo("unknown");
 
         ResponseEntity<ProblemDetail> multi = handler.handleMethodNotSupported(
                 new HttpRequestMethodNotSupportedException("POST", List.of("GET", "PUT", "DELETE")),
                 deltaRequest());
         assertThat(multi.getBody().getDetail())
                 .isEqualTo("Method POST not allowed. Supported: GET, PUT, DELETE");
+        assertThat(multi.getHeaders().getFirst("Allow")).isEqualTo("GET, PUT, DELETE");
     }
 
     @Test

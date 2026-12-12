@@ -95,6 +95,26 @@ class TraceIdWebFilterTest {
     }
 
     @Test
+    void presetMdcKeysRestoredAfterChain() {
+        // LOGGING-TRACEID-MDC-001 twin pin (loop 150): preset values survive
+        // during AND after (snapshot taken inside doFirst, restored doFinally).
+        MDC.put("trace_id", "preset-trace");
+        MDC.put("span_id", "preset-span");
+        MDC.put("trace_flags", "preset-flags");
+        TraceIdWebFilter filter = new TraceIdWebFilter(new PayuLoggingProperties());
+
+        filter.filter(exchange, capturingChain()).block(Duration.ofSeconds(5));
+
+        assertThat(capturedMdc.get())
+                .containsEntry("trace_id", "preset-trace")
+                .containsEntry("span_id", "preset-span")
+                .containsEntry("trace_flags", "preset-flags");
+        assertThat(MDC.get("trace_id")).isEqualTo("preset-trace");
+        assertThat(MDC.get("span_id")).isEqualTo("preset-span");
+        assertThat(MDC.get("trace_flags")).isEqualTo("preset-flags");
+    }
+
+    @Test
     void customMdcKeysFromPropertiesAreHonored() {
         PayuLoggingProperties props = new PayuLoggingProperties();
         props.getTracing().setTraceIdMdcKey("tid");

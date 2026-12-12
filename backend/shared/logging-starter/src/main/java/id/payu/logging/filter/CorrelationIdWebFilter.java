@@ -46,21 +46,32 @@ public class CorrelationIdWebFilter implements WebFilter {
         String serviceName = properties.getServiceName() != null
                 ? properties.getServiceName() : "unknown-service";
 
+        // LOGGING-TRACEID-MDC-001 contract (loop 150): snapshot inside doFirst
+        // (subscription thread), restore in doFinally. Reactor Context writes
+        // above are untouched.
+        java.util.Map<String, String> previous = new java.util.HashMap<>();
         return chain.filter(exchange)
                 .contextWrite(ctx -> ctx
                         .put(mdcKey, finalCorrelationId)
                         .put("service", serviceName))
                 .doFirst(() -> {
+                    previous.put(mdcKey, MDC.get(mdcKey));
+                    previous.put("service", MDC.get("service"));
+                    previous.put("service_version", MDC.get("service_version"));
+                    previous.put("environment", MDC.get("environment"));
                     MDC.put(mdcKey, finalCorrelationId);
                     MDC.put("service", serviceName);
                     MDC.put("service_version", properties.getServiceVersion());
                     MDC.put("environment", properties.getEnvironment());
                 })
                 .doFinally(signal -> {
-                    MDC.remove(mdcKey);
-                    MDC.remove("service");
-                    MDC.remove("service_version");
-                    MDC.remove("environment");
+                    previous.forEach((key, value) -> {
+                        if (value != null) {
+                            MDC.put(key, value);
+                        } else {
+                            MDC.remove(key);
+                        }
+                    });
                 });
     }
 }

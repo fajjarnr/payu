@@ -32,8 +32,16 @@ public class TraceIdWebFilter implements WebFilter {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
+        // LOGGING-TRACEID-MDC-001 fixed (twin): snapshot INSIDE doFirst
+        // (subscription thread, co-located with the puts) into a holder,
+        // restore in doFinally. True async MDC propagation remains
+        // LOGGING-WEBFLUX-MDC-001 (dormant — no REACTIVE services deployed).
+        java.util.Map<String, String> previous = new java.util.HashMap<>();
         return chain.filter(exchange)
                 .doFirst(() -> {
+                    previous.put(traceIdKey, MDC.get(traceIdKey));
+                    previous.put(spanIdKey, MDC.get(spanIdKey));
+                    previous.put(TRACE_FLAGS_KEY, MDC.get(TRACE_FLAGS_KEY));
                     Span currentSpan = Span.current();
                     SpanContext spanContext = currentSpan.getSpanContext();
                     if (spanContext.isValid()) {
@@ -43,9 +51,13 @@ public class TraceIdWebFilter implements WebFilter {
                     }
                 })
                 .doFinally(signal -> {
-                    MDC.remove(traceIdKey);
-                    MDC.remove(spanIdKey);
-                    MDC.remove(TRACE_FLAGS_KEY);
+                    previous.forEach((key, value) -> {
+                        if (value != null) {
+                            MDC.put(key, value);
+                        } else {
+                            MDC.remove(key);
+                        }
+                    });
                 });
     }
 }

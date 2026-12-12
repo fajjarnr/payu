@@ -92,6 +92,24 @@ class CorrelationIdFilterTest {
         }
 
         @Test
+        @DisplayName("preset MDC values are restored after request completes")
+        void presetMdcValuesRestoredAfterRequest() throws Exception {
+            // LOGGING-TRACEID-MDC-001 contract applied to correlation filter
+            // (loop 150): filter overwrites during, restores preset after.
+            MDC.put("correlation_id", "preset-corr");
+            MDC.put("service", "preset-svc");
+            MDC.put("service_version", "preset-ver");
+            MDC.put("environment", "preset-env");
+
+            filter.doFilter(request, response, chain);
+
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset-corr");
+            assertThat(MDC.get("service")).isEqualTo("preset-svc");
+            assertThat(MDC.get("service_version")).isEqualTo("preset-ver");
+            assertThat(MDC.get("environment")).isEqualTo("preset-env");
+        }
+
+        @Test
         @DisplayName("should clean up MDC after request completes")
         void shouldCleanUpMdcAfterRequest() throws Exception {
             filter.doFilter(request, response, chain);

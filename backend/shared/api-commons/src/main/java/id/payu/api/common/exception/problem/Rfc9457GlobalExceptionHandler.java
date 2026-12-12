@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -191,8 +192,12 @@ public class Rfc9457GlobalExceptionHandler {
                 : "unknown";
         String detail = String.format("Method %s not allowed. Supported: %s",
                 ex.getMethod(), supportedMethods);
+        // API-RFC9457-ALLOW-001 fixed: carry the Allow header like the legacy
+        // twin (RFC 9110 §15.5.6 — 405 responses MUST include Allow).
+        HttpHeaders allowHeader = new HttpHeaders();
+        allowHeader.set("Allow", supportedMethods);
         return respondWith(HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed",
-                detail, "METHOD_NOT_ALLOWED", request);
+                detail, "METHOD_NOT_ALLOWED", request, allowHeader);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -235,9 +240,17 @@ public class Rfc9457GlobalExceptionHandler {
 
     protected ResponseEntity<ProblemDetail> respondWith(HttpStatus status, String title, String detail,
                                                         String errorCode, HttpServletRequest request) {
-        return ResponseEntity.status(status)
-                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-                .body(ProblemDetail.of(status, title, detail, errorCode, request));
+        return respondWith(status, title, detail, errorCode, request, new HttpHeaders());
+    }
+
+    /** Additive overload (loop 150): extra headers merged into every response; existing subclasses unaffected. */
+    protected ResponseEntity<ProblemDetail> respondWith(HttpStatus status, String title, String detail,
+                                                        String errorCode, HttpServletRequest request,
+                                                        HttpHeaders extraHeaders) {
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON);
+        extraHeaders.forEach((name, values) -> values.forEach(value -> builder.header(name, value)));
+        return builder.body(ProblemDetail.of(status, title, detail, errorCode, request));
     }
 
     private String titleFor(HttpStatus status) {

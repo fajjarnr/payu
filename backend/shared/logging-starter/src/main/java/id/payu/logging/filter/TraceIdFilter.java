@@ -42,6 +42,14 @@ public class TraceIdFilter implements Filter {
         Span currentSpan = Span.current();
         SpanContext spanContext = currentSpan.getSpanContext();
 
+        // LOGGING-TRACEID-MDC-001 fixed: CONTRACT = restore previous MDC values
+        // (MdcKafkaListenerHelper precedent) instead of unconditional remove,
+        // which erased preset values this filter never set.
+        java.util.Map<String, String> previous = new java.util.HashMap<>();
+        previous.put(traceIdKey, MDC.get(traceIdKey));
+        previous.put(spanIdKey, MDC.get(spanIdKey));
+        previous.put(TRACE_FLAGS_KEY, MDC.get(TRACE_FLAGS_KEY));
+
         try {
             if (spanContext.isValid()) {
                 MDC.put(traceIdKey, spanContext.getTraceId());
@@ -51,9 +59,13 @@ public class TraceIdFilter implements Filter {
 
             chain.doFilter(request, response);
         } finally {
-            MDC.remove(traceIdKey);
-            MDC.remove(spanIdKey);
-            MDC.remove(TRACE_FLAGS_KEY);
+            previous.forEach((key, value) -> {
+                if (value != null) {
+                    MDC.put(key, value);
+                } else {
+                    MDC.remove(key);
+                }
+            });
         }
     }
 }
