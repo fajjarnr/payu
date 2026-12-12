@@ -151,7 +151,9 @@ public class SimulatorGatewayResource {
             fullPath
         );
 
-        String correlationId = headers.getHeaderString("X-Correlation-Id");
+        // SIMULATOR-HEADERS-NULL-GUARD-001 fixed: tolerate null @Context headers
+        // (mirror GatewayDispatchService ternary) — no correlation forwarded.
+        String correlationId = headers != null ? headers.getHeaderString("X-Correlation-Id") : null;
         if (correlationId != null) {
             request.putHeader("X-Correlation-Id", correlationId);
         }

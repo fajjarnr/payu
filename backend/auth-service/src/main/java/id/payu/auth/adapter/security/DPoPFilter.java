@@ -107,6 +107,14 @@ public class DPoPFilter extends OncePerRequestFilter {
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     maybeEmitNonce(response);
                     return;
+                } catch (Exception e) {
+                    // DPOP-OPPORTUNISTIC-GENERIC-001 fixed: mirror the required
+                    // branch generic handler — plain 401, no nonce, no bare escape.
+                    log.warn("Opportunistic DPoP proof parse failed: {}", e.getMessage());
+                    if (businessMetrics != null) businessMetrics.recordDpopInvalid();
+                    response.setHeader("WWW-Authenticate", "DPoP error=\"invalid_dpop_proof\"");
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    return;
                 }
             }
             chain.doFilter(request, response);

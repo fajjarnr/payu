@@ -18,6 +18,8 @@ import jakarta.ws.rs.core.UriInfo;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -61,9 +63,15 @@ public class GatewayDispatchService {
                                   HttpHeaders headers, UriInfo uriInfo) {
         Optional<RouteRegistry.ResolvedRoute> resolved = routeRegistry.resolve(pathAfterEntry);
         if (resolved.isEmpty()) {
+            // GATEWAYDISPATCH-JSON-ESCAPE-001 fixed: structured entity — the
+            // client-controlled path is never interpolated into JSON text.
+            Map<String, Object> notFoundBody = new LinkedHashMap<>();
+            notFoundBody.put("error", "NOT_FOUND");
+            notFoundBody.put("message", "No route found for path: " + pathAfterEntry);
+            notFoundBody.put("status", 404);
             return Uni.createFrom().item(
                     Response.status(404)
-                            .entity("{\"error\":\"NOT_FOUND\",\"message\":\"No route found for path: " + pathAfterEntry + "\",\"status\":404}")
+                            .entity(notFoundBody)
                             .type(MediaType.APPLICATION_JSON)
                             .build()
             );
@@ -72,9 +80,13 @@ public class GatewayDispatchService {
         RouteRegistry.ResolvedRoute route = resolved.get();
 
         if (!route.definition().methods().contains(method)) {
+            Map<String, Object> notAllowedBody = new LinkedHashMap<>();
+            notAllowedBody.put("error", "METHOD_NOT_ALLOWED");
+            notAllowedBody.put("message", "Method " + method + " not allowed");
+            notAllowedBody.put("status", 405);
             return Uni.createFrom().item(
                     Response.status(405)
-                            .entity("{\"error\":\"METHOD_NOT_ALLOWED\",\"message\":\"Method " + method + " not allowed\",\"status\":405}")
+                            .entity(notAllowedBody)
                             .type(MediaType.APPLICATION_JSON)
                             .build()
             );

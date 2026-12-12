@@ -8,7 +8,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.kafka.core.KafkaTemplate;
 
 import java.lang.reflect.Method;
 import java.time.Duration;
@@ -171,8 +170,9 @@ class SagaAutoConfigurationInternalsTest {
         assertThat(gate.havingValue()).isEqualTo("true");
         assertThat(gate.name()).containsExactly("events-enabled");
         assertThat(gate.matchIfMissing()).isTrue();
-        assertThat(publisher.getAnnotation(ConditionalOnClass.class).value())
-                .contains(KafkaTemplate.class);
+        // SAGA-KAFKA-CONDITION-001 fixed: vestigial @ConditionalOnClass(KafkaTemplate)
+        // removed — publisher routes through OutboxService only (AUDIT-048).
+        assertThat(publisher.getAnnotation(ConditionalOnClass.class)).isNull();
         assertTypeBackOff(publisher);
     }
 

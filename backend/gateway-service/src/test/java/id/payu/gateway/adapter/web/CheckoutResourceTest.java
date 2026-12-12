@@ -138,6 +138,28 @@ class CheckoutResourceTest {
     // ---------- complete ----------
 
     @Test
+    void completeNullPayload400ExactErrorAndServiceNeverCalled() {
+        // CHECKOUT-PAYLOAD-NULL-001 fixed: null payload takes the same exact
+        // 400 branch as a missing paymentMethod (no NPE at payload.get).
+        Response r = resource.completeCheckout("snap-1", null);
+
+        assertEquals(400, r.getStatus());
+        ApiResponse<?> envelope = (ApiResponse<?>) r.getEntity();
+        assertFalse(envelope.success());
+        assertNull(envelope.data());
+        assertNull(envelope.correlationId());
+        ApiError error = envelope.error();
+        assertEquals("BAD_REQUEST", error.error());
+        assertEquals("paymentMethod is required", error.message());
+        assertNull(error.path());
+        assertEquals(400, error.status());
+        assertNull(error.timestamp());
+        assertNull(error.correlationId());
+        assertNull(error.requestId());
+        verify(checkoutService, never()).completeCheckout(any(), any(), any());
+    }
+
+    @Test
     void completeMissingOrBlankPaymentMethod400ExactErrorAndServiceNeverCalled() {
         Instant before = Instant.now();
         Response missing = resource.completeCheckout("snap-1", Map.of("paymentReference", "r1"));

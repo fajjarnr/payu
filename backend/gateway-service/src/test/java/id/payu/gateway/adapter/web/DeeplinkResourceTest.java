@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import id.payu.gateway.application.service.DeeplinkService;
+import id.payu.gateway.interfaces.dto.ApiError;
 import id.payu.gateway.interfaces.dto.ApiResponse;
 import jakarta.ws.rs.core.Response;
 import java.math.BigDecimal;
@@ -23,10 +25,10 @@ import org.mockito.ArgumentCaptor;
 /**
  * Characterization of DeeplinkResource (POST /api/v1/deeplinks).
  *
- * <p>Excluded by design (gate loop 98): DEEPLINK-NULL-REQUEST-001 — a null
- * request NPEs at the Log accessor line before the service call, but whether
- * an empty-body POST reaches the resource vs container 400 is unproven in
- * plain-unit; excluded per loop94 policy and ticketed for IT verification.
+ * <p>Fixed (loop 149, DEEPLINK-NULL-REQUEST-001): a null request returns the
+ * exact 400 envelope (direct ctor, null timestamp — Checkout precedent)
+ * before any logging/service call; container reachability of empty-body
+ * POSTs remains container surface, the resource-method contract is pinned.
  */
 class DeeplinkResourceTest {
 
@@ -38,6 +40,26 @@ class DeeplinkResourceTest {
         resource = new DeeplinkResource();
         service = mock(DeeplinkService.class);
         resource.deeplinkService = service;
+    }
+
+    @Test
+    void nullRequestReturns400ExactErrorAndServiceNeverCalled() {
+        Response r = resource.generateDeeplink(null);
+
+        assertEquals(400, r.getStatus());
+        ApiResponse<?> envelope = (ApiResponse<?>) r.getEntity();
+        assertTrue(!envelope.success());
+        assertNull(envelope.data());
+        assertNull(envelope.correlationId());
+        ApiError error = envelope.error();
+        assertEquals("BAD_REQUEST", error.error());
+        assertEquals("request is required", error.message());
+        assertNull(error.path());
+        assertEquals(400, error.status());
+        assertNull(error.timestamp());
+        assertNull(error.correlationId());
+        assertNull(error.requestId());
+        verify(service, never()).generateDeeplink(any());
     }
 
     @Test

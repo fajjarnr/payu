@@ -16,7 +16,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,9 +59,11 @@ public class SagaAutoConfiguration {
     /**
      * Saga event publisher bean (AUDIT-048: routes through outbox-starter, not direct KafkaTemplate.send).
      */
+    // SAGA-KAFKA-CONDITION-001 fixed: vestigial @ConditionalOnClass(KafkaTemplate)
+    // removed — publisher routes through OutboxService only (AUDIT-048) and
+    // spring-kafka is a compile dependency, so the condition was always true.
     @Bean
     @ConditionalOnMissingBean
-    @ConditionalOnClass(KafkaTemplate.class)
     @ConditionalOnProperty(prefix = "payu.saga", name = "events-enabled", havingValue = "true", matchIfMissing = true)
     public SagaEventPublisher sagaEventPublisher(OutboxService outboxService) {
         return new SagaEventPublisher(outboxService, properties);

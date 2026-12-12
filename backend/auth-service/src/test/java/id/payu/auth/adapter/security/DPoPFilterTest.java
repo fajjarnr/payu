@@ -140,15 +140,23 @@ class DPoPFilterTest {
     }
 
     @Test
-    void opportunisticGenericExceptionPropagatesUnwrapped() throws Exception {
+    void opportunisticGenericExceptionPlain401WithoutNonce() throws Exception {
+        // DPOP-OPPORTUNISTIC-GENERIC-001 fixed: generic validator exceptions in
+        // the opportunistic branch mirror the required branch exactly — plain
+        // 401 (no description), no nonce, metric once, chain never called.
         request.addHeader("Authorization", "Bearer " + unboundToken());
         request.addHeader("DPoP", "proof");
-        RuntimeException boom = new RuntimeException("boom");
-        when(validator.validate(anyString(), anyString(), anyString(), any())).thenThrow(boom);
+        when(validator.validate(anyString(), anyString(), anyString(), any()))
+                .thenThrow(new RuntimeException("boom"));
 
-        assertThatThrownBy(() -> filter.doFilterInternal(request, response, chain)).isSameAs(boom);
-        assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.getHeader("WWW-Authenticate")).isNull();
+        filter.doFilterInternal(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(response.getHeader("WWW-Authenticate"))
+                .isEqualTo("DPoP error=\"invalid_dpop_proof\"");
+        assertThat(response.getHeader("DPoP-Nonce")).isNull();
+        verify(cache, never()).put(anyString(), any(), any(java.time.Duration.class));
+        verify(metrics).recordDpopInvalid();
         verify(chain, never()).doFilter(request, response);
     }
 

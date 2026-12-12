@@ -1,6 +1,7 @@
 package id.payu.gateway.adapter.web;
 
 import id.payu.gateway.application.service.DeeplinkService;
+import id.payu.gateway.interfaces.dto.ApiError;
 import id.payu.gateway.interfaces.dto.ApiResponse;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -29,6 +30,15 @@ public class DeeplinkResource {
      */
     @POST
     public Response generateDeeplink(DeeplinkService.DeeplinkRequest request) {
+        // DEEPLINK-NULL-REQUEST-001 fixed: guard BEFORE the log-line accessors.
+        // Exact envelope mirrors CheckoutResource's direct-ctor precedent
+        // (null timestamp pinned there and here).
+        if (request == null) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(ApiResponse.error(
+                            new ApiError("BAD_REQUEST", "request is required", null, 400, null, null, null)))
+                    .build();
+        }
         Log.infof("POST /deeplinks action=%s token=%s", request.action(), request.token());
 
         DeeplinkService.DeeplinkResult result = deeplinkService.generateDeeplink(request);

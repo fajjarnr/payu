@@ -150,9 +150,27 @@ class GatewayDispatchServiceTest {
 
         assertEquals(404, r.getStatus());
         assertEquals(MediaType.APPLICATION_JSON_TYPE, r.getMediaType());
-        assertEquals("{\"error\":\"NOT_FOUND\",\"message\":\"No route found for path: v1/nope\",\"status\":404}",
-                r.getEntity());
+        // GATEWAYDISPATCH-JSON-ESCAPE-001 fixed: structured Map entity
+        // (status as Integer preserves numeric JSON).
+        assertEquals(java.util.Map.of(
+                "error", "NOT_FOUND",
+                "message", "No route found for path: v1/nope",
+                "status", 404), r.getEntity());
         verify(circuitBreaker, never()).execute(anyString(), any());
+    }
+
+    @Test
+    void unknownRouteWithQuotedPathStaysStructured() {
+        String nastyPath = "v1/no\"pe\tback\\slash";
+        when(routeRegistry.resolve(nastyPath)).thenReturn(Optional.empty());
+
+        Response r = dispatch(nastyPath, "GET", null, null, null);
+
+        assertEquals(404, r.getStatus());
+        Object entity = r.getEntity();
+        assertTrue(entity instanceof java.util.Map, "entity must be structured, was: " + entity);
+        assertEquals("No route found for path: " + nastyPath,
+                ((java.util.Map<?, ?>) entity).get("message"));
     }
 
     @Test
@@ -163,8 +181,10 @@ class GatewayDispatchServiceTest {
 
         assertEquals(405, r.getStatus());
         assertEquals(MediaType.APPLICATION_JSON_TYPE, r.getMediaType());
-        assertEquals("{\"error\":\"METHOD_NOT_ALLOWED\",\"message\":\"Method GET not allowed\",\"status\":405}",
-                r.getEntity());
+        assertEquals(java.util.Map.of(
+                "error", "METHOD_NOT_ALLOWED",
+                "message", "Method GET not allowed",
+                "status", 405), r.getEntity());
         verify(circuitBreaker, never()).execute(anyString(), any());
     }
 

@@ -44,9 +44,8 @@ import org.mockito.ArgumentCaptor;
  *       quotes/backslashes; a null message stays a null map value.</li>
  *   <li>Unconfigured-simulator 503 carries NO media type (no .type() call),
  *       while success and recovery responses are APPLICATION_JSON.</li>
- *   <li>SIMULATOR-HEADERS-NULL-GUARD-001: headers.getHeaderString is unguarded
- *       (NPE on null headers) — container-unreachable, excluded from pins per
- *       loop94 policy; ticketed for a dispatch-style guard.</li>
+ *   <li>SIMULATOR-HEADERS-NULL-GUARD-001 fixed (loop 149): null headers are
+ *       tolerated (no correlation header forwarded), mirroring dispatch.</li>
  * </ul>
  *
  * <p>Stub discipline: timeout() is stubbed on EVERY ServiceConfig mock (a
@@ -325,6 +324,18 @@ class SimulatorGatewayResourceTest {
         expected.put("error", "SERVICE_UNAVAILABLE");
         expected.put("message", null);
         assertEquals(expected, r.getEntity());
+    }
+
+    @Test
+    void nullHeadersProceedWithoutCorrelationHeader() throws Exception {
+        // Direct-call contract: null @Context headers must not NPE the proxy.
+        configure("bi-fast", "http://bifast-host:9101");
+        stubSend(upstream(200, "ok"));
+
+        Response r = resource.bifastStatus("R-null-hdr", null).await().indefinitely();
+
+        assertEquals(200, r.getStatus());
+        verify(request, never()).putHeader(eq("X-Correlation-Id"), anyString());
     }
 
     @Test

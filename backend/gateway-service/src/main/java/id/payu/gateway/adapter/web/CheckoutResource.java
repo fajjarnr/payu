@@ -77,8 +77,10 @@ public class CheckoutResource {
             @PathParam("token") String token,
             Map<String, String> payload) {
 
-        String paymentMethod = payload.get("paymentMethod");
-        String paymentReference = payload.get("paymentReference");
+        // CHECKOUT-PAYLOAD-NULL-001 fixed: null payload takes the same 400
+        // branch below instead of NPE-ing at payload.get.
+        String paymentMethod = payload != null ? payload.get("paymentMethod") : null;
+        String paymentReference = payload != null ? payload.get("paymentReference") : null;
 
         if (paymentMethod == null || paymentMethod.isBlank()) {
             return Response.status(Response.Status.BAD_REQUEST)
