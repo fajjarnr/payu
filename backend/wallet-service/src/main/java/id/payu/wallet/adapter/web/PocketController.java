@@ -24,6 +24,7 @@ import id.payu.security.annotation.Audited;
 import id.payu.security.annotation.AuditLevel;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import id.payu.security.annotation.AuditOperation;
 
@@ -44,8 +45,21 @@ public class PocketController extends BaseController {
     }
 
         private String extractAccountId(Jwt jwt) {
+                // POCKET-REVERSED-EQUALS-NPE-001 (loop 155): fail closed on a null or
+                // degenerate Jwt (neither account_id nor sub). A null id NPEd the
+                // reversed ownership equals (500) and propagated into persistence on
+                // create/list/total. Precedent: DisbursementController both-null ISE.
+                // Landed atomically with the Objects.equals flips below — flipping
+                // alone would turn null-user + null-owner into an access grant.
+                if (jwt == null) {
+                    throw new IllegalStateException("No valid JWT authentication found");
+                }
                 String accountId = jwt.getClaimAsString("account_id");
-                return accountId != null ? accountId : jwt.getSubject();
+                String resolved = accountId != null ? accountId : jwt.getSubject();
+                if (resolved == null) {
+                    throw new IllegalStateException("No valid JWT authentication found");
+                }
+                return resolved;
         }
 
     @PostMapping
@@ -79,7 +93,7 @@ public class PocketController extends BaseController {
         String authenticatedAccountId = extractAccountId(jwt);
         Pocket pocket = pocketUseCase.getPocketById(pocketId)
                 .orElseThrow(() -> new PocketNotFoundException(pocketId.toString()));
-        if (!authenticatedAccountId.equals(pocket.getAccountId())) {
+        if (!Objects.equals(authenticatedAccountId, pocket.getAccountId())) {
             return ResponseEntity.status(403)
                     .body(ApiResponse.error("PKT_403", "Not authorized to access this pocket"));
         }
@@ -140,7 +154,7 @@ public class PocketController extends BaseController {
         String authenticatedAccountId = extractAccountId(jwt);
         Pocket pocket = pocketUseCase.getPocketById(pocketId)
                 .orElseThrow(() -> new PocketNotFoundException(pocketId.toString()));
-        if (!authenticatedAccountId.equals(pocket.getAccountId())) {
+        if (!Objects.equals(authenticatedAccountId, pocket.getAccountId())) {
             return ResponseEntity.status(403)
                     .body(ApiResponse.error("PKT_403", "Not authorized to credit this pocket"));
         }
@@ -169,7 +183,7 @@ public class PocketController extends BaseController {
         String authenticatedAccountId = extractAccountId(jwt);
         Pocket pocket = pocketUseCase.getPocketById(pocketId)
                 .orElseThrow(() -> new PocketNotFoundException(pocketId.toString()));
-        if (!authenticatedAccountId.equals(pocket.getAccountId())) {
+        if (!Objects.equals(authenticatedAccountId, pocket.getAccountId())) {
             return ResponseEntity.status(403)
                     .body(ApiResponse.error("PKT_403", "Not authorized to debit this pocket"));
         }
@@ -189,7 +203,7 @@ public class PocketController extends BaseController {
         String authenticatedAccountId = extractAccountId(jwt);
         Pocket pocket = pocketUseCase.getPocketById(pocketId)
                 .orElseThrow(() -> new PocketNotFoundException(pocketId.toString()));
-        if (!authenticatedAccountId.equals(pocket.getAccountId())) {
+        if (!Objects.equals(authenticatedAccountId, pocket.getAccountId())) {
             return ResponseEntity.status(403)
                     .body(ApiResponse.error("PKT_403", "Not authorized to freeze this pocket"));
         }
@@ -209,7 +223,7 @@ public class PocketController extends BaseController {
         String authenticatedAccountId = extractAccountId(jwt);
         Pocket pocket = pocketUseCase.getPocketById(pocketId)
                 .orElseThrow(() -> new PocketNotFoundException(pocketId.toString()));
-        if (!authenticatedAccountId.equals(pocket.getAccountId())) {
+        if (!Objects.equals(authenticatedAccountId, pocket.getAccountId())) {
             return ResponseEntity.status(403)
                     .body(ApiResponse.error("PKT_403", "Not authorized to unfreeze this pocket"));
         }
@@ -230,7 +244,7 @@ public class PocketController extends BaseController {
         String authenticatedAccountId = extractAccountId(jwt);
         Pocket pocket = pocketUseCase.getPocketById(pocketId)
                 .orElseThrow(() -> new PocketNotFoundException(pocketId.toString()));
-        if (!authenticatedAccountId.equals(pocket.getAccountId())) {
+        if (!Objects.equals(authenticatedAccountId, pocket.getAccountId())) {
             return ResponseEntity.status(403)
                     .body(ApiResponse.error("PKT_403", "Not authorized to close this pocket"));
         }

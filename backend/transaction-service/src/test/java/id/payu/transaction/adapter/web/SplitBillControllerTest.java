@@ -136,13 +136,15 @@ class SplitBillControllerTest {
     }
 
     @Test
-    void createNonNullCreatorWithNullUserIdDeniedNoNpe() {
+    void createNonNullCreatorWithNullUserIdIseNoNpe() {
+        // Loop 155 flip: extractor ISE precedes the creator ownership check
+        // (was AccessDenied after extraction returned null).
         authenticate(jwt(null, null));
 
-        AccessDeniedException thrown = assertThrows(AccessDeniedException.class,
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
                 () -> controller.createSplitBill(createRequest(OWNER)));
 
-        assertEquals("User is not authorized to create split bill for another account", thrown.getMessage());
+        assertEquals("No valid JWT authentication found", thrown.getMessage());
         verifyNoInteractions(useCase);
     }
 
@@ -321,19 +323,22 @@ class SplitBillControllerTest {
     // ---------- UUID.fromString failure sites ----------
 
     @Test
-    void gatedSitesNullUserIdNpeBeforeAnyInteraction() {
+    void gatedSitesNullUserIdIseBeforeAnyInteraction() {
+        // SCHEDTRANSFER-OWNERSHIP-NULLNULL-001 symmetric site fixed (loop 155):
+        // degenerate token fails closed in extractUserId (ISE) — was NPE at
+        // UUID.fromString(userId) on all nine gated sites.
         authenticate(jwt(null, null));
         CreateSplitBillRequest createReq = createRequest(OWNER);
 
-        assertThrows(NullPointerException.class, () -> controller.getSplitBill(BILL_ID));
-        assertThrows(NullPointerException.class, () -> controller.updateSplitBill(BILL_ID, createReq));
-        assertThrows(NullPointerException.class, () -> controller.cancelSplitBill(BILL_ID));
-        assertThrows(NullPointerException.class, () -> controller.activateSplitBill(BILL_ID));
-        assertThrows(NullPointerException.class, () -> controller.settleSplitBill(BILL_ID));
-        assertThrows(NullPointerException.class, () -> controller.acceptSplitBill(BILL_ID, PARTICIPANT_ID));
-        assertThrows(NullPointerException.class, () -> controller.declineSplitBill(BILL_ID, PARTICIPANT_ID));
- assertThrows(NullPointerException.class, () -> controller.addParticipant(BILL_ID, AddParticipantRequest.builder().build()));
- assertThrows(NullPointerException.class, () -> controller.makePayment(BILL_ID, PARTICIPANT_ID, MakePaymentRequest.builder().amount(BigDecimal.ONE).build()));
+        assertThrows(IllegalStateException.class, () -> controller.getSplitBill(BILL_ID));
+        assertThrows(IllegalStateException.class, () -> controller.updateSplitBill(BILL_ID, createReq));
+        assertThrows(IllegalStateException.class, () -> controller.cancelSplitBill(BILL_ID));
+        assertThrows(IllegalStateException.class, () -> controller.activateSplitBill(BILL_ID));
+        assertThrows(IllegalStateException.class, () -> controller.settleSplitBill(BILL_ID));
+        assertThrows(IllegalStateException.class, () -> controller.acceptSplitBill(BILL_ID, PARTICIPANT_ID));
+        assertThrows(IllegalStateException.class, () -> controller.declineSplitBill(BILL_ID, PARTICIPANT_ID));
+ assertThrows(IllegalStateException.class, () -> controller.addParticipant(BILL_ID, AddParticipantRequest.builder().build()));
+ assertThrows(IllegalStateException.class, () -> controller.makePayment(BILL_ID, PARTICIPANT_ID, MakePaymentRequest.builder().amount(BigDecimal.ONE).build()));
 
         verifyNoInteractions(security, useCase);
     }

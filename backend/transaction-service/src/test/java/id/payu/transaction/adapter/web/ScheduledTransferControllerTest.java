@@ -158,9 +158,12 @@ class ScheduledTransferControllerTest {
     }
 
     @Test
-    void createNullUserIdNpeAndNonUuidIaeBeforeService() {
+    void createNullUserIdIseAndNonUuidIaeBeforeService() {
         authenticate(jwt(null, null));
-        assertThrows(NullPointerException.class,
+        // SCHEDTRANSFER-OWNERSHIP-NULLNULL-001 fixed (loop 155): degenerate token
+        // (neither account_id nor sub) fails closed in extractUserId (ISE) before
+        // UUID.fromString — previously NPE on the null userId.
+        assertThrows(IllegalStateException.class,
                 () -> controller.createScheduledTransfer(createRequest(OWNER)));
 
         authenticate(jwt("not-a-uuid", null));
@@ -216,23 +219,27 @@ class ScheduledTransferControllerTest {
     }
 
     @Test
-    void getBothNullOwnershipPassesPinnedQuirk() {
+    void getBothNullOwnershipFailsClosedIseBeforeFetch() {
+        // SCHEDTRANSFER-OWNERSHIP-NULLNULL-001 fixed (loop 155): both-null formerly
+        // granted access (Objects.equals(null,null)); extractor now throws ISE
+        // before any fetch.
         authenticate(jwt(null, null));
-        ScheduledTransferResponse nullSender = responseWithSender(null);
-        when(useCase.getScheduledTransfer(TRANSFER_ID)).thenReturn(nullSender);
 
-        ResponseEntity<ScheduledTransferResponse> r = controller.getScheduledTransfer(TRANSFER_ID);
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> controller.getScheduledTransfer(TRANSFER_ID));
 
-        assertEquals(HttpStatus.OK, r.getStatusCode());
-        assertSame(nullSender, r.getBody());
+        assertEquals("No valid JWT authentication found", thrown.getMessage());
+        verifyNoInteractions(useCase);
     }
 
     @Test
-    void getNonNullSenderDegenerateJwtDenied() {
+    void getNonNullSenderDegenerateJwtIseBeforeFetch() {
+        // Loop 155 flip: degenerate token now ISE in extractUserId, before fetch
+        // (was AccessDenied after fetch).
         authenticate(jwt(null, null));
-        when(useCase.getScheduledTransfer(TRANSFER_ID)).thenReturn(responseWithSender(OWNER));
 
-        assertThrows(AccessDeniedException.class, () -> controller.getScheduledTransfer(TRANSFER_ID));
+        assertThrows(IllegalStateException.class, () -> controller.getScheduledTransfer(TRANSFER_ID));
+        verifyNoInteractions(useCase);
     }
 
     @Test

@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import id.payu.api.common.exception.BusinessException;
@@ -39,12 +40,10 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * parameter (no SecurityContext involved). Bypassed container surface (not
  * claimed): @Idempotent, @Audited, @Valid, parameter binding.
  *
- * <p>Pinned quirk (gate loop 108): ownership uses the REVERSED
- * authenticatedAccountId.equals(pocketAccountId) — a null authenticated id
- * (Jwt with neither account_id nor sub) NPEs before any 403, on read and
- * mutation sites alike; a null pocket owner with a present user is a plain
- * 403 with a per-operation message. Ticketed POCKET-REVERSED-EQUALS-NPE-001.
- * Contrast loop 107's both-null pass (Objects.equals on the other side).
+ * <p>POCKET-REVERSED-EQUALS-NPE-001 FIXED (loop 155): extractAccountId fails
+ * closed (ISE) on a null/degenerate Jwt before any fetch or persistence, and
+ * ownership sites use Objects.equals(authenticated, pocketOwner) — a null
+ * pocket owner with a present user remains a plain 403 PKT_403.
  */
 class PocketControllerTest {
 
@@ -195,11 +194,24 @@ class PocketControllerTest {
     }
 
     @Test
-    void getPocketNullUserNpesReversedEquals() {
+    void getPocketNullUserFailsClosedIseBeforeFetch() {
+        // Loop 155 flip: extraction precedes the fetch, so the former stub is
+        // dead — assert ISE + zero use-case interaction instead of NPE.
         Jwt jwt = jwt(null, null);
-        when(useCase.getPocketById(POCKET_ID)).thenReturn(Optional.of(pocket(OWNER)));
 
-        assertThrows(NullPointerException.class, () -> controller.getPocket(POCKET_ID, jwt));
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> controller.getPocket(POCKET_ID, jwt));
+
+        assertEquals("No valid JWT authentication found", thrown.getMessage());
+        verifyNoInteractions(useCase);
+    }
+
+    @Test
+    void getPocketNullJwtFailsClosedIse() {
+        // F2 (loop 155): a null @AuthenticationPrincipal must not NPE inside
+        // the extractor dereference.
+        assertThrows(IllegalStateException.class, () -> controller.getPocket(POCKET_ID, null));
+        verifyNoInteractions(useCase);
     }
 
     @Test
@@ -250,12 +262,40 @@ class PocketControllerTest {
     }
 
     @Test
-    void creditNullUserNpesAndMutatorNever() {
+    void creditNullUserIseAndMutatorNever() {
         Jwt jwt = jwt(null, null);
-        when(useCase.getPocketById(POCKET_ID)).thenReturn(Optional.of(pocket(OWNER)));
 
-        assertThrows(NullPointerException.class, () -> controller.creditPocket(POCKET_ID, txRequest(), jwt));
-        verify(useCase, never()).creditPocket(any(), any(), any());
+        assertThrows(IllegalStateException.class, () -> controller.creditPocket(POCKET_ID, txRequest(), jwt));
+        verifyNoInteractions(useCase);
+    }
+
+    @Test
+    void debitNullUserIseAndMutatorNever() {
+        // Representative pin for the remaining mutation sites (freeze /
+        // unfreeze / close share the single extractor; no null-user pins
+        // existed for them pre-loop-155).
+        Jwt jwt = jwt(null, null);
+
+        assertThrows(IllegalStateException.class, () -> controller.debitPocket(POCKET_ID, txRequest(), jwt));
+        verifyNoInteractions(useCase);
+    }
+
+    @Test
+    void degenerateTokenFailsClosedOnCreateListAndTotal() {
+        // F4 (loop 155): non-ownership extractor callers formerly propagated
+        // a null accountId into createPocket persistence / findByAccountId
+        // list+total queries; now fail-fast ISE with no use-case call.
+        Jwt jwt = jwt(null, null);
+        CreatePocketRequest request = new CreatePocketRequest();
+        request.setName("Savings");
+        request.setDescription("Trip fund");
+        request.setCurrency("IDR");
+
+        assertThrows(IllegalStateException.class, () -> controller.createPocket(request, jwt));
+        assertThrows(IllegalStateException.class, () -> controller.getPockets(jwt));
+        assertThrows(IllegalStateException.class, () -> controller.getPocketsByCurrency("IDR", jwt));
+        assertThrows(IllegalStateException.class, () -> controller.getTotalBalance("IDR", jwt));
+        verifyNoInteractions(useCase);
     }
 
     @Test

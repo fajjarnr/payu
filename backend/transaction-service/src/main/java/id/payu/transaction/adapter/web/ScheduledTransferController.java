@@ -48,7 +48,15 @@ public class ScheduledTransferController {
         }
         Jwt jwt = (Jwt) authentication.getPrincipal();
         String accountId = jwt.getClaimAsString("account_id");
-        return accountId != null ? accountId : jwt.getSubject();
+        String userId = accountId != null ? accountId : jwt.getSubject();
+        // SCHEDTRANSFER-OWNERSHIP-NULLNULL-001 (loop 155): fail closed on a degenerate
+        // token (neither account_id nor sub) — a null userId would compare equal to a
+        // null sender/account in Objects.equals ownership checks and grant access.
+        // Precedent: DisbursementController.getCurrentAccountId both-null ISE.
+        if (userId == null) {
+            throw new IllegalStateException("No valid JWT authentication found");
+        }
+        return userId;
     }
 
     /**

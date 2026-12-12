@@ -52,7 +52,14 @@ public class SplitBillController {
         }
         Jwt jwt = (Jwt) authentication.getPrincipal();
         String accountId = jwt.getClaimAsString("account_id");
-        return accountId != null ? accountId : jwt.getSubject();
+        String userId = accountId != null ? accountId : jwt.getSubject();
+        // SCHEDTRANSFER-OWNERSHIP-NULLNULL-001 symmetric site (loop 155): fail closed
+        // on a degenerate token (neither account_id nor sub) — see
+        // ScheduledTransferController.extractUserId.
+        if (userId == null) {
+            throw new IllegalStateException("No valid JWT authentication found");
+        }
+        return userId;
     }
 
     @PostMapping
