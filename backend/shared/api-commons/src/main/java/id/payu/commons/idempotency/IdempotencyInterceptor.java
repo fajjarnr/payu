@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.method.HandlerMethod;
@@ -146,6 +147,8 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 
             response.setStatus(entry.getHttpStatus());
             response.setContentType(entry.getContentType());
+            // Loop 164: replay captured headers verbatim (Location/ETag).
+            entry.getResponseHeaders().forEach(response::setHeader);
 
             if (entry.getResponseBody() != null) {
                 response.getWriter().write(entry.getResponseBody());
@@ -353,8 +356,24 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
                 byte[] content = springWrapper.getContentAsByteArray();
                 if (content.length > 0) responseBody = new String(content, encoding);
             }
+            // Loop 164: capture allowlisted success headers only (Location,
+            // ETag) — never volatile/sensitive headers (Content-Length would
+            // go stale, Set-Cookie must not persist). Read on the plain
+            // response (delegates to the real response under the wrapper).
+            java.util.Map<String, String> responseHeaders = new java.util.LinkedHashMap<>();
+            for (String name : java.util.List.of(HttpHeaders.LOCATION, HttpHeaders.ETAG)) {
+                String value = response.getHeader(name);
+                if (value != null) {
+                    responseHeaders.put(name, value);
+                }
+            }
+            String contentType = response.getContentType();
+            if (contentType == null) {
+                contentType = response.getHeader(HttpHeaders.CONTENT_TYPE);
+            }
             HttpStatus httpStatus = HttpStatus.valueOf(status);
-            idempotencyService.storeResponse(idempotencyKey, requestBody, httpStatus, responseBody);
+            idempotencyService.storeResponse(
+                    idempotencyKey, requestBody, httpStatus, responseBody, responseHeaders, contentType);
         } catch (Exception e) {
             log.warn("Failed to store successful response for idempotency: {}", e.getMessage());
         }

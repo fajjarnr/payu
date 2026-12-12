@@ -297,6 +297,29 @@ class IdempotencyServiceTest {
     }
 
     @Test
+    @DisplayName("Should store captured response headers and contentType verbatim")
+    void shouldStoreHeadersAndContentTypeVerbatim() {
+        // Loop 164: 6-arg storeResponse threads allowlisted headers +
+        // contentType onto the entry (replayed later); null contentType
+        // keeps the entry's application/json default via the constructor.
+        TestRequest request = new TestRequest("amount", 100.0);
+        var headers = java.util.Map.of("Location", "/api/v1/transfers/1", "ETag", "\"v1\"");
+
+        service.storeResponse(VALID_KEY, request, HttpStatus.CREATED, "{\"raw\":true}",
+                headers, "application/vnd.payu+json");
+
+        verify(repository).update(
+                argThat(key -> key.value().equals(VALID_KEY)),
+                argThat(entry ->
+                        entry.isCompleted() &&
+                        headers.equals(entry.getResponseHeaders()) &&
+                        "application/vnd.payu+json".equals(entry.getContentType())
+                ),
+                eq(86400L)
+        );
+    }
+
+    @Test
     @DisplayName("Should handle serialization error gracefully when storing response")
     void shouldHandleSerializationErrorGracefully() {
         // Create a request that can't be serialized (circular reference)

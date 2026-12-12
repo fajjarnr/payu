@@ -170,7 +170,15 @@ public class IdempotencyService {
      * @param response     the response object to store
      */
     public void storeResponse(String key, Object requestBody, HttpStatus httpStatus, Object response) {
-        storeResponse(IdempotencyKey.of(key), requestBody, httpStatus, response);
+        storeResponse(key, requestBody, httpStatus, response, null, null);
+    }
+
+    /**
+     * Stores a successful response with captured headers (loop 164).
+     */
+    public void storeResponse(String key, Object requestBody, HttpStatus httpStatus, Object response,
+                              java.util.Map<String, String> responseHeaders, String contentType) {
+        storeResponse(IdempotencyKey.of(key), requestBody, httpStatus, response, responseHeaders, contentType);
     }
 
     /**
@@ -182,6 +190,11 @@ public class IdempotencyService {
      * @param response     the response object to store
      */
     public void storeResponse(IdempotencyKey key, Object requestBody, HttpStatus httpStatus, Object response) {
+        storeResponse(key, requestBody, httpStatus, response, null, null);
+    }
+
+    public void storeResponse(IdempotencyKey key, Object requestBody, HttpStatus httpStatus, Object response,
+                              java.util.Map<String, String> responseHeaders, String contentType) {
         try {
             String fingerprint = computeFingerprint(requestBody);
             // Loop 158: the interceptor passes an already-serialized body
@@ -195,7 +208,9 @@ public class IdempotencyService {
                     key.value(),
                     fingerprint,
                     httpStatus.value(),
-                    responseJson
+                    responseJson,
+                    responseHeaders,
+                    contentType
             );
 
             repository.update(key, entry, DEFAULT_TTL.getSeconds());

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -96,17 +97,19 @@ class SupportTicketIdempotencyIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(BODY))
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/support/tickets/" + id))
                 .andExpect(jsonPath("$.data.id").value(id.toString()));
 
-        // Replay (loop 158): cached status AND body — the response-caching
-        // filter captures the payload and the service stores it verbatim
-        // (no double-encoding), so the retrying client recovers the created
-        // ticket id. Location header is not captured (ticketed separately).
+        // Replay (loop 158 body + loop 164 headers): cached status, body AND
+        // Location — the response-caching filter captures the payload and
+        // the interceptor captures allowlisted headers; the retrying client
+        // recovers the created ticket exactly as the first caller saw it.
         mockMvc.perform(post("/api/v1/support/tickets")
                         .header("X-Idempotency-Key", key)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(BODY))
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/support/tickets/" + id))
                 .andExpect(jsonPath("$.data.id").value(id.toString()));
 
         verify(ticketService, times(1)).create(any(), any());

@@ -46,7 +46,8 @@ class IdempotencyInterceptorTest {
             Map<?, ?> fingerprint = (Map<?, ?>) requestFingerprint;
             assertThat(fingerprint.get("body")).isEqualTo("{\"account\":\"ACC-1\",\"amount\":100}");
             assertThat(((Map<?, ?>) fingerprint.get("identity")).get("principal")).isEqualTo("user-1");
-            return Optional.of(IdempotencyEntry.completed(KEY, "unused", 200, "{}"));
+            return Optional.of(IdempotencyEntry.completed(KEY, "unused", 200, "{}",
+                    java.util.Map.of("Location", "/api/v1/transfers/9"), "application/json"));
         });
 
         new IdempotencyRequestBodyFilter().doFilter(request, response,
@@ -59,6 +60,8 @@ class IdempotencyInterceptorTest {
                 });
         assertThat(handled).isTrue();
         assertThat(response.getStatus()).isEqualTo(200);
+        // Loop 164 replay pin: stored headers are written back verbatim.
+        assertThat(response.getHeader("Location")).isEqualTo("/api/v1/transfers/9");
     }
 
     @Test
@@ -123,11 +126,19 @@ class IdempotencyInterceptorTest {
                 });
 
         springWrapper.setStatus(201);
+        springWrapper.setHeader("Location", "/api/v1/transfers/1");
+        springWrapper.setHeader("ETag", "\"v1\"");
+        springWrapper.setHeader("X-Not-Captured", "nope");
+        springWrapper.setContentType("application/json");
         springWrapper.getWriter().write("{\"id\":1}");
         interceptor.afterCompletion(wrappedRef[0], springWrapper, handler, null);
 
+        // Loop 164: allowlisted headers (Location/ETag only) + contentType
+        // threaded through; X-Not-Captured must NOT be persisted.
         verify(service).storeResponse(eq(KEY), any(),
-                eq(org.springframework.http.HttpStatus.CREATED), eq("{\"id\":1}"));
+                eq(org.springframework.http.HttpStatus.CREATED), eq("{\"id\":1}"),
+                eq(java.util.Map.of("Location", "/api/v1/transfers/1", "ETag", "\"v1\"")),
+                eq("application/json"));
     }
 
     @RestController

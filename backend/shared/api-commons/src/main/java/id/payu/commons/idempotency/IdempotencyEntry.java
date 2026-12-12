@@ -1,6 +1,7 @@
 package id.payu.commons.idempotency;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -11,6 +12,9 @@ import lombok.ToString;
 
 import java.io.Serializable;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -33,7 +37,7 @@ import java.util.Objects;
  */
 @Getter
 @EqualsAndHashCode
-@ToString(exclude = "responseBody")
+@ToString(exclude = {"responseBody", "responseHeaders"})
 // Tolerate legacy stored entries written before the @JsonIgnore fix (they
 // carry derived "completed"/"inProgress"/"failed" fields) until TTL expiry.
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -46,6 +50,10 @@ public final class IdempotencyEntry implements Serializable {
     private final int httpStatus;
     private final String responseBody;
     private final String contentType;
+    // Loop 164: captured success-response headers replayed verbatim.
+    // NON_EMPTY keeps header-less entries byte-identical to pre-loop JSON.
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private final Map<String, String> responseHeaders;
     private final Instant createdAt;
     private final EntryStatus status;
 
@@ -72,6 +80,7 @@ public final class IdempotencyEntry implements Serializable {
             @JsonProperty("httpStatus") int httpStatus,
             @JsonProperty("responseBody") String responseBody,
             @JsonProperty("contentType") String contentType,
+            @JsonProperty("responseHeaders") Map<String, String> responseHeaders,
             @JsonProperty("createdAt") Instant createdAt,
             @JsonProperty("status") EntryStatus status) {
 
@@ -80,6 +89,9 @@ public final class IdempotencyEntry implements Serializable {
         this.httpStatus = httpStatus;
         this.responseBody = responseBody;
         this.contentType = contentType != null ? contentType : "application/json";
+        this.responseHeaders = responseHeaders == null || responseHeaders.isEmpty()
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(responseHeaders));
         this.createdAt = createdAt != null ? createdAt : Instant.now();
         this.status = status != null ? status : EntryStatus.COMPLETED;
     }
@@ -115,12 +127,27 @@ public final class IdempotencyEntry implements Serializable {
             String requestFingerprint,
             int httpStatus,
             String responseBody) {
+        return completed(idempotencyKey, requestFingerprint, httpStatus, responseBody, null, null);
+    }
+
+    /**
+     * Creates a completed entry carrying captured response headers (loop 164).
+     */
+    public static IdempotencyEntry completed(
+            String idempotencyKey,
+            String requestFingerprint,
+            int httpStatus,
+            String responseBody,
+            Map<String, String> responseHeaders,
+            String contentType) {
 
         return IdempotencyEntry.builder()
                 .idempotencyKey(idempotencyKey)
                 .requestFingerprint(requestFingerprint)
                 .httpStatus(httpStatus)
                 .responseBody(responseBody)
+                .responseHeaders(responseHeaders)
+                .contentType(contentType)
                 .status(EntryStatus.COMPLETED)
                 .build();
     }
