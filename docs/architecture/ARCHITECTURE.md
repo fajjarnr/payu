@@ -1175,7 +1175,7 @@ C4Component
 
   Container(gateway, "API Gateway", "Quarkus Native (gateway-service)")
 
-  Component(rate_limiter, "Rate Limiter", "RateLimitFilter (Hot Rod Sliding Window)", "Per-IP and per-user limits")
+  Component(rate_limiter, "Rate Limiter", "RateLimitFilter (Hot Rod fixed-window TTL counters)", "Per-partner minute/hour/day counters with TTLs")
   Component(jwt_filter, "JWT Filter", "JwtValidationFilter", "Token validation and extraction")
   Component(router, "Route Registry", "RouteRegistry", "Dynamic request routing to services")
   Component(load_balancer, "Load Balancer", "ServiceDiscoveryClient", "Resolve service URL")

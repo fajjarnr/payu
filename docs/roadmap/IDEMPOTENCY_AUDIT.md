@@ -3,8 +3,8 @@
 Audit sebelum batch rebuild dengan starter api-commons yang diperbaiki
 (loop 38: registrasi interceptor kini andal via `ObjectProvider`).
 Metode hitung: kemunculan anotasi `@Idempotent` di `src/main` Java
-(komentar dikecualikan). Total: **86 handler**, semuanya
-`@Idempotent(required = true)` (56 polos + 30 dengan
+(komentar dikecualikan). Total: **87 handler** (86 + 1 support loop 157), semuanya
+`@Idempotent(required = true)` (57 polos + 30 dengan
 `headerName = "X-Idempotency-Key"` eksplisit — default anotasi pun
 `X-Idempotency-Key`); nol `required=false`, nol class-level, nol
 meta-annotation. Scope: `@Idempotent` Spring saja — filter Quarkus
@@ -41,10 +41,11 @@ finansial — komentarnya mengklaim mencakup semua handler
 | transaction-service | 11 | `/api/v1/**` (disbursements, split-bills, scheduled-transfers, va, transactions) | `/api/**` | web-app UUID ✓; mobile komposit `{op}::{userId}::{uuid}` ✗; **callback BI-FAST `POST /disbursements/callback` tanpa header** (permitAll eksternal; simulator `WebhookDispatcher` hanya kirim Content-Type/timestamp/signature) ✗ | ACTIVATES-CLEANLY (web); mobile = precondition aktivasi mobile; callback = **NEEDS-CALLER-FIX/DECISION** sebelum rebuild (ajar caller kirim key, atau kecualikan callback dari `@Idempotent` — semantik dedupe callback milik state machine disbursement) |
 | wallet-service | 34 | `/api/v1/**` + alias `/wallet-api/v1/pockets` | `/api/**` | web-app UUID ✓ (pockets pakai varian `/api/v1/wallets/pockets`); mobile pocket-transfer komposit ✗; **backend partner `WalletSettlementAdapter` kirim `snap-transfer-{referenceId}` / `snap-refund-{refundId}` non-UUID ✗** (`WalletSettlementAdapter.java:63,82` → `POST /api/v1/wallets/transfer[/reverse]`) | **NEEDS-CALLER-FIX** (backend) — settlement SNAP akan 400 saat rebuild wallet; selebihnya ACTIVATES-CLEANLY (web); alias `/wallet-api/**` inert tanpa caller |
 | partner-service | 8 | `/v1/merchants\|/merchants`, `/v1/partners/**\|/partners/**`, `/v1/pay\|/pay`, SnapBi `/v1/partner/**` + `/v1.0/**` | `/api/**` (tak cocok satu pun) | eksternal (SNAP-BI integrator) — format key tak diketahui | **INERT — NEEDS-DECISION**: opsi pattern `/**` lokal vs starter multi-pattern vs configurer manual, plus konfirmasi format key integrator eksternal sebelum validasi UUID menyala |
+| support-service | 1 | `/api/v1/support/tickets` | `/api/**` | web-app `getFinancialMutationHeaders` UUID per-call (loop 157) | **LIVE** (loop 157) — `SupportTicketIdempotencyIT`: missing-key 400, duplicate replay create×1, mismatch 409. Residu: replay starter mengembalikan status ter-cache dengan body kosong (`IDEMPOTENCY-REPLAY-EMPTY-BODY-001`) |
 
 Service tanpa handler `@Idempotent` (aktivasi no-op):
 auth, backoffice, cms, compliance, integration, product-catalog,
-statement, support.
+statement.
 
 ## Catatan pemanggil
 
