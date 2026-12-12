@@ -23,16 +23,26 @@ public class MoneyDeserializer extends JsonDeserializer<Money> {
         }
 
         if (node.isObject()) {
-            BigDecimal amount = node.has("amount")
-                    ? node.get("amount").decimalValue()
-                    : null;
+            if (!node.has("amount")) {
+                throw new IllegalArgumentException("Money object must contain 'amount' field");
+            }
+            // QUARKUS-MONEY-STRING-AMOUNT-001: TextNode.decimalValue() silently
+            // yields ZERO — parse textual amounts explicitly (parity with the
+            // Spring twin MoneyDeserializer). NumberFormatException is an IAE.
+            JsonNode amountNode = node.get("amount");
+            BigDecimal amount;
+            if (amountNode.isNumber()) {
+                amount = amountNode.decimalValue();
+            } else if (amountNode.isTextual()) {
+                amount = new BigDecimal(amountNode.asText());
+            } else {
+                throw new IllegalArgumentException(
+                        "Money 'amount' must be a number or numeric string, got: " + amountNode.getNodeType());
+            }
             String currency = node.has("currency")
                     ? node.get("currency").asText()
                     : Money.DEFAULT_CURRENCY_CODE;
 
-            if (amount == null) {
-                throw new IllegalArgumentException("Money object must contain 'amount' field");
-            }
             return Money.of(amount, currency);
         }
 

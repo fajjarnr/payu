@@ -18,9 +18,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * <p>Pinned quirk: IDR formatted always appends the scale-4 fraction
  * (",0000") because the "00" shortcut is unreachable at scale 4.
- * Ticketed, not pinned here: negative IDR amounts whose digit count
- * is a multiple of 3 format with a stray dot before the sign
- * (QUARKUS-MONEY-IDR-NEGATIVE-001).
+ * <p>Fixed (loop 142): QUARKUS-MONEY-STRING-AMOUNT-001 — a quoted object
+ * amount now parses to its real value instead of silently deserializing
+ * to ZERO via TextNode.decimalValue(); QUARKUS-MONEY-IDR-NEGATIVE-001 —
+ * negative IDR amounts whose digit count is a multiple of 3 no longer
+ * format with a stray dot before the sign.
  */
 class MoneyJacksonTest {
 
@@ -72,13 +74,27 @@ class MoneyJacksonTest {
     }
 
     @Test
-    void stringAmountSilentlyDeserializesToZeroQuirk() throws Exception {
-        // Pinned as-is (QUARKUS-MONEY-STRING-AMOUNT-001): TextNode.decimalValue()
-        // yields ZERO instead of parsing, so a quoted amount silently becomes 0.
+    void stringAmountParsesToActualValue() throws Exception {
+        // QUARKUS-MONEY-STRING-AMOUNT-001 fixed: quoted amount parses for real
+        // (parity with Spring twin), never silently ZERO.
         Money money = mapper.readValue(
                 "{\"amount\":\"7.5\",\"currency\":\"EUR\"}", Money.class);
-        assertThat(money.getAmount()).isEqualByComparingTo(new BigDecimal("0.0000"));
+        assertThat(money.getAmount()).isEqualByComparingTo(new BigDecimal("7.5000"));
         assertThat(money.getCurrencyCode()).isEqualTo("EUR");
+
+        assertThatThrownBy(() -> mapper.readValue(
+                "{\"amount\":\"not-a-number\",\"currency\":\"EUR\"}", Money.class))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void serializesNegativeIdrWithMultipleOfThreeDigits() throws Exception {
+        // QUARKUS-MONEY-IDR-NEGATIVE-001 fixed: sign separated from digits
+        // before grouping, so no stray dot precedes the minus.
+        assertThat(mapper.writeValueAsString(Money.of(new BigDecimal("-100"), "IDR")))
+                .contains("\"formatted\":\"Rp -100,0000\"");
+        assertThat(mapper.writeValueAsString(Money.of(new BigDecimal("-500000"), "IDR")))
+                .contains("\"formatted\":\"Rp -500.000,0000\"");
     }
     @Test
     void deserializesMissingAmountAndBooleanAsIllegalArgument() {
