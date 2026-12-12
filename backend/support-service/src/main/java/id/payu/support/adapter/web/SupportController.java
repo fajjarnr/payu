@@ -1,6 +1,7 @@
 package id.payu.support.adapter.web;
 
 import id.payu.api.common.response.ApiResponse;
+import id.payu.commons.idempotency.Idempotent;
 import id.payu.support.application.service.FaqService;
 import id.payu.support.application.service.SupportTicketService;
 import id.payu.support.interfaces.dto.*;
@@ -331,9 +332,15 @@ public class SupportController extends BaseController {
     }
 
     @PostMapping("/tickets")
+    // SUPPORT-TICKET-IDEMPOTENCY-001 fixed (loop 157): the IdempotencyInterceptor
+    // owns X-Idempotency-Key extraction/dedup (missing/non-UUID -> 400, fingerprint
+    // mismatch -> 409); controller never runs twice for one key, so neither the
+    // ticket nor the outbox event duplicates. Known limit: starter replay returns
+    // cached STATUS with empty body (no response-caching filter captures the
+    // payload yet) — see IDEMPOTENCY-REPLAY-EMPTY-BODY-001.
+    @Idempotent(required = true)
     @Operation(summary = "Create support ticket", description = "ITIL: OPEN→IN_PROGRESS→WAITING_CUSTOMER→RESOLVED→CLOSED, SLA 24h, idempotency X-Idempotency-Key")
-    public ResponseEntity<ApiResponse<SupportTicketResponse>> createTicket(@RequestBody Map<String,String> body,
-            @RequestHeader(value = "X-Idempotency-Key", required = false) String idem) {
+    public ResponseEntity<ApiResponse<SupportTicketResponse>> createTicket(@RequestBody Map<String,String> body) {
         String userId = currentUserId();
         SupportTicketResponse saved = ticketService.create(userId, body);
         outboxAdapter.publishTicketCreated(saved.id(), userId, body.getOrDefault("subject", ""));

@@ -73,7 +73,7 @@ public class CheckoutResource {
         CheckoutService.CheckoutSession session = checkoutService.getSession(token);
 
         PaymentMethodService.PaymentContext ctx = new PaymentMethodService.PaymentContext(
-                session.amount(), session.currency(), null, null, session.partnerId()
+                session.amount(), null
         );
         List<PaymentMethodService.PaymentMethodInfo> methods = paymentMethodService.getAvailableMethods(ctx);
 

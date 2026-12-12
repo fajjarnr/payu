@@ -1,6 +1,8 @@
 package id.payu.commons.idempotency;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
@@ -32,6 +34,9 @@ import java.util.Objects;
 @Getter
 @EqualsAndHashCode
 @ToString(exclude = "responseBody")
+// Tolerate legacy stored entries written before the @JsonIgnore fix (they
+// carry derived "completed"/"inProgress"/"failed" fields) until TTL expiry.
+@JsonIgnoreProperties(ignoreUnknown = true)
 public final class IdempotencyEntry implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -149,6 +154,10 @@ public final class IdempotencyEntry implements Serializable {
      *
      * @return true if status is IN_PROGRESS
      */
+    // Derived status getters must not serialize: Jackson would emit
+    // "inProgress"/"completed"/"failed" properties the @JsonCreator cannot
+    // read back, breaking every stored-entry round-trip (loop 157 replay bug).
+    @JsonIgnore
     public boolean isInProgress() {
         return status == EntryStatus.IN_PROGRESS;
     }
@@ -158,6 +167,7 @@ public final class IdempotencyEntry implements Serializable {
      *
      * @return true if status is COMPLETED
      */
+    @JsonIgnore
     public boolean isCompleted() {
         return status == EntryStatus.COMPLETED;
     }
@@ -167,6 +177,7 @@ public final class IdempotencyEntry implements Serializable {
      *
      * @return true if status is FAILED
      */
+    @JsonIgnore
     public boolean isFailed() {
         return status == EntryStatus.FAILED;
     }

@@ -1,0 +1,127 @@
+package id.payu.support.adapter.web;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import id.payu.support.adapter.messaging.SupportOutboxEventAdapter;
+import id.payu.support.application.service.SupportTicketService;
+import id.payu.support.config.SupportIdempotencyTestConfig;
+import id.payu.support.config.TestSecurityConfig;
+import id.payu.support.interfaces.dto.SupportTicketResponse;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+/**
+ * SUPPORT-TICKET-IDEMPOTENCY-001 enforcement IT (loop 157): createTicket is
+ * guarded by the api-commons {@code @Idempotent(required=true)} interceptor —
+ * missing/non-UUID key 400, duplicate submission replays the cached 201
+ * without re-running the controller (one ticket, one outbox event), same key
+ * with a different payload 409. Harness mirrors SupportResourceTest plus the
+ * in-memory idempotency test config (adapted from dispute loop 39).
+ */
+@SpringBootTest
+@Import({TestSecurityConfig.class, SupportIdempotencyTestConfig.class})
+@ActiveProfiles("test")
+class SupportTicketIdempotencyIT {
+
+    private static final String BODY = "{\"subject\":\"Cannot login\",\"description\":\"locked out\"}";
+
+    @Autowired
+    private WebApplicationContext webApplicationContext;
+
+    @MockitoBean
+    private SupportTicketService ticketService;
+
+    @MockitoBean
+    private SupportOutboxEventAdapter outboxAdapter;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+                .apply(springSecurity())
+                .addFilters(new SupportIdempotencyTestConfig.ReplayableBodyFilter())
+                .build();
+    }
+
+    private SupportTicketResponse ticket(UUID id) {
+        Instant now = Instant.parse("2026-12-11T10:00:00Z");
+        return new SupportTicketResponse(id, "tenant-1", "anonymous", "Cannot login", "locked out",
+                "BILLING", "HIGH", "OPEN", null, now, now, null);
+    }
+
+    @Test
+    void missingKeyRejected400() throws Exception {
+        mockMvc.perform(post("/api/v1/support/tickets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void duplicateSubmissionReplaysWithoutSecondCreate() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(ticketService.create(any(), any())).thenReturn(ticket(id));
+        String key = UUID.randomUUID().toString();
+
+        mockMvc.perform(post("/api/v1/support/tickets")
+                        .header("X-Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.id").value(id.toString()));
+
+        // Replay: starter returns the cached status with an empty body (its
+        // storeSuccessfulResponse placeholder does not capture the payload
+        // without a caching filter) — the load-bearing assertions are the
+        // 201 status and create/publish happening exactly once.
+        mockMvc.perform(post("/api/v1/support/tickets")
+                        .header("X-Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY))
+                .andExpect(status().isCreated());
+
+        verify(ticketService, times(1)).create(any(), any());
+        verify(outboxAdapter, times(1)).publishTicketCreated(any(), any(), any());
+    }
+
+    @Test
+    void sameKeyDifferentPayloadConflict409() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(ticketService.create(any(), any())).thenReturn(ticket(id));
+        String key = UUID.randomUUID().toString();
+
+        mockMvc.perform(post("/api/v1/support/tickets")
+                        .header("X-Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/v1/support/tickets")
+                        .header("X-Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"subject\":\"Other\",\"description\":\"different\"}"))
+                .andExpect(status().isConflict());
+
+        verify(ticketService, times(1)).create(any(), any());
+        verify(outboxAdapter, times(1)).publishTicketCreated(any(), any(), any());
+    }
+}

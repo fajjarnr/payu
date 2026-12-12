@@ -311,7 +311,15 @@ describe('SupportService', () => {
 
       const result = await SupportService.createTicket(request);
 
-      expect(api.post).toHaveBeenCalledWith('/support/tickets', request);
+      // SUPPORT-TICKET-IDEMPOTENCY-001 (loop 157): backend requires a UUID
+      // X-Idempotency-Key; every call sends a fresh one.
+      expect(api.post).toHaveBeenCalledWith('/support/tickets', request, {
+        headers: {
+          'X-Idempotency-Key': expect.stringMatching(
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+          ),
+        },
+      });
       expect(result.status).toBe('OPEN');
     });
   });

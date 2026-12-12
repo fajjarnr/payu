@@ -45,15 +45,12 @@ public class PaymentMethodResource {
     })
     public Response getPaymentMethods(
             @Parameter(description = "Payment amount", example = "100000.00") @QueryParam("amount") BigDecimal amount,
-            @Parameter(description = "Currency code (ISO 4217)", example = "IDR") @QueryParam("currency") @DefaultValue("IDR") String currency,
-            @Parameter(description = "KYC status of user") @QueryParam("kycStatus") String kycStatus,
-            @Parameter(description = "User ID") @QueryParam("userId") String userId,
-            @Parameter(description = "Partner ID for partner-specific methods") @QueryParam("partnerId") String partnerId) {
+            @Parameter(description = "KYC status of user") @QueryParam("kycStatus") String kycStatus) {
 
-        Log.infof("GET /payments/methods amount=%s currency=%s", amount, currency);
+        Log.infof("GET /payments/methods amount=%s", amount);
 
         PaymentMethodService.PaymentContext context = new PaymentMethodService.PaymentContext(
-                amount, currency, kycStatus, userId, partnerId
+                amount, kycStatus
         );
 
         List<PaymentMethodService.PaymentMethodInfo> methods = paymentMethodService.getAvailableMethods(context);

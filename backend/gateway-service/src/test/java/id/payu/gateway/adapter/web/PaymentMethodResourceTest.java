@@ -23,7 +23,7 @@ import org.mockito.ArgumentCaptor;
 /**
  * Characterization of PaymentMethodResource (/api/v1/payments/methods).
  *
- * <p>Resource is pure passthrough: it builds PaymentContext from the five
+ * <p>Resource is pure passthrough: it builds PaymentContext from the two
  * query parameters verbatim (nulls included — the service null-guards amount
  * itself) and wraps the service list in ApiResponse.success. The
  * @DefaultValue("IDR") binding is container surface, excluded here.
@@ -50,7 +50,7 @@ class PaymentMethodResourceTest {
 
         Instant before = Instant.now();
         Response r = resource.getPaymentMethods(
-                new BigDecimal("100000.00"), "USD", "VERIFIED", "user-1", "partner-9");
+                new BigDecimal("100000.00"), "VERIFIED");
         Instant after = Instant.now();
 
         assertEquals(200, r.getStatus());
@@ -58,7 +58,7 @@ class PaymentMethodResourceTest {
                 ArgumentCaptor.forClass(PaymentMethodService.PaymentContext.class);
         verify(service).getAvailableMethods(captor.capture());
         assertEquals(new PaymentMethodService.PaymentContext(
-                new BigDecimal("100000.00"), "USD", "VERIFIED", "user-1", "partner-9"), captor.getValue());
+                new BigDecimal("100000.00"), "VERIFIED"), captor.getValue());
         ApiResponse<?> envelope = (ApiResponse<?>) r.getEntity();
         assertTrue(envelope.success());
         assertSame(methods, envelope.data());
@@ -71,13 +71,13 @@ class PaymentMethodResourceTest {
     void nullParametersPassThroughUnchanged() {
         when(service.getAvailableMethods(any())).thenReturn(List.of());
 
-        Response r = resource.getPaymentMethods(null, null, null, null, null);
+        Response r = resource.getPaymentMethods(null, null);
 
         assertEquals(200, r.getStatus());
         ArgumentCaptor<PaymentMethodService.PaymentContext> captor =
                 ArgumentCaptor.forClass(PaymentMethodService.PaymentContext.class);
         verify(service).getAvailableMethods(captor.capture());
-        assertEquals(new PaymentMethodService.PaymentContext(null, null, null, null, null), captor.getValue());
+        assertEquals(new PaymentMethodService.PaymentContext(null, null), captor.getValue());
     }
 
     @Test
@@ -86,7 +86,7 @@ class PaymentMethodResourceTest {
         when(service.getAvailableMethods(any())).thenThrow(boom);
 
         RuntimeException thrown = assertThrows(RuntimeException.class,
-                () -> resource.getPaymentMethods(new BigDecimal("1.00"), "IDR", null, null, null));
+                () -> resource.getPaymentMethods(new BigDecimal("1.00"), null));
         assertSame(boom, thrown);
     }
 }

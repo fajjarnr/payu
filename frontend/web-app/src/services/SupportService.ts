@@ -1,4 +1,5 @@
 import api from '@/lib/api';
+import { getFinancialMutationHeaders } from '@/lib/utils';
 
 // --- Interfaces matching backend SupportController (Spring Boot) ---
 // Backend provides: agent management, training modules, training assignments
@@ -229,7 +230,13 @@ class SupportService {
 
   /** POST /support/tickets — Create support ticket (future) */
   async createTicket(request: CreateTicketRequest): Promise<SupportTicket> {
-    const response = await api.post('/support/tickets', request);
+    // SUPPORT-TICKET-IDEMPOTENCY-001 (loop 157): backend requires
+    // X-Idempotency-Key (@Idempotent required=true); a fresh UUID per call
+    // satisfies the requirement and dedups same-key retries (e.g. BFF
+    // 401-refresh), but does NOT dedup a double-click (different keys).
+    const response = await api.post('/support/tickets', request, {
+      headers: getFinancialMutationHeaders(),
+    });
     return response.data;
   }
 

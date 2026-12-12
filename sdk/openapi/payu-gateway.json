@@ -545,34 +545,8 @@
             }
           },
           {
-            "description": "Currency code (ISO 4217)",
-            "example": "IDR",
-            "name": "currency",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "default": "IDR"
-            }
-          },
-          {
             "description": "KYC status of user",
             "name": "kycStatus",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Partner ID for partner-specific methods",
-            "name": "partnerId",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "User ID",
-            "name": "userId",
             "in": "query",
             "schema": {
               "type": "string"

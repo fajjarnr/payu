@@ -78,7 +78,7 @@ public class PaymentMethodService {
                     kycVerified ? "Pay later in 3x, 6x, or 12x installments"
                                 : "KYC verification required to use PayLater",
                     Map.of("minAmount", "100000", "maxAmount", "25000000",
-                            "tenors", "3,6,12", "kycRequired", "true")
+                            "tenors", "3,6,12", "kycRequired", String.valueOf(!kycVerified))
             ));
         }
 
@@ -100,12 +100,12 @@ public class PaymentMethodService {
     /**
      * Context for payment method eligibility evaluation.
      */
+    // PAYMETHOD-CONTEXT-IGNORED-001 fixed (loop 157): currency/userId/partnerId
+    // removed — the catalog is IDR-only with no per-partner methods and no
+    // KYC-by-user lookup in this service, so honoring them would invent data.
     public record PaymentContext(
             BigDecimal amount,
-            String currency,
-            String kycStatus,
-            String userId,
-            String partnerId
+            String kycStatus
     ) {}
 
     /**

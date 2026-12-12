@@ -13,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Amount/KYC matrix characterization of {@link PaymentMethodService}
  * (loop 92). Boundary literals are scale-2 to pin compareTo-based
- * inclusion at all three guard sites. Currency/userId/partnerId in
- * the context are never read by production (ticketed
- * PAYMETHOD-CONTEXT-IGNORED-001).
+ * inclusion at all three guard sites. PAYMETHOD-CONTEXT-IGNORED-001
+ * fixed (loop 157): context is (amount, kycStatus) only and the
+ * PAYLATER kycRequired metadata is computed from kycStatus.
  */
 class PaymentMethodServiceTest {
 
@@ -23,7 +23,7 @@ class PaymentMethodServiceTest {
 
     private List<String> codes(BigDecimal amount, String kycStatus) {
         return service.getAvailableMethods(
-                        new PaymentMethodService.PaymentContext(amount, "IDR", kycStatus, "user-1", "partner-1"))
+                        new PaymentMethodService.PaymentContext(amount, kycStatus))
                 .stream().map(PaymentMethodService.PaymentMethodInfo::code).toList();
     }
 
@@ -67,16 +67,16 @@ class PaymentMethodServiceTest {
     void paylaterEligibilityAndDescriptionFollowKycCaseInsensitive() {
         for (String status : List.of("VERIFIED", "verified", "Verified")) {
             var methods = service.getAvailableMethods(new PaymentMethodService.PaymentContext(
-                    new BigDecimal("500000"), "IDR", status, "u", "p"));
+                    new BigDecimal("500000"), status));
             var paylater = byCode(methods, "PAYLATER");
             assertTrue(paylater.eligible(), status);
             assertEquals("Pay later in 3x, 6x, or 12x installments", paylater.description());
-            assertEquals("true", paylater.metadata().get("kycRequired"));
+            assertEquals("false", paylater.metadata().get("kycRequired"));
         }
 
         for (String status : new String[] {null, "PENDING", ""}) {
             var methods = service.getAvailableMethods(new PaymentMethodService.PaymentContext(
-                    new BigDecimal("500000"), "IDR", status, "u", "p"));
+                    new BigDecimal("500000"), status));
             var paylater = byCode(methods, "PAYLATER");
             assertFalse(paylater.eligible(), String.valueOf(status));
             assertEquals("KYC verification required to use PayLater", paylater.description());
@@ -87,7 +87,7 @@ class PaymentMethodServiceTest {
     @Test
     void feesAndMetadataSpotPins() {
         var methods = service.getAvailableMethods(
-                new PaymentMethodService.PaymentContext(null, "IDR", null, "u", "p"));
+                new PaymentMethodService.PaymentContext(null, null));
 
         assertEquals(0, byCode(methods, "WALLET").fee().compareTo(BigDecimal.ZERO));
         assertEquals(Map.of("minAmount", "100", "maxAmount", "50000000"),
@@ -99,15 +99,4 @@ class PaymentMethodServiceTest {
         assertEquals("10000000", byCode(methods, "QRIS").metadata().get("maxAmount"));
     }
 
-    @Test
-    void currencyContextIgnoredFeesStayIdr() {
-        var methods = service.getAvailableMethods(new PaymentMethodService.PaymentContext(
-                new BigDecimal("50000"), "USD", null, "u", "p"));
-
-        assertEquals(List.of("WALLET", "VA_BCA", "VA_BNI", "VA_MANDIRI", "VA_PERMATA", "QRIS", "BANK_TRANSFER"),
-                methods.stream().map(PaymentMethodService.PaymentMethodInfo::code).toList());
-        for (var method : methods) {
-            assertEquals("IDR", method.feeCurrency(), method.code());
-        }
-    }
 }

@@ -108,7 +108,7 @@ class CheckoutResourceTest {
                 ArgumentCaptor.forClass(PaymentMethodService.PaymentContext.class);
         verify(paymentMethodService).getAvailableMethods(captor.capture());
         assertEquals(new PaymentMethodService.PaymentContext(
-                new BigDecimal("75000.00"), "IDR", null, null, "partner-1"), captor.getValue());
+                new BigDecimal("75000.00"), null), captor.getValue());
         ApiResponse<?> envelope = (ApiResponse<?>) r.getEntity();
         assertTrue(envelope.success());
         @SuppressWarnings("unchecked")

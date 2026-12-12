@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
  import id.payu.api.common.response.ApiResponse;
  import org.mockito.InOrder;
 
+import id.payu.commons.idempotency.Idempotent;
 import id.payu.support.application.service.AgentService;
 import id.payu.support.application.service.AgentTrainingService;
 import id.payu.support.application.service.FaqService;
@@ -58,10 +59,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
  *
  * <p>Pinned quirks (gate loop 104):
  * <ul>
- *   <li>SUPPORT-TICKET-IDEMPOTENCY-001: createTicket binds X-Idempotency-Key
- *       but never uses it — duplicate POSTs create duplicate tickets and
- *       duplicate outbox events. Pinned (two calls, same key, create x2) and
- *       ticketed P2.</li>
+ *   <li>SUPPORT-TICKET-IDEMPOTENCY-001 FIXED (loop 157): createTicket carries
+ *       @Idempotent(required=true) — dedup is enforced by the
+ *       IdempotencyInterceptor (this plain-instantiation harness bypasses it,
+ *       so enforcement is pinned reflectively + by the starter ITs).</li>
  *   <li>updateAgentStatus missing "active" key unboxes null -> NPE before
  *       the service call (service takes primitive boolean).</li>
  *   <li>trainingPercentage is unclamped: trained > active yields > 100%.</li>
@@ -400,7 +401,7 @@ class SupportControllerTest {
         when(ticketService.create(eq("user-77"), any())).thenReturn(ticket(id, "user-77"));
         Map<String, String> body = Map.of("subject", "Cannot login", "description", "locked out");
 
-        ResponseEntity<ApiResponse<SupportTicketResponse>> r = controller.createTicket(body, "idem-1");
+        ResponseEntity<ApiResponse<SupportTicketResponse>> r = controller.createTicket(body);
 
         assertEquals(HttpStatus.CREATED, r.getStatusCode());
         assertEquals("/api/v1/support/tickets/" + id, r.getHeaders().getLocation().toString());
@@ -414,24 +415,22 @@ class SupportControllerTest {
         UUID id = UUID.randomUUID();
         when(ticketService.create(any(), any())).thenReturn(ticket(id, "user-77"));
 
-        controller.createTicket(Map.of("description", "no subject"), null);
+        controller.createTicket(Map.of("description", "no subject"));
 
         verify(outbox).publishTicketCreated(id, "user-77", "");
     }
 
     @Test
-    void createTicketIdempotencyKeyDroppedDuplicatesCreated() {
-        authenticateAs("user-77");
-        UUID first = UUID.randomUUID();
-        UUID second = UUID.randomUUID();
-        when(ticketService.create(any(), any())).thenReturn(ticket(first, "user-77"), ticket(second, "user-77"));
-        Map<String, String> body = Map.of("subject", "Same");
-
-        controller.createTicket(body, "same-key");
-        controller.createTicket(body, "same-key");
-
-        verify(ticketService, times(2)).create("user-77", body);
-        verify(outbox, times(2)).publishTicketCreated(any(), eq("user-77"), eq("Same"));
+    void createTicketRequiresIdempotencyInterceptorContract() throws Exception {
+        // Loop 157: dedup moved to the @Idempotent interceptor (missing key ->
+        // 400, replay -> cached response, mismatch -> 409). Plain instantiation
+        // cannot observe it; pin the annotation contract reflectively (same
+        // pattern as dispute RefundControllerSecurityTest).
+        var method = SupportController.class.getMethod("createTicket", java.util.Map.class);
+        Idempotent ann = method.getAnnotation(Idempotent.class);
+        assertTrue(ann != null, "createTicket must carry @Idempotent");
+        assertTrue(ann.required(), "idempotency key must be required");
+        assertEquals("X-Idempotency-Key", ann.headerName());
     }
 
     @Test
@@ -441,7 +440,7 @@ class SupportControllerTest {
         when(ticketService.create(eq("anonymous"), any())).thenReturn(ticket(id, "anonymous"));
 
         ResponseEntity<ApiResponse<SupportTicketResponse>> r =
-                controller.createTicket(Map.of("subject", "s"), null);
+                controller.createTicket(Map.of("subject", "s"));
 
         assertEquals(HttpStatus.CREATED, r.getStatusCode());
         verify(outbox).publishTicketCreated(id, "anonymous", "s");
@@ -453,7 +452,7 @@ class SupportControllerTest {
         UUID id = UUID.randomUUID();
         when(ticketService.create(eq("anonymous"), any())).thenReturn(ticket(id, "anonymous"));
 
-        controller.createTicket(Map.of("subject", "s"), null);
+        controller.createTicket(Map.of("subject", "s"));
 
         verify(ticketService).create(eq("anonymous"), any());
     }
@@ -466,7 +465,7 @@ class SupportControllerTest {
         UUID id = UUID.randomUUID();
         when(ticketService.create(eq("anonymous"), any())).thenReturn(ticket(id, "anonymous"));
 
-        controller.createTicket(Map.of("subject", "s"), null);
+        controller.createTicket(Map.of("subject", "s"));
 
         verify(ticketService).create(eq("anonymous"), any());
     }
