@@ -425,16 +425,23 @@ public final class HexagonalArchitectureRules {
                         + "(config classes may wire client beans)");
     }
 
+    /**
+     * All core rules, mirroring the {@link HexagonalArchitectureTest} base
+     * bindings in declaration order (loop 165 alignment). The strict
+     * transactional factory remains available opt-in; it is not part of
+     * the aggregate.
+     */
     public static List<ArchRule> allRules() {
         return Arrays.asList(
                 domainShouldNotDependOnInfrastructure(),
                 domainShouldNotDependOnApplication(),
                 applicationShouldOnlyAccessRepositoriesThroughPorts(),
                 adaptersShouldNotLeakIntoDomain(),
-                useCasesShouldBeTransactional(),
+                stateModifyingUseCasesShouldBeTransactional(),
                 repositoriesShouldNotReturnEntities(),
                 portsShouldBeInterfaces(),
-                jpaEntitiesShouldBeInInfrastructure()
+                jpaEntitiesShouldBeInInfrastructure(),
+                httpClientsOnlyInClientAdapters()
         );
     }
 }

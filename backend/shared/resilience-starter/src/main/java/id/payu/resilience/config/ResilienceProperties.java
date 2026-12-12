@@ -7,7 +7,14 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Configuration properties for Resilience4j patterns
+ * Configuration properties for Resilience4j patterns.
+ *
+ * <p>Single source of truth for effective resilience defaults (loop 165):
+ * this class's field initializers are what actually binds at runtime. No
+ * {@code META-INF} defaults yml is loaded by the pinned resilience4j
+ * 2.4.0/Spring Boot 4 — a previously shipped dead
+ * {@code resilience4j-defaults.yml} (never loaded, misleading 6-class
+ * whitelist) was deleted under RESILIENCE-DEFAULTS-YML-DEAD-001.
  */
 @Data
 @ConfigurationProperties(prefix = "payu.resilience")

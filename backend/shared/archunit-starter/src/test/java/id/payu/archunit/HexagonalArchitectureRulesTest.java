@@ -18,12 +18,27 @@ class HexagonalArchitectureRulesTest {
 
     @Test
     @DisplayName("Should provide all core rules")
-    void shouldProvideAllCoreRules() {
+    void shouldProvideAllCoreRules() throws Exception {
         List<ArchRule> allRules = HexagonalArchitectureRules.allRules();
 
-        assertThat(allRules)
-                .isNotEmpty()
-                .hasSizeGreaterThanOrEqualTo(5);
+        assertThat(allRules).hasSize(9);
+
+        // Loop 165 equivalence pin: allRules() descriptions must equal the
+        // HexagonalArchitectureTest base-class field descriptions exactly —
+        // regressions to the strict transactional factory or a dropped
+        // rule (e.g. GRPC-021 httpClients) fail here instead of silently.
+        var baseDescriptions = new java.util.HashSet<String>();
+        for (var field : HexagonalArchitectureTest.class.getDeclaredFields()) {
+            if (ArchRule.class.isAssignableFrom(field.getType())) {
+                field.setAccessible(true);
+                baseDescriptions.add(((ArchRule) field.get(null)).getDescription());
+            }
+        }
+        var allDescriptions = allRules.stream()
+                .map(ArchRule::getDescription)
+                .collect(java.util.stream.Collectors.toSet());
+        assertThat(baseDescriptions).hasSize(9);
+        assertThat(allDescriptions).isEqualTo(baseDescriptions);
     }
 
     @Test

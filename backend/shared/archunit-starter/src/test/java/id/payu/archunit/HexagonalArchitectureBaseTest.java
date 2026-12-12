@@ -26,10 +26,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * to the state-modifying factory, not the strict one) and the
  * importClasses helper behavior.
  *
- * <p>Ticketed, not asserted: HexagonalArchitectureRules.allRules()
- * diverges from these bindings (8 entries, strict transactional
- * factory, omits httpClientsOnlyInClientAdapters) —
- * ARCHUNIT-ALLRULES-DIVERGENCE-001.
+ * <p>{@code HexagonalArchitectureRules.allRules()} equivalence with these
+ * bindings is asserted in {@code HexagonalArchitectureRulesTest}
+ * (description-set equality, loop 165).
  */
 class HexagonalArchitectureBaseTest {
 
