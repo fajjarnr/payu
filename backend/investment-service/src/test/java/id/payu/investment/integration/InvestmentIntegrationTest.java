@@ -15,15 +15,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.ApplicationContextInitializer;
-import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import javax.sql.DataSource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.support.TestPropertySourceUtils;
 import org.testcontainers.containers.KafkaContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -40,19 +40,14 @@ import static org.assertj.core.api.Assertions.assertThat;
     classes = InvestmentServiceApplication.class,
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
 )
-@ContextConfiguration(initializers = InvestmentIntegrationTest.ContainerInitializer.class)
+@Import(InvestmentTestConfig.class)
+@ActiveProfiles("test")
 @Testcontainers(disabledWithoutDocker = true)
 @org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Investment Service Integration Tests")
 public class InvestmentIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
-            .withDatabaseName("investment_test")
-            .withUsername("test")
-            .withPassword("test");
 
     @Container
     static KafkaContainer kafka = new KafkaContainer(
@@ -67,24 +62,21 @@ public class InvestmentIntegrationTest {
 
     private Consumer<String, Map<String, Object>> consumer;
 
-    static class ContainerInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
-        @Override
-        public void initialize(ConfigurableApplicationContext ctx) {
-            postgres.start();
-            kafka.start();
-
-            TestPropertySourceUtils.addInlinedPropertiesToEnvironment(ctx,
-                    "spring.datasource.url=" + postgres.getJdbcUrl(),
-                    "spring.datasource.username=" + postgres.getUsername(),
-                    "spring.datasource.password=" + postgres.getPassword(),
-                    "spring.kafka.bootstrap-servers=" + kafka.getBootstrapServers(),
-                    "spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer",
-                    "spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JacksonJsonSerializer",
-                    "spring.jpa.hibernate.ddl-auto=create-drop",
-                    "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8080/realms/payu"
-            );
-        }
+    // Loop 172: PG + JwtDecoder now come from the shared InvestmentTestConfig
+    // (@ServiceConnection, loop 24 pattern); only Kafka stays local. Lazy-start
+    // supplier mirrors loop-20 DynamicPropertySource discipline.
+    @DynamicPropertySource
+    static void kafkaProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.kafka.bootstrap-servers", () -> {
+            if (!kafka.isRunning()) {
+                kafka.start();
+            }
+            return kafka.getBootstrapServers();
+        });
     }
+
+    @Autowired
+    private DataSource dataSource;
 
     @BeforeEach
     void setUp() {
@@ -118,10 +110,13 @@ public class InvestmentIntegrationTest {
     }
 
     @Test
-    @DisplayName("PostgreSQL container should be running")
-    void postgresContainerShouldBeRunning() {
-        assertThat(postgres.isRunning()).isTrue();
-        assertThat(postgres.getJdbcUrl()).contains("jdbc:postgresql");
+    @DisplayName("Bound DataSource should connect to PostgreSQL (ServiceConnection container)")
+    void postgresContainerShouldBeRunning() throws Exception {
+        // Loop 172: PG is Spring-managed (@ServiceConnection in
+        // InvestmentTestConfig); live evidence = the bound DataSource URL.
+        try (var connection = dataSource.getConnection()) {
+            assertThat(connection.getMetaData().getURL()).contains("jdbc:postgresql");
+        }
     }
 
     @Test
