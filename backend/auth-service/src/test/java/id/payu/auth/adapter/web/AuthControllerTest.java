@@ -8,6 +8,7 @@ import id.payu.auth.application.service.SessionValidationService;
 import id.payu.auth.interfaces.dto.LoginRequest;
 import id.payu.auth.interfaces.dto.LoginResponse;
 import id.payu.auth.interfaces.dto.LogoutRequest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -192,6 +193,23 @@ class AuthControllerTest {
     @Nested
     @DisplayName("DELETE /api/v1/auth/users/{userId}")
     class DeleteUserEndpoint {
+
+        // Loop 178: deleteUser now enforces authorization in-method (not only
+        // via @PreAuthorize, inert under standaloneSetup) — present an ADMIN
+        // authentication like a production realm-token caller would.
+        @BeforeEach
+        void authenticateAdmin() {
+            var authentication = new org.springframework.security.authentication.TestingAuthenticationToken(
+                    "admin-user", null, "ROLE_ADMIN");
+            authentication.setAuthenticated(true);
+            org.springframework.security.core.context.SecurityContextHolder
+                    .getContext().setAuthentication(authentication);
+        }
+
+        @AfterEach
+        void clearAuthentication() {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
 
         @Test
         @DisplayName("200 and deletes the IAM user")

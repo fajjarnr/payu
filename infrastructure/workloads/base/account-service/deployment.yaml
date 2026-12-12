@@ -180,6 +180,15 @@ spec:
             secretKeyRef:
               name: payu-secrets
               key: JWT_SECRET
+        - name: PAYU_KEYCLOAK_SERVER_URL
+          value: http://payu-keycloak-service.payu-sso.svc.cluster.local:8080
+        - name: PAYU_KEYCLOAK_CLIENT_ID
+          value: payu-backend
+        - name: PAYU_KEYCLOAK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: payu-keycloak-client-secrets
+              key: payu-backend-client-secret
         - name: JAVA_TOOL_OPTIONS
           value: "--enable-native-access=ALL-UNNAMED"
         - name: PAYU_SECURITY_ENCRYPTION_SALT

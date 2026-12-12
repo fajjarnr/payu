@@ -1,6 +1,8 @@
 package id.payu.account.config;
 
 import feign.RequestInterceptor;
+import feign.RequestTemplate;
+import id.payu.account.adapter.client.KeycloakServiceTokenProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,8 +17,16 @@ public class FeignRequestHeaderPropagationConfig {
     static final String E2E_TEST_HEADER = "X-E2E-Test";
 
     @Bean
-    RequestInterceptor requestHeaderPropagationInterceptor() {
+    RequestInterceptor requestHeaderPropagationInterceptor(KeycloakServiceTokenProvider tokenProvider) {
         return requestTemplate -> {
+            // Loop 178 (AUTH-CONVERTER-003): saga compensation
+            // (DELETE /api/v1/auth/users/...) must carry the service token
+            // even with no inbound servlet context — this runs BEFORE the
+            // ServletRequestAttributes early-return below.
+            if (isCompensationDelete(requestTemplate)) {
+                requestTemplate.header("Authorization", "Bearer " + tokenProvider.bearerToken());
+            }
+
             RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();
             if (!(requestAttributes instanceof ServletRequestAttributes servletRequestAttributes)) {
                 return;
@@ -28,5 +38,11 @@ public class FeignRequestHeaderPropagationConfig {
                 requestTemplate.header(E2E_TEST_HEADER, e2eTestHeader);
             }
         };
+    }
+
+    private boolean isCompensationDelete(RequestTemplate requestTemplate) {
+        return "DELETE".equalsIgnoreCase(requestTemplate.method())
+                && requestTemplate.path() != null
+                && requestTemplate.path().startsWith("/api/v1/auth/users/");
     }
 }

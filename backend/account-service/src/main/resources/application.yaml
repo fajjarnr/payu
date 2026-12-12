@@ -186,6 +186,14 @@ resilience4j:
         max-concurrent-calls: 50
         max-wait-duration: 2s
 payu:
+  keycloak:
+    # Loop 178: client-credentials service token for saga compensation
+    # (DELETE /api/v1/auth/users/** via auth-service). Empty secret fails
+    # closed at token fetch; production injects PAYU_KEYCLOAK_CLIENT_SECRET.
+    server-url: ${PAYU_KEYCLOAK_SERVER_URL:http://localhost:8099}
+    realm: ${PAYU_KEYCLOAK_REALM:payu}
+    client-id: ${PAYU_KEYCLOAK_CLIENT_ID:payu-backend}
+    client-secret: ${PAYU_KEYCLOAK_CLIENT_SECRET:}
   dukcapil:
     url: ${PAYU_DUKCAPIL_URL:http://dukcapil-simulator:8080}
   kyc:

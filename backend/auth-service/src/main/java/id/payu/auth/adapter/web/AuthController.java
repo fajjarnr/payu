@@ -33,7 +33,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -63,6 +68,11 @@ public class AuthController extends BaseController {
     private final RefreshTokenService refreshTokenService;
     private final SessionValidationService sessionValidationService;
     private final BusinessMetrics businessMetrics;
+
+    // Loop 178 (AUTH-CONVERTER-003): trusted service client for saga
+    // compensation (account-service client-credentials token).
+    @Value("${payu.keycloak.client-id:payu-backend}")
+    private String trustedServiceClientId;
 
     private String maskUsername(String username) {
         if (username == null || username.length() < 4) return "***";
@@ -453,11 +463,19 @@ public class AuthController extends BaseController {
             description = "Removes a user from Keycloak. Called internally by account-service "
                     + "as saga compensation when registration fails after IAM provisioning."
     )
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     @RateLimit(requests = 10, windowSeconds = 60, keyPrefix = "delete-user")
     public ResponseEntity<ApiResponse<?>> deleteUser(
             @PathVariable String userId
     ) {
+        // Loop 178: authorize BEFORE the try (its generic catch would swallow
+        // AccessDeniedException into a 500). Allowed: human ROLE_ADMIN, or
+        // the trusted client-credentials service account (azp + exact
+        // service-account principal — a user password-grant token through
+        // the same client carries azp too but a human preferred_username).
+        if (!isAdminOrTrustedServiceAccount()) {
+            throw new AccessDeniedException("Access denied: deleteUser requires ROLE_ADMIN or the trusted service account");
+        }
         try {
             keycloakService.deleteUser(userId);
             log.info("Deleted user in IAM: {}", userId);
@@ -479,6 +497,24 @@ public class AuthController extends BaseController {
                             "Failed to delete user in identity provider"
                     ));
         }
+    }
+
+    private boolean isAdminOrTrustedServiceAccount() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return false;
+        }
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
+            return true;
+        }
+        if (authentication.getPrincipal() instanceof Jwt jwt) {
+            return trustedServiceClientId != null
+                    && trustedServiceClientId.equals(jwt.getClaimAsString("azp"))
+                    && ("service-account-" + trustedServiceClientId)
+                            .equals(jwt.getClaimAsString("preferred_username"));
+        }
+        return false;
     }
 
     /**

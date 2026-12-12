@@ -41,6 +41,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(
         classes = SecurityConfigTest.TestConfig.class,
         properties = {
+                // Loop 178: pin the trusted service client for deleteUser's
+                // service-account path (test-profile yml binds payu-client).
+                "payu.keycloak.client-id=payu-backend",
                 "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8080/realms/payu",
                 "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8080/realms/payu/protocol/openid-connect/certs",
                 "spring.main.allow-bean-definition-overriding=true"
@@ -233,6 +236,45 @@ class SecurityConfigTest {
         assertThat(jwtAuthenticationConverter.convert(jwt).getAuthorities())
                 .extracting("authority")
                 .contains("ROLE_ADMIN");
+    }
+
+    // ---- Loop 178: trusted service-account path (AUTH-CONVERTER-003) ----
+
+    @Test
+    @DisplayName("DELETE user with client-credentials service-account token succeeds (no ADMIN role)")
+    void deleteUserWithServiceAccountTokenSucceeds() throws Exception {
+        mockMvc.perform(delete("/api/v1/auth/users/user-999")
+                        .with(jwt().jwt(jwtBuilder -> jwtBuilder
+                                        .claim("azp", "payu-backend")
+                                        .claim("preferred_username", "service-account-payu-backend")
+                                        .claim("realm_access", java.util.Map.of("roles", java.util.List.of("USER"))))
+                                .authorities(jwtToken -> jwtAuthenticationConverter.convert(jwtToken).getAuthorities())))
+                .andExpect(status().isOk());
+        verify(keycloakService).deleteUser("user-999");
+    }
+
+    @Test
+    @DisplayName("DELETE user with password-grant shape (azp matches, human principal) is forbidden")
+    void deleteUserWithPasswordGrantShapeForbidden() throws Exception {
+        mockMvc.perform(delete("/api/v1/auth/users/user-999")
+                        .with(jwt().jwt(jwtBuilder -> jwtBuilder
+                                        .claim("azp", "payu-backend")
+                                        .claim("preferred_username", "alice")
+                                        .claim("realm_access", java.util.Map.of("roles", java.util.List.of("USER"))))
+                                .authorities(jwtToken -> jwtAuthenticationConverter.convert(jwtToken).getAuthorities())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("DELETE user with wrong azp but service-account-shaped principal is forbidden")
+    void deleteUserWithWrongAzpForbidden() throws Exception {
+        mockMvc.perform(delete("/api/v1/auth/users/user-999")
+                        .with(jwt().jwt(jwtBuilder -> jwtBuilder
+                                        .claim("azp", "some-other-client")
+                                        .claim("preferred_username", "service-account-payu-backend")
+                                        .claim("realm_access", java.util.Map.of("roles", java.util.List.of("USER"))))
+                                .authorities(jwtToken -> jwtAuthenticationConverter.convert(jwtToken).getAuthorities())))
+                .andExpect(status().isForbidden());
     }
 
 }
