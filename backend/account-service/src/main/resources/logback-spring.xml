@@ -10,8 +10,13 @@
     <springProfile name="prod">
         <appender name="AUDIT" class="ch.qos.logback.core.rolling.RollingFileAppender">
             <file>/var/log/payu/audit.log</file>
-            <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
-                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} | %-5level | %logger{36} | %msg%n</pattern>
+            <!-- Loop 168 (LOGGING-AUDIT-APPENDER-MASK-001): same masking layout
+                 wrapping as TEXT_CONSOLE — raw %msg previously wrote PII-rich
+                 security messages unmasked to the audit file. -->
+            <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+                <layout class="id.payu.security.masking.LogbackMaskingFilter">
+                    <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} | %-5level | %logger{36} | %msg%n</pattern>
+                </layout>
             </encoder>
             <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
                 <fileNamePattern>/var/log/payu/audit-%d{yyyy-MM-dd}.log</fileNamePattern>
