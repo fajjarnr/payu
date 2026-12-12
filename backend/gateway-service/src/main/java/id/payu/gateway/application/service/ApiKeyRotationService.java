@@ -12,6 +12,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Map;
 
@@ -147,11 +148,23 @@ public class ApiKeyRotationService {
 
         return cache.get(metadataKey)
             .map(metadata -> {
-                String[] parts = metadata.split(":");
+                // APIKEY-METADATA-COLON-SPLIT-001 fixed (loop 156): '|' delimiter,
+                // right-anchored parse (last two fields are the instants, which
+                // never contain '|'); userId rejoins any leading fields, so a
+                // userId containing '|' still parses. Legacy colon-format entries
+                // yield <3 fields -> failure -> recovered null, exactly as before.
+                String[] parts = metadata.split("\\|", -1);
+                int n = parts.length;
+                if (n < 3) {
+                    // Explicit malformed guard (loop 156 audit): a two-field
+                    // value of two instants would otherwise parse as an
+                    // empty-userId metadata instead of recovering null.
+                    throw new IllegalArgumentException("Malformed API key metadata");
+                }
                 return new ApiKeyMetadata(
-                    parts[0],
-                    Instant.parse(parts[1]),
-                    Instant.parse(parts[2])
+                    String.join("|", Arrays.copyOfRange(parts, 0, n - 2)),
+                    Instant.parse(parts[n - 2]),
+                    Instant.parse(parts[n - 1])
                 );
             })
             .onFailure().recoverWithItem((ApiKeyMetadata) null);
@@ -159,7 +172,7 @@ public class ApiKeyRotationService {
 
     private void storeMetadata(String apiKey, String userId, Instant expiresAt) {
         String metadataKey = API_KEY_METADATA_PREFIX + apiKey;
-        String metadata = String.format("%s:%s:%s",
+        String metadata = String.format("%s|%s|%s",
             userId,
             Instant.now().toString(),
             expiresAt.toString()

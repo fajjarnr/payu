@@ -28,11 +28,9 @@ import static org.mockito.Mockito.when;
  * Characterization of {@link ApiKeyRotationService} (loop 93) with
  * mocked config/cache/lock and synchronous Unis.
  *
- * <p>Pinned production bug (ticketed APIKEY-METADATA-COLON-SPLIT-001):
- * storeMetadata writes "userId:createdIso:expiresIso" where the ISO
- * instants themselves contain colons, while getApiKeyMetadata splits
- * on ':' — production-format metadata therefore always recovers to
- * null. Pinned as-is; no parse-success case exists against current code.
+ * <p>APIKEY-METADATA-COLON-SPLIT-001 FIXED (loop 156): metadata format is
+ * now "userId|createdIso|expiresIso" parsed right-anchored; legacy
+ * colon-format entries still recover to null.
  */
 class ApiKeyRotationServiceTest {
 
@@ -87,10 +85,10 @@ class ApiKeyRotationServiceTest {
 
         assertEquals("apikey:meta:" + key, keys.getAllValues().get(1));
         assertEquals(Duration.ofDays(90), ttls.getAllValues().get(1));
-        // Test-side parse only (prod parser is broken by colon-split, ticketed):
-        // stored format is userId:instant:instant with colons inside instants.
+        // Stored format (loop 156): userId|createdIso|expiresIso — instants carry
+        // ':' internally, hence the '|' delimiter on both writer and reader.
         java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("^user-1:([-\\dT:\\.]+?Z):([-\\dT:\\.]+Z)$")
+                .compile("^user-1\\|([-\\dT:\\.]+Z)\\|([-\\dT:\\.]+Z)$")
                 .matcher(values.getAllValues().get(1));
         assertTrue(m.matches(), values.getAllValues().get(1));
         Instant created = Instant.parse(m.group(1));
@@ -166,12 +164,51 @@ class ApiKeyRotationServiceTest {
     }
 
     @Test
-    void metadataProductionFormatAlwaysRecoversNull() {
+    void metadataPipeFormatParses() {
+        // APIKEY-METADATA-COLON-SPLIT-001 fixed (loop 156): first parse-success
+        // pin for this path; round-trips the real writer format.
+        String stored = "user-1|2026-01-01T10:00:00Z|2026-04-01T10:00:00Z";
+        when(cache.get("apikey:meta:k1")).thenReturn(Uni.createFrom().item(stored));
+
+        assertEquals(new ApiKeyRotationService.ApiKeyMetadata(
+                        "user-1",
+                        java.time.Instant.parse("2026-01-01T10:00:00Z"),
+                        java.time.Instant.parse("2026-04-01T10:00:00Z")),
+                service.getApiKeyMetadata("k1").await().indefinitely());
+    }
+
+    @Test
+    void metadataLegacyColonFormatRecoversNull() {
+        // Legacy decision (loop 156): pre-fix colon entries never parsed and
+        // self-expire via TTL; reader keeps recovering them to null.
         String stored = "user-1:2026-01-01T10:00:00Z:2026-04-01T10:00:00Z";
         when(cache.get("apikey:meta:k1")).thenReturn(Uni.createFrom().item(stored));
 
-        // Colon-split bug: Instant.toString() colons truncate parts -> parse fails -> null.
         assertNull(service.getApiKeyMetadata("k1").await().indefinitely());
+    }
+
+    @Test
+    void metadataUserIdContainingPipeParses() {
+        // Right-anchored parse: last two fields are the instants; a userId
+        // containing '|' rejoins intact (userId charset is unconstrained).
+        String stored = "a|b|2026-01-01T10:00:00Z|2026-04-01T10:00:00Z";
+        when(cache.get("apikey:meta:k2")).thenReturn(Uni.createFrom().item(stored));
+
+        ApiKeyRotationService.ApiKeyMetadata metadata =
+                service.getApiKeyMetadata("k2").await().indefinitely();
+        assertEquals("a|b", metadata.userId());
+        assertEquals(java.time.Instant.parse("2026-01-01T10:00:00Z"), metadata.createdAt());
+        assertEquals(java.time.Instant.parse("2026-04-01T10:00:00Z"), metadata.expiresAt());
+    }
+
+    @Test
+    void metadataTwoInstantsOnlyRecoversNull() {
+        // Audit guard pin (loop 156): two instant fields without a userId
+        // must recover null, not parse as empty-userId metadata.
+        String stored = "2026-01-01T10:00:00Z|2026-04-01T10:00:00Z";
+        when(cache.get("apikey:meta:k3")).thenReturn(Uni.createFrom().item(stored));
+
+        assertNull(service.getApiKeyMetadata("k3").await().indefinitely());
     }
 
     @Test
