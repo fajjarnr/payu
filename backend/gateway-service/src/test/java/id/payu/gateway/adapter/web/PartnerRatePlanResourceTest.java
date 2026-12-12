@@ -32,15 +32,12 @@ import org.mockito.ArgumentCaptor;
 /**
  * Characterization of PartnerRatePlanResource (admin rate-plan endpoints).
  *
- * <p>Pinned quirks (gate loop 96):
+ * <p>Fixed (loop 96 pins, loop 146 fixes):
  * <ul>
- *   <li>RATEPLAN-STATUS-MAPOF-NPE-001: checkPartnerRateLimitStatus builds its
- *       200 body with Map.of(... limitingWindow ...) — the allowAll result has a
- *       null limitingWindow, so the endpoint NPEs for every allowed partner.
- *       Pinned type-only (await rethrows unwrapped).</li>
- *   <li>RATEPLAN-ASSIGN-NULLMSG-NPE-001: assignRatePlan's failure recovery
- *       builds Map.of("error", e.getMessage()) — a messageless exception NPEs
- *       inside the recovery and escapes as a Uni failure instead of the 400.</li>
+ *   <li>RATEPLAN-STATUS-MAPOF-NPE-001: status body is a LinkedHashMap so the
+ *       null limitingWindow of allowed results serializes instead of NPE.</li>
+ *   <li>RATEPLAN-ASSIGN-NULLMSG-NPE-001: assign recovery uses a LinkedHashMap
+ *       so a messageless exception still recovers to 400 (error key, null value).</li>
  *   <li>JAX-RS @DefaultValue is bypassed in direct calls: tests pass the
  *       endpoint explicitly (simulating the container default "/api/v1/accounts").</li>
  *   <li>createRatePlan validates synchronously BEFORE any Uni exists (direct
@@ -294,15 +291,18 @@ class PartnerRatePlanResourceTest {
     }
 
     @Test
-    void assignMessagelessFailureEscapesAsNpe() {
+    void assignMessagelessFailureRecovers400WithNullError() {
         when(service.assignRatePlan(anyString2(), anyString2()))
                 .thenReturn(Uni.createFrom().failure(new IllegalStateException()));
 
- io.smallrye.mutiny.CompositeException thrown = assertThrows(io.smallrye.mutiny.CompositeException.class,
- () -> resource.assignRatePlan(
- new PartnerRatePlanResource.AssignRatePlanRequest("partner-1", "plan-9"))
- .await().indefinitely());
- assertTrue(thrown.getCauses().stream().anyMatch(c -> c instanceof NullPointerException), thrown.getCauses().toString());
+        Response r = resource.assignRatePlan(
+                new PartnerRatePlanResource.AssignRatePlanRequest("partner-1", "plan-9"))
+                .await().indefinitely();
+
+        assertEquals(400, r.getStatus());
+        java.util.LinkedHashMap<String, Object> expected = new java.util.LinkedHashMap<>();
+        expected.put("error", null);
+        assertEquals(expected, r.getEntity());
     }
 
     @Test
@@ -368,13 +368,24 @@ class PartnerRatePlanResourceTest {
     }
 
     @Test
-    void checkStatusAllowAllShapeNpesOnNullLimitingWindow() {
+    void checkStatusAllowAllShape200WithNullLimitingWindowKey() {
         when(service.checkRateLimit("partner-1", "/api/v1/accounts"))
                 .thenReturn(Uni.createFrom().item(PartnerRateLimitService.RateLimitCheck.allowAll()));
 
-        assertThrows(NullPointerException.class,
-                () -> resource.checkPartnerRateLimitStatus("partner-1", "/api/v1/accounts")
-                        .await().indefinitely());
+        Response r = resource.checkPartnerRateLimitStatus("partner-1", "/api/v1/accounts")
+                .await().indefinitely();
+
+        assertEquals(200, r.getStatus());
+        java.util.LinkedHashMap<String, Object> expected = new java.util.LinkedHashMap<>();
+        expected.put("partnerId", "partner-1");
+        expected.put("endpoint", "/api/v1/accounts");
+        expected.put("allowed", true);
+        expected.put("remaining", Long.MAX_VALUE);
+        expected.put("limit", Long.MAX_VALUE);
+        expected.put("current", 0L);
+        expected.put("retryAfter", 0L);
+        expected.put("limitingWindow", null);
+        assertEquals(expected, r.getEntity());
     }
 
     @Test

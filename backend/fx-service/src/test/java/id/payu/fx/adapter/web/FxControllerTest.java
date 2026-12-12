@@ -48,10 +48,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * ConvertCurrencyRequest, @Idempotent/@Audited on create/reverse, and
  * @AuthenticationPrincipal binding (Jwt is mocked directly).
  *
- * <p>Pinned asymmetry (gate loop 103): getConversions reads the account via
- * generic jwt.getClaim("account_id") with NO subject fallback, unlike
- * create/get/reverse which use getClaimAsString + getSubject fallback
- * (BUG-AUTH-013 comment) — ticketed FX-LIST-CLAIM-NO-FALLBACK-001.
+ * <p>Fixed (loop 103 pin, loop 146 fix): getConversions now resolves the
+ * account exactly like create/get/reverse — getClaimAsString("account_id")
+ * with getSubject() fallback (FX-LIST-CLAIM-NO-FALLBACK-001).
  * Ownership check dereferences conversion.getAccountId().equals(...) —
  * null-account persisted conversions are contract-unreachable
  * (nullable=false), so that NPE is excluded; the reachable null-JWT-account
@@ -290,32 +289,31 @@ class FxControllerTest {
     }
 
     @Test
-    void listConversionsUsesGenericClaimWithoutSubjectFallback() {
+    void listConversionsUsesClaimWithSubjectFallbackAvailable() {
         FxConversion mine = conversion(UUID.randomUUID(), "acc-9", ConversionStatus.COMPLETED);
         when(conversionService.getConversionsByAccount("acc-9")).thenReturn(List.of(mine));
-        when(jwt.getClaim("account_id")).thenReturn("acc-9");
-        when(jwt.getSubject()).thenReturn("subject-must-not-be-used");
+        stubJwtAccount("acc-9", "subject-must-not-be-used");
 
         ResponseEntity<ApiResponse<List<FxConversionResponse>>> r = controller.getConversions(jwt);
 
         assertEquals(HttpStatus.OK, r.getStatusCode());
         assertEquals(1, r.getBody().getData().size());
         verify(conversionService).getConversionsByAccount("acc-9");
+        // Claim present: fallback short-circuits, subject never consulted.
         verify(jwt, never()).getSubject();
     }
 
     @Test
-    void listConversionsNullClaimPassesNullToService() {
-        when(jwt.getClaim("account_id")).thenReturn(null);
-        when(jwt.getSubject()).thenReturn("subject-must-not-be-used");
-        when(conversionService.getConversionsByAccount(null)).thenReturn(List.of());
+    void listConversionsNullClaimFallsBackToSubject() {
+        stubJwtAccount(null, "acc-subject");
+        when(conversionService.getConversionsByAccount("acc-subject")).thenReturn(List.of());
 
         ResponseEntity<ApiResponse<List<FxConversionResponse>>> r = controller.getConversions(jwt);
 
         assertEquals(HttpStatus.OK, r.getStatusCode());
         assertTrue(r.getBody().getData().isEmpty());
-        verify(conversionService).getConversionsByAccount(null);
-        verify(jwt, never()).getSubject();
+        verify(conversionService).getConversionsByAccount("acc-subject");
+        verify(jwt).getSubject();
     }
 
     @Test

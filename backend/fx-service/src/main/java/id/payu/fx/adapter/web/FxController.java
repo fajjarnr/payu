@@ -211,7 +211,11 @@ public class FxController extends BaseController {
     public ResponseEntity<ApiResponse<List<FxConversionResponse>>> getConversions(
             @AuthenticationPrincipal Jwt jwt) {
 
-        String accountId = jwt.getClaim("account_id");
+        // BUG-AUTH-013: 'account_id' claim with 'sub' fallback (FX-LIST-CLAIM-NO-FALLBACK-001).
+        String accountId = jwt.getClaimAsString("account_id");
+        if (accountId == null) {
+            accountId = jwt.getSubject();
+        }
         List<FxConversion> conversions = fxConversionService.getConversionsByAccount(accountId);
 
         List<FxConversionResponse> responses = conversions.stream()

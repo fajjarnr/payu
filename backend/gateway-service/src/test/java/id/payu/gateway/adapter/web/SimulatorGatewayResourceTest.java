@@ -2,6 +2,7 @@ package id.payu.gateway.adapter.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -36,13 +37,11 @@ import org.mockito.ArgumentCaptor;
  * annotations are bypassed under direct instantiation and remain IT surface
  * (SimulatorGatewayIntegrationTest); this suite pins the proxy() body logic.
  *
- * <p>Pinned quirks (gate loop 97):
+ * <p>Fixed (loop 97 pin, loop 146 fix):
  * <ul>
- *   <li>SIMULATOR-ERROR-JSON-ESCAPE-001: failure recovery interpolates
- *       throwable.getMessage() raw into the JSON entity — a quote in the
- *       message breaks the JSON. Pinned only for a benign message; the
- *       breakout itself is ticketed, not pinned. A null message renders as
- *       the literal text "null".</li>
+ *   <li>SIMULATOR-ERROR-JSON-ESCAPE-001: failure recovery now returns a
+ *       structured Map entity ({error,message}) so the serializer escapes
+ *       quotes/backslashes; a null message stays a null map value.</li>
  *   <li>Unconfigured-simulator 503 carries NO media type (no .type() call),
  *       while success and recovery responses are APPLICATION_JSON.</li>
  *   <li>SIMULATOR-HEADERS-NULL-GUARD-001: headers.getHeaderString is unguarded
@@ -310,19 +309,39 @@ class SimulatorGatewayResourceTest {
         Response r = resource.bifastStatus("R4", headersWithCorrelation(null)).await().indefinitely();
 
         assertEquals(503, r.getStatus());
-        assertEquals("{\"error\":\"SERVICE_UNAVAILABLE\",\"message\":\"boom\"}", r.getEntity());
+        assertEquals(java.util.Map.of("error", "SERVICE_UNAVAILABLE", "message", "boom"), r.getEntity());
         assertEquals(MediaType.APPLICATION_JSON_TYPE, r.getMediaType());
     }
 
     @Test
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    void upstreamMessagelessFailureRendersLiteralNullInMessage() {
+    void upstreamMessagelessFailureKeepsNullMessageValue() {
         configure("bi-fast", "http://bifast-host:9101");
         when(request.send()).thenReturn(Uni.createFrom().failure(new RuntimeException()));
 
         Response r = resource.bifastStatus("R5", headersWithCorrelation(null)).await().indefinitely();
 
         assertEquals(503, r.getStatus());
-        assertEquals("{\"error\":\"SERVICE_UNAVAILABLE\",\"message\":\"null\"}", r.getEntity());
+        java.util.LinkedHashMap<String, Object> expected = new java.util.LinkedHashMap<>();
+        expected.put("error", "SERVICE_UNAVAILABLE");
+        expected.put("message", null);
+        assertEquals(expected, r.getEntity());
+    }
+
+    @Test
+    void upstreamFailureMessageWithQuoteAndBackslashStaysIntact() {
+        // Breakout probe (loop 97 ticketed, loop 146 fixed at entity level):
+        // the structured entity carries the raw message; JSON escaping is
+        // the serializer's job (wire equivalence is integration surface).
+        configure("bi-fast", "http://bifast-host:9101");
+        String nasty = "say \"hi\" \\ bye\nline2";
+        when(request.send()).thenReturn(Uni.createFrom().failure(new RuntimeException(nasty)));
+
+        Response r = resource.bifastStatus("R6", headersWithCorrelation(null)).await().indefinitely();
+
+        assertEquals(503, r.getStatus());
+        Object entity = r.getEntity();
+        assertTrue(entity instanceof java.util.Map, "entity must be structured, was: " + entity);
+        assertEquals(nasty, ((java.util.Map<?, ?>) entity).get("message"));
+        assertEquals("SERVICE_UNAVAILABLE", ((java.util.Map<?, ?>) entity).get("error"));
     }
 }

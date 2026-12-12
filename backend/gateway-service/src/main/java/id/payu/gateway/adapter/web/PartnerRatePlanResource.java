@@ -24,6 +24,7 @@ import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -175,8 +176,12 @@ public class PartnerRatePlanResource {
             .map(assignment -> Response.status(Response.Status.CREATED).entity(assignment).build())
             .onFailure().recoverWithItem(e -> {
                 Log.errorf(e, "Failed to assign rate plan");
+                // RATEPLAN-ASSIGN-NULLMSG-NPE-001: Map.of rejects null values;
+                // a messageless exception must still recover to 400.
+                Map<String, Object> errorBody = new LinkedHashMap<>();
+                errorBody.put("error", e.getMessage());
                 return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(Map.of("error", e.getMessage()))
+                    .entity(errorBody)
                     .build();
             });
     }
@@ -237,16 +242,21 @@ public class PartnerRatePlanResource {
             @Parameter(description = "Endpoint path") @QueryParam("endpoint") @DefaultValue("/api/v1/accounts") String endpoint) {
 
         return partnerRateLimitService.checkRateLimit(partnerId, endpoint)
-            .map(result -> Response.ok(Map.of(
-                "partnerId", partnerId,
-                "endpoint", endpoint,
-                "allowed", result.allowed(),
-                "remaining", result.remaining(),
-                "limit", result.limit(),
-                "current", result.current(),
-                "retryAfter", result.retryAfter(),
-                "limitingWindow", result.limitingWindow()
-            )).build());
+            .map(result -> {
+                // RATEPLAN-STATUS-MAPOF-NPE-001: allowed shapes carry a null
+                // limitingWindow (allowAll and counted-allowed), which Map.of
+                // rejects with NPE for every non-denied partner.
+                Map<String, Object> body = new LinkedHashMap<>();
+                body.put("partnerId", partnerId);
+                body.put("endpoint", endpoint);
+                body.put("allowed", result.allowed());
+                body.put("remaining", result.remaining());
+                body.put("limit", result.limit());
+                body.put("current", result.current());
+                body.put("retryAfter", result.retryAfter());
+                body.put("limitingWindow", result.limitingWindow());
+                return Response.ok(body).build();
+            });
     }
 
     public record CreateRatePlanRequest(

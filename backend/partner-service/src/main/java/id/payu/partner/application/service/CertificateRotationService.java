@@ -116,6 +116,12 @@ public class CertificateRotationService {
             try {
                 certificateService.generateKeyPairAndStore(partnerId, newValidityDays);
                 LOG.info("Generated new certificate for partner {} (no active cert found)", partnerId);
+            } catch (IllegalArgumentException e) {
+                // CERT-ROTATEALL-IAE-500-001 (auditor must-fix): client-caused
+                // IAEs (e.g. unknown partner from generateKeyPairAndStore) must
+                // reach the controller's 404 branch unwrapped — wrapping them
+                // in RuntimeException would silently turn them back into 500.
+                throw e;
             } catch (Exception e) {
                 LOG.error("Failed to generate certificate for partner " + partnerId, e);
                 throw new RuntimeException("Certificate generation failed", e);

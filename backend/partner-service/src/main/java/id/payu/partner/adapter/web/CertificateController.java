@@ -182,6 +182,10 @@ public class CertificateController extends BaseController {
             response.put("message", "All certificates rotated successfully for partner");
             response.put("partnerId", partnerId);
             return ok(response);
+        } catch (IllegalArgumentException e) {
+            // CERT-ROTATEALL-IAE-500-001: mirror the sibling endpoints — a
+            // client-caused IAE (unknown partner) is 404, not 500.
+            return (ResponseEntity) notFound(e.getMessage());
         } catch (Exception e) {
             log.error("Failed to rotate all certificates for partner", e);
             return (ResponseEntity) internalError(e.getMessage());

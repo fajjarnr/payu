@@ -34,9 +34,8 @@ import org.springframework.http.ResponseEntity;
  * class-level @PreAuthorize and @RequestParam defaults are container surface
  * and are NOT claimed here. Pinned quirks (gate loop 100):
  * <ul>
- *   <li>CERT-ROTATEALL-IAE-500-001: rotateAllCertificates has no
- *       IllegalArgumentException branch (unlike add/generate/rotate) — an IAE
- *       surfaces as 500 INTERNAL_ERROR. Pinned as-is + ticketed P2.</li>
+ *   <li>CERT-ROTATEALL-IAE-500-001 fixed (loop 146): rotateAllCertificates
+ *       now catches IllegalArgumentException -> 404 like its siblings.</li>
  *   <li>addCertificate generic Exception -> 400 CERTIFICATE_INVALID, while
  *       generate/rotate generic -> 500 INTERNAL_ERROR (asymmetry pinned).</li>
  *   <li>2-arg notFound formats "%s with identifier '%s' not found", producing
@@ -283,13 +282,19 @@ class CertificateControllerTest {
     }
 
     @Test
- void rotateAllIllegalArgumentSurfaces500PinnedAsymmetry() throws Exception {
+ void rotateAllIllegalArgument404LikeSiblingsGenericStill500() throws Exception {
         org.mockito.Mockito.doThrow(new IllegalArgumentException("partner missing"))
                 .when(rotationService).rotateCertificateForPartner(any(), any(Integer.class));
         ResponseEntity<ApiResponse<Map<String, Object>>> r = controller.rotateAllCertificates(7L, 90);
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, r.getStatusCode());
-        assertEquals("INTERNAL_ERROR", r.getBody().getError().getCode());
+        assertEquals(HttpStatus.NOT_FOUND, r.getStatusCode());
+        assertEquals("NOT_FOUND", r.getBody().getError().getCode());
         assertEquals("partner missing", r.getBody().getError().getMessage());
+
+        org.mockito.Mockito.doThrow(new IllegalStateException("hsm down"))
+                .when(rotationService).rotateCertificateForPartner(any(), any(Integer.class));
+        ResponseEntity<ApiResponse<Map<String, Object>>> generic = controller.rotateAllCertificates(7L, 90);
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, generic.getStatusCode());
+        assertEquals("INTERNAL_ERROR", generic.getBody().getError().getCode());
     }
 
     // ---------- delete / deactivate ----------

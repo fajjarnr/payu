@@ -21,6 +21,8 @@ import org.eclipse.microprofile.faulttolerance.Timeout;
 import io.smallrye.common.annotation.Blocking;
 import java.net.URI;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Gateway proxy for simulator services.
@@ -187,9 +189,14 @@ public class SimulatorGatewayResource {
             return builder.build();
         }).onFailure().recoverWithItem(throwable -> {
             Log.errorf(throwable, "Error proxying to %s", simulator);
+            // SIMULATOR-ERROR-JSON-ESCAPE-001: structured entity so the JSON
+            // serializer escapes quotes/backslashes/control chars instead of
+            // interpolating the raw throwable message into JSON text.
+            Map<String, Object> errorBody = new LinkedHashMap<>();
+            errorBody.put("error", "SERVICE_UNAVAILABLE");
+            errorBody.put("message", throwable.getMessage());
             return Response.status(503)
-                .entity("{\"error\":\"SERVICE_UNAVAILABLE\",\"message\":\"" + 
-                        throwable.getMessage() + "\"}")
+                .entity(errorBody)
                 .type(MediaType.APPLICATION_JSON)
                 .build();
         });

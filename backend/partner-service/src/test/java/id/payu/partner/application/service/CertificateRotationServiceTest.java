@@ -189,6 +189,20 @@ public class CertificateRotationServiceTest {
     }
 
     @Test
+    public void testRotateCertificateForPartner_UnknownPartnerIAEPropagatesUnwrapped() throws Exception {
+        // Auditor must-fix (CERT-ROTATEALL-IAE-500-001): the generate-time IAE
+        // for an unknown partner must propagate as IAE (controller maps it to
+        // 404), not wrapped in RuntimeException("Certificate generation failed").
+        when(certificateRepository.findByPartnerId(99L)).thenReturn(List.of());
+        when(certificateService.generateKeyPairAndStore(99L, 90))
+                .thenThrow(new IllegalArgumentException("PartnerEntity not found with id: 99"));
+
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> rotationService.rotateCertificateForPartner(99L, 90));
+        assertEquals("PartnerEntity not found with id: 99", thrown.getMessage());
+    }
+
+    @Test
     public void testShouldRotateCertificate_Expired() {
         testCertificate.setValidTo(LocalDateTime.now().minusDays(1));
 
