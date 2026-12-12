@@ -103,7 +103,15 @@ public class SecurityConfig {
     @Order(3)
     public SecurityFilterChain jwtSecurityFilterChain(HttpSecurity http,
                                                       @Autowired(required = false) DPoPFilter dpopFilter,
-                                                      @Autowired(required = false) DPoPBearerTokenResolver dpopResolver) throws Exception {
+                                                      @Autowired(required = false) DPoPBearerTokenResolver dpopResolver,
+                                                      org.springframework.beans.factory.ObjectProvider<org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter> jwtConverterProvider) throws Exception {
+        // Loop 177 (AUTH-CONVERTER-002): wire the starter converter EXPLICITLY.
+        // Spring Security 7.1's JwtConfigurer would otherwise fall back to the
+        // context JwtAuthenticationConverter bean implicitly (security-starter's
+        // KeycloakJwtAutoConfiguration) — correct at runtime, but invisible here
+        // and misread as a bypass twice (loops 5/177). Mirrors
+        // WebSecurityAutoConfiguration's explicit wiring for the other services.
+        var jwtConverter = jwtConverterProvider.getIfAvailable();
         http
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -116,7 +124,11 @@ public class SecurityConfig {
                 if (dpopResolver != null) {
                     oauth2.bearerTokenResolver(dpopResolver);
                 }
-                oauth2.jwt(jwt -> {});
+                oauth2.jwt(jwt -> {
+                    if (jwtConverter != null) {
+                        jwt.jwtAuthenticationConverter(jwtConverter);
+                    }
+                });
             })
             .addFilterBefore(securityHeadersFilter(), SecurityContextHolderFilter.class);
         if (dpopFilter != null) {

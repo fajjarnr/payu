@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import id.payu.security.keycloak.KeycloakJwtAutoConfiguration;
 import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
 import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterAutoConfiguration;
 import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
@@ -20,6 +21,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -54,13 +59,20 @@ class SecurityConfigTest {
     @ImportAutoConfiguration({
             WebMvcAutoConfiguration.class,
             SecurityAutoConfiguration.class,
-            SecurityFilterAutoConfiguration.class
+            SecurityFilterAutoConfiguration.class,
+            // Loop 177: prod gets the starter converter bean via this
+            // auto-configuration being on the classpath (auth-service
+            // depends on security-starter); test context must match prod.
+            KeycloakJwtAutoConfiguration.class
     })
     static class TestConfig {
     }
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter jwtAuthenticationConverter;
 
     @MockitoBean
     private KeycloakService keycloakService;
@@ -176,4 +188,51 @@ class SecurityConfigTest {
         mockMvc.perform(get("/actuator/nonexistent"))
                 .andExpect(status().isUnauthorized());
     }
+    // ---- Loop 177: realm-role converter parity (AUTH-CONVERTER-002) ----
+    // NOTE: MockMvc jwt() installs the SecurityContext directly, bypassing
+    // BearerTokenAuthenticationFilter; authorities() below invokes the real
+    // context converter bean, so these pin converter + @PreAuthorize, not
+    // SecurityConfig's explicit JwtConfigurer wiring (fallback-identical).
+
+    @Test
+    @DisplayName("DELETE user with realm ADMIN role succeeds (starter converter)")
+    void deleteUserWithRealmAdminSucceeds() throws Exception {
+        mockMvc.perform(delete("/api/v1/auth/users/user-123")
+                        .with(jwt().jwt(jwtBuilder -> jwtBuilder
+                                        .claim("realm_access", java.util.Map.of("roles", java.util.List.of("ADMIN"))))
+                                .authorities(jwtToken -> jwtAuthenticationConverter.convert(jwtToken).getAuthorities())))
+                .andExpect(status().isOk());
+        verify(keycloakService).deleteUser("user-123");
+    }
+
+    @Test
+    @DisplayName("DELETE user with realm USER role is forbidden")
+    void deleteUserWithRealmUserForbidden() throws Exception {
+        mockMvc.perform(delete("/api/v1/auth/users/user-123")
+                        .with(jwt().jwt(jwtBuilder -> jwtBuilder
+                                        .claim("realm_access", java.util.Map.of("roles", java.util.List.of("USER"))))
+                                .authorities(jwtToken -> jwtAuthenticationConverter.convert(jwtToken).getAuthorities())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("DELETE user without token is unauthorized")
+    void deleteUserWithoutTokenUnauthorized() throws Exception {
+        mockMvc.perform(delete("/api/v1/auth/users/user-123"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Context JwtAuthenticationConverter derives ROLE_ADMIN from realm_access")
+    void jwtConverterBeanDerivesRoleAdminFromRealmAccess() {
+        var jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("loop177-token")
+                .header("alg", "none")
+                .claim("realm_access", java.util.Map.of("roles", java.util.List.of("ADMIN")))
+                .build();
+
+        assertThat(jwtAuthenticationConverter.convert(jwt).getAuthorities())
+                .extracting("authority")
+                .contains("ROLE_ADMIN");
+    }
+
 }
