@@ -194,7 +194,11 @@ public class TransactionService implements TransactionUseCase {
         }
     }
     @Override
-    public long countAccountTransactions(UUID accountId, String userId) {
-        return transactionPersistencePort.countByAccountId(accountId);
+    public long countAccountTransactions(GetAccountTransactionsQuery query) {
+        // No ownership verify here (pre-existing): the controller always calls
+        // the verified list query first with the same query object (loop 159).
+        return transactionPersistencePort.countByAccountIdFiltered(
+                UUID.fromString(query.accountId()), query.status(), query.type(),
+                query.startDate(), query.endDate());
     }
 }

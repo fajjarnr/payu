@@ -119,5 +119,6 @@ public interface TransactionUseCase {
                 accountId.toString(), userId, page, size);
         return getAccountTransactions(query);
     }
-    long countAccountTransactions(UUID accountId, String userId);
+    /** Filtered count (loop 159): predicates identical to the list query. */
+    long countAccountTransactions(GetAccountTransactionsQuery query);
 }

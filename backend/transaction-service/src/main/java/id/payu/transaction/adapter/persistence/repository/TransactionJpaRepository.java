@@ -53,6 +53,30 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
                                        org.springframework.data.domain.Pageable pageable);
 
     /**
+     * Filtered variant (loop 159): null params disable their predicate; date
+     * bounds inclusive. No ORDER BY — the Pageable sort governs (whitelisted
+     * by the query handler to createdAt/amountValue/status).
+     */
+    @Query("SELECT t FROM TransactionEntity t WHERE (t.senderAccountId = :accountId OR t.recipientAccountId = :accountId) "
+            + "AND (:status IS NULL OR t.status = :status) "
+            + "AND (:type IS NULL OR t.type = :type) "
+            + "AND (:startDate IS NULL OR t.createdAt >= :startDate) "
+            + "AND (:endDate IS NULL OR t.createdAt <= :endDate)")
+    List<TransactionEntity> findByAccountIdFiltered(@Param("accountId") UUID accountId,
+            @Param("status") TransactionStatus status, @Param("type") TransactionType type,
+            @Param("startDate") java.time.Instant startDate, @Param("endDate") java.time.Instant endDate,
+            org.springframework.data.domain.Pageable pageable);
+
+    @Query("SELECT COUNT(t) FROM TransactionEntity t WHERE (t.senderAccountId = :accountId OR t.recipientAccountId = :accountId) "
+            + "AND (:status IS NULL OR t.status = :status) "
+            + "AND (:type IS NULL OR t.type = :type) "
+            + "AND (:startDate IS NULL OR t.createdAt >= :startDate) "
+            + "AND (:endDate IS NULL OR t.createdAt <= :endDate)")
+    long countByAccountIdFiltered(@Param("accountId") UUID accountId,
+            @Param("status") TransactionStatus status, @Param("type") TransactionType type,
+            @Param("startDate") java.time.Instant startDate, @Param("endDate") java.time.Instant endDate);
+
+    /**
      * Keyset cursor pagination for account transactions (ARCH-PAGE-001).
      * Avoids O(N) offset scan overhead on large transaction history datasets.
      */

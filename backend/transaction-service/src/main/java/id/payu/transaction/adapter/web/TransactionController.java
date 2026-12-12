@@ -12,6 +12,9 @@ import id.payu.api.common.response.ApiResponse;
 import id.payu.api.common.response.PaginationInfo;
 import id.payu.commons.idempotency.Idempotent;
 import id.payu.transaction.application.cqrs.command.InitiateTransferCommand;
+import id.payu.transaction.application.cqrs.query.GetAccountTransactionsQuery;
+import id.payu.transaction.domain.model.TransactionStatus;
+import id.payu.transaction.domain.model.TransactionType;
 import id.payu.transaction.application.cqrs.command.InitiateTransferCommandResult;
 import id.payu.transaction.adapter.persistence.entity.TransactionEntity;
 import id.payu.transaction.domain.port.in.TransactionUseCase;
@@ -37,6 +40,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -45,6 +50,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import id.payu.security.annotation.AuditOperation;
@@ -115,6 +121,38 @@ public class TransactionController extends BaseController {
     }
 
     /**
+     * Parses the advertised {@code sort=field,dir} param (loop 159). Blank
+     * means the JPA legacy default {@code createdAt,desc}. Whitelist of
+     * entity properties {@code createdAt, amountValue, status} plus the
+     * documented {@code amount} alias → {@code amountValue}. The handler
+     * re-validates the same property set for direct query callers.
+     * {@code BaseController.createPageable} is deliberately not used for
+     * sort parsing (it treats the whole "field,dir" string as a field).
+     */
+    private Sort parseSort(String sort) {
+        if (sort == null || sort.isBlank()) {
+            return Sort.by(Sort.Direction.DESC, ApiConstants.DEFAULT_SORT_FIELD);
+        }
+        String[] parts = sort.split(",", 2);
+        String field = parts[0].trim();
+        String direction = parts.length > 1 ? parts[1].trim() : ApiConstants.DEFAULT_SORT_DIRECTION;
+        boolean ascending;
+        if ("asc".equalsIgnoreCase(direction)) {
+            ascending = true;
+        } else if ("desc".equalsIgnoreCase(direction)) {
+            ascending = false;
+        } else {
+            throw new IllegalArgumentException("Invalid sort direction: " + direction);
+        }
+        String property = switch (field) {
+            case "amount" -> "amountValue";
+            case "createdAt", "amountValue", "status" -> field;
+            default -> throw new IllegalArgumentException("Unsupported sort field: " + field);
+        };
+        return Sort.by(ascending ? Sort.Direction.ASC : Sort.Direction.DESC, property);
+    }
+
+    /**
      * List transactions for the authenticated user or by accountId query parameter.
      */
     @GetMapping
@@ -133,34 +171,42 @@ public class TransactionController extends BaseController {
             @Parameter(description = "Number of items per page (max 100)", example = "20")
             @RequestParam(defaultValue = "20") @Max(value = 100, message = "Page size must not exceed 100") int size,
 
-            @Parameter(description = "Sort field and direction (e.g., createdAt,desc)", example = "amount,asc")
+            @Parameter(description = "Sort field and direction (e.g., createdAt,desc; fields: createdAt, amount (alias of amountValue), amountValue, status)", example = "amount,asc")
             @RequestParam(required = false) String sort,
 
             @Parameter(description = "Filter by transaction status")
-            @RequestParam(required = false) String status,
+            @RequestParam(required = false) TransactionStatus status,
 
-            @Parameter(description = "Filter by start date (ISO 8601)")
-            @RequestParam(required = false) String startDate,
+            @Parameter(description = "Filter by start date (ISO 8601 instant, inclusive)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant startDate,
 
-            @Parameter(description = "Filter by end date (ISO 8601)")
-            @RequestParam(required = false) String endDate
+            @Parameter(description = "Filter by end date (ISO 8601 instant, inclusive)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant endDate,
+
+            @Parameter(description = "Filter by transaction type")
+            @RequestParam(required = false) TransactionType type
     ) {
         try {
             String userId = extractUserScopeId();
             UUID effectiveAccountId = accountId != null ? accountId : UUID.fromString(extractUserId());
-            var pageable = createPageable(page, size, sort, ApiConstants.DEFAULT_SORT_DIRECTION);
-            List<TransactionEntity> transactions = transactionUseCase.getAccountTransactions(
-                    effectiveAccountId, userId, pageable.getPageNumber(), pageable.getPageSize());
+            var clamp = createPageable(page, size, null, null);
+            // TXN-LIST-FILTER-UNUSED-001 fixed (loop 159): filters + parsed sort
+            // forwarded in ONE query object shared by list and count.
+            var query = new GetAccountTransactionsQuery(
+                    effectiveAccountId.toString(), userId, clamp.getPageNumber(), clamp.getPageSize(),
+                    status, type, startDate, endDate, parseSort(sort));
+            List<TransactionEntity> transactions = transactionUseCase.getAccountTransactions(query);
+            long totalElements = transactionUseCase.countAccountTransactions(query);
             List<TransactionResponse> responseList = transactions.stream()
                     .map(TransactionResponse::from).toList();
             PaginationInfo pagination = PaginationInfo.builder()
-                    .page(pageable.getPageNumber())
-                    .size(pageable.getPageSize())
-                    .totalElements(transactionUseCase.countAccountTransactions(effectiveAccountId, userId))
-                    .totalPages(transactions.size() < pageable.getPageSize() ? 1 :
-                            (int) Math.ceil((double) transactions.size() / pageable.getPageSize()))
-                    .hasNext(transactions.size() >= pageable.getPageSize())
-                    .hasPrevious(pageable.getPageNumber() > 0)
+                    .page(query.page())
+                    .size(query.size())
+                    .totalElements(totalElements)
+                    .totalPages(totalElements == 0 ? 1 :
+                            (int) Math.ceil((double) totalElements / query.size()))
+                    .hasNext((long) (query.page() + 1) * query.size() < totalElements)
+                    .hasPrevious(query.page() > 0)
                     .build();
             return ResponseEntity.ok(ApiResponse.success(responseList, pagination));
         } catch (BusinessException e) {
@@ -369,17 +415,20 @@ public class TransactionController extends BaseController {
             @Parameter(description = "Number of items per page (max 100)", example = "20")
             @RequestParam(defaultValue = "20") @Max(value = 100, message = "Page size must not exceed 100") int size,
 
-            @Parameter(description = "Sort field and direction (e.g., createdAt,desc)", example = "amount,asc")
+            @Parameter(description = "Sort field and direction (e.g., createdAt,desc; fields: createdAt, amount (alias of amountValue), amountValue, status)", example = "amount,asc")
             @RequestParam(required = false) String sort,
 
             @Parameter(description = "Filter by transaction status")
-            @RequestParam(required = false) String status,
+            @RequestParam(required = false) TransactionStatus status,
 
-            @Parameter(description = "Filter by start date (ISO 8601)")
-            @RequestParam(required = false) String startDate,
+            @Parameter(description = "Filter by start date (ISO 8601 instant, inclusive)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant startDate,
 
-            @Parameter(description = "Filter by end date (ISO 8601)")
-            @RequestParam(required = false) String endDate
+            @Parameter(description = "Filter by end date (ISO 8601 instant, inclusive)")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant endDate,
+
+            @Parameter(description = "Filter by transaction type")
+            @RequestParam(required = false) TransactionType type
     ) {
         try {
             String userId = extractUserScopeId();
@@ -389,29 +438,29 @@ public class TransactionController extends BaseController {
             // but we add an explicit log for audit trail.
             log.info("User {} requesting transactions for account {}", userId, accountId);
 
-            // Create pageable from parameters
-            var pageable = createPageable(page, size, sort, ApiConstants.DEFAULT_SORT_DIRECTION);
+            // Clamp page/size via shared helper; sort + filters forwarded in
+            // ONE query object shared by list and count (loop 159).
+            var clamp = createPageable(page, size, null, null);
+            var query = new GetAccountTransactionsQuery(
+                    accountId.toString(), userId, clamp.getPageNumber(), clamp.getPageSize(),
+                    status, type, startDate, endDate, parseSort(sort));
 
             // Get transactions (UseCase validates userId ownership)
-            List<TransactionEntity> transactions = transactionUseCase.getAccountTransactions(
-                    accountId,
-                    userId,
-                    pageable.getPageNumber(),
-                    pageable.getPageSize()
-            );
+            List<TransactionEntity> transactions = transactionUseCase.getAccountTransactions(query);
+            long totalElements = transactionUseCase.countAccountTransactions(query);
 
             // BUG-BE-135 + BUG-BE-137 FIX: Map to DTOs and include pagination info
             List<TransactionResponse> responseList = transactions.stream()
                     .map(TransactionResponse::from)
                     .toList();
             PaginationInfo pagination = PaginationInfo.builder()
-                    .page(pageable.getPageNumber())
-                    .size(pageable.getPageSize())
-                    .totalElements(transactionUseCase.countAccountTransactions(accountId, userId))
-                    .totalPages(transactions.size() < pageable.getPageSize() ? 1 :
-                            (int) Math.ceil((double) transactions.size() / pageable.getPageSize()))
-                    .hasNext(transactions.size() >= pageable.getPageSize())
-                    .hasPrevious(pageable.getPageNumber() > 0)
+                    .page(query.page())
+                    .size(query.size())
+                    .totalElements(totalElements)
+                    .totalPages(totalElements == 0 ? 1 :
+                            (int) Math.ceil((double) totalElements / query.size()))
+                    .hasNext((long) (query.page() + 1) * query.size() < totalElements)
+                    .hasPrevious(query.page() > 0)
                     .build();
             return ResponseEntity.ok(ApiResponse.success(responseList, pagination));
         } catch (BusinessException e) {

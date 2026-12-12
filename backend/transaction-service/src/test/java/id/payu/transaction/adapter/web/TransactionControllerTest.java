@@ -20,6 +20,7 @@ import id.payu.api.common.exception.BusinessException;
 import id.payu.api.common.response.ApiResponse;
 import id.payu.api.common.response.PaginationInfo;
 import id.payu.transaction.adapter.persistence.entity.TransactionEntity;
+import id.payu.transaction.application.cqrs.query.GetAccountTransactionsQuery;
 import id.payu.transaction.application.cqrs.command.InitiateTransferCommand;
 import id.payu.transaction.application.cqrs.command.InitiateTransferCommandResult;
 import id.payu.transaction.application.service.AccountTransactionSummaryService;
@@ -65,10 +66,11 @@ import org.springframework.web.client.ResourceAccessException;
  * and the deprecated default-method delegation inside TransactionUseCase
  * (stubs target the overloads the controller actually invokes).
  *
- * <p>Pinned quirks: pagination totalPages/hasNext derive from the RETURNED
- * LIST size, not totalElements (count is a separate call after a successful
- * get); status/startDate/endDate filters and the parsed sort are accepted
- * but never reach the useCase (ticket TXN-LIST-FILTER-UNUSED-001);
+ * <p>Pinned quirks: pagination totalPages/hasNext derive from the FILTERED
+ * totalElements count (loop 159: one query object shared by list and
+ * count); status/type/startDate/endDate filters and the parsed,
+ * whitelisted sort are forwarded to the useCase
+ * (TXN-LIST-FILTER-UNUSED-001 fixed);
  * createPageable clamps size to [1,100] and lets negative page throw from
  * PageRequest.of; initiateTransfer both-null Jwt NPEs inside
  * InitiateTransferCommand's compact constructor before the useCase (the
@@ -168,12 +170,12 @@ class TransactionControllerTest {
     @Test
     void listParamPresentNonUuidClaimNeverParsedScopeIsSubject() {
         authenticate(jwt(SUBJECT_UUID.toString(), "acct-001"));
-        when(useCase.getAccountTransactions(eq(ACCOUNT_PARAM), eq(SUBJECT_UUID.toString()), eq(0), eq(20)))
+        when(useCase.getAccountTransactions(any(GetAccountTransactionsQuery.class)))
                 .thenReturn(entities(2));
-        when(useCase.countAccountTransactions(ACCOUNT_PARAM, SUBJECT_UUID.toString())).thenReturn(42L);
+        when(useCase.countAccountTransactions(any(GetAccountTransactionsQuery.class))).thenReturn(42L);
 
         ResponseEntity<ApiResponse<List<TransactionResponse>>> r =
-                controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null);
+                controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null, null);
 
         assertEquals(HttpStatus.OK, r.getStatusCode());
         assertEquals(2, r.getBody().getData().size());
@@ -182,35 +184,40 @@ class TransactionControllerTest {
         assertEquals(0, p.getPage());
         assertEquals(20, p.getSize());
         assertEquals(42L, p.getTotalElements());
-        assertEquals(1, p.getTotalPages());
-        assertFalse(p.isHasNext());
+        // Loop 159: pagination derives from filtered count (42/20 -> 3 pages),
+        // not from the returned list size (was 1).
+        assertEquals(3, p.getTotalPages());
+        assertTrue(p.isHasNext());
         assertFalse(p.isHasPrevious());
     }
 
     @Test
     void listParamAbsentClaimIsAccountScopeIsSubjectAsymmetry() {
         authenticate(jwt(SUBJECT_UUID.toString(), CLAIM_ACCOUNT.toString()));
-        when(useCase.getAccountTransactions(eq(CLAIM_ACCOUNT), eq(SUBJECT_UUID.toString()), eq(0), eq(20)))
+        when(useCase.getAccountTransactions(any(GetAccountTransactionsQuery.class)))
                 .thenReturn(entities(1));
-        when(useCase.countAccountTransactions(CLAIM_ACCOUNT, SUBJECT_UUID.toString())).thenReturn(1L);
+        when(useCase.countAccountTransactions(any(GetAccountTransactionsQuery.class))).thenReturn(1L);
 
-        controller.listTransactions(null, 0, 20, null, null, null, null);
+        controller.listTransactions(null, 0, 20, null, null, null, null, null);
 
-        verify(useCase).getAccountTransactions(CLAIM_ACCOUNT, SUBJECT_UUID.toString(), 0, 20);
+        var captor = org.mockito.ArgumentCaptor.forClass(GetAccountTransactionsQuery.class);
+        verify(useCase).getAccountTransactions(captor.capture());
+        assertEquals(CLAIM_ACCOUNT.toString(), captor.getValue().accountId());
+        assertEquals(SUBJECT_UUID.toString(), captor.getValue().userId());
     }
 
     @Test
     void listParamAbsentNonUuidClaimIAEPropagatesUseCaseNever() {
         authenticate(jwt(SUBJECT_UUID.toString(), "not-a-uuid"));
         assertThrows(IllegalArgumentException.class,
-                () -> controller.listTransactions(null, 0, 20, null, null, null, null));
+                () -> controller.listTransactions(null, 0, 20, null, null, null, null, null));
         verifyNoInteractions(useCase);
     }
 
     @Test
     void listNoAuthISEPropagatesNotCaughtAs404() {
         IllegalStateException thrown = assertThrows(IllegalStateException.class,
-                () -> controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null));
+                () -> controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null, null));
         assertEquals("No valid JWT authentication found", thrown.getMessage());
         verifyNoInteractions(useCase);
     }
@@ -219,51 +226,56 @@ class TransactionControllerTest {
     void listBusinessException404CountNeverCalled() {
         authenticate(jwt(SUBJECT_UUID.toString(), null));
         doThrow(new BusinessException("TXN_404", "gone"))
-                .when(useCase).getAccountTransactions(any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
+                .when(useCase).getAccountTransactions(any(GetAccountTransactionsQuery.class));
 
         ResponseEntity<ApiResponse<List<TransactionResponse>>> r =
-                controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null);
+                controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null, null);
 
         assertEquals(HttpStatus.NOT_FOUND, r.getStatusCode());
         assertEquals("TXN_404", r.getBody().getError().getCode());
         assertEquals("gone", r.getBody().getError().getMessage());
-        verify(useCase, never()).countAccountTransactions(any(), any());
+        verify(useCase, never()).countAccountTransactions(any(GetAccountTransactionsQuery.class));
     }
 
     @Test
-    void listPaginationFullPageHasNextTrueTotalPagesOne() {
+    void listPaginationFullPageHasNextFalseTotalPagesOne() {
+        // Loop 159 flip: full page with count == size is the LAST page.
         authenticate(jwt(SUBJECT_UUID.toString(), null));
-        when(useCase.getAccountTransactions(any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+        when(useCase.getAccountTransactions(any(GetAccountTransactionsQuery.class)))
                 .thenReturn(entities(20));
-        when(useCase.countAccountTransactions(any(), any())).thenReturn(20L);
+        when(useCase.countAccountTransactions(any(GetAccountTransactionsQuery.class))).thenReturn(20L);
 
         ResponseEntity<ApiResponse<List<TransactionResponse>>> r =
-                controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null);
+                controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null, null);
 
         PaginationInfo p = r.getBody().getPagination();
         assertEquals(1, p.getTotalPages());
-        assertTrue(p.isHasNext());
+        assertFalse(p.isHasNext());
     }
 
     @Test
-    void listPaginationOversizedListQuirkAndEmptyList() {
+    void listPaginationDerivedFromCountAndEmptyList() {
         authenticate(jwt(SUBJECT_UUID.toString(), null));
-        when(useCase.getAccountTransactions(any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+        when(useCase.getAccountTransactions(any(GetAccountTransactionsQuery.class)))
                 .thenReturn(entities(25));
-        when(useCase.countAccountTransactions(any(), any())).thenReturn(25L);
+        when(useCase.countAccountTransactions(any(GetAccountTransactionsQuery.class))).thenReturn(25L);
 
         ResponseEntity<ApiResponse<List<TransactionResponse>>> oversized =
-                controller.listTransactions(ACCOUNT_PARAM, 1, 20, null, null, null, null);
-        // totalPages derives from LIST size (25/20 -> 2), PaginationInfo.size stays pageable size
+                controller.listTransactions(ACCOUNT_PARAM, 1, 20, null, null, null, null, null);
+        // Loop 159: pagination derives from filtered count (25/20 -> 2 pages),
+        // PaginationInfo.size stays the requested page size.
         assertEquals(2, oversized.getBody().getPagination().getTotalPages());
         assertEquals(20, oversized.getBody().getPagination().getSize());
-        assertTrue(oversized.getBody().getPagination().isHasNext());
+        // Page 1 of 2 (25 items, size 20) is the last page: (1+1)*20 !< 25.
+        // (Legacy list-size semantics wrongly reported hasNext=true here.)
+        assertFalse(oversized.getBody().getPagination().isHasNext());
         assertTrue(oversized.getBody().getPagination().isHasPrevious());
 
-        when(useCase.getAccountTransactions(any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+        when(useCase.getAccountTransactions(any(GetAccountTransactionsQuery.class)))
                 .thenReturn(List.of());
+        when(useCase.countAccountTransactions(any(GetAccountTransactionsQuery.class))).thenReturn(0L);
         ResponseEntity<ApiResponse<List<TransactionResponse>>> empty =
-                controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null);
+                controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null, null);
         assertEquals(1, empty.getBody().getPagination().getTotalPages());
         assertFalse(empty.getBody().getPagination().isHasNext());
     }
@@ -271,35 +283,67 @@ class TransactionControllerTest {
     @Test
     void listSizeClampsToOneAndHundredPageNegativeThrows() {
         authenticate(jwt(SUBJECT_UUID.toString(), null));
-        when(useCase.getAccountTransactions(any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+        when(useCase.getAccountTransactions(any(GetAccountTransactionsQuery.class)))
                 .thenReturn(List.of());
-        when(useCase.countAccountTransactions(any(), any())).thenReturn(0L);
+        when(useCase.countAccountTransactions(any(GetAccountTransactionsQuery.class))).thenReturn(0L);
 
-        controller.listTransactions(ACCOUNT_PARAM, 0, 0, null, null, null, null);
-        verify(useCase).getAccountTransactions(ACCOUNT_PARAM, SUBJECT_UUID.toString(), 0, 1);
+        controller.listTransactions(ACCOUNT_PARAM, 0, 0, null, null, null, null, null);
+        controller.listTransactions(ACCOUNT_PARAM, 0, 101, null, null, null, null, null);
 
-        controller.listTransactions(ACCOUNT_PARAM, 0, 101, null, null, null, null);
-        verify(useCase).getAccountTransactions(ACCOUNT_PARAM, SUBJECT_UUID.toString(), 0, 100);
+        var captor = org.mockito.ArgumentCaptor.forClass(GetAccountTransactionsQuery.class);
+        verify(useCase, times(2)).getAccountTransactions(captor.capture());
+        assertEquals(1, captor.getAllValues().get(0).size());
+        assertEquals(100, captor.getAllValues().get(1).size());
 
         assertThrows(IllegalArgumentException.class,
-                () -> controller.listTransactions(ACCOUNT_PARAM, -1, 20, null, null, null, null));
-        verify(useCase, times(2)).getAccountTransactions(any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
+                () -> controller.listTransactions(ACCOUNT_PARAM, -1, 20, null, null, null, null, null));
+        verify(useCase, times(2)).getAccountTransactions(any(GetAccountTransactionsQuery.class));
     }
 
     @Test
-    void listFiltersAndSortNeverReachUseCaseTicketed() {
+    void listFiltersAndSortReachUseCaseAndCountSharesQuery() {
+        // TXN-LIST-FILTER-UNUSED-001 fixed (loop 159): filters + parsed sort
+        // forwarded in one query object shared identically by list and count.
         authenticate(jwt(SUBJECT_UUID.toString(), null));
-        when(useCase.getAccountTransactions(any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
-                .thenReturn(List.of());
-        when(useCase.countAccountTransactions(any(), any())).thenReturn(0L);
+        when(useCase.getAccountTransactions(any(GetAccountTransactionsQuery.class)))
+                .thenReturn(entities(1));
+        when(useCase.countAccountTransactions(any(GetAccountTransactionsQuery.class))).thenReturn(1L);
 
-        controller.listTransactions(ACCOUNT_PARAM, 0, 20, "amount,asc", "COMPLETED",
-                "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z");
-        controller.listTransactions(ACCOUNT_PARAM, 0, 20, "garbage-sort", "FAILED", null, null);
+        controller.listTransactions(ACCOUNT_PARAM, 0, 20, "amount,asc",
+                TransactionStatus.COMPLETED,
+                java.time.Instant.parse("2026-01-01T00:00:00Z"),
+                java.time.Instant.parse("2026-02-01T00:00:00Z"),
+                TransactionType.BIFAST_TRANSFER);
 
-        // TXN-LIST-FILTER-UNUSED-001: identical useCase arguments for both calls
-        verify(useCase, times(2)).getAccountTransactions(
-                eq(ACCOUNT_PARAM), eq(SUBJECT_UUID.toString()), eq(0), eq(20));
+        var getCaptor = org.mockito.ArgumentCaptor.forClass(GetAccountTransactionsQuery.class);
+        var countCaptor = org.mockito.ArgumentCaptor.forClass(GetAccountTransactionsQuery.class);
+        verify(useCase).getAccountTransactions(getCaptor.capture());
+        verify(useCase).countAccountTransactions(countCaptor.capture());
+        assertSame(getCaptor.getValue(), countCaptor.getValue());
+
+        GetAccountTransactionsQuery q = getCaptor.getValue();
+        assertEquals(ACCOUNT_PARAM.toString(), q.accountId());
+        assertEquals(SUBJECT_UUID.toString(), q.userId());
+        assertEquals(TransactionStatus.COMPLETED, q.status());
+        assertEquals(TransactionType.BIFAST_TRANSFER, q.type());
+        assertEquals(java.time.Instant.parse("2026-01-01T00:00:00Z"), q.startDate());
+        assertEquals(java.time.Instant.parse("2026-02-01T00:00:00Z"), q.endDate());
+        // Documented "amount" alias resolves to the entity property.
+        assertEquals("amountValue", q.sort().getOrderFor("amountValue").getProperty());
+        assertEquals(org.springframework.data.domain.Sort.Direction.ASC,
+                q.sort().getOrderFor("amountValue").getDirection());
+
+        // Unknown sort field rejected before any further use-case call.
+        assertThrows(IllegalArgumentException.class,
+                () -> controller.listTransactions(ACCOUNT_PARAM, 0, 20, "garbage-sort", null, null, null, null));
+        verify(useCase, times(1)).getAccountTransactions(any(GetAccountTransactionsQuery.class));
+
+        // Inverted date range rejected at query construction, also pre-call.
+        assertThrows(IllegalArgumentException.class,
+                () -> controller.listTransactions(ACCOUNT_PARAM, 0, 20, null, null,
+                        java.time.Instant.parse("2026-02-01T00:00:00Z"),
+                        java.time.Instant.parse("2026-01-01T00:00:00Z"), null));
+        verify(useCase, times(1)).getAccountTransactions(any(GetAccountTransactionsQuery.class));
     }
 
     // ---------- initiateTransfer ----------
@@ -593,16 +637,19 @@ class TransactionControllerTest {
     @Test
     void getAccountTransactionsHappyUsesScopeSubject() {
         authenticate(jwt(SUBJECT_UUID.toString(), CLAIM_ACCOUNT.toString()));
-        when(useCase.getAccountTransactions(eq(ACCOUNT_PARAM), eq(SUBJECT_UUID.toString()), eq(0), eq(20)))
+        when(useCase.getAccountTransactions(any(GetAccountTransactionsQuery.class)))
                 .thenReturn(entities(1));
-        when(useCase.countAccountTransactions(ACCOUNT_PARAM, SUBJECT_UUID.toString())).thenReturn(1L);
+        when(useCase.countAccountTransactions(any(GetAccountTransactionsQuery.class))).thenReturn(1L);
 
         ResponseEntity<ApiResponse<List<TransactionResponse>>> r =
-                controller.getAccountTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null);
+                controller.getAccountTransactions(ACCOUNT_PARAM, 0, 20, null, null, null, null, null);
 
         assertEquals(HttpStatus.OK, r.getStatusCode());
         assertFullMapping(r.getBody().getData().get(0));
-        verify(useCase).getAccountTransactions(ACCOUNT_PARAM, SUBJECT_UUID.toString(), 0, 20);
+        var captor = org.mockito.ArgumentCaptor.forClass(GetAccountTransactionsQuery.class);
+        verify(useCase).getAccountTransactions(captor.capture());
+        assertEquals(ACCOUNT_PARAM.toString(), captor.getValue().accountId());
+        assertEquals(SUBJECT_UUID.toString(), captor.getValue().userId());
     }
 
     // ---------- qris ----------

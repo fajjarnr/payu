@@ -4,8 +4,11 @@ import id.payu.transaction.config.ShardingConfig;
 import id.payu.transaction.adapter.persistence.entity.TransactionEntity;
 import id.payu.transaction.domain.port.out.TransactionPersistencePort;
 import id.payu.transaction.adapter.persistence.repository.TransactionJpaRepository;
+import id.payu.transaction.domain.model.TransactionStatus;
+import id.payu.transaction.domain.model.TransactionType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,6 +55,38 @@ public class TransactionPersistenceAdapter implements TransactionPersistencePort
             log.debug("Finding transactions for account {} (sender+recipient lookup)", accountId);
         }
         return transactionJpaRepository.findByAccountId(accountId, PageRequest.of(page, size));
+    }
+
+    @Override
+    public List<TransactionEntity> findByAccountIdFiltered(UUID accountId, TransactionStatus status,
+            TransactionType type, Instant startDate, Instant endDate,
+            int page, int size, String sortField, boolean ascending) {
+        if (shardingConfig.isEnabled()) {
+            log.debug("Finding filtered transactions for account {} (sender+recipient lookup)", accountId);
+        }
+        // Deterministic page boundaries (loop 159 audit): append createdAt DESC
+        // (unless already the key) and id DESC after the requested sort field.
+        var sort = org.springframework.data.domain.Sort.by(
+                ascending ? org.springframework.data.domain.Sort.Direction.ASC
+                        : org.springframework.data.domain.Sort.Direction.DESC,
+                sortField);
+        if (!"createdAt".equals(sortField)) {
+            sort = sort.and(org.springframework.data.domain.Sort.by(
+                    org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        }
+        sort = sort.and(org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Direction.DESC, "id"));
+        Pageable pageable = PageRequest.of(page, size, sort);
+        return transactionJpaRepository.findByAccountIdFiltered(accountId, status, type, startDate, endDate, pageable);
+    }
+
+    @Override
+    public long countByAccountIdFiltered(UUID accountId, TransactionStatus status,
+            TransactionType type, Instant startDate, Instant endDate) {
+        if (shardingConfig.isEnabled()) {
+            log.debug("Counting filtered transactions for account {}", accountId);
+        }
+        return transactionJpaRepository.countByAccountIdFiltered(accountId, status, type, startDate, endDate);
     }
 
     @Override
