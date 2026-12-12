@@ -177,8 +177,10 @@ public class EventConsumer {
     public void onSplitBillEvent(String payload) {
         LOG.infof("Received split bill event: %s", payload);
         try {
-            processSplitBillEvent(payload);
-            recordMetric("split-bill-events", "success");
+            boolean knownType = processSplitBillEvent(payload);
+            // Loop 180: honest metrics — known split-bill types are a
+            // deliberate no-op (never "success"); unknown types are ignored.
+            recordMetric("split-bill-events", knownType ? "noop" : "ignored");
         } catch (Exception e) {
             LOG.errorf(e, "Failed to process split bill event: %s", e.getMessage());
             recordMetric("split-bill-events", "failed");
@@ -255,101 +257,72 @@ public class EventConsumer {
         }
     }
 
-    private void processSplitBillEvent(String payload) throws Exception {
+    // Loop 180 (SPLITBILL-NEVER-SEND-001): split-bill notification is a
+    // DELIBERATE NO-OP until the producer enriches payloads with a
+    // resolvable recipientUserId (follow-up SPLITBILL-NOTIFY-WIREUP-001).
+    // Reasons wire-up is not done here: (1) no payload carries userId/email/
+    // phone/device-token — creatorAccountId/participant accountId are
+    // ACCOUNT uuids, not user ids (Notification.userId must be the JWT
+    // sub), and notification-service has no account->user resolution port;
+    // (2) the activated payload carries no participant list at all
+    // (SplitBillEventPublisherAdapter drops participants) and several
+    // fields these handlers used to read (title/currency/creatorAccountId
+    // on participant-added/payment-made) are never sent by the producer.
+    // Sending with an account UUID would persist rows no inbox query can
+    // match and churn FCM/email retries against a non-address.
+    private boolean processSplitBillEvent(String payload) throws Exception {
         JsonNode node = objectMapper.readTree(payload);
         String eventType = getNestedValue(node, "eventType");
-        
+
         switch (eventType) {
             case "split-bill-activated":
-                sendSplitBillInvitationNotification(node);
-                break;
+                logSplitBillInvitationNotification(node);
+                return true;
             case "participant-added":
-                sendParticipantAddedNotification(node);
-                break;
+                logParticipantAddedNotification(node);
+                return true;
             case "payment-made":
-                sendPaymentMadeNotification(node);
-                break;
+                logPaymentMadeNotification(node);
+                return true;
             case "split-bill-completed":
-                sendSplitBillCompletedNotification(node);
-                break;
+                logSplitBillCompletedNotification(node);
+                return true;
             case "payment-reminder":
-                sendPaymentReminderNotification(node);
-                break;
+                logPaymentReminderNotification(node);
+                return true;
             default:
                 LOG.infof("Unhandled split bill event type: %s", eventType);
+                return false;
         }
     }
 
-    private void sendSplitBillInvitationNotification(JsonNode node) {
+    private void logSplitBillInvitationNotification(JsonNode node) {
         String splitBillId = getNestedValue(node, "splitBillId");
-        String splitBillTitle = getNestedValue(node, "title");
-        String totalAmount = getNestedValue(node, "totalAmount");
-        String currency = getNestedValue(node, "currency");
-        
-        String body = String.format(
-                "Anda telah diundang untuk pembagian tagihan: %s\n" +
-                "Total Tagihan: %s %s\n" +
-                "Silakan login ke aplikasi PayU untuk menerima atau menolak undangan.",
-                splitBillTitle, currency, totalAmount
-        );
-        
-        LOG.infof("Sending split bill invitation notification: splitBillId=%s", splitBillId);
+        LOG.warnf("DELIBERATE NO-OP split-bill invitation (no resolvable recipient in payload; "
+                + "see SPLITBILL-NOTIFY-WIREUP-001): splitBillId=%s", splitBillId);
     }
 
-    private void sendParticipantAddedNotification(JsonNode node) {
-        String creatorAccountId = getNestedValue(node, "creatorAccountId");
-        String accountName = getNestedValue(node, "accountName");
-        
-        String body = String.format(
-                "Anda telah menambahkan peserta baru: %s ke pembagian tagihan.",
-                accountName
-        );
-        
-        LOG.infof("Sending participant added notification: accountId=%s", creatorAccountId);
+    private void logParticipantAddedNotification(JsonNode node) {
+        String participantAccountId = getNestedValue(node, "accountId");
+        LOG.warnf("DELIBERATE NO-OP participant-added (creator recipient absent from payload; "
+                + "see SPLITBILL-NOTIFY-WIREUP-001): participantAccountId=%s", participantAccountId);
     }
 
-    private void sendPaymentMadeNotification(JsonNode node) {
+    private void logPaymentMadeNotification(JsonNode node) {
         String accountId = getNestedValue(node, "accountId");
-        String accountName = getNestedValue(node, "accountName");
-        String paymentAmount = getNestedValue(node, "paymentAmount");
-        String currency = getNestedValue(node, "currency");
-        
-        String body = String.format(
-                "%s telah membayar %s %s untuk pembagian tagihan.",
-                accountName, currency, paymentAmount
-        );
-        
-        LOG.infof("Sending payment made notification: accountId=%s", accountId);
+        LOG.warnf("DELIBERATE NO-OP payment-made (creator recipient absent from payload; "
+                + "see SPLITBILL-NOTIFY-WIREUP-001): payerAccountId=%s", accountId);
     }
 
-    private void sendSplitBillCompletedNotification(JsonNode node) {
+    private void logSplitBillCompletedNotification(JsonNode node) {
         String creatorAccountId = getNestedValue(node, "creatorAccountId");
-        String splitBillTitle = getNestedValue(node, "referenceNumber");
-        String totalAmount = getNestedValue(node, "totalAmount");
-        String currency = getNestedValue(node, "currency");
-        
-        String body = String.format(
-                "Pembagian tagihan %s (%s %s) telah selesai. Semua peserta telah membayar tagihan mereka.",
-                splitBillTitle, currency, totalAmount
-        );
-        
-        LOG.infof("Sending split bill completed notification: accountId=%s", creatorAccountId);
+        LOG.warnf("DELIBERATE NO-OP split-bill completed (accountId is not a resolvable userId; "
+                + "see SPLITBILL-NOTIFY-WIREUP-001): creatorAccountId=%s", creatorAccountId);
     }
 
-    private void sendPaymentReminderNotification(JsonNode node) {
+    private void logPaymentReminderNotification(JsonNode node) {
         String accountId = getNestedValue(node, "accountId");
-        String accountName = getNestedValue(node, "accountName");
-        String amountOwed = getNestedValue(node, "amountOwed");
-        String currency = getNestedValue(node, "currency");
-        String splitBillTitle = getNestedValue(node, "referenceNumber");
-        
-        String body = String.format(
-                "Halo %s, Anda memiliki tagihan yang belum dibayar untuk %s.\n" +
-                "Jumlah Tagihan: %s %s\n" +
-                "Silakan segera lakukan pembayaran.",
-                accountName, splitBillTitle, currency, amountOwed
-        );
-        
-        LOG.infof("Sending payment reminder notification: accountId=%s", accountId);
+        LOG.warnf("DELIBERATE NO-OP payment reminder (accountId is not a resolvable userId; "
+                + "see SPLITBILL-NOTIFY-WIREUP-001): debtorAccountId=%s", accountId);
     }
 }

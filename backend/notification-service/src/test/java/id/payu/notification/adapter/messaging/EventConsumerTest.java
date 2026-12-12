@@ -29,10 +29,13 @@ import org.mockito.ArgumentCaptor;
  * assigns them directly; ObjectMapper is the same real instance a container
  * would supply unconfigured; MeterRegistry is a real SimpleMeterRegistry.
  *
- * <p>Pins include two quirks: (1) split-bill handlers build a body string and
- * only LOG it — notificationService.send is NEVER called (unfinished feature,
- * dead bodies are unobservable so split-bill cells pin dispatch + never-send +
- * success metric only); (2) getNestedValue uses asText("") so a JSON-null
+ * <p>Pins include two quirks: (1) split-bill handlers are a DELIBERATE NO-OP
+ * (loop 180, SPLITBILL-NEVER-SEND-001 resolved as marked no-op: no payload
+ * carries a resolvable user recipient — accountId is not a userId and
+ * notification-service has no resolution port; wire-up precondition is a
+ * producer-enriched recipientUserId, see SPLITBILL-NOTIFY-WIREUP-001). Known
+ * types record metric "noop", unknown types "ignored", never "success";
+ * (2) getNestedValue uses asText("") so a JSON-null
  * value reads as "" (treated as missing), and an empty-string data.* value
  * SHADOWS a valid top-level field of the same key.
  */
@@ -171,7 +174,7 @@ class EventConsumerTest {
     // ---------- split bill (dispatch-only; send never called — quirk) ----------
 
     @Test
-    void splitBillFiveTypesAndUnknownNeverSendSuccessMetric() {
+    void splitBillKnownTypesDeliberateNoopUnknownIgnoredNeverSend() {
         String[] types = {"split-bill-activated", "participant-added", "payment-made",
                 "split-bill-completed", "payment-reminder", "something-else"};
         for (String type : types) {
@@ -180,8 +183,23 @@ class EventConsumerTest {
                     """.formatted(type));
         }
         verify(service, never()).send(any(), any());
-        assertEquals(6.0, metric("split-bill-events", "success"));
+        assertEquals(5.0, metric("split-bill-events", "noop"));
+        assertEquals(1.0, metric("split-bill-events", "ignored"));
+        assertEquals(0.0, metric("split-bill-events", "success"));
         assertEquals(0.0, metric("split-bill-events", "failed"));
+    }
+
+    @Test
+    void splitBillKnownTypeWithEmptyFieldsStillCountsNoopNotIgnored() {
+        // Loop 180 pin: dispatch recognition (known type) decides noop even
+        // when every payload field is absent — a future wire-up must flip
+        // this consciously when it starts resolving recipients.
+        consumer.onSplitBillEvent("{\"data\":{\"eventType\":\"payment-reminder\"}}");
+
+        verify(service, never()).send(any(), any());
+        assertEquals(1.0, metric("split-bill-events", "noop"));
+        assertEquals(0.0, metric("split-bill-events", "ignored"));
+        assertEquals(0.0, metric("split-bill-events", "success"));
     }
 
     @Test
