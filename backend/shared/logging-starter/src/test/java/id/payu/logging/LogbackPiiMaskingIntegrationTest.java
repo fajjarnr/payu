@@ -71,6 +71,39 @@ class LogbackPiiMaskingIntegrationTest {
             .doesNotContain("TEXT_CONSOLE");
     }
 
+    @Test
+    void jsonMaskingSpecMatchesTextConsoleOrderAndPaths() throws Exception {
+        // Loop 167 source pins: paths incl. phone,ssn; the 8 valueMask regexes
+        // present in TEXT_CONSOLE execution order (decorator executes masks
+        // sequentially in declaration order); legacy NIK mask gone; lookbehind
+        // '<' XML-escaped. Output behavior is pinned separately in
+        // LogbackJsonMaskingOutputTest.
+        String block = extractAppenderBlock(loadLogbackBaseXml(), "JSON_CONSOLE");
+
+        assertThat(block).contains(
+                "<paths>password,pin,nik,token,accessToken,refreshToken,apiKey,cardNumber,cvv,phone,ssn</paths>");
+        assertThat(block).doesNotContain("(\\d{3})\\d{10}(\\d{3})");
+
+        String[] expectedInOrder = {
+                "(?:password|pin|token|api[_-]?key)",
+                "([\\w.]+)",
+                "\\d{7,8}",
+                "\\d{4,}",
+                "(\\d{3})-?(\\d{2})-?(\\d{4})",
+                "(\\d{4})[ -]\\d{4}[ -]\\d{4}[ -](\\d{4})",
+                "\\d{6}[ -]\\d(\\d{4})",
+                "\\d{3})\\d[ -]\\d{4}[ -]\\d(\\d{3})"
+        };
+        int previous = -1;
+        for (String regexFragment : expectedInOrder) {
+            int idx = block.indexOf(regexFragment, previous + 1);
+            assertThat(idx).as("valueMask fragment present in order: %s", regexFragment)
+                    .isGreaterThan(previous);
+            previous = idx;
+        }
+        assertThat(block.split("&lt;", -1)).hasSizeGreaterThanOrEqualTo(5);
+    }
+
     /**
      * Pulls the substring between {@code <appender name="X" ...>} and its matching
      * {@code </appender>} close tag (logback appender blocks have no nested appenders).

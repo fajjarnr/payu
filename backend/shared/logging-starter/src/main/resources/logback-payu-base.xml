@@ -52,22 +52,44 @@
                 </fieldNames>
                 <jsonGeneratorDecorator class="net.logstash.logback.mask.MaskingJsonGeneratorDecorator">
                     <defaultMask>****</defaultMask>
-                    <paths>password,pin,nik,token,accessToken,refreshToken,apiKey,cardNumber,cvv</paths>
+                    <paths>password,pin,nik,token,accessToken,refreshToken,apiKey,cardNumber,cvv,phone,ssn</paths>
+                    <!-- Loop 167 (LOGGING-JSON-MASK-GAP-001): order mirrors the text console
+                         (LogbackMaskingFilter loop 151) — decorator executes valueMasks
+                         sequentially in declaration order. Combined-secrets mask stays
+                         FIRST as an intentional stronger-than-TEXT superset (any-length
+                         pin/token redaction in free text). NIK mask deleted: exact-16
+                         runs classify as bounded cards (accepted loop-151 tradeoff). -->
+                    <valueMask>
+                        <value>(?i)("(?:password|pin|token|api[_-]?key)"\s*:\s*")[^"]+("?)</value>
+                        <mask>$1****$2</mask>
+                    </valueMask>
                     <valueMask>
                         <value>(\w{1})[\w.]+@([\w.]+)</value>
                         <mask>$1***@$2</mask>
                     </valueMask>
                     <valueMask>
-                        <value>(\d{3})\d{10}(\d{3})</value>
-                        <mask>$1**********$2</mask>
-                    </valueMask>
-                    <valueMask>
-                        <value>(\d{4})\d{8}(\d{4})</value>
+                        <value>(?&lt;!\d)(\d{4})\d{7,8}(\d{4})(?!\d)</value>
                         <mask>$1********$2</mask>
                     </valueMask>
                     <valueMask>
-                        <value>(?i)("(?:password|pin|token|api[_-]?key)"\s*:\s*")[^"]+("?)</value>
+                        <value>(\d{3})\d{4,}(\d{3})</value>
                         <mask>$1****$2</mask>
+                    </valueMask>
+                    <valueMask>
+                        <value>(\d{3})-?(\d{2})-?(\d{4})</value>
+                        <mask>$1-**-****</mask>
+                    </valueMask>
+                    <valueMask>
+                        <value>(?&lt;![*])(\d{4})[ -]\d{4}[ -]\d{4}[ -](\d{4})</value>
+                        <mask>$1********$2</mask>
+                    </valueMask>
+                    <valueMask>
+                        <value>(?&lt;![*])(\d{4})[ -]\d{6}[ -]\d(\d{4})</value>
+                        <mask>$1********$2</mask>
+                    </valueMask>
+                    <valueMask>
+                        <value>(?&lt;![*])(\d{3})\d[ -]\d{4}[ -]\d(\d{3})</value>
+                        <mask>$1********$2</mask>
                     </valueMask>
                 </jsonGeneratorDecorator>
             </encoder>
