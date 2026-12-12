@@ -1,16 +1,26 @@
 package id.payu.support.application.service;
 
 import id.payu.support.domain.model.SupportTicket;
+import id.payu.support.domain.port.out.SupportTicketEventPublisherPort;
 import id.payu.support.domain.port.out.SupportTicketRepositoryPort;
 import id.payu.support.interfaces.dto.SupportTicketResponse;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class SupportTicketService {
     private final SupportTicketRepositoryPort repo;
-    public SupportTicketService(SupportTicketRepositoryPort repo) { this.repo = repo; }
+    private final SupportTicketEventPublisherPort publisher;
+    public SupportTicketService(SupportTicketRepositoryPort repo, SupportTicketEventPublisherPort publisher) {
+        this.repo = repo;
+        this.publisher = publisher;
+    }
+    // Loop 174: ticket row + TicketCreated outbox event commit atomically
+    // (OutboxService.createEvent joins this tx, REQUIRED propagation) — a
+    // publish failure rolls back the ticket instead of stranding it event-less.
+    @Transactional
     public SupportTicketResponse create(String userId, Map<String,String> body) {
         SupportTicket d = new SupportTicket();
         d.setUserId(userId);
@@ -21,6 +31,7 @@ public class SupportTicketService {
         d.setPriority(body.getOrDefault("priority","MEDIUM"));
         d.setStatus("OPEN");
         SupportTicket saved = repo.save(d);
+        publisher.publishTicketCreated(saved.getId(), userId, body.getOrDefault("subject", ""));
         return toResponse(saved);
     }
     public List<SupportTicketResponse> list(String userId, String status) {

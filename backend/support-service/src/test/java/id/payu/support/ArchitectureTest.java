@@ -18,6 +18,7 @@ public class ArchitectureTest {
             .consideringOnlyDependenciesInAnyPackage("id.payu.support..")
             .layer("Adapter.Web").definedBy("..adapter.web..")
             .layer("Adapter.Persistence").definedBy("..adapter.persistence..")
+            .layer("Adapter.Messaging").definedBy("..adapter.messaging..")
             .layer("Application").definedBy("..application..")
             .layer("Domain").definedBy("..domain..")
             .layer("Config").definedBy("..config..")
@@ -26,7 +27,8 @@ public class ArchitectureTest {
             .whereLayer("Adapter.Web").mayNotBeAccessedByAnyLayer()
             .whereLayer("Adapter.Persistence").mayNotBeAccessedByAnyLayer()
             .whereLayer("Application").mayOnlyBeAccessedByLayers("Adapter.Web", "Config")
-            .whereLayer("Domain").mayOnlyBeAccessedByLayers("Adapter.Web", "Adapter.Persistence", "Application", "Dto", "Config")
+            .whereLayer("Domain").mayOnlyBeAccessedByLayers("Adapter.Web", "Adapter.Persistence", "Adapter.Messaging", "Application", "Dto", "Config")
             .whereLayer("Dto").mayOnlyBeAccessedByLayers("Adapter.Web", "Adapter.Persistence", "Application", "Config")
+            .whereLayer("Adapter.Messaging").mayOnlyBeAccessedByLayers("Application")
             .withOptionalLayers(true);
 }

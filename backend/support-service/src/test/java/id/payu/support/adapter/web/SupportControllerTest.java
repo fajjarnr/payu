@@ -78,7 +78,6 @@ class SupportControllerTest {
     private AgentTrainingService trainingService;
     private SupportTicketService ticketService;
     private FaqService faqService;
-    private id.payu.support.adapter.messaging.SupportOutboxEventAdapter outbox;
 
     @BeforeEach
     void setUp() {
@@ -87,9 +86,8 @@ class SupportControllerTest {
         trainingService = mock(AgentTrainingService.class);
         ticketService = mock(SupportTicketService.class);
         faqService = mock(FaqService.class);
-        outbox = mock(id.payu.support.adapter.messaging.SupportOutboxEventAdapter.class);
         controller = new SupportController(agentService, moduleService, trainingService,
-                ticketService, faqService, outbox);
+                ticketService, faqService);
         SecurityContextHolder.clearContext();
     }
 
@@ -395,7 +393,7 @@ class SupportControllerTest {
     // ---------- tickets / faqs ----------
 
     @Test
-    void createTicketNamedUserPublishesOutboxWithSubject() {
+    void createTicketNamedUserCreatesTicketWithSubject() {
         authenticateAs("user-77");
         UUID id = UUID.randomUUID();
         when(ticketService.create(eq("user-77"), any())).thenReturn(ticket(id, "user-77"));
@@ -406,18 +404,20 @@ class SupportControllerTest {
         assertEquals(HttpStatus.CREATED, r.getStatusCode());
         assertEquals("/api/v1/support/tickets/" + id, r.getHeaders().getLocation().toString());
         verify(ticketService).create("user-77", body);
-        verify(outbox).publishTicketCreated(id, "user-77", "Cannot login");
+        // Loop 174: TicketCreated publish lives in SupportTicketService.create's
+        // transaction (pinned in SupportTicketServiceTest/AtomicityIT), not here.
     }
 
     @Test
-    void createTicketMissingSubjectPublishesEmptySubject() {
+    void createTicketMissingSubjectStillCreates() {
         authenticateAs("user-77");
         UUID id = UUID.randomUUID();
         when(ticketService.create(any(), any())).thenReturn(ticket(id, "user-77"));
 
-        controller.createTicket(Map.of("description", "no subject"));
+        var r = controller.createTicket(Map.of("description", "no subject"));
 
-        verify(outbox).publishTicketCreated(id, "user-77", "");
+        assertEquals(HttpStatus.CREATED, r.getStatusCode());
+        verify(ticketService).create(eq("user-77"), any());
     }
 
     @Test
@@ -443,7 +443,6 @@ class SupportControllerTest {
                 controller.createTicket(Map.of("subject", "s"));
 
         assertEquals(HttpStatus.CREATED, r.getStatusCode());
-        verify(outbox).publishTicketCreated(id, "anonymous", "s");
     }
 
     @Test

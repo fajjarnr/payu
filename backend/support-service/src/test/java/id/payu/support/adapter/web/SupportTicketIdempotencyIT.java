@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import id.payu.support.adapter.messaging.SupportOutboxEventAdapter;
 import id.payu.support.application.service.SupportTicketService;
 import id.payu.support.config.SupportIdempotencyTestConfig;
 import id.payu.support.config.TestSecurityConfig;
@@ -34,9 +33,12 @@ import org.springframework.web.context.WebApplicationContext;
  * SUPPORT-TICKET-IDEMPOTENCY-001 enforcement IT (loop 157): createTicket is
  * guarded by the api-commons {@code @Idempotent(required=true)} interceptor —
  * missing/non-UUID key 400, duplicate submission replays the cached 201
- * without re-running the controller (one ticket, one outbox event), same key
+ * without re-running the controller (service runs exactly once), same key
  * with a different payload 409. Harness mirrors SupportResourceTest plus the
  * in-memory idempotency test config (adapted from dispute loop 39).
+ * Loop 174: TicketCreated publish moved inside SupportTicketService.create's
+ * transaction (controller no longer publishes; atomicity pinned separately
+ * in SupportTicketAtomicityIT) — replay pin is the service invocation count.
  */
 @SpringBootTest
 @Import({TestSecurityConfig.class, SupportIdempotencyTestConfig.class})
@@ -50,9 +52,6 @@ class SupportTicketIdempotencyIT {
 
     @MockitoBean
     private SupportTicketService ticketService;
-
-    @MockitoBean
-    private SupportOutboxEventAdapter outboxAdapter;
 
     // Loop 158: the starter's real response-caching filter registration
     // (package-private filter class — reached via its registration bean,
@@ -113,7 +112,6 @@ class SupportTicketIdempotencyIT {
                 .andExpect(jsonPath("$.data.id").value(id.toString()));
 
         verify(ticketService, times(1)).create(any(), any());
-        verify(outboxAdapter, times(1)).publishTicketCreated(any(), any(), any());
     }
 
     @Test
@@ -135,6 +133,5 @@ class SupportTicketIdempotencyIT {
                 .andExpect(status().isConflict());
 
         verify(ticketService, times(1)).create(any(), any());
-        verify(outboxAdapter, times(1)).publishTicketCreated(any(), any(), any());
     }
 }

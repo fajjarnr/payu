@@ -39,7 +39,6 @@ public class SupportController extends BaseController {
     private final AgentTrainingService agentTrainingService;
     private final SupportTicketService ticketService;
     private final FaqService faqService;
-    private final id.payu.support.adapter.messaging.SupportOutboxEventAdapter outboxAdapter;
 
     @GetMapping
     @Operation(summary = "Support service status", description = "Returns support service health and available endpoints")
@@ -341,8 +340,9 @@ public class SupportController extends BaseController {
     @Operation(summary = "Create support ticket", description = "ITIL: OPEN→IN_PROGRESS→WAITING_CUSTOMER→RESOLVED→CLOSED, SLA 24h, idempotency X-Idempotency-Key")
     public ResponseEntity<ApiResponse<SupportTicketResponse>> createTicket(@RequestBody Map<String,String> body) {
         String userId = currentUserId();
+        // Loop 174: TicketCreated publish moved into SupportTicketService.create's
+        // transaction (ticket + outbox event atomic); controller only orchestrates HTTP.
         SupportTicketResponse saved = ticketService.create(userId, body);
-        outboxAdapter.publishTicketCreated(saved.id(), userId, body.getOrDefault("subject", ""));
         URI loc = URI.create("/api/v1/support/tickets/" + saved.id());
         return created(saved, loc.toString());
     }

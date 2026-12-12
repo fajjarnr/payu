@@ -1,6 +1,7 @@
 package id.payu.support.adapter.messaging;
 
 import id.payu.outbox.repository.OutboxRepository;
+import id.payu.support.domain.port.out.SupportTicketEventPublisherPort;
 import id.payu.outbox.service.OutboxService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,11 +17,12 @@ import java.util.UUID;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class SupportOutboxEventAdapter {
+public class SupportOutboxEventAdapter implements SupportTicketEventPublisherPort {
 
     private final OutboxService outboxService;
     private final OutboxRepository outboxRepository;
 
+    @Override
     public void publishTicketCreated(UUID ticketId, String userId, String subject) {
         if (outboxRepository.findFirstByAggregateTypeAndAggregateIdAndEventType(
                 "SupportTicketEntity", ticketId.toString(), "TicketCreated").isPresent()) {
