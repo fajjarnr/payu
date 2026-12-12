@@ -1,15 +1,12 @@
-# Infinispan dev cache — standalone StatefulSet + Service.
+# Infinispan cache — standalone StatefulSet + Service (all environments).
 #
-# payu-dev deliberately uses plain Hot Rod (no endpoint auth, no TLS) so the
-# dev workloads do not depend on Vault-provisioned client material. The
-# Infinispan CR (base/datagrid.yaml + overlay patch) is the promoted path, but
-# the Data Grid 8.6.5 operator's validating webhook (vinfinispan.kb.io) panics
-# with a nil pointer on this CR in the sandbox cluster, so the operator never
-# provisions the cluster. This standalone manifest is the dev fallback: same
-# cache name `payu`, text/plain values, Hot Rod port 11222.
-#
-# Promoted environments (sit/uat/preprod/prod) keep the operator-managed CR
-# with mTLS; this file is dev-only.
+# Every env (dev/sit/uat/preprod/prod) runs this standalone StatefulSet
+# serving plain Hot Rod (no endpoint auth, no TLS) on 11222, cache `payu`.
+# The operator-managed Infinispan CR was removed (loop 184,
+# PLAT-DATAGRID-BASE-001): the Data Grid operator's validating webhook
+# (vinfinispan.kb.io) panics on that CR in-cluster and no env ever
+# rendered it. mTLS via operator CR is future work gated on the operator
+# fix + Vault-provisioned server TLS/CA/client secrets.
 apiVersion: v1
 kind: ConfigMap
 metadata:

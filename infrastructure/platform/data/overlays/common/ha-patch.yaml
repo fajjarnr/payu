@@ -42,38 +42,3 @@ spec:
       synchronous_commit: "local"
       # ponytail: see cnpg-cluster.yaml — quorum sync deferred until PG image
       # supports cnpg.synchronous_standby_names_metadata.
----
-apiVersion: infinispan.org/v1
-kind: Infinispan
-metadata:
-  name: payu-cache
-  annotations:
-    argocd.argoproj.io/sync-wave: "-1"
-spec:
-  replicas: 3
-  container:
-    cpu: 500m
-    memory: 2Gi
-  service:
-    container:
-      storage: 5Gi
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: payu-cache-custom-config
-data:
-  infinispan-config.xml: |
-    <infinispan xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                xsi:schemaLocation="urn:infinispan:config:16.0 https://infinispan.org/schemas/infinispan-config-16.0.xsd"
-                xmlns="urn:infinispan:config:16.0">
-      <cache-container name="default" statistics="true">
-        <distributed-cache name="payu" mode="SYNC" owners="2" statistics="true">
-          <transaction mode="NON_XA" locking="PESSIMISTIC"/>
-          <encoding>
-            <key media-type="text/plain"/>
-            <value media-type="text/plain"/>
-          </encoding>
-        </distributed-cache>
-      </cache-container>
-    </infinispan>

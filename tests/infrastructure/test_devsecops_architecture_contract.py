@@ -1141,6 +1141,34 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         )
         self.assertGreaterEqual(storage, memory)
 
+    def test_no_env_or_base_renders_operator_infinispan_cr(self) -> None:
+        # Loop 184 (PLAT-DATAGRID-BASE-001): standalone StatefulSet is the
+        # topology in EVERY env (webhook-panic fallback made permanent);
+        # the operator CR under data/base was dead manifest + false
+        # "promoted path" claims and is deleted. Base must render no CR.
+        for env in ("dev", "sit", "uat", "preprod", "prod"):
+            with self.subTest(env=env):
+                result = self.render(f"infrastructure/platform/data/overlays/{env}")
+                self.assertEqual(0, result.returncode, result.stderr)
+                documents = load_documents_from_text(result.stdout)
+                self.assertNotIn("Infinispan", [item.get("kind") for item in documents])
+                self.assertTrue(
+                    any(
+                        item.get("kind") == "StatefulSet"
+                        and item.get("metadata", {}).get("name") == "payu-cache"
+                        for item in documents
+                    ),
+                    f"{env}: payu-cache StatefulSet missing",
+                )
+
+        common_result = self.render("infrastructure/platform/data/overlays/common")
+        self.assertEqual(0, common_result.returncode, common_result.stderr)
+
+        base_result = self.render("infrastructure/platform/data/base")
+        self.assertEqual(0, base_result.returncode, base_result.stderr)
+        base_documents = load_documents_from_text(base_result.stdout)
+        self.assertNotIn("Infinispan", [item.get("kind") for item in base_documents])
+
     def test_dev_datagrid_is_plain_standalone_without_operator_cr(self) -> None:
         # Dev deliberately skips the operator Infinispan CR (webhook panic,
         # overlays/dev/kustomization.yaml) and serves plain Hot Rod via the

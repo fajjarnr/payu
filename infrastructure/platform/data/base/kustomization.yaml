@@ -1,11 +1,12 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# PayU Data Services - Base manifests
-# Apply with: oc apply -k infrastructure/platform/data/base/
+# PayU Data Services - Base manifests (CNPG + egress policy).
+# Loop 184 (PLAT-DATAGRID-BASE-001): the operator Infinispan CR and its
+# network policies were deleted — no env overlay ever rendered them
+# (standalone StatefulSet is the topology in every env; CR webhook
+# panics in-cluster). Apply with: oc apply -k infrastructure/platform/data/base/
 
 resources:
   - ../cnpg
-  - datagrid.yaml
-  - datagrid-network-policy.yaml
   - network-policy-egress.yaml

@@ -298,9 +298,12 @@ class CacheServiceTest {
 
 ### 1. Data Grid High Availability
 
-For production, use the Operator-managed Data Grid cluster (Infinispan CR) with
-`spec.replicas > 1` for high availability. Backend workloads connect over Hot
-Rod with mTLS; see `infrastructure/platform/data/base/datagrid.yaml`.
+Loop 184 reality check: no env currently runs the operator-managed Infinispan
+CR — every env runs the standalone `payu-cache` StatefulSet (plain Hot Rod,
+no endpoint auth/TLS; see `infrastructure/platform/data/overlays/<env>/infinispan-standalone.yaml`).
+The CR was deleted after the Data Grid operator webhook panicked on it
+in-cluster; mTLS + `spec.replicas > 1` HA via CR remains future work gated on
+the operator fix + Vault-provisioned TLS secrets (CACHE-PROD-MTLS-MISMATCH-001).
 
 ```yaml
 payu:

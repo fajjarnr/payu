@@ -67,7 +67,7 @@ Current state differs from older docs:
 | Operators | `infrastructure/foundation/cluster-operators/` | Installs CNPG, Data Grid, AMQ Streams, AMQ Broker, RHBK, 3scale, GitOps, Pipelines, Vault Secrets, Tempo, Compliance |
 | Database | `infrastructure/platform/data/base/cnpg-*.yaml` | Base manifest location; always apply via `data/overlays/<env>` |
 | Kafka | `infrastructure/platform/data/base/kafka-amqstreams.yaml` | Base manifest location; always apply via `data/overlays/<env>` |
-| Cache | `infrastructure/platform/data/base/datagrid.yaml` + environment overlay | Infinispan `payu-cache` (operator-managed); dev uses plain Hot Rod/no endpoint auth, production uses mTLS; cache `payu` (RESP removed — ARCH-007) |
+| Cache | `infrastructure/platform/data/overlays/<env>/infinispan-standalone.yaml` | Infinispan `payu-cache` standalone StatefulSet in EVERY env (plain Hot Rod 11222, no endpoint auth/TLS; loop 184 — operator CR deleted after in-cluster webhook panic, mTLS is future work gated on operator fix + Vault secrets); cache `payu` (RESP removed — ARCH-007) |
 | AMQ Broker | `infrastructure/platform/amq-broker/base/` | `payu-broker` with CORE, AMQP, and STOMP on `61616` |
 | Identity | `infrastructure/platform/identity/overlays/<env>/` | RHBK `payu-keycloak` in `payu-sso`; verify CR conditions before declaring healthy |
 | API management | `infrastructure/platform/api-management/` | Operator/policy only by default; `APIManager` is gated until external backing-store and Vault secrets exist |
@@ -83,8 +83,11 @@ Current state differs from older docs:
   replacement: the current CNPG/Kafka/AMQ manifests still contain explicit
   `gp3-csi` references while shared-file workloads may use CephFS. Production
   approval requires a dedicated storage-class review.
-- `payu-dev` cache is plain Hot Rod. `payu-sit`/UAT/preprod/prod must use the
-  security contract in their overlays; a dev cache exception must not leak.
+- Cache is plain Hot Rod (standalone StatefulSet, no endpoint auth/TLS) in
+  every env including prod (loop 184). There is no per-env overlay security
+  contract to honor today; mTLS requires the operator fix + Vault-provisioned
+  server TLS/CA/client secrets first (ticket CACHE-PROD-MTLS-MISMATCH-001
+  tracks prod workloads already expecting mTLS).
 
 ### Fresh-cluster (OCP 5.0.4) bootstrap deviations — 2026-12-09
 
@@ -154,7 +157,7 @@ Gate sequence per environment (snapshot 2026-08-06):
 | Environment | Gates | Status |
 |:---|:---|:---|
 | SIT | Argo sync-wait → ZAP baseline → Schemathesis → LitmusChaos → k6 smoke | ✅ green (pilot SUCCEEDED) |
-| UAT | Argo sync-wait → Schemathesis → k6 smoke/load | validation pipeline completed; acceptance blocked by Vault KV/VSO + cache mTLS |
+| UAT | Argo sync-wait → Schemathesis → k6 smoke/load | validation pipeline completed; acceptance blocked by Vault KV/VSO + cache mTLS (snapshot; cache-mTLS item superseded loop 184 — standalone plain Hot Rod in all envs now) |
 | PREPROD | Argo sync-wait → Kraken/Cerberus chaos | pending evidence run |
 | PROD | Argo sync-wait → Argo Rollouts analysis | blocked: Rollouts/approval/storage/DR gates |
 
@@ -299,7 +302,7 @@ Verify:
 rtk oc get cluster.postgresql.cnpg.io -n payu-dev
 rtk oc get kafka -n payu-dev
 rtk oc get kafkatopic -n payu-dev
-rtk oc get infinispan -n payu-dev
+rtk oc get statefulset payu-cache -n payu-dev
 rtk oc get pods -n payu-dev | rtk rg 'payu-database|payu-kafka|payu-cache'
 rtk oc get events -n payu-dev --field-selector type=Warning --sort-by=.lastTimestamp | rtk tail -40
 ```
@@ -309,9 +312,8 @@ Expected result:
 - CNPG `payu-database` has 3 instances Ready.
 - Kafka `payu-kafka` reports `READY=True`.
 - Declared application topics, including each required `.dlq`, report `Ready=True`; do not rely on Kafka auto-create for outbox destinations.
-- Infinispan `payu-cache` pods are Running (`WellFormed=True`) using the custom XML configuration ConfigMap (`payu-cache-custom-config`) with the `payu` cache (text/plain) over the native Hot Rod endpoint.
-- `payu-cache` service exposes Hot Rod port `11222`; dev backend workloads use plain `payu-cache:11222` with endpoint authentication disabled, while production workloads use the mTLS contract (RESP/RESP-compat services are removed — ARCH-007).
-- Validate the installed CRD schema before changing Data Grid fields: `rtk oc explain infinispan.spec.security --recursive`, `rtk oc explain infinispan.spec.logging --recursive`, and `rtk oc explain infinispan.spec.container --recursive`.
+- Infinispan `payu-cache` standalone StatefulSet pods are Running with the custom XML configuration ConfigMap (`payu-cache-custom-config`) and the `payu` cache (text/plain) over the native Hot Rod endpoint (loop 184: no operator CR exists in any env).
+- `payu-cache` service exposes Hot Rod port `11222`; all envs use plain `payu-cache:11222` with endpoint authentication disabled (RESP/RESP-compat services are removed — ARCH-007). mTLS is unimplemented pending operator fix + Vault secrets (CACHE-PROD-MTLS-MISMATCH-001).
 
 ### 4. Deploy AMQ Broker
 
@@ -344,7 +346,6 @@ Minimum workload secrets expected by current deployments:
 |:---|:---|:---|
 | `db-secrets` | workload namespace | DB username/password and Python async DB URLs |
 | `dev-env-secrets` or env-specific equivalent | workload namespace | encryption salt, webhook secret, JWT secret material |
-| `payu-cache-credentials` | `payu-dev` | Data Grid endpoint user/password |
 | `payu-broker-credentials-secret` | `payu-dev` | AMQ broker credentials |
 | `payu-keycloak-admin` | `payu-sso` | RHBK bootstrap admin |
 | `payu-keycloak-db` | `payu-sso` | RHBK database username/password |
@@ -352,7 +353,7 @@ Minimum workload secrets expected by current deployments:
 Validation:
 
 ```bash
-rtk oc get secret db-secrets dev-env-secrets payu-cache-credentials payu-broker-credentials-secret -n payu-dev
+rtk oc get secret db-secrets dev-env-secrets payu-broker-credentials-secret -n payu-dev
 rtk oc get secret payu-keycloak-admin payu-keycloak-db -n payu-sso
 ```
 
@@ -600,7 +601,7 @@ rtk oc get nodes
 rtk oc get csv -A
 rtk oc get cluster.postgresql.cnpg.io -n payu-dev
 rtk oc get kafka -n payu-dev
-rtk oc get infinispan -n payu-dev
+rtk oc get statefulset payu-cache -n payu-dev
 rtk oc get activemqartemis -n payu-dev
 rtk oc get keycloak -n payu-sso
 ```
@@ -711,7 +712,7 @@ MOP ringkas setelah manifest `infrastructure/platform/security/vault/promotion/d
 |:---|:---|
 | CNPG not Ready | `rtk oc describe cluster.postgresql.cnpg.io payu-database -n payu-dev`; check PVC and storage class |
 | Kafka not Ready | `rtk oc describe kafka payu-kafka -n payu-dev`; check AMQ Streams CSV and broker pods |
-| Cache connection fails | Check the environment contract: dev uses plain `payu-cache.payu-dev.svc.cluster.local:11222` with no endpoint auth; production uses mTLS and `payu-cache-credentials` (L-148). |
+| Cache connection fails | All envs use plain `payu-cache.payu-<env>.svc.cluster.local:11222` with no endpoint auth (standalone StatefulSet, loop 184); check Service endpoints + pod readiness. mTLS not yet implemented (CACHE-PROD-MTLS-MISMATCH-001). |
 | AMQ STOMP disconnects | Confirm broker acceptor includes `STOMP` on `61616` and clients send heartbeats |
 | Keycloak route works but CR unhealthy | Check `Keycloak` conditions and RHBK operator logs in `payu-sso` |
 | 3scale pods missing | Confirm only operator shell was applied; APIManager is gated by external secrets |

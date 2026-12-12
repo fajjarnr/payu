@@ -11,10 +11,8 @@ resources:
   - cnpg-secrets.yaml
   - scheduled-backup.yaml
   - objectstore.yaml
-  # Dev-only: standalone Infinispan StatefulSet serves plain Hot Rod. The
-  # operator-managed Infinispan CR (base/datagrid.yaml) is skipped because the
-  # Data Grid 8.6.5 operator webhook (vinfinispan.kb.io) panics on it in the
-  # sandbox cluster and never provisions the cache.
+  # Standalone Infinispan StatefulSet serves plain Hot Rod in every env
+  # (loop 184: operator CR deleted — its webhook panics in-cluster).
   - infinispan-standalone.yaml
   # Dev-only: standalone Redis for RESP clients (transaction VelocityGuard Lua,
   # gateway rate limiter) at payu-cache-resp:11222. Promoted envs use managed Redis.
@@ -22,11 +20,8 @@ resources:
   # Dev-only: the standalone cache pod template lacks the `app.kubernetes.io/part-of: payu`
   # label `allow-intra-namespace` selects, so default-deny-all blocks its Hot Rod port.
   - network-policy-cache-ingress.yaml
-  # Promoted overlays (sit/uat/preprod/prod) use ../../base which includes the
-  # operator-managed Infinispan CR with mTLS.
-
-# Dev cache stays reachable without Vault-provisioned server TLS/CA secrets.
-# Production overlays keep the base mTLS configuration.
+  # Loop 184: ALL envs run the standalone StatefulSet (no env renders the
+  # operator CR; it was deleted from data/base). mTLS is future work.
 patches:
   # Dev-only (L-454): the dev cluster is single-AZ (all 4 nodes in
   # ap-southeast-1a), so REQUIRED zone anti-affinity blocks every replica
