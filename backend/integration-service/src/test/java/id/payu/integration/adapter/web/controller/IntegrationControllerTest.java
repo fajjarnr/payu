@@ -44,16 +44,15 @@ import org.springframework.http.ResponseEntity;
  *
  * <p>Pinned defects (gate loop 105):
  * <ul>
- *   <li>INTEGRATION-SOAPHTTP-NULL-RESPONSE-001: sendSoap/sendHttp build
- *       Map.of("response", response, ...) — a null use-case response (reachable:
- *       unchecked producerTemplate.requestBody cast in MessagePublisherAdapter)
- *       NPEs. Pinned type-only. SWIFT/OJK nulls are mock artifacts (builder
+ *   <li>INTEGRATION-SOAPHTTP-NULL-RESPONSE-001 — FIXED loop 154 (controller
+ *       LinkedHashMap tolerates null) + loop 171 (adapter coalesces null body
+ *       to "" at the contract-owning layer; pinned in
+ *       MessagePublisherAdapterTest). Here pins remain controller tolerance of
+ *       a null use-case response. SWIFT/OJK nulls are mock artifacts (builder
  *       UUID upstream) and from(null) is contract-unreachable — excluded.</li>
- *   <li>INTEGRATION-RETRY-CANCEL-404-001: retry/cancel not-found throws
- *       MessageProcessingService's nested MessageNotFoundException, which the
- *       RFC9457 handler does NOT register (it registers IntegrationService's) —
- *       documented 404s actually surface as 500. Pinned as propagation of the
- *       correct nested type; ticketed P2.</li>
+ *   <li>INTEGRATION-RETRY-CANCEL-404-001 — FIXED loop 154 (handler registers
+ *       both nested MessageNotFoundException types; historically: propagation
+ *       of the correct nested type, ticketed P2).</li>
  *   <li>Dropped DTO fields (declared excluded, set as sentinels so a future
  *       forwarding change breaks loudly): SwiftMessageRequest.correlationId,
  *       OjkReportRequest.institutionCode, SoapRequest.soapVersion/headers.</li>

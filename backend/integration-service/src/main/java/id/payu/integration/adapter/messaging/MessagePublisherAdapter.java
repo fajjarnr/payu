@@ -60,7 +60,10 @@ public class MessagePublisherAdapter implements MessagePublisherPort {
     public String sendHttp(String url, String payload) {
         log.debug("Sending HTTP request to: {}", url);
         try {
-            return restTemplate.postForObject(url, payload, String.class);
+            // Loop 171: null body (204/empty) coalesces to "" — callers treat
+            // the return value as a present string, never null.
+            String body = restTemplate.postForObject(url, payload, String.class);
+            return body != null ? body : "";
         } catch (Exception e) {
             log.error("HTTP request failed", e);
             throw new MessagePublishException("HTTP request failed", e);
@@ -71,10 +74,13 @@ public class MessagePublisherAdapter implements MessagePublisherPort {
     public String routeInternal(String routeId, IntegrationMessage message, Map<String, Object> headers) {
         log.debug("Routing message {} to internal route: {}", message.getMessageId(), routeId);
         try {
-            if (headers == null || headers.isEmpty()) {
-                return producerTemplate.requestBody(routeId, message, String.class);
-            }
-            return producerTemplate.requestBodyAndHeaders(routeId, message, headers, String.class);
+            // Loop 171: port contract promises "empty string otherwise" — the
+            // unchecked Camel cast yields null for empty bodies; coalesce here
+            // (the contract-owning layer) instead of leaking null downstream.
+            String body = (headers == null || headers.isEmpty())
+                    ? producerTemplate.requestBody(routeId, message, String.class)
+                    : producerTemplate.requestBodyAndHeaders(routeId, message, headers, String.class);
+            return body != null ? body : "";
         } catch (Exception e) {
             log.error("Internal route {} dispatch failed for message {}", routeId, message.getMessageId(), e);
             throw new MessagePublishException("Internal route dispatch failed: " + routeId, e);
