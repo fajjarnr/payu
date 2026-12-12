@@ -1,5 +1,6 @@
 package id.payu.wallet.adapter.web;
 
+import id.payu.wallet.config.WalletIdempotencyTestConfig;
 import id.payu.wallet.domain.model.Wallet;
 import id.payu.wallet.application.service.WalletService;
 import org.junit.jupiter.api.DisplayName;
@@ -7,12 +8,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Optional;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -28,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK,
         properties = "payu.grpc.server.port=0")
 @AutoConfigureMockMvc
+@Import(WalletIdempotencyTestConfig.class)
 @ActiveProfiles("test")
 @DisplayName("QAMVP-014 — wallet security: 401/403/RBAC")
 class WalletSecurityTest {
@@ -83,5 +87,9 @@ class WalletSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
                         .contentType("application/problem+json"));
+        // Loop 162: the 400 must come from @Valid before the service —
+        // not from any downstream call (previously masked by a 409 from
+        // the idempotency interceptor's unreachable-cache fail-closed path).
+        verifyNoInteractions(walletUseCase);
     }
 }
