@@ -62,7 +62,8 @@ class LendingDmnServiceTest {
         var out = dmn.evaluateEligibility(new BigDecimal("640"), new BigDecimal("10000000"), 36);
         assertEquals(PreApprovalStatus.CONDITIONALLY_APPROVED, out.status());
         // 10M * 0.85 = 8500000.00 with HALF_EVEN
-        assertEquals(new BigDecimal("8500000.00"), out.maxApprovedAmount());
+        // Scale-4 contract (772c8ddcd): compare by value, not scale.
+        assertEquals(0, new BigDecimal("8500000.00").compareTo(out.maxApprovedAmount()));
         assertEquals(24, out.maxTenureMonths());
         assertNotNull(out.reason());
         assertEquals(new BigDecimal("0.18"), out.interestRate());
@@ -72,7 +73,7 @@ class LendingDmnServiceTest {
     void eligibility_639_shouldBeConditional_070() {
         var out = dmn.evaluateEligibility(new BigDecimal("639"), new BigDecimal("10000000"), 36);
         assertEquals(PreApprovalStatus.CONDITIONALLY_APPROVED, out.status());
-        assertEquals(new BigDecimal("7000000.00"), out.maxApprovedAmount());
+        assertEquals(0, new BigDecimal("7000000.00").compareTo(out.maxApprovedAmount()));
         assertEquals(24, out.maxTenureMonths());
     }
 
@@ -80,7 +81,7 @@ class LendingDmnServiceTest {
     void eligibility_600_shouldBeConditional_070() {
         var out = dmn.evaluateEligibility(new BigDecimal("600"), new BigDecimal("5000000"), 12);
         assertEquals(PreApprovalStatus.CONDITIONALLY_APPROVED, out.status());
-        assertEquals(new BigDecimal("3500000.00"), out.maxApprovedAmount());
+        assertEquals(0, new BigDecimal("3500000.00").compareTo(out.maxApprovedAmount()));
         assertEquals(12, out.maxTenureMonths()); // min(12,24)=12
         assertEquals(RiskCategory.POOR, out.riskCategory());
     }
@@ -119,8 +120,8 @@ class LendingDmnServiceTest {
     void conditionalAmount_HALF_EVEN_rounding() {
         // 3333333 * 0.85 = 2833333.05, *0.70 = 2333333.10
         var out = dmn.evaluateEligibility(new BigDecimal("640"), new BigDecimal("3333333"), 24);
-        assertEquals(new BigDecimal("2833333.05"), out.maxApprovedAmount());
+        assertEquals(0, new BigDecimal("2833333.05").compareTo(out.maxApprovedAmount()));
         var out2 = dmn.evaluateEligibility(new BigDecimal("600"), new BigDecimal("3333333"), 24);
-        assertEquals(new BigDecimal("2333333.10"), out2.maxApprovedAmount());
+        assertEquals(0, new BigDecimal("2333333.10").compareTo(out2.maxApprovedAmount()));
     }
 }

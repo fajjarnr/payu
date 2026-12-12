@@ -21,7 +21,7 @@
       <output id="outputInterestRate" label="Interest Rate" name="interestRate" typeRef="number"/>
       <output id="outputRiskCategory" label="Risk Category" name="riskCategory" typeRef="string"/>
       <rule id="r1">
-        <description>Default tier — money values rounded HALF_EVEN (e.g. round half even(amount*rate,2))</description>
+        <description>Default tier — money values rounded HALF_EVEN (e.g. round half even(amount*rate,4))</description>
         <inputEntry id="r1c1"><text>-</text></inputEntry>
         <outputEntry id="r1o1"><text>0.12</text></outputEntry>
         <outputEntry id="r1o2"><text>"EXCELLENT"</text></outputEntry>

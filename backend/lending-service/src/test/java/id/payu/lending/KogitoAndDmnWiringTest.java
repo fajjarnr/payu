@@ -10,7 +10,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Verifies ADR-0048 GAP-015/048 wiring: DMN files exist on classpath,
- * kustomize includes kogito-runtime.yaml, and fork is removed.
+ * the KogitoRuntime stub CR stays OUT of base kustomization (deliberately
+ * dropped by 212904e65 — absent Kogito operator, Argo patch path
+ * irreconcilable; CRD dropped earlier by 970551bcd — AppProject
+ * Namespace-only whitelist), and fork is removed.
  */
 class KogitoAndDmnWiringTest {
 
@@ -22,7 +25,7 @@ class KogitoAndDmnWiringTest {
     }
 
     @Test
-    void kogitoRuntimeAppliedInKustomization() throws Exception {
+    void kogitoRuntimeStubExcludedFromKustomization() throws Exception {
         Path kustomize = Path.of("infrastructure/workloads/base/loan-origination-process/kustomization.yaml");
         // when running from backend/lending-service, path is ../../infrastructure...
         if (!Files.exists(kustomize)) {
@@ -33,7 +36,8 @@ class KogitoAndDmnWiringTest {
         }
         assertTrue(Files.exists(kustomize), "kustomization.yaml must exist");
         String content = Files.readString(kustomize);
-        assertTrue(content.contains("kogito-runtime.yaml"), "kustomize must include kogito-runtime.yaml (GAP-015)");
+        assertFalse(content.contains("kogito-runtime.yaml"), "kogito stub CR must stay out of base kustomization (212904e65: absent Kogito operator)");
+        assertFalse(content.contains("kogito-crd.yaml"), "kogito CRD must stay out of per-env sync (970551bcd: AppProject Namespace-only whitelist)");
         assertFalse(content.contains("not applied by default"), "old comment must be removed");
     }
 

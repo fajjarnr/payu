@@ -6,7 +6,7 @@
              id="eligibility"
              name="Eligibility"
              namespace="http://payu.id/dmn">
-  <description>Eligibility decision table — HALF_EVEN money rounding for maxApprovedAmount. Minimal valid DMN 1.3 with one rule (GAP-015/048). Uses round half even(amount*0.85,2).</description>
+  <description>Eligibility decision table — HALF_EVEN money rounding for maxApprovedAmount. Minimal valid DMN 1.3 with one rule (GAP-015/048). Uses round half even(amount*0.85,4).</description>
   <decision id="Eligibility" name="Eligibility">
     <variable name="EligibilityOutput" typeRef="feel:context"/>
     <informationRequirement>
@@ -26,10 +26,10 @@
       <output id="outMaxAmount" label="Max Approved Amount" name="maxApprovedAmount" typeRef="number"/>
       <output id="outMaxTenure" label="Max Tenure Months" name="maxTenureMonths" typeRef="number"/>
       <rule id="e1">
-        <description>Default approved — money HALF_EVEN: round half even(requestedAmount,2)</description>
+        <description>Default approved — money HALF_EVEN: round half even(requestedAmount,4)</description>
         <inputEntry id="e1c1"><text>-</text></inputEntry>
         <outputEntry id="e1o1"><text>"APPROVED"</text></outputEntry>
-        <outputEntry id="e1o2"><text>round half even(requestedAmount, 2)</text></outputEntry>
+        <outputEntry id="e1o2"><text>round half even(requestedAmount, 4)</text></outputEntry>
         <outputEntry id="e1o3"><text>requestedTenure</text></outputEntry>
       </rule>
     </decisionTable>
