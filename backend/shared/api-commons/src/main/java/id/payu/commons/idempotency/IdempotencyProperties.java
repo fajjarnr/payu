@@ -68,9 +68,5 @@ public class IdempotencyProperties {
          */
         private List<String> methods = Arrays.asList("POST", "PUT", "PATCH");
 
-        /**
-         * Whether to cache error responses.
-         */
-        private boolean cacheErrors = true;
     }
 }

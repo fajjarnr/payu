@@ -336,24 +336,6 @@ class IdempotencyServiceTest {
     }
 
 
-    @Test
-    @DisplayName("Should store error response")
-    void shouldStoreErrorResponse() {
-        TestRequest request = new TestRequest("amount", 100.0);
-        Exception error = new RuntimeException("Something went wrong");
-
-        service.storeError(VALID_KEY, request, HttpStatus.BAD_REQUEST, error);
-
-        verify(repository).update(
-                argThat(key -> key.value().equals(VALID_KEY)),
-                argThat(entry ->
-                        entry.isFailed() &&
-                        entry.getHttpStatus() == 400
-                ),
-                eq(86400L)
-        );
-    }
-
 
     @Test
     @DisplayName("Should delete idempotency entry")
@@ -420,6 +402,20 @@ class IdempotencyServiceTest {
         assertThat(entry.isFailed()).isTrue();
         assertThat(entry.isCompleted()).isFalse();
         assertThat(entry.getHttpStatus()).isEqualTo(400);
+    }
+
+    @Test
+    @DisplayName("Loop 175: legacy FAILED entry is evicted on read, not replayed")
+    void getEvictsLegacyFailedEntry() {
+        String fingerprint = service.computeFingerprint("req-body");
+        IdempotencyEntry legacy = IdempotencyEntry.failed(
+                VALID_KEY, fingerprint, 500, "{\"error\":\"boom\"}");
+        when(repository.findByKey(any(IdempotencyKey.class))).thenReturn(Optional.of(legacy));
+
+        Optional<IdempotencyEntry> result = service.get(VALID_KEY, "req-body");
+
+        assertThat(result).isEmpty();
+        verify(repository).delete(any(IdempotencyKey.class));
     }
 
     @Test

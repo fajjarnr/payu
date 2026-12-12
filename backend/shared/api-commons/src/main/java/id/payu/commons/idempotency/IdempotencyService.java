@@ -55,8 +55,9 @@ import java.util.Optional;
  *         idempotencyService.storeResponse(idempotencyKey, request, HttpStatus.CREATED, response);
  *         return ResponseEntity.status(HttpStatus.CREATED).body(response);
  *     } catch (Exception e) {
- *         // Store error response
- *         idempotencyService.storeError(idempotencyKey, request, HttpStatus.BAD_REQUEST, e);
+ *         // Loop 175: failures evict the marker so the client may retry
+ *         // with the same key; never cache an error response.
+ *         idempotencyService.delete(idempotencyKey);
  *         throw e;
  *     }
  * }
@@ -113,6 +114,15 @@ public class IdempotencyService {
                     "IDEMPOTENCY_KEY_REUSE",
                     "Idempotency-Key was already used with a different request body"
             );
+        }
+
+        // Loop 175: legacy FAILED entries (written before failure-eviction
+        // semantics, TTL tail <= 24h) are evicted on read instead of
+        // replaying a fabricated error until expiry.
+        if (existing.isFailed()) {
+            log.warn("Evicting legacy FAILED idempotency entry for key '{}' (loop 175)", key.value());
+            repository.delete(key);
+            return Optional.empty();
         }
 
         // Check for in-progress requests
@@ -223,53 +233,6 @@ public class IdempotencyService {
     }
 
     /**
-     * Stores an error response for idempotency.
-     *
-     * @param key          the idempotency key string
-     * @param requestBody  the original request body
-     * @param httpStatus   the HTTP error status code
-     * @param error        the error to store
-     */
-    public void storeError(String key, Object requestBody, HttpStatus httpStatus, Throwable error) {
-        storeError(IdempotencyKey.of(key), requestBody, httpStatus, error);
-    }
-
-    /**
-     * Stores an error response for idempotency.
-     *
-     * @param key          the idempotency key
-     * @param requestBody  the original request body
-     * @param httpStatus   the HTTP error status code
-     * @param error        the error to store
-     */
-    public void storeError(IdempotencyKey key, Object requestBody, HttpStatus httpStatus, Throwable error) {
-        try {
-            String fingerprint = computeFingerprint(requestBody);
-
-            // Create a simple error response
-            ErrorResponse errorResponse = new ErrorResponse(
-                    error.getClass().getSimpleName(),
-                    error.getMessage(),
-                    httpStatus.value()
-            );
-            String errorJson = objectMapper.writeValueAsString(errorResponse);
-
-            IdempotencyEntry entry = IdempotencyEntry.failed(
-                    key.value(),
-                    fingerprint,
-                    httpStatus.value(),
-                    errorJson
-            );
-
-            repository.update(key, entry, DEFAULT_TTL.getSeconds());
-            log.debug("Stored idempotency error for key '{}', status: {}", key.value(), httpStatus.value());
-
-        } catch (JsonProcessingException e) {
-            log.error("Failed to serialize error response for idempotency key '{}': {}", key.value(), e.getMessage());
-        }
-    }
-
-    /**
      * Deletes an idempotency entry.
      *
      * @param key the idempotency key string
@@ -347,8 +310,4 @@ public class IdempotencyService {
         }
     }
 
-    /**
-     * Simple error response DTO for serialization.
-     */
-    private record ErrorResponse(String error, String message, int status) {}
 }

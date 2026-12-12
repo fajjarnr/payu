@@ -196,17 +196,20 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 
         Object requestBody = request.getAttribute(IDEMPOTENCY_REQUEST_BODY_ATTR);
 
-        // Store response based on outcome
+        // Loop 175 failure semantics: a failed outcome must never poison the
+        // key until TTL. Exceptions ALWAYS evict (a stored status would be
+        // fabricated and the body synthetic; an escaping exception means
+        // execution did not complete deterministically). Non-2xx responses
+        // evict by default (state-dependent 4xx must stay retryable) and are
+        // stored as COMPLETED only when cacheErrors is opted in.
         try {
             if (ex != null) {
-                // Exception occurred - store error if configured
-                if (annotation.cacheErrors()) {
-                    HttpStatus status = determineErrorStatus(ex);
-                    idempotencyService.storeError(idempotencyKey, requestBody, status, ex);
-                }
+                idempotencyService.delete(idempotencyKey);
+            } else if ((response.getStatus() >= 200 && response.getStatus() < 300)
+                    || annotation.cacheErrors()) {
+                captureResponse(request, response, idempotencyKey, requestBody);
             } else {
-                // Successful response - store it
-                storeSuccessfulResponse(request, response, idempotencyKey, requestBody);
+                idempotencyService.delete(idempotencyKey);
             }
         } catch (Exception e) {
             // Don't fail the request because of idempotency storage issues
@@ -339,16 +342,16 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * Stores a successful response for idempotency. The body is captured
-     * from Spring's {@link org.springframework.web.util.ContentCachingResponseWrapper}
+     * Stores the completed response for idempotency replay. The body is
+     * captured from Spring's {@link org.springframework.web.util.ContentCachingResponseWrapper}
      * installed by {@code IdempotencyResponseBodyFilter} (loop 158); without
-     * a wrapper the body stores empty but the status still replays.
+     * a wrapper the body stores empty but the status still replays. Caller
+     * gates by status/cacheErrors (loop 175) — this captures any status.
      */
-    private void storeSuccessfulResponse(HttpServletRequest request, HttpServletResponse response,
+    private void captureResponse(HttpServletRequest request, HttpServletResponse response,
                                         String idempotencyKey, Object requestBody) {
         try {
             int status = response.getStatus();
-            if (status < 200 || status >= 300) return;
             String encoding = response.getCharacterEncoding();
             if (encoding == null) encoding = StandardCharsets.UTF_8.name();
             String responseBody = "";
@@ -375,16 +378,17 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             idempotencyService.storeResponse(
                     idempotencyKey, requestBody, httpStatus, responseBody, responseHeaders, contentType);
         } catch (Exception e) {
-            log.warn("Failed to store successful response for idempotency: {}", e.getMessage());
+            // Loop 175 audit: a capture failure (e.g. status with no
+            // HttpStatus enum, repository throw) must not strand the
+            // in-progress marker until TTL — evict so the key can retry.
+            log.warn("Failed to store idempotency response: {}", e.getMessage());
+            try {
+                idempotencyService.delete(idempotencyKey);
+            } catch (Exception deleteFailure) {
+                log.warn("Failed to evict idempotency marker for key '{}': {}",
+                        idempotencyKey, deleteFailure.getMessage());
+            }
         }
-    }
-
-    /**
-     * Determines the HTTP status for an exception.
-     */
-    private HttpStatus determineErrorStatus(Exception ex) {
-        // This could be enhanced with exception type mapping
-        return HttpStatus.INTERNAL_SERVER_ERROR;
     }
 
     /**

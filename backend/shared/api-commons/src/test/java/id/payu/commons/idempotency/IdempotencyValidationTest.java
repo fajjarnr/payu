@@ -121,23 +121,6 @@ class IdempotencyValidationTest {
     }
 
     @Test
-    void shouldStoreErrorResponse() {
-        String idempotencyKey = "550e8400-e29b-41d4-a716-446655440005";
-        TestRequest request = new TestRequest("amount", -1);
-        Exception error = new IllegalArgumentException("Invalid amount");
-
-        when(repository.saveIfAbsent(any(IdempotencyKey.class), any(IdempotencyEntry.class), any(Long.class)))
-                .thenReturn(true);
-
-        idempotencyService.startRequest(idempotencyKey, request);
-
-        idempotencyService.storeError(idempotencyKey, request,
-                org.springframework.http.HttpStatus.BAD_REQUEST, error);
-
-        verify(repository).update(any(IdempotencyKey.class), any(IdempotencyEntry.class), any(Long.class));
-    }
-
-    @Test
     void shouldComputeConsistentFingerprint() {
         TestRequest request1 = new TestRequest("from", "ACC001", "to", "ACC002", "amount", 1000);
         TestRequest request2 = new TestRequest("from", "ACC001", "to", "ACC002", "amount", 1000);

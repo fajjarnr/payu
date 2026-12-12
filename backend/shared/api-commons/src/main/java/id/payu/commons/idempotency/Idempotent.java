@@ -77,10 +77,20 @@ public @interface Idempotent {
     String[] methods() default {"POST", "PUT", "PATCH"};
 
     /**
-     * Specifies whether to store error responses for idempotency.
+     * Specifies whether non-2xx <em>responses</em> are stored for idempotency
+     * replay (loop 175).
      * <p>
-     * If true, error responses (4xx, 5xx) will be cached and returned
-     * for duplicate requests. If false, only successful responses are cached.
+     * Default {@code false}: any failure outcome evicts the in-progress
+     * marker so the same key+payload may retry immediately — a cached
+     * state-dependent 4xx (insufficient balance, 429, expired token) would
+     * otherwise replay for the full TTL. Only 2xx responses are cached.
+     * <p>
+     * If {@code true}: non-2xx responses are stored as completed entries
+     * with their real status/body and replayed for duplicates. This
+     * includes exceptions rendered by a {@code @ControllerAdvice} (they
+     * reach {@code afterCompletion} as non-2xx responses with no exception).
+     * Only an escaping (unresolved) exception always evicts the marker so
+     * the client can retry; storing it would replay a fabricated 500.
      */
-    boolean cacheErrors() default true;
+    boolean cacheErrors() default false;
 }

@@ -19,7 +19,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -141,11 +143,117 @@ class IdempotencyInterceptorTest {
                 eq("application/json"));
     }
 
+
+    // Loop 175: failure semantics — a failed outcome must never poison the
+    // key for 24h. Default (cacheErrors=false): evict the in-progress marker
+    // so the same key may retry. Opt-in cacheErrors=true: non-2xx RESPONSES
+    // store as COMPLETED with the real body; exceptions still always evict.
+
+    private HttpServletRequest wrappedRequest(IdempotencyService service, Method method) throws Exception {
+        // afterCompletion reads request attributes set by preHandle; the
+        // wrapper harness above loses the request reference, so stash it via
+        // a fresh preHandle pass is avoided — attributes are set directly
+        // through a real preHandle on a capturing filter chain instead.
+        org.springframework.web.util.ContentCachingResponseWrapper[] holder = new org.springframework.web.util.ContentCachingResponseWrapper[1];
+        HttpServletRequest[] reqHolder = new HttpServletRequest[1];
+        IdempotencyInterceptor interceptor = new IdempotencyInterceptor(service, new ObjectMapper());
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/transfers");
+        request.addHeader("X-Idempotency-Key", KEY);
+        request.setContent("{ \"amount\": 100 }".getBytes());
+        HandlerMethod handler = new HandlerMethod(new TestController(), method);
+        when(service.get(eq(KEY), any())).thenReturn(Optional.empty());
+        when(service.startRequest(eq(KEY), any())).thenReturn(true);
+        holder[0] = new org.springframework.web.util.ContentCachingResponseWrapper(new MockHttpServletResponse());
+        new IdempotencyRequestBodyFilter().doFilter(request, holder[0],
+                (wrapped, ignored) -> {
+                    try {
+                        reqHolder[0] = (HttpServletRequest) wrapped;
+                        assertThat(interceptor.preHandle((HttpServletRequest) wrapped, holder[0], handler)).isTrue();
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+        return reqHolder[0];
+    }
+
+    @Test
+    void afterCompletionNon2xxDefaultAnnotationEvictsInProgress() throws Exception {
+        IdempotencyService service = mock(IdempotencyService.class);
+        IdempotencyInterceptor interceptor = new IdempotencyInterceptor(service, new ObjectMapper());
+        Method method = TestController.class.getMethod("create", Map.class);
+        HttpServletRequest wrapped = wrappedRequest(service, method);
+        var springWrapper = new org.springframework.web.util.ContentCachingResponseWrapper(new MockHttpServletResponse());
+        springWrapper.setStatus(422);
+        springWrapper.setContentType("application/json");
+        springWrapper.getWriter().write("{\"error\":\"insufficient\"}");
+
+        interceptor.afterCompletion(wrapped, springWrapper, null, null);
+
+        verify(service).delete(KEY);
+        verify(service, never()).storeResponse(anyString(), any(), any(), any(), any(), anyString());
+    }
+
+    @Test
+    void afterCompletionExceptionEvictsEvenWhenCacheErrorsOptedIn() throws Exception {
+        IdempotencyService service = mock(IdempotencyService.class);
+        IdempotencyInterceptor interceptor = new IdempotencyInterceptor(service, new ObjectMapper());
+        Method method = TestController.class.getMethod("createCacheErrors", Map.class);
+        HttpServletRequest wrapped = wrappedRequest(service, method);
+        var springWrapper = new org.springframework.web.util.ContentCachingResponseWrapper(new MockHttpServletResponse());
+        springWrapper.setStatus(500);
+
+        interceptor.afterCompletion(wrapped, springWrapper, null, new RuntimeException("boom"));
+
+        verify(service).delete(KEY);
+        verify(service, never()).storeResponse(anyString(), any(), any(), any(), any(), anyString());
+    }
+
+    @Test
+    void afterCompletionNon2xxWithCacheErrorsTrueStoresCompletedResponse() throws Exception {
+        IdempotencyService service = mock(IdempotencyService.class);
+        IdempotencyInterceptor interceptor = new IdempotencyInterceptor(service, new ObjectMapper());
+        Method method = TestController.class.getMethod("createCacheErrors", Map.class);
+        HttpServletRequest wrapped = wrappedRequest(service, method);
+        var springWrapper = new org.springframework.web.util.ContentCachingResponseWrapper(new MockHttpServletResponse());
+        springWrapper.setStatus(422);
+        springWrapper.setContentType("application/json");
+        springWrapper.getWriter().write("{\"error\":\"insufficient\"}");
+
+        interceptor.afterCompletion(wrapped, springWrapper, null, null);
+
+        verify(service).storeResponse(eq(KEY), any(),
+                eq(org.springframework.http.HttpStatus.valueOf(422)),
+                eq("{\"error\":\"insufficient\"}"),
+                eq(java.util.Map.of()), eq("application/json"));
+        verify(service, never()).delete(anyString());
+    }
+
+    @Test
+    void captureFailureEvictsMarkerInsteadOfStrandingInProgress() throws Exception {
+        // Loop 175 audit pin: status 299 has no HttpStatus enum constant —
+        // capture throws, and the marker must be evicted (not stranded to TTL).
+        IdempotencyService service = mock(IdempotencyService.class);
+        IdempotencyInterceptor interceptor = new IdempotencyInterceptor(service, new ObjectMapper());
+        Method method = TestController.class.getMethod("create", Map.class);
+        HttpServletRequest wrapped = wrappedRequest(service, method);
+        var springWrapper = new org.springframework.web.util.ContentCachingResponseWrapper(new MockHttpServletResponse());
+        springWrapper.setStatus(299);
+
+        interceptor.afterCompletion(wrapped, springWrapper, null, null);
+
+        verify(service).delete(KEY);
+    }
+
     @RestController
     static class TestController {
         @PostMapping
         @Idempotent
         public void create(@RequestBody Map<String, Object> request) {
+        }
+
+        @PostMapping
+        @Idempotent(cacheErrors = true)
+        public void createCacheErrors(@RequestBody Map<String, Object> request) {
         }
     }
 }

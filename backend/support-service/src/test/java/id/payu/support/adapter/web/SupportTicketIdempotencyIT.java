@@ -134,4 +134,31 @@ class SupportTicketIdempotencyIT {
 
         verify(ticketService, times(1)).create(any(), any());
     }
+    @Test
+    void failedExecutionEvictsMarkerSoSameKeyCanRetry() throws Exception {
+        // Loop 175: a failed first attempt must not poison the key — the
+        // retry with the same key+payload re-executes instead of replaying
+        // a fabricated 500 or 409ing on a leaked in-progress marker.
+        UUID id = UUID.randomUUID();
+        String key = UUID.randomUUID().toString();
+        when(ticketService.create(any(), any()))
+                .thenThrow(new RuntimeException("transient downstream failure"))
+                .thenReturn(ticket(id));
+
+        mockMvc.perform(post("/api/v1/support/tickets")
+                        .header("X-Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY))
+                .andExpect(status().isInternalServerError());
+
+        mockMvc.perform(post("/api/v1/support/tickets")
+                        .header("X-Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.id").value(id.toString()));
+
+        verify(ticketService, times(2)).create(any(), any());
+    }
+
 }
