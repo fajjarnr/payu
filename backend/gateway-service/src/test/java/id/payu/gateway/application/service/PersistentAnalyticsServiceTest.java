@@ -37,13 +37,10 @@ import org.mockito.ArgumentCaptor;
  * methods directly. Private field mutation uses JDK reflection (gateway has
  * no spring-test/ReflectionTestUtils).
  *
- * <p>KNOWN DEFECT pinned as-is (ticket ANALYTICS-FLUSH-POLL-LOSS-001):
- * flushBuffer polls BEFORE the count check
- * (while ((e = poll()) != null && count < batchSize)), so when the queue
- * holds more than batchSize events, the (batchSize+1)-th event is polled
- * and DISCARDED, and bufferSize keeps a phantom count (queue drains to
- * empty while getBufferSize() stays 1). Production fix (check count before
- * poll) is out of scope here.
+ * <p>Ticket ANALYTICS-FLUSH-POLL-LOSS-001 FIXED: flushBuffer checks count
+ * BEFORE poll (while (count < batchSize && (e = poll()) != null)), so a
+ * partial drain never discards the (batchSize+1)-th event and bufferSize
+ * stays truthful (see partialDrainNoEventLossAndNoPhantomSize).
  */
 class PersistentAnalyticsServiceTest {
 
@@ -218,8 +215,9 @@ class PersistentAnalyticsServiceTest {
     }
 
     @Test
-    void partialDrainPollLossPhantomSizeDefectPin() {
-        // ANALYTICS-FLUSH-POLL-LOSS-001: poll-before-check discards e3; phantom size remains
+    void partialDrainNoEventLossAndNoPhantomSize() {
+        // ANALYTICS-FLUSH-POLL-LOSS-001: count checked BEFORE poll, so the
+        // (batchSize+1)-th event stays buffered and bufferSize stays truthful.
         initWith(true, 10);
         for (int i = 1; i <= 5; i++) {
             record("p" + i);
@@ -233,15 +231,23 @@ class PersistentAnalyticsServiceTest {
         ArgumentCaptor<List<ApiAnalyticsEvent>> first = ArgumentCaptor.forClass(List.class);
         verify(repo, times(1)).saveBatch(first.capture());
         assertEquals(ids.subList(0, 2), first.getValue().stream().map(ApiAnalyticsEvent::getId).toList());
-        assertEquals(List.of(ids.get(3), ids.get(4)), bufferedIds());
+        assertEquals(List.of(ids.get(2), ids.get(3), ids.get(4)), bufferedIds());
         assertEquals(3, svc.getBufferSize());
 
         svc.flushBuffer();
         ArgumentCaptor<List<ApiAnalyticsEvent>> second = ArgumentCaptor.forClass(List.class);
         verify(repo, times(2)).saveBatch(second.capture());
-        assertEquals(List.of(ids.get(3), ids.get(4)),
+        assertEquals(List.of(ids.get(2), ids.get(3)),
                 second.getAllValues().get(1).stream().map(ApiAnalyticsEvent::getId).toList());
+        assertEquals(List.of(ids.get(4)), bufferedIds());
         assertEquals(1, svc.getBufferSize());
+
+        svc.flushBuffer();
+        ArgumentCaptor<List<ApiAnalyticsEvent>> third = ArgumentCaptor.forClass(List.class);
+        verify(repo, times(3)).saveBatch(third.capture());
+        assertEquals(List.of(ids.get(4)),
+                third.getAllValues().get(2).stream().map(ApiAnalyticsEvent::getId).toList());
+        assertEquals(0, svc.getBufferSize());
         assertTrue(buffer().isEmpty());
     }
 

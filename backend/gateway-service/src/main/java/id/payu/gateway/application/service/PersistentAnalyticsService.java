@@ -136,7 +136,7 @@ public class PersistentAnalyticsService {
         ApiAnalyticsEvent event;
         int count = 0;
 
-        while ((event = eventBuffer.poll()) != null && count < batchSize) {
+        while (count < batchSize && (event = eventBuffer.poll()) != null) {
             batch.add(event);
             count++;
         }
