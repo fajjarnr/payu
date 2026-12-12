@@ -71,17 +71,136 @@ class MdcKafkaConsumerInterceptorTest {
     }
 
     @Nested
-    @DisplayName("onCommit")
-    class OnCommit {
+    @DisplayName("preset restore (loop 179, MDC-KAFKA-RESTORE-001)")
+    class PresetRestore {
 
         @Test
-        @DisplayName("should clean up MDC on commit")
-        void shouldCleanUpOnCommit() {
-            MDC.put("correlation_id", "test-id");
+        @DisplayName("preset survives commit (applied value during batch, preset after)")
+        void presetSurvivesCommit() {
+            MDC.put("correlation_id", "preset");
 
+            interceptor.onConsume(createRecords("batch-A"));
+
+            assertThat(MDC.get("correlation_id")).isEqualTo("batch-A");
+            interceptor.onCommit(Map.of());
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset");
+        }
+
+        @Test
+        @DisplayName("no preset: commit removes applied value")
+        void commitWithoutPresetRemovesApplied() {
+            interceptor.onConsume(createRecords("batch-A"));
             interceptor.onCommit(Map.of());
 
             assertThat(MDC.get("correlation_id")).isNull();
+        }
+
+        @Test
+        @DisplayName("onCommit without preceding onConsume is a no-op for preset")
+        void onCommitWithoutOnConsumeIsNoOp() {
+            MDC.put("correlation_id", "preset");
+
+            interceptor.onCommit(Map.of());
+
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset");
+        }
+
+        @Test
+        @DisplayName("multi-poll without commit restores original preset, not previous batch value")
+        void multiPollWithoutCommitRestoresPreset() {
+            MDC.put("correlation_id", "preset");
+
+            interceptor.onConsume(createRecords("batch-A"));
+            interceptor.onConsume(createRecords("batch-B"));
+
+            assertThat(MDC.get("correlation_id")).isEqualTo("batch-B");
+            interceptor.onCommit(Map.of());
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset");
+        }
+
+        @Test
+        @DisplayName("headerless batch after headered restores preset (no stale correlation)")
+        void headerlessBatchAfterHeaderedRestoresPreset() {
+            MDC.put("correlation_id", "preset");
+
+            interceptor.onConsume(createRecords("batch-A"));
+            interceptor.onConsume(createRecordsWithoutHeader());
+
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset");
+        }
+
+        @Test
+        @DisplayName("empty poll restores pending snapshot")
+        void emptyPollRestoresPending() {
+            MDC.put("correlation_id", "preset");
+
+            interceptor.onConsume(createRecords("batch-A"));
+            interceptor.onConsume(ConsumerRecords.empty());
+
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset");
+        }
+
+        @Test
+        @DisplayName("close restores preset and is idempotent")
+        void closeRestoresPresetAndIsIdempotent() {
+            MDC.put("correlation_id", "preset");
+
+            interceptor.onConsume(createRecords("batch-A"));
+            interceptor.close();
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset");
+
+            interceptor.close();
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset");
+        }
+
+        @Test
+        @DisplayName("other MDC keys untouched across full cycle")
+        void otherMdcKeysUntouched() {
+            MDC.put("correlation_id", "preset");
+            MDC.put("service", "account-service");
+            MDC.put("trace_id", "trace-1");
+
+            interceptor.onConsume(createRecords("batch-A"));
+            interceptor.onCommit(Map.of());
+            interceptor.close();
+
+            assertThat(MDC.get("service")).isEqualTo("account-service");
+            assertThat(MDC.get("trace_id")).isEqualTo("trace-1");
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset");
+        }
+
+        @Test
+        @DisplayName("custom mdc key: preset survives, default key never touched")
+        void customMdcKeyPresetSurvives() {
+            interceptor.configure(Map.of("payu.mdc.mdc-key", "request_id"));
+            MDC.put("request_id", "preset-req");
+            MDC.put("correlation_id", "preset-corr");
+
+            interceptor.onConsume(createRecords("batch-A"));
+            // default header X-Correlation-Id still read; value lands in request_id
+            assertThat(MDC.get("request_id")).isEqualTo("batch-A");
+            interceptor.onCommit(Map.of());
+
+            assertThat(MDC.get("request_id")).isEqualTo("preset-req");
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset-corr");
+        }
+
+        @Test
+        @DisplayName("withMdc nests inside pending snapshot (batch preserved, then preset)")
+        void withMdcInterop() {
+            MDC.put("correlation_id", "preset");
+
+            interceptor.onConsume(createRecords("batch-A"));
+
+            java.util.concurrent.atomic.AtomicReference<String> seen = new java.util.concurrent.atomic.AtomicReference<>();
+            var recordB = createRecords("batch-B").iterator().next();
+            MdcKafkaListenerHelper.withMdc(recordB, () -> seen.set(MDC.get("correlation_id")));
+
+            assertThat(seen.get()).isEqualTo("batch-B");
+            assertThat(MDC.get("correlation_id")).isEqualTo("batch-A");
+
+            interceptor.onCommit(Map.of());
+            assertThat(MDC.get("correlation_id")).isEqualTo("preset");
         }
     }
 
