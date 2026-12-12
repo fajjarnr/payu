@@ -217,7 +217,8 @@ spec:
             - -am
             - clean
             - package
-            - -DskipTests
+            - "-Dtest=!**/*Integration*,!**/*IT*"
+            - "-Dsurefire.failIfNoSpecifiedTests=false"
             - -T1C
 
     # Buildah image (Java services)

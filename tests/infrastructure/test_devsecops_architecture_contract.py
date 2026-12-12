@@ -176,17 +176,41 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             self.assertRegex(ref, r"(@sha256:[0-9a-f]{64}|:\d+\.\d+-\d+)$")
 
     def test_build_pipeline_runs_tests_and_blocks_vulnerable_images(self) -> None:
-        # RED BY DESIGN until CICD-JAVA-TEST-GATE-001 lands: this gate
-        # covers only the frozen canonical pipeline file (deprecated,
-        # ADR-0066, build-pipeline.yaml:9-12); the real fix surface is the
-        # 27 per-service pipelines carrying -DskipTests (test task vs
-        # uns-skip decision in that ticket, tasks/ + catalog/ copies).
-        # Fail-closed blocking asserts live in the GREEN method below.
-        pipeline = (
-            REPO_ROOT / "infrastructure/platform/cicd/tekton/build-pipeline.yaml"
-        ).read_text(encoding="utf-8")
+        # Loop 181 (CICD-JAVA-TEST-GATE-001 resolved, Option A-prime):
+        # compile GOALS no longer skip tests in the canonical pipeline, the
+        # generic pipeline, the template, or any per-service pipeline —
+        # package lifecycle runs surefire with the repo's unit-test
+        # exclusion shape (test-pipeline.yaml), so a test failure fails
+        # the compile TaskRun before buildah. Intentional remainders live
+        # in tasks (SpotBugs reactor prep), not pipeline GOALS.
+        tekton_root = REPO_ROOT / "infrastructure/platform/cicd/tekton"
+        canonical = (tekton_root / "build-pipeline.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("-DskipTests", canonical)
+        self.assertNotIn("-Dmaven.test.skip", canonical)
+        self.assertIn("-Dtest=!**/*Integration*,!**/*IT*", canonical)
 
-        self.assertNotIn("-DskipTests", pipeline)
+        pipeline_files = sorted((tekton_root / "pipelines").glob("**/*-pipeline.yaml"))
+        self.assertTrue(pipeline_files)
+        for pipeline_file in pipeline_files:
+            text = pipeline_file.read_text(encoding="utf-8")
+            if "-DskipTests" in text or "-Dmaven.test.skip" in text:
+                self.fail(f"{pipeline_file.relative_to(REPO_ROOT)} still skips tests in GOALS")
+            if "maven-java25" in text:
+                self.assertIn("-Dtest=!**/*Integration*,!**/*IT*", text)
+
+        for task_file in (
+            tekton_root / "tasks" / "maven-task.yaml",
+            tekton_root / "catalog" / "maven-task.yaml",
+        ):
+            task_text = task_file.read_text(encoding="utf-8")
+            self.assertNotIn("-DskipTests", task_text)
+            self.assertIn("-Dtest=!**/*Integration*,!**/*IT*", task_text)
+
+        template = (
+            REPO_ROOT
+            / ".agents/resources/templates/payu-service-template/.tekton/pipeline.yaml"
+        )
+        self.assertNotIn("-DskipTests", template.read_text(encoding="utf-8"))
 
     def test_canonical_build_pipeline_blocks_vulnerable_images_fail_closed(self) -> None:
         pipeline = (

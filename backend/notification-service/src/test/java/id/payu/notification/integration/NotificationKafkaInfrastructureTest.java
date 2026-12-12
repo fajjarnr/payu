@@ -47,7 +47,7 @@ import static org.awaitility.Awaitility.await;
  *
  * @author PayU Backend Team
  */
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @Tag("integration")
 @EnabledIfSystemProperty(named = "docker.available", matches = "true", disabledReason = "Docker is not available")
 @DisplayName("NotificationEntity Service Kafka Infrastructure Tests")
