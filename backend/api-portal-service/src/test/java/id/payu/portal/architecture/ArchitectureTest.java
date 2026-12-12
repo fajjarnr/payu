@@ -25,6 +25,9 @@ import static org.junit.jupiter.api.Assertions.*;
 @Tag("architecture")
 class ArchitectureTest {
 
+    // Loop 170: DTOs live in interfaces/dto (AGENTS.md rule 5), not portal/dto.
+    private static final String DTO_DIR = "src/main/java/id/payu/portal/interfaces/dto";
+
     @Test
     @DisplayName("should follow Hexagonal Architecture package conventions")
     void testPackageStructure() {
@@ -34,8 +37,8 @@ class ArchitectureTest {
             "Missing adapter/web package (inbound adapters)");
         assertTrue(pathExists(basePackage + "/application/service"),
             "Missing application/service package (use cases)");
-        assertTrue(pathExists(basePackage + "/dto"),
-            "Missing dto package (data transfer objects)");
+        assertTrue(pathExists(DTO_DIR),
+            "Missing interfaces/dto package (data transfer objects)");
         assertTrue(pathExists(basePackage + "/config"),
             "Missing config package (configuration)");
     }
@@ -54,7 +57,7 @@ class ArchitectureTest {
     @DisplayName("should use Java records for DTOs")
     @SuppressWarnings("java:S5960") // Assertions in architecture tests are expected
     void testDtosUseRecords() throws IOException {
-        Path dtoDir = Paths.get("src/main/java/id/payu/portal/dto");
+        Path dtoDir = Paths.get(DTO_DIR);
         List<String> nonRecordClasses = Files.list(dtoDir)
             .filter(p -> p.toString().endsWith(".java"))
             .map(this::readFileContent)
@@ -68,7 +71,7 @@ class ArchitectureTest {
     @Test
     @DisplayName("should not use float/double in DTOs for financial fields")
     void testNoPrimitiveTypesForMoney() throws IOException {
-        Path dtoDir = Paths.get("src/main/java/id/payu/portal/dto");
+        Path dtoDir = Paths.get(DTO_DIR);
         List<String> violations = Files.list(dtoDir)
             .filter(p -> p.toString().endsWith(".java"))
             .filter(p -> {
@@ -85,7 +88,7 @@ class ArchitectureTest {
     @Test
     @DisplayName("should use BigDecimal for all monetary amounts")
     void testBigDecimalUsageForMoney() throws IOException {
-        Path dtoDir = Paths.get("src/main/java/id/payu/portal/dto");
+        Path dtoDir = Paths.get(DTO_DIR);
         java.util.Set<String> filesWithMoney = Files.list(dtoDir)
             .filter(p -> {
                 String content = readFileContent(p);
@@ -95,7 +98,7 @@ class ArchitectureTest {
             .collect(java.util.stream.Collectors.toSet());
 
         filesWithMoney.forEach(fileName -> {
-            String content = readFileContent(Paths.get("src/main/java/id/payu/portal/dto/" + fileName));
+            String content = readFileContent(Paths.get(DTO_DIR + "/" + fileName));
             assertTrue(content.contains("BigDecimal"),
                 fileName + " should use BigDecimal for monetary fields");
         });
