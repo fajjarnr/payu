@@ -33,11 +33,25 @@ public class LogbackMaskingFilter extends PatternLayout {
         setPattern("%msg%n");
     }
 
-    // Patterns for sensitive data
-    private static final Pattern NIK_PATTERN = Pattern.compile("(\\d{3})\\d{10}(\\d{3})");
+    // Patterns for sensitive data. Order matters (LOGGING-MASK-ORDER-001,
+    // loop 151): card patterns run BEFORE phone so contiguous 15/16-digit
+    // runs classify as cards; NIK_PATTERN deleted (unreachable behind the
+    // bounded card pattern, and unbounded it would re-slice overlong runs).
+    // Grouped patterns require a mandatory separator so unrelated digit
+    // groups in prose cannot stitch into a composite card match.
     private static final Pattern EMAIL_PATTERN = Pattern.compile("(\\w{1})[\\w.]+@([\\w.]+)");
+    // Grouped patterns carry a (?<![*]) start guard: after contiguous masking
+    // runs, the kept tail group of an already-masked value directly follows
+    // the '*' run — without the guard a grouped pattern re-stitches onto it
+    // (auditor regression, loop 151). SSN masking runs BEFORE grouped
+    // patterns for the same reason (see maskSensitiveData order).
+    private static final Pattern CARD_GROUPED_PATTERN = Pattern.compile("(?<![*])(\\d{4})[ -]\\d{4}[ -]\\d{4}[ -](\\d{4})");
+    private static final Pattern CARD_AMEX_GROUPED_PATTERN = Pattern.compile("(?<![*])(\\d{4})[ -]\\d{6}[ -]\\d(\\d{4})");
+    // Bounded: exactly 15-16 digits not part of a longer run. Overlong runs
+    // fall through to whole-run PHONE masking instead of slice-and-leak.
+    private static final Pattern CARD_PATTERN = Pattern.compile("(?<!\\d)(\\d{4})\\d{7,8}(\\d{4})(?!\\d)");
+    private static final Pattern PHONE_GROUPED_PATTERN = Pattern.compile("(?<![*])(\\d{3})\\d[ -]\\d{4}[ -]\\d(\\d{3})");
     private static final Pattern PHONE_PATTERN = Pattern.compile("(\\d{3})\\d{4,}(\\d{3})");
-    private static final Pattern CARD_PATTERN = Pattern.compile("(\\d{4})\\d{8,}(\\d{4})");
     private static final Pattern SSN_PATTERN = Pattern.compile("(\\d{3})-?(\\d{2})-?(\\d{4})");
     private static final Pattern PASSWORD_PATTERN = Pattern.compile("(\"password\"\\s*:\\s*\")([^\"]+)(\")", Pattern.CASE_INSENSITIVE);
     private static final Pattern TOKEN_PATTERN = Pattern.compile("(\"token\"\\s*:\\s*\")([^\"]{20,})(\")", Pattern.CASE_INSENSITIVE);
@@ -81,17 +95,25 @@ public class LogbackMaskingFilter extends PatternLayout {
         // Mask emails (keep first char + domain)
         result = EMAIL_PATTERN.matcher(result).replaceAll("$1***@$2");
 
-        // Mask NIK (16-digit Indonesian ID: keep first 3 + last 3)
-        result = NIK_PATTERN.matcher(result).replaceAll("$1**********$2");
-
-        // Mask phone numbers (keep first 3 + last 3)
-        result = PHONE_PATTERN.matcher(result).replaceAll("$1****$2");
-
-        // Mask credit card numbers (keep first 4 + last 4)
+        // Contiguous card first (keep first 4 + last 4).
+        // NOTE: exact 16-digit runs classify as cards even when they are NIKs
+        // (accepted tradeoff, reviewer-decided: birthdate block stays masked;
+        // BIN-gating rejected as fragile complexity without a leak it closes).
         result = CARD_PATTERN.matcher(result).replaceAll("$1********$2");
 
-        // Mask SSN
+        // Mask contiguous phone numbers (keep first 3 + last 3)
+        result = PHONE_PATTERN.matcher(result).replaceAll("$1****$2");
+
+        // Mask SSN BEFORE grouped patterns: a grouped pattern starting at an
+        // SSN tail group would destroy the contiguity SSN matching needs
+        // (loop-151 auditor regression: "123-45-6789 0812-3456").
         result = SSN_PATTERN.matcher(result).replaceAll("$1-**-****");
+
+        // Grouped card/phone last (mandatory separators + (?<![*]) guard so
+        // they cannot stitch onto already-masked tails).
+        result = CARD_GROUPED_PATTERN.matcher(result).replaceAll("$1********$2");
+        result = CARD_AMEX_GROUPED_PATTERN.matcher(result).replaceAll("$1********$2");
+        result = PHONE_GROUPED_PATTERN.matcher(result).replaceAll("$1********$2");
 
         return result;
     }

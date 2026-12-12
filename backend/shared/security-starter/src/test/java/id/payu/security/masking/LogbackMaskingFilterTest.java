@@ -15,11 +15,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>Activation honesty: this PatternLayout is NOT a bean — Logback
  * instantiates it by reflection from logback-payu-base.xml in the dev/local
  * TEXT_CONSOLE profile only; staging/prod/container JSON masking uses
- * Logstash's MaskingJsonGeneratorDecorator instead. Pattern ORDER is part
- * of the pinned behavior: password -> token -> api-key -> email -> NIK ->
- * phone -> card -> SSN. CARD_PATTERN is unreachable for contiguous digit
- * runs (NIK/phone consume them first) and dashed/spaced card/phone formats
- * pass through unmasked — pinned as-is, ticket LOGGING-MASK-ORDER-001.
+ * Logstash's MaskingJsonGeneratorDecorator instead. Fixed (loop 151,
+ * LOGGING-MASK-ORDER-001): order is password -> token -> api-key -> email ->
+ * card (grouped/contiguous, bounded) -> grouped phone -> phone -> SSN.
+ * NIK_PATTERN deleted (unreachable behind bounded CARD; card mask wins for
+ * exact 16-digit runs — accepted tradeoff, birthdate block stays masked).
  * Expected outputs derived from the regex order and run-verified.
  */
 @DisplayName("LogbackMaskingFilter")
@@ -67,10 +67,10 @@ class LogbackMaskingFilterTest {
         }
 
         @Test
-        @DisplayName("19-digit token is shredded by downstream NIK masking (ordering pin)")
-        void token19DigitsShreddedByNik() {
+        @DisplayName("19-digit token is whole-run phone masked (bounded card refuses overlong runs)")
+        void token19DigitsShreddedByPhone() {
             assertThat(filter.maskSensitiveData("{\"token\":\"1234567890123456789\"}"))
-                    .isEqualTo("{\"token\":\"123**********456789\"}");
+                    .isEqualTo("{\"token\":\"123****789\"}");
         }
 
         @Test
@@ -110,9 +110,9 @@ class LogbackMaskingFilterTest {
         }
 
         @Test
-        @DisplayName("16-digit NIK keeps first 3 and last 3")
+        @DisplayName("16-digit run is card-masked keeping first 4 and last 4 (NIK pattern deleted)")
         void nikMasked() {
-            assertThat(filter.maskSensitiveData("3201234567890001")).isEqualTo("320**********001");
+            assertThat(filter.maskSensitiveData("3201234567890001")).isEqualTo("3201********0001");
         }
 
         @Test
@@ -122,27 +122,62 @@ class LogbackMaskingFilterTest {
         }
 
         @Test
-        @DisplayName("card-shaped 16-digit input is NIK-masked (CARD pattern unreachable, ordering pin)")
+        @DisplayName("card-shaped 16-digit input is card-masked keeping first 4 and last 4")
         void cardShapedMaskedAsNik() {
-            assertThat(filter.maskSensitiveData("4111111111111111")).isEqualTo("411**********111");
+            assertThat(filter.maskSensitiveData("4111111111111111")).isEqualTo("4111********1111");
         }
 
         @Test
-        @DisplayName("15-digit Amex-shaped input is phone-masked (ordering pin)")
+        @DisplayName("15-digit Amex-shaped input is card-masked")
         void amexShapedMaskedAsPhone() {
-            assertThat(filter.maskSensitiveData("378282246310005")).isEqualTo("378****005");
+            assertThat(filter.maskSensitiveData("378282246310005")).isEqualTo("3782********0005");
         }
 
         @Test
-        @DisplayName("dashed card passes through UNMASKED (leak pin, LOGGING-MASK-ORDER-001)")
+        @DisplayName("dashed card is masked (grouped pattern)")
         void dashedCardLeaks() {
-            assertThat(filter.maskSensitiveData("4111-1111-1111-1111")).isEqualTo("4111-1111-1111-1111");
+            assertThat(filter.maskSensitiveData("4111-1111-1111-1111")).isEqualTo("4111********1111");
         }
 
         @Test
-        @DisplayName("spaced card passes through UNMASKED (leak pin, LOGGING-MASK-ORDER-001)")
+        @DisplayName("spaced card is masked (grouped pattern)")
         void spacedCardLeaks() {
-            assertThat(filter.maskSensitiveData("4111 1111 1111 1111")).isEqualTo("4111 1111 1111 1111");
+            assertThat(filter.maskSensitiveData("4111 1111 1111 1111")).isEqualTo("4111********1111");
+        }
+
+        @Test
+        @DisplayName("grouped Amex is masked")
+        void groupedAmexMasked() {
+            assertThat(filter.maskSensitiveData("3782 822463 10005")).isEqualTo("3782********0005");
+        }
+
+        @Test
+        @DisplayName("dashed and spaced phone grouping is masked keeping first 3 and last 3")
+        void groupedPhoneMasked() {
+            assertThat(filter.maskSensitiveData("0812-3456-7890")).isEqualTo("081********890");
+            assertThat(filter.maskSensitiveData("0812 3456 7890")).isEqualTo("081********890");
+        }
+
+        @Test
+        @DisplayName("17-digit run gets whole-run phone mask (bounded card refuses)")
+        void seventeenDigitRunWholeRunPhoneMasked() {
+            assertThat(filter.maskSensitiveData("12345678901234567")).isEqualTo("123****567");
+        }
+
+        @Test
+        @DisplayName("SSN survives adjacent grouped phone fragment (auditor stitch regression)")
+        void ssnNotStitchedByFollowingGroupedFragment() {
+            // Grouped patterns run after SSN: the SSN tail must not be
+            // consumed as a grouped-card/phone prefix.
+            assertThat(filter.maskSensitiveData("123-45-6789 0812-3456"))
+                    .isEqualTo("123-**-**** 0812-3456");
+        }
+
+        @Test
+        @DisplayName("spaced card followed by spaced phone both fully masked (no re-stitch)")
+        void spacedCardThenSpacedPhoneBothMasked() {
+            assertThat(filter.maskSensitiveData("4111 1111 1111 1111 0812 3456 7890"))
+                    .isEqualTo("4111********1111 081********890");
         }
 
         @Test
@@ -153,16 +188,16 @@ class LogbackMaskingFilterTest {
         }
 
         @Test
-        @DisplayName("20-digit run exposes trailing digits after NIK mask (ordering pin)")
+        @DisplayName("20-digit run gets whole-run phone mask (no trailing slice leak)")
         void twentyDigitRunTrailingExposed() {
-            assertThat(filter.maskSensitiveData("12345678901234567890")).isEqualTo("123**********4567890");
+            assertThat(filter.maskSensitiveData("12345678901234567890")).isEqualTo("123****890");
         }
 
         @Test
         @DisplayName("multiple PII values in one string are all masked")
         void combinedStringMasked() {
             assertThat(filter.maskSensitiveData("user@example.com 3201234567890001 0812345678"))
-                    .isEqualTo("u***@example.com 320**********001 081****678");
+                    .isEqualTo("u***@example.com 3201********0001 081****678");
         }
     }
 
