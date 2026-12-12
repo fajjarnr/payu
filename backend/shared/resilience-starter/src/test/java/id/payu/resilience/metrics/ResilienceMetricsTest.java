@@ -251,7 +251,7 @@ class ResilienceMetricsTest {
     }
 
     @Test
-    void lateAddedCircuitBreakerHasNoGaugesButLiveGettersSeeIt() {
+    void lateAddedCircuitBreakerGetsGaugesListenersAndAlert() {
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         CircuitBreakerRegistry cbRegistry = CircuitBreakerRegistry.ofDefaults();
         ResilienceMetrics metrics = new ResilienceMetrics(
@@ -261,17 +261,40 @@ class ResilienceMetricsTest {
         CircuitBreaker late = cbRegistry.circuitBreaker("late");
         late.transitionToOpenState();
 
-        // No entry-added handler: no gauges, no transition counter, no alert.
+        // RESILIENCE-METRICS-LATE-REGISTRATION-001 fixed: entry-added handler
+        // registered gauges+listeners at creation time. Exactly-once alert
+        // (== 1.0) also proves listeners were registered a single time.
         var probe = new Fixture(meterRegistry, cbRegistry, late, metrics);
-        assertThat(gauge(probe, ResilienceMetrics.CIRCUIT_BREAKER_STATE, "circuit_breaker", "late"))
-                .isNull();
+        assertThat(gauge(probe, ResilienceMetrics.CIRCUIT_BREAKER_STATE, "circuit_breaker", "late").value())
+                .isEqualTo(1.0);
+        assertThat(gauges(probe, ResilienceMetrics.CIRCUIT_BREAKER_CALLS, "late")).hasSize(4);
+        assertThat(gauges(probe, ResilienceMetrics.CIRCUIT_BREAKER_FAILURE_RATE, "late")).hasSize(2);
         assertThat(counter(probe, ResilienceMetrics.CIRCUIT_BREAKER_TRANSITIONS,
-                "circuit_breaker", "late", "from_state", "CLOSED", "to_state", "OPEN")).isEqualTo(-1.0);
+                "circuit_breaker", "late", "from_state", "CLOSED", "to_state", "OPEN")).isEqualTo(1.0);
         assertThat(counter(probe, ResilienceMetrics.METRIC_PREFIX + ".alerts",
-                "type", "CIRCUIT_BREAKER_OPEN")).isEqualTo(-1.0);
+                "type", "CIRCUIT_BREAKER_OPEN")).isEqualTo(1.0);
         // Live getters read the registry fresh.
         assertThat(metrics.getCircuitBreakerStates()).containsExactly(Map.entry("late", "OPEN"));
         assertThat(metrics.isHealthy()).isFalse();
+    }
+
+    @Test
+    void lateAddedRetryGetsGauges() {
+        SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+        RetryRegistry retryRegistry = RetryRegistry.ofDefaults();
+        ResilienceMetrics metrics = new ResilienceMetrics(
+                meterRegistry, CircuitBreakerRegistry.ofDefaults(), retryRegistry);
+        metrics.initialize();
+
+        retryRegistry.retry("late-retry");
+
+        var probe = new Fixture(meterRegistry, CircuitBreakerRegistry.ofDefaults(), null, metrics);
+        assertThat(gauge(probe, ResilienceMetrics.RETRY_SUCCESS,
+                "retry", "late-retry", "type", "without_retry").value()).isEqualTo(0.0);
+        assertThat(gauge(probe, ResilienceMetrics.RETRY_SUCCESS,
+                "retry", "late-retry", "type", "with_retry").value()).isEqualTo(0.0);
+        assertThat(gauge(probe, ResilienceMetrics.RETRY_ATTEMPTS,
+                "retry", "late-retry", "type", "failed").value()).isEqualTo(0.0);
     }
 
     @Test

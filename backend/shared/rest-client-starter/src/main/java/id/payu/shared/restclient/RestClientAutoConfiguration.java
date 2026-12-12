@@ -8,6 +8,7 @@ import io.github.resilience4j.retry.RetryRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -71,8 +72,12 @@ public class RestClientAutoConfiguration {
                 .requestInterceptor(new CorrelationIdInterceptor());
     }
 
+    // RESTCLIENT-BEAN-NAME-001 fixed (option A, reviewer-decided): condition
+    // aligned with the bean name. Breaking change (acknowledged in ticket):
+    // a legacy bean named payuRestClient no longer suppresses this default —
+    // the wrapper's @Qualifier keeps its injection deterministic regardless.
     @Bean
-    @ConditionalOnMissingBean(name = "payuRestClient")
+    @ConditionalOnMissingBean(name = "payuDefaultRestClient")
     public RestClient payuDefaultRestClient(RestClient.Builder payuRestClientBuilder) {
         return payuRestClientBuilder.build();
     }
@@ -133,7 +138,7 @@ public class RestClientAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(PayuRestClient.class)
     public PayuRestClient payuRestClientWrapper(
-            RestClient payuDefaultRestClient,
+            @Qualifier("payuDefaultRestClient") RestClient payuDefaultRestClient,
             @Autowired CircuitBreakerRegistry restClientCircuitBreakerRegistry,
             @Autowired RetryRegistry restClientRetryRegistry) {
         log.info("PayU REST Client initialized with circuit breaker and retry support");

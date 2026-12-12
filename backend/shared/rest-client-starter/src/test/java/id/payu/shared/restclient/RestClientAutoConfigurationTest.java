@@ -20,11 +20,10 @@ import static org.mockito.Mockito.when;
  * Characterization of {@link RestClientAutoConfiguration} (loop 66) —
  * completes rest-client-starter coverage (5/5 classes).
  *
- * <p>Pinned as-is divergence: the default-client bean method is named
- * {@code payuDefaultRestClient} while its back-off condition checks
- * {@code name="payuRestClient"} — the names never match, so a user bean
- * named payuDefaultRestClient would collide rather than back off
- * (RESTCLIENT-BEAN-NAME-001).
+ * <p>Fixed (loop 152, RESTCLIENT-BEAN-NAME-001): the back-off condition now
+ * matches the bean name {@code payuDefaultRestClient} and the wrapper
+ * injection is explicitly `@Qualifier`-ed — a legacy bean named
+ * {@code payuRestClient} no longer suppresses the default (pinned regression).
  *
  * <p>Resilience4j 2.4.0 accessors: retry exceptions have no getters —
  * asserted through {@code getExceptionPredicate()} (retry set AND NOT
@@ -151,6 +150,31 @@ class RestClientAutoConfigurationTest {
                     assertThat(context).doesNotHaveBean("restTemplate");
                     assertThat(context).hasSingleBean(RestTemplate.class);
                     assertThat(context.getBean(RestTemplate.class)).isSameAs(custom);
+                });
+    }
+
+    @Test
+    void customDefaultRestClientBacksOffByAlignedName() {
+        RestClient custom = mock(RestClient.class);
+        runner.withBean("payuDefaultRestClient", RestClient.class, () -> custom)
+                .run(context -> {
+                    assertThat(context).hasSingleBean(RestClient.class);
+                    assertThat(context.getBean(RestClient.class)).isSameAs(custom);
+                    assertThat(context).hasBean("payuRestClientWrapper");
+                });
+    }
+
+    @Test
+    void legacyPayuRestClientNameNoLongerBacksOffDefault() {
+        // Intentional breaking change (designer-decided option A): a bean
+        // named payuRestClient does NOT suppress the default anymore; the
+        // @Qualifier on the wrapper keeps injection deterministic.
+        RestClient custom = mock(RestClient.class);
+        runner.withBean("payuRestClient", RestClient.class, () -> custom)
+                .run(context -> {
+                    assertThat(context).hasBean("payuRestClient");
+                    assertThat(context.getBean("payuRestClient")).isSameAs(custom);
+                    assertThat(context).hasBean("payuDefaultRestClient");
                 });
     }
 

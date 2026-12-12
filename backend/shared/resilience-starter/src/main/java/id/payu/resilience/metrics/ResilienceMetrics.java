@@ -52,6 +52,17 @@ public class ResilienceMetrics {
     // Alert state tracking to prevent duplicate alerts
     private final Map<String, CircuitBreaker.State> lastKnownStates = new ConcurrentHashMap<>();
 
+    // RESILIENCE-METRICS-LATE-REGISTRATION-001 fixed: names already registered
+    // (gauges + listeners), one set per registry (namespaces may collide across
+    // registries). The guard is load-bearing for LISTENERS: Micrometer register()
+    // dedupes gauges by meter id, but a double-registered transition listener
+    // would double-count transitions/alerts. Known residual: registry
+    // remove(name)+re-add or replace() (EntryReplacedEvent, not added) keeps the
+    // name in the guard and gauges stay bound to the old instance — same
+    // limitation as the ResilienceAspect precedent; accepted, not engineered around.
+    private final java.util.Set<String> registeredCircuitBreakers = ConcurrentHashMap.newKeySet();
+    private final java.util.Set<String> registeredRetries = ConcurrentHashMap.newKeySet();
+
     public static final String METRIC_PREFIX = "payu.resilience";
     public static final String CIRCUIT_BREAKER_STATE = METRIC_PREFIX + ".circuitbreaker.state";
     public static final String CIRCUIT_BREAKER_FAILURE_RATE = METRIC_PREFIX + ".circuitbreaker.failure.rate";
@@ -67,15 +78,25 @@ public class ResilienceMetrics {
     public void initialize() {
         log.info("Initializing Resilience4j metrics collection");
 
-        registerCircuitBreakerMetrics();
-        registerRetryMetrics();
-        registerEventListeners();
+        // Subscribe BEFORE snapshot: an entry created in the gap would
+        // otherwise still get nothing (the original bug in miniature).
+        // The guard sets make the snapshot/subscription overlap safe.
+        circuitBreakerRegistry.getEventPublisher().onEntryAdded(
+                event -> registerCircuitBreaker(event.getAddedEntry()));
+        retryRegistry.getEventPublisher().onEntryAdded(
+                event -> registerRetry(event.getAddedEntry()));
+
+        circuitBreakerRegistry.getAllCircuitBreakers().forEach(this::registerCircuitBreaker);
+        retryRegistry.getAllRetries().forEach(this::registerRetry);
 
         log.info("Resilience4j metrics collection initialized successfully");
     }
 
-    private void registerCircuitBreakerMetrics() {
-        circuitBreakerRegistry.getAllCircuitBreakers().forEach(circuitBreaker -> {
+    private void registerCircuitBreaker(CircuitBreaker circuitBreaker) {
+        if (!registeredCircuitBreakers.add(circuitBreaker.getName())) {
+            return;
+        }
+        {
             String name = circuitBreaker.getName();
             Tags tags = Tags.of("circuit_breaker", name);
 
@@ -133,12 +154,21 @@ public class ResilienceMetrics {
 
             lastKnownStates.put(name, circuitBreaker.getState());
 
+            circuitBreaker.getEventPublisher()
+                    .onStateTransition(this::handleStateTransition)
+                    .onFailureRateExceeded(this::handleFailureRateExceeded)
+                    .onSlowCallRateExceeded(this::handleSlowCallRateExceeded)
+                    .onCallNotPermitted(this::handleCallNotPermitted);
+
             log.debug("Registered metrics for circuit breaker: {}", name);
-        });
+        }
     }
 
-    private void registerRetryMetrics() {
-        retryRegistry.getAllRetries().forEach(retry -> {
+    private void registerRetry(Retry retry) {
+        if (!registeredRetries.add(retry.getName())) {
+            return;
+        }
+        {
             String name = retry.getName();
             Tags tags = Tags.of("retry", name);
 
@@ -160,20 +190,6 @@ public class ResilienceMetrics {
                     .tags(tags.and("type", "failed"))
                     .register(meterRegistry);
 
-            log.debug("Registered metrics for retry: {}", name);
-        });
-    }
-
-    private void registerEventListeners() {
-        circuitBreakerRegistry.getAllCircuitBreakers().forEach(circuitBreaker -> {
-            circuitBreaker.getEventPublisher()
-                    .onStateTransition(this::handleStateTransition)
-                    .onFailureRateExceeded(this::handleFailureRateExceeded)
-                    .onSlowCallRateExceeded(this::handleSlowCallRateExceeded)
-                    .onCallNotPermitted(this::handleCallNotPermitted);
-        });
-
-        retryRegistry.getAllRetries().forEach(retry -> {
             retry.getEventPublisher()
                     .onRetry(event -> log.warn(
                             "Retry {} - Attempt {} for exception: {}",
@@ -185,7 +201,9 @@ public class ResilienceMetrics {
                             "Retry {} exhausted after {} attempts",
                             event.getName(),
                             event.getNumberOfRetryAttempts()));
-        });
+
+            log.debug("Registered metrics for retry: {}", name);
+        }
     }
 
     private void handleStateTransition(CircuitBreakerOnStateTransitionEvent event) {
