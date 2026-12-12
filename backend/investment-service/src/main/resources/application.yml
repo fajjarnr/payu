@@ -62,6 +62,11 @@ spring:
 # Resilience4j Configuration
 resilience4j:
   circuitbreaker:
+    # Loop 161: this service defines its own registries (ResilienceConfig),
+    # so the resilience-starter's aspect-order swap never runs here — set
+    # the swapped orders explicitly (CB outside Retry) to match other
+    # services. Upstream defaults are the inverse (2147483643/2147483642).
+    circuit-breaker-aspect-order: 2147483642
     instances:
       default:
         failure-rate-threshold: 50
@@ -70,6 +75,7 @@ resilience4j:
         minimum-number-of-calls: 5
         permitted-number-of-calls-in-half-open-state: 3
   retry:
+    retry-aspect-order: 2147483643
     instances:
       default:
         max-attempts: 3

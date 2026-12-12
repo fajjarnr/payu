@@ -21,6 +21,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -47,7 +48,29 @@ public class ResilienceAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public CircuitBreakerRegistry circuitBreakerRegistry(@Autowired(required = false) MeterRegistry meterRegistry) {
+    public CircuitBreakerRegistry circuitBreakerRegistry(@Autowired(required = false) MeterRegistry meterRegistry,
+            org.springframework.beans.factory.ObjectProvider<
+                    io.github.resilience4j.spring6.circuitbreaker.configure.CircuitBreakerConfigurationProperties> cbAspectProps,
+            Environment environment) {
+        // Loop 161 (RESILIENCE-RETRY-CB-ORDER-001): swap upstream aspect-order
+        // defaults so CB wraps OUTSIDE Retry on stacked methods (CB 2147483642
+        // < Retry 2147483643); upstream defaults are the inverse, which lets
+        // the inner CB fallback convert the first failure before the outer
+        // Retry can retry it. Only when the service has not set the order
+        // explicitly — explicit resilience4j.*-aspect-order always wins
+        // (pinned by ResilienceAspectOrderMutationTest). Runs here because
+        // this registry is a dependency of the aspect beans, hence created
+        // before any advisor ordering is resolved; aspect getOrder() reads
+        // the properties live. ObjectProvider keeps starter-only contexts
+        // (no upstream auto-configurations) working.
+        // Presence via Binder (relaxed forms count: camelCase keys bind too —
+        // containsProperty with the exact kebab key would miss them and
+        // silently overwrite an explicit service setting, loop 161 audit F1).
+        if (!org.springframework.boot.context.properties.bind.Binder.get(environment)
+                .bind("resilience4j.circuitbreaker.circuit-breaker-aspect-order",
+                        org.springframework.boot.context.properties.bind.Bindable.of(Integer.class)).isBound()) {
+            cbAspectProps.ifAvailable(props -> props.setCircuitBreakerAspectOrder(2147483642));
+        }
         log.info("Initializing Circuit Breaker Registry with custom configuration");
 
         Map<String, CircuitBreakerConfig> configs = new HashMap<>();
@@ -105,7 +128,16 @@ public class ResilienceAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public RetryRegistry retryRegistry(@Autowired(required = false) MeterRegistry meterRegistry) {
+    public RetryRegistry retryRegistry(@Autowired(required = false) MeterRegistry meterRegistry,
+            org.springframework.beans.factory.ObjectProvider<
+                    io.github.resilience4j.spring6.retry.configure.RetryConfigurationProperties> retryAspectProps,
+            Environment environment) {
+        // Loop 161: see circuitBreakerRegistry() — swapped default order.
+        if (!org.springframework.boot.context.properties.bind.Binder.get(environment)
+                .bind("resilience4j.retry.retry-aspect-order",
+                        org.springframework.boot.context.properties.bind.Bindable.of(Integer.class)).isBound()) {
+            retryAspectProps.ifAvailable(props -> props.setRetryAspectOrder(2147483643));
+        }
         log.info("Initializing Retry Registry with custom configuration");
 
         Map<String, RetryConfig> configs = new HashMap<>();

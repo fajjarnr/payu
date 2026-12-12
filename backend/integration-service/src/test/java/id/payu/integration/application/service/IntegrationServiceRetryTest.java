@@ -89,7 +89,7 @@ class IntegrationServiceRetryTest {
     }
 
     @Test
-    void whitelistedIOExceptionSingleAttemptFallbackPreemptsRetry() {
+    void whitelistedIOExceptionRetriesToExhaustionThenFallback() {
         // Config pin (loop 160): the effective "integration" config accepts
         // IOException and rejects MPS-not-found — registry + stanza binding
         // and the repaired exception lists are correct. Resolved via
@@ -104,18 +104,14 @@ class IntegrationServiceRetryTest {
                     throw new IOException("boom");
                 });
 
-        // ASPECT-ORDER FINDING (loop 160, ticketed RESILIENCE-RETRY-CB-ORDER-001):
-        // runtime advisor orders are Retry(2147483642) OUTSIDE CircuitBreaker
-        // (2147483643) — the inverse of the design assumption. The inner CB
-        // fallback converts the first IOException into its generic
-        // RuntimeException before the outer Retry ever sees the raw type, so
-        // whitelisted retries never engage (attempts == 1) for any handler
-        // whose fallback throws. Pinned as-is; fixing the composition is a
-        // starter-level follow-up, not this loop.
+        // Loop 161: starter defaults now order CircuitBreaker OUTSIDE Retry
+        // (CB 2147483642 < Retry 2147483643 via aspect-order properties), so
+        // whitelisted failures retry to maxAttempts=3 inner-first; the CB
+        // fallback then fires once with the same generic conversion.
         assertThatThrownBy(() -> service.retryMessage("m-1"))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("temporarily unavailable");
-        verify(messageProcessingService, times(1)).retryMessage("m-1");
+        verify(messageProcessingService, times(3)).retryMessage("m-1");
     }
 
     @Autowired
