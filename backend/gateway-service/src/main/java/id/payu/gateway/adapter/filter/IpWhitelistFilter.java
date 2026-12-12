@@ -158,12 +158,29 @@ public class IpWhitelistFilter implements ContainerRequestFilter {
         }
 
         private boolean matchesCidr(String ip, String cidr) {
+            // IPWHITELIST-MALFORMED-IP-001: guard BEFORE any octet indexing or
+            // prefix branching. Malformed client IPs (short XFF values, IPv6
+            // socket peers) and malformed rule suffixes simply do not match
+            // instead of throwing ArrayIndexOutOfBounds/NumberFormat (500).
+            // Numeric-octet validation stays out of scope (crash-fix only):
+            // "10.a.b.c" still matches 10.0.0.0/8 by first-octet equality.
             String[] parts = cidr.split("/");
+            if (parts.length < 2) {
+                return false;
+            }
+            final int prefixLength;
+            try {
+                prefixLength = Integer.parseInt(parts[1]);
+            } catch (NumberFormatException e) {
+                return false;
+            }
             String networkIp = parts[0];
-            int prefixLength = Integer.parseInt(parts[1]);
 
             String[] ipOctets = ip.split("\\.");
             String[] networkOctets = networkIp.split("\\.");
+            if (ipOctets.length != 4 || networkOctets.length != 4) {
+                return false;
+            }
 
             if (prefixLength == 8) {
                 return ipOctets[0].equals(networkOctets[0]);

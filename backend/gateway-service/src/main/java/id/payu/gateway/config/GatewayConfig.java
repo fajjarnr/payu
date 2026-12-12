@@ -296,7 +296,7 @@ public interface GatewayConfig {
         int level();
 
         @WithName("mime-types")
-        @WithDefault("application/json,application/xml,text/html,text/plain,text/css,text/javascript")
+        @WithDefault("application/json,application/xml,text/html,text/plain,text/css,text/javascript,application/javascript")
         List<String> mimeTypes();
     }
 

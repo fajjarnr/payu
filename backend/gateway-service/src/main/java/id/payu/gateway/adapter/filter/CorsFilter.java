@@ -118,7 +118,18 @@ public class CorsFilter implements ContainerResponseFilter {
             if (allowedOrigin.endsWith("*")) {
                 String prefix = allowedOrigin.substring(0, allowedOrigin.length() - 1);
                 if (origin.startsWith(prefix)) {
-                    return true;
+                    // CORS-PREFIX-BOUNDARY-001: the remainder must start at an
+                    // origin boundary (empty, port ':', or path '/'), unless
+                    // the prefix itself already ends with that boundary
+                    // (e.g. "http://localhost:*", "https://host/*"). This keeps
+                    // "https://payu.example*" from matching the suffix-attack
+                    // origin "https://payu.example.evil.com".
+                    String remainder = origin.substring(prefix.length());
+                    if (remainder.isEmpty()
+                            || remainder.charAt(0) == '/' || remainder.charAt(0) == ':'
+                            || prefix.endsWith("/") || prefix.endsWith(":")) {
+                        return true;
+                    }
                 }
             }
         }

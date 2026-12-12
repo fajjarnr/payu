@@ -21,9 +21,9 @@ import static org.mockito.Mockito.when;
  * Plain-unit characterization of {@link CorsFilter} (loop 90).
  * init() CSV parsing is observable through the joined response
  * headers; credentials/max-age are live-read per request while
- * origins/methods/headers are snapshotted at init. Pinned quirk:
- * trailing-"*" origin matching is raw startsWith without boundary
- * check (CORS-PREFIX-BOUNDARY-001). JUnit assertions (no AssertJ).
+ * origins/methods/headers are snapshotted at init. Fixed (loop 145):
+ * trailing-"*" origin matching requires an origin boundary
+ * (CORS-PREFIX-BOUNDARY-001). JUnit assertions (no AssertJ).
  */
 class CorsFilterUnitTest {
 
@@ -141,20 +141,60 @@ class CorsFilterUnitTest {
     }
 
     @Test
-    void trailingStarPrefixMatchWithoutBoundaryQuirk() {
+    void trailingStarMatchRequiresOriginBoundary() {
+        // CORS-PREFIX-BOUNDARY-001 fixed: suffix attack rejected, while exact
+        // host, host:port and host/path remainders stay allowed.
         when(corsConfig.allowedOrigins()).thenReturn("https://payu.fajjjar.my.id*");
         filter.init();
-        MultivaluedMap<String, Object> headers = new MultivaluedHashMap<>();
 
         requestHeaders.put("Origin", "https://payu.fajjjar.my.id.evil.com");
-        filter.filter(request(), response(headers));
-        assertEquals("https://payu.fajjjar.my.id.evil.com",
-                headers.getFirst("Access-Control-Allow-Origin"));
+        MultivaluedMap<String, Object> evilHeaders = new MultivaluedHashMap<>();
+        filter.filter(request(), response(evilHeaders));
+        assertNull(evilHeaders.getFirst("Access-Control-Allow-Origin"));
+
+        requestHeaders.put("Origin", "https://payu.fajjjar.my.id");
+        MultivaluedMap<String, Object> exactHeaders = new MultivaluedHashMap<>();
+        filter.filter(request(), response(exactHeaders));
+        assertEquals("https://payu.fajjjar.my.id",
+                exactHeaders.getFirst("Access-Control-Allow-Origin"));
+
+        requestHeaders.put("Origin", "https://payu.fajjjar.my.id:8443");
+        MultivaluedMap<String, Object> portHeaders = new MultivaluedHashMap<>();
+        filter.filter(request(), response(portHeaders));
+        assertEquals("https://payu.fajjjar.my.id:8443",
+                portHeaders.getFirst("Access-Control-Allow-Origin"));
+
+        requestHeaders.put("Origin", "https://payu.fajjjar.my.id/app");
+        MultivaluedMap<String, Object> pathHeaders = new MultivaluedHashMap<>();
+        filter.filter(request(), response(pathHeaders));
+        assertEquals("https://payu.fajjjar.my.id/app",
+                pathHeaders.getFirst("Access-Control-Allow-Origin"));
 
         requestHeaders.put("Origin", "https://other.example.com");
-        MultivaluedMap<String, Object> headers2 = new MultivaluedHashMap<>();
-        filter.filter(request(), response(headers2));
-        assertNull(headers2.getFirst("Access-Control-Allow-Origin"));
+        MultivaluedMap<String, Object> otherHeaders = new MultivaluedHashMap<>();
+        filter.filter(request(), response(otherHeaders));
+        assertNull(otherHeaders.getFirst("Access-Control-Allow-Origin"));
+    }
+
+    @Test
+    void boundaryTerminatedWildcardPrefixesStillMatch() {
+        // Prefix itself ends with the boundary char (':' or '/'): any
+        // remainder is a port/path continuation and stays allowed.
+        when(corsConfig.allowedOrigins()).thenReturn("http://localhost:*");
+        filter.init();
+        requestHeaders.put("Origin", "http://localhost:3000");
+        MultivaluedMap<String, Object> portHeaders = new MultivaluedHashMap<>();
+        filter.filter(request(), response(portHeaders));
+        assertEquals("http://localhost:3000",
+                portHeaders.getFirst("Access-Control-Allow-Origin"));
+
+        when(corsConfig.allowedOrigins()).thenReturn("https://payu.fajjjar.my.id/*");
+        filter.init();
+        requestHeaders.put("Origin", "https://payu.fajjjar.my.id/app");
+        MultivaluedMap<String, Object> pathHeaders = new MultivaluedHashMap<>();
+        filter.filter(request(), response(pathHeaders));
+        assertEquals("https://payu.fajjjar.my.id/app",
+                pathHeaders.getFirst("Access-Control-Allow-Origin"));
     }
 
     @Test

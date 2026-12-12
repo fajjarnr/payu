@@ -244,13 +244,41 @@ class IpWhitelistFilterUnitTest {
     }
 
     @Test
-    void shortIpAgainstCidr24ThrowsArrayIndexOutOfBoundsQuirk() {
+    void shortIpDeniedWithoutCrashInAllowMode() {
+        // IPWHITELIST-MALFORMED-IP-001 fixed: malformed client IP simply does
+        // not match the CIDR (no ArrayIndexOutOfBoundsException -> no 500).
         stubPaths(List.of(
                 rule("/api/v1/admin/*", List.of("10.0.0.0/24"))));
         headers.put("X-Forwarded-For", "10.0");
 
-        assertThrows(ArrayIndexOutOfBoundsException.class,
-                () -> filter.filter(request("/api/v1/admin/users")));
+        filter.filter(request("/api/v1/admin/users"));
+        assertDenied403();
+    }
+
+    @Test
+    void singleOctetIpDeniedInAllowModeEvenForCidr8() {
+        // Length guard precedes every prefix branch: "10" is not an IPv4
+        // address, so it cannot match 10.0.0.0/8 despite octet[0] equality.
+        stubPaths(List.of(
+                rule("/api/v1/admin/*", List.of("10.0.0.0/8"))));
+        headers.put("X-Forwarded-For", "10");
+
+        filter.filter(request("/api/v1/admin/users"));
+        assertDenied403();
+    }
+
+    @Test
+    void shortIpPassesInDenyModeAsNotBlocklisted() {
+        // Deny-mode semantics (pinned choice): non-matching malformed IP is
+        // "not blocklisted" -> pass-through, never a crash. Same guard also
+        // covers IPv6 socket peers (split length 1) without throwing.
+        when(ipConfig.mode()).thenReturn("deny");
+        stubPaths(List.of(
+                rule("/api/v1/admin/*", List.of("10.0.0.0/24"))));
+        headers.put("X-Forwarded-For", "10.0");
+
+        filter.filter(request("/api/v1/admin/users"));
+        assertNull(aborted.get());
     }
 
     @Test

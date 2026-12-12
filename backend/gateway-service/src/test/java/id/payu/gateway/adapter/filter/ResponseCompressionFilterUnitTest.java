@@ -10,7 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.GZIPInputStream;
@@ -30,13 +32,11 @@ import static org.mockito.Mockito.when;
 
 /**
  * Plain-unit characterization of {@link ResponseCompressionFilter}
- * (loop 90). String-entity success cases are ASCII-only and compared
- * against same-JVM getBytes() (platform charset at :70 is ticketed
- * COMPRESS-CHARSET-001, not pinned beyond ASCII). Accept-Encoding
- * matching is substring-based ("xgzip" compresses) —
- * ACCEPT-ENCODING-SUBSTRING-001. Dead config note: algorithms/level/
- * mimeTypes in CompressionConfig are never read by this filter
- * (COMPRESSION-CONFIG-DEAD-001); only enabled/minSize are stubbed.
+ * (loop 90), fixed in loop 145: String entities encode with the
+ * declared media-type charset (UTF-8 fallback, COMPRESS-CHARSET-001);
+ * Accept-Encoding is token-parsed with q-values honored
+ * (ACCEPT-ENCODING-SUBSTRING-001; "*" stays unsupported by design);
+ * algorithms/level/mimeTypes config is wired (COMPRESSION-CONFIG-DEAD-001).
  */
 class ResponseCompressionFilterUnitTest {
 
@@ -50,6 +50,11 @@ class ResponseCompressionFilterUnitTest {
         when(config.compression()).thenReturn(compression);
         when(compression.enabled()).thenReturn(true);
         when(compression.minSize()).thenReturn(100);
+        when(compression.algorithms()).thenReturn(List.of("gzip", "br"));
+        when(compression.level()).thenReturn(6);
+        when(compression.mimeTypes()).thenReturn(List.of(
+                "application/json", "application/xml", "text/html", "text/plain",
+                "text/css", "text/javascript", "application/javascript"));
         filter = new ResponseCompressionFilter();
         filter.config = config;
     }
@@ -107,20 +112,135 @@ class ResponseCompressionFilterUnitTest {
     }
 
     @Test
-    void missingGzipAcceptEncodingSkipsAndSubstringQuirkProceeds() throws Exception {
-        MultivaluedMap<String, Object> headers = new MultivaluedHashMap<>();
-        AtomicReference<Object> replaced = new AtomicReference<>();
-        ContainerResponseContext response = response("a".repeat(500),
-                MediaType.APPLICATION_JSON_TYPE, headers, replaced);
+    void acceptEncodingIsTokenParsedNotSubstring() throws Exception {
+        // ACCEPT-ENCODING-SUBSTRING-001 fixed: token match, case-insensitive,
+        // q=0 refused, "*" deliberately unsupported (conscious deferral).
+        String payload = "a".repeat(500);
 
+        AtomicReference<Object> replaced = new AtomicReference<>();
+        ContainerResponseContext response = response(payload,
+                MediaType.APPLICATION_JSON_TYPE, new MultivaluedHashMap<>(), replaced);
         filter.filter(request(null), response);
         assertNull(replaced.get());
         filter.filter(request("br"), response);
         assertNull(replaced.get());
-
-        // Substring match: "xgzip" contains "gzip" (ACCEPT-ENCODING-SUBSTRING-001).
+        // Substring trap: "xgzip" is not the gzip token.
         filter.filter(request("xgzip"), response);
+        assertNull(replaced.get());
+        // Explicit refusal q=0.
+        filter.filter(request("gzip;q=0"), response);
+        assertNull(replaced.get());
+        // Wildcard-only: deferred by design (no token semantics).
+        filter.filter(request("*"), response);
+        assertNull(replaced.get());
+
+        // Case-insensitive exact token proceeds.
+        AtomicReference<Object> upperReplaced = new AtomicReference<>();
+        filter.filter(request("GZIP"), response(payload,
+                MediaType.APPLICATION_JSON_TYPE, new MultivaluedHashMap<>(), upperReplaced));
+        assertNotNull(upperReplaced.get());
+
+        // Multi-token with q parameter proceeds.
+        AtomicReference<Object> multiReplaced = new AtomicReference<>();
+        filter.filter(request("br, gzip;q=0.5"), response(payload,
+                MediaType.APPLICATION_JSON_TYPE, new MultivaluedHashMap<>(), multiReplaced));
+        assertNotNull(multiReplaced.get());
+    }
+
+    @Test
+    void stringEntityUsesDeclaredMediaTypeCharset() throws Exception {
+        // COMPRESS-CHARSET-001 fixed: declared charset wins (ISO-8859-1 here,
+        // discriminating even though Java 25 platform charset is UTF-8);
+        // UTF-8 remains the fallback when undeclared (existing roundtrip).
+        String original = "café-payu-".repeat(100);
+        AtomicReference<Object> replaced = new AtomicReference<>();
+        ContainerResponseContext response = response(original,
+                MediaType.APPLICATION_JSON_TYPE.withCharset("ISO-8859-1"),
+                new MultivaluedHashMap<>(), replaced);
+
+        filter.filter(request("gzip"), response);
+
+        assertArrayEquals(original.getBytes(Charset.forName("ISO-8859-1")),
+                gunzip((byte[]) replaced.get()));
+    }
+
+    @Test
+    void nullAlgorithmsAndMimeTypesFallBackToDefaults() throws Exception {
+        // Back-compat branches: absent config lists behave as before
+        // (gzip allowed, hardcoded compressible types).
+        when(compression.algorithms()).thenReturn(null);
+        when(compression.mimeTypes()).thenReturn(null);
+        AtomicReference<Object> replaced = new AtomicReference<>();
+        ContainerResponseContext response = response("a".repeat(500),
+                MediaType.APPLICATION_JSON_TYPE, new MultivaluedHashMap<>(), replaced);
+
+        filter.filter(request("gzip"), response);
+
         assertNotNull(replaced.get());
+    }
+
+    @Test
+    void algorithmsWithoutGzipSkipsCompression() throws Exception {
+        when(compression.algorithms()).thenReturn(List.of("br"));
+        AtomicReference<Object> replaced = new AtomicReference<>();
+        ContainerResponseContext response = response("a".repeat(500),
+                MediaType.APPLICATION_JSON_TYPE, new MultivaluedHashMap<>(), replaced);
+
+        filter.filter(request("gzip"), response);
+
+        assertNull(replaced.get());
+    }
+
+    @Test
+    void mimeTypesExcludingJsonSkipsCompression() throws Exception {
+        when(compression.mimeTypes()).thenReturn(List.of("text/plain"));
+        AtomicReference<Object> replaced = new AtomicReference<>();
+        ContainerResponseContext response = response("a".repeat(500),
+                MediaType.APPLICATION_JSON_TYPE, new MultivaluedHashMap<>(), replaced);
+
+        filter.filter(request("gzip"), response);
+
+        assertNull(replaced.get());
+    }
+
+    @Test
+    void blankMimeTypeEntriesDoNotMatchEverything() throws Exception {
+        // Auditor must-fix: a blank configured entry trims to "" and
+        // startsWith("") matches every media type — blank-only config must
+        // fail closed (no compression), never widen the allowlist.
+        when(compression.mimeTypes()).thenReturn(List.of("", "  "));
+        AtomicReference<Object> replaced = new AtomicReference<>();
+        ContainerResponseContext response = response("a".repeat(500),
+                MediaType.APPLICATION_JSON_TYPE, new MultivaluedHashMap<>(), replaced);
+
+        filter.filter(request("gzip"), response);
+
+        assertNull(replaced.get());
+    }
+
+    @Test
+    void higherLevelProducesNoLargerOutputOnRepetitivePayload() throws Exception {
+        // Multi-KB repetitive fixture: level monotonicity is deterministic here;
+        // roundtrip equality remains the primary correctness check.
+        String payload = "payu-gateway-".repeat(800);
+
+        when(compression.level()).thenReturn(1);
+        AtomicReference<Object> level1Replaced = new AtomicReference<>();
+        filter.filter(request("gzip"), response(payload,
+                MediaType.APPLICATION_JSON_TYPE, new MultivaluedHashMap<>(), level1Replaced));
+        byte[] level1 = (byte[]) level1Replaced.get();
+        assertArrayEquals(payload.getBytes(StandardCharsets.UTF_8), gunzip(level1));
+
+        when(compression.level()).thenReturn(9);
+        AtomicReference<Object> level9Replaced = new AtomicReference<>();
+        filter.filter(request("gzip"), response(payload,
+                MediaType.APPLICATION_JSON_TYPE, new MultivaluedHashMap<>(), level9Replaced));
+        byte[] level9 = (byte[]) level9Replaced.get();
+        assertArrayEquals(payload.getBytes(StandardCharsets.UTF_8), gunzip(level9));
+
+        assertNotNull(level1);
+        assertNotNull(level9);
+        assertEquals(true, level9.length <= level1.length);
     }
 
     @Test
