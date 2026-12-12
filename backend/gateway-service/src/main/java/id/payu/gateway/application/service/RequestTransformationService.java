@@ -95,7 +95,9 @@ public class RequestTransformationService {
             return body;
         }
 
-        if (mimeType == null || !mimeType.contains("json")) {
+        // RESPONSE-TRANSFORM-MEDIATYPE-SUBSTRING-001 fixed: parse the subtype
+        // (parameters stripped) and require json / +json suffix, case-insensitive.
+        if (!isJsonMimeType(mimeType)) {
             return body;
         }
 
@@ -106,6 +108,20 @@ public class RequestTransformationService {
         }
 
         return maskingRule.applyMasking(body, objectMapper);
+    }
+
+    static boolean isJsonMimeType(String mimeType) {
+        if (mimeType == null) {
+            return false;
+        }
+        String base = mimeType.split(";", 2)[0].trim();
+        int slash = base.indexOf('/');
+        if (slash < 0 || slash == base.length() - 1) {
+            return false;
+        }
+        String subtype = base.substring(slash + 1).trim();
+        return subtype.equalsIgnoreCase("json")
+                || subtype.toLowerCase(java.util.Locale.ROOT).endsWith("+json");
     }
 
     /**

@@ -70,8 +70,10 @@ public class ResponseMaskingFilter implements ContainerResponseFilter {
             return;
         }
 
-        if (responseContext.getMediaType() == null ||
-                !responseContext.getMediaType().toString().contains("json")) {
+        // RESPONSE-TRANSFORM-MEDIATYPE-SUBSTRING-001 fixed (same idiom):
+        // subtype-based, case-insensitive JSON detection (json / +json suffix).
+        jakarta.ws.rs.core.MediaType mediaType = responseContext.getMediaType();
+        if (mediaType == null || !isJsonSubtype(mediaType.getSubtype())) {
             return;
         }
 
@@ -154,5 +156,11 @@ public class ResponseMaskingFilter implements ContainerResponseFilter {
         }
 
         return removed;
+    }
+
+    static boolean isJsonSubtype(String subtype) {
+        return subtype != null
+                && (subtype.equalsIgnoreCase("json")
+                || subtype.toLowerCase(java.util.Locale.ROOT).endsWith("+json"));
     }
 }

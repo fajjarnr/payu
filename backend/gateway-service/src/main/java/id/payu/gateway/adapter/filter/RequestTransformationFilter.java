@@ -3,7 +3,6 @@ package id.payu.gateway.adapter.filter;
 import id.payu.gateway.application.service.RequestTransformationService;
 import id.payu.gateway.config.GatewayConfig;
 import io.quarkus.logging.Log;
-import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -42,17 +41,11 @@ public class RequestTransformationFilter implements ContainerRequestFilter {
     @Inject
     RequestTransformationService transformationService;
 
-    private boolean enabled;
-
-    @PostConstruct
-    void init() {
-        this.enabled = true;
-        Log.infof("RequestTransformationFilter initialized (enabled: %s)", enabled);
-    }
-
     @Override
     public void filter(ContainerRequestContext requestContext) throws IOException {
-        if (!enabled) {
+        // REQUEST-TRANSFORM-DEAD-CONFIG-001 fixed (option B): live per-call
+        // config check (majority gateway-filter convention).
+        if (!config.transformations().enabled()) {
             return;
         }
 
@@ -65,17 +58,27 @@ public class RequestTransformationFilter implements ContainerRequestFilter {
 
         Map<String, List<String>> headers = new java.util.HashMap<>();
         for (String headerName : requestContext.getHeaders().keySet()) {
-            List<String> values = new ArrayList<>(requestContext.getHeaders().get(headerName));
-            headers.put(headerName, values);
+            List<String> rawValues = requestContext.getHeaders().get(headerName);
+            headers.put(headerName, rawValues == null ? new ArrayList<>() : new ArrayList<>(rawValues));
         }
 
         Map<String, List<String>> transformedHeaders =
             transformationService.transformRequestHeaders(path, method, headers);
 
+        // REQUEST-TRANSFORM-NULL-001 fixed: null map/list from the service
+        // must never NPE the request path (contract hardening at point of use).
+        if (transformedHeaders == null) {
+            Log.debugf("Request transformation returned null headers for %s %s; skipping application", method, path);
+            return;
+        }
+
         for (Map.Entry<String, List<String>> entry : transformedHeaders.entrySet()) {
             String headerName = entry.getKey();
             List<String> values = entry.getValue();
 
+            if (values == null) {
+                continue;
+            }
             if (!values.isEmpty()) {
                 requestContext.getHeaders().remove(headerName);
                 for (String value : values) {

@@ -10,7 +10,13 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerResponseContext;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedHashMap;
+import jakarta.ws.rs.core.UriInfo;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
@@ -51,6 +57,57 @@ class ResponseMaskingFilterTest {
             throw new RuntimeException(e);
         }
         filter.init();
+    }
+
+    @Test
+    void jsonxMediaTypeSkipsMasking() throws Exception {
+        // RESPONSE-TRANSFORM-MEDIATYPE-SUBSTRING-001 fixed: jsonx entities are
+        // never parsed for masking (path matches a masked path).
+        ContainerResponseContext response = mockResponse("{\"traceId\":\"abc\",\"keep\":1}",
+                MediaType.valueOf("application/jsonx"));
+        AtomicReference<Object> replaced = new AtomicReference<>();
+        stubSetEntity(response, replaced);
+
+        filter.filter(request("/api/v1/partners"), response);
+
+        assertNull(replaced.get());
+    }
+
+    @Test
+    void problemJsonMediaTypeStripsBlacklisted() throws Exception {
+        ContainerResponseContext response = mockResponse("{\"traceId\":\"abc\",\"keep\":1}",
+                MediaType.valueOf("application/problem+json"));
+        AtomicReference<Object> replaced = new AtomicReference<>();
+        stubSetEntity(response, replaced);
+
+        filter.filter(request("/api/v1/partners"), response);
+
+        assertNotNull(replaced.get());
+        assertFalse(String.valueOf(replaced.get()).contains("traceId"));
+        assertTrue(String.valueOf(replaced.get()).contains("\"keep\":1"));
+    }
+
+    private ContainerRequestContext request(String path) {
+        ContainerRequestContext request = Mockito.mock(ContainerRequestContext.class);
+        UriInfo uriInfo = Mockito.mock(UriInfo.class);
+        org.mockito.Mockito.when(uriInfo.getPath()).thenReturn(path);
+        org.mockito.Mockito.when(request.getUriInfo()).thenReturn(uriInfo);
+        return request;
+    }
+
+    private ContainerResponseContext mockResponse(String entity, MediaType mediaType) {
+        ContainerResponseContext response = Mockito.mock(ContainerResponseContext.class);
+        org.mockito.Mockito.when(response.getMediaType()).thenReturn(mediaType);
+        org.mockito.Mockito.when(response.getEntity()).thenReturn(entity);
+        org.mockito.Mockito.when(response.getHeaders()).thenReturn(new MultivaluedHashMap<>());
+        return response;
+    }
+
+    private void stubSetEntity(ContainerResponseContext response, AtomicReference<Object> replaced) {
+        org.mockito.Mockito.doAnswer(inv -> {
+            replaced.set(inv.getArgument(0));
+            return null;
+        }).when(response).setEntity(org.mockito.ArgumentMatchers.any());
     }
 
     @Nested

@@ -686,6 +686,10 @@ gateway:
       target-prefix: "/v1/partner"
       methods: ["GET", "POST", "PUT", "DELETE"]
 
+  # Request/Response Transformations (IMP-018)
+  transformations:
+    enabled: true
+
   # Response Masking (IMP-009)
   response-masking:
     enabled: true

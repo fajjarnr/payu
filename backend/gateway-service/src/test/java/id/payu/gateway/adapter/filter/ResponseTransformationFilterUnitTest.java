@@ -44,6 +44,7 @@ class ResponseTransformationFilterUnitTest {
     private Object entity;
     private MediaType mediaType;
     private Object replacedEntity;
+    private id.payu.gateway.config.GatewayConfig.TransformationsConfig disabledTransformations;
 
     @BeforeEach
     void setUp() {
@@ -55,7 +56,13 @@ class ResponseTransformationFilterUnitTest {
         filter = new ResponseTransformationFilter();
         filter.transformationService = service;
         filter.objectMapper = new ObjectMapper();
-        filter.init();
+        id.payu.gateway.config.GatewayConfig config = mock(id.payu.gateway.config.GatewayConfig.class);
+        id.payu.gateway.config.GatewayConfig.TransformationsConfig transformations =
+                mock(id.payu.gateway.config.GatewayConfig.TransformationsConfig.class);
+        when(transformations.enabled()).thenReturn(true);
+        when(config.transformations()).thenReturn(transformations);
+        filter.config = config;
+        disabledTransformations = transformations;
         responseHeaders = new MultivaluedHashMap<>();
         entity = null;
         mediaType = MediaType.APPLICATION_JSON_TYPE;
@@ -88,13 +95,12 @@ class ResponseTransformationFilterUnitTest {
     }
 
     @Test
-    void withoutInitIsNoOp() throws Exception {
-        ResponseTransformationFilter uninitialized = new ResponseTransformationFilter();
-        uninitialized.transformationService = service;
-        uninitialized.objectMapper = new ObjectMapper();
+    void disabledConfigIsNoOp() throws Exception {
+        // RESPONSE-TRANSFORM-DEAD-CONFIG-001 fixed (option B): config is live.
+        when(disabledTransformations.enabled()).thenReturn(false);
         entity = "{\"secret\":\"x\"}";
 
-        uninitialized.filter(request("/api/v1/partner/payments"), response());
+        filter.filter(request("/api/v1/partner/payments"), response());
 
         verify(service, never()).transformResponseHeaders(anyString(), anyString(), any());
         verify(service, never()).maskResponseBody(anyString(), anyString(), anyString(), anyString());
@@ -173,15 +179,39 @@ class ResponseTransformationFilterUnitTest {
     }
 
     @Test
-    void headerServiceThrowPropagatesAndBodyNeverRuns() {
-        RuntimeException boom = new RuntimeException("header boom");
-        when(service.transformResponseHeaders(anyString(), anyString(), any())).thenThrow(boom);
+    void headerServiceThrowSwallowedAndBodyNowRuns() throws Exception {
+        // RESPONSE-TRANSFORM-HEADER-PROPAGATION-001 fixed: header failure is
+        // fail-open like the body path — logged, swallowed, body still runs.
+        when(service.transformResponseHeaders(anyString(), anyString(), any()))
+                .thenThrow(new RuntimeException("header boom"));
         entity = "{}";
 
-        org.junit.jupiter.api.Assertions.assertSame(boom, assertThrows(RuntimeException.class,
-                () -> filter.filter(request("/api/v1/partner/payments"), response())));
-        verify(service, never()).maskResponseBody(anyString(), anyString(), anyString(), anyString());
+        filter.filter(request("/api/v1/partner/payments"), response());
+
+        verify(service).maskResponseBody(anyString(), anyString(), anyString(), anyString());
         assertNull(replacedEntity);
+    }
+
+    @Test
+    void transformedHeadersNullMapAndNullEntryGuarded() throws Exception {
+        // REQUEST-TRANSFORM-NULL-001 twin guards in transformHeaders:
+        // null entry list skipped (others still apply), null map skips all.
+        java.util.Map<String, List<String>> withNullEntry = new java.util.LinkedHashMap<>();
+        withNullEntry.put("X-A", null);
+        withNullEntry.put("X-B", List.of("new-b"));
+        when(service.transformResponseHeaders(anyString(), anyString(), any()))
+                .thenReturn(withNullEntry);
+        responseHeaders.putSingle("X-A", "orig-a");
+
+        filter.filter(request("/api/v1/partner/payments"), response());
+
+        assertEquals(List.of("orig-a"), responseHeaders.get("X-A"));
+        assertEquals(List.of("new-b"), responseHeaders.get("X-B"));
+
+        when(service.transformResponseHeaders(anyString(), anyString(), any()))
+                .thenReturn(null);
+        filter.filter(request("/api/v1/partner/payments"), response());
+        assertEquals(List.of("new-b"), responseHeaders.get("X-B"));
     }
 
     @Test
@@ -244,13 +274,28 @@ class ResponseTransformationFilterUnitTest {
     }
 
     @Test
-    void jsonxMediaTypeReachesMaskingViaSubstringQuirk() throws Exception {
+    void jsonxMediaTypeSkipsMasking() throws Exception {
+        // RESPONSE-TRANSFORM-MEDIATYPE-SUBSTRING-001 fixed: subtype must be
+        // json or end with +json — jsonx no longer reaches masking.
         entity = "{}";
         mediaType = MediaType.valueOf("application/jsonx");
 
         filter.filter(request("/api/v1/partner/payments"), response());
 
+        verify(service, never()).maskResponseBody(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void problemJsonMediaTypeReachesMasking() throws Exception {
+        entity = "{\"a\":1}";
+        mediaType = MediaType.valueOf("application/problem+json");
+        when(service.maskResponseBody(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn("{\"a\":2}");
+
+        filter.filter(request("/api/v1/partner/payments"), response());
+
         verify(service).maskResponseBody(anyString(), anyString(), anyString(), anyString());
+        assertEquals("{\"a\":2}", replacedEntity);
     }
 
     @Test

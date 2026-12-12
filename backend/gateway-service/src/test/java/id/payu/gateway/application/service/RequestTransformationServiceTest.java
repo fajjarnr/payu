@@ -215,11 +215,36 @@ class RequestTransformationServiceTest {
     }
 
     @Test
-    void maskUppercaseJsonMimePassthroughCaseSensitive() {
+    void maskUppercaseJsonMimeMasksCaseInsensitive() throws Exception {
+        // RESPONSE-TRANSFORM-MEDIATYPE-SUBSTRING-001 fixed: media types are
+        // case-insensitive tokens (RFC 9110) — uppercase JSON now masks.
         RequestTransformationService service = newService(Multi.createFrom().items());
         String body = "{\"password\":\"secret123\"}";
 
-        assertSame(body, service.maskResponseBody("/api/x", "GET", body, "application/JSON"));
+        String masked = service.maskResponseBody("/api/x", "GET", body, "application/JSON");
+
+        JsonNode node = objectMapper.readTree(masked);
+        assertEquals("***", node.get("password").asText());
+    }
+
+    @Test
+    void maskJsonxAndBareJsonMimePassthrough() {
+        RequestTransformationService service = newService(Multi.createFrom().items());
+        String body = "{\"password\":\"secret123\"}";
+
+        assertSame(body, service.maskResponseBody("/api/x", "GET", body, "application/jsonx"));
+        assertSame(body, service.maskResponseBody("/api/x", "GET", body, "json"));
+    }
+
+    @Test
+    void maskProblemJsonMimeMasks() throws Exception {
+        RequestTransformationService service = newService(Multi.createFrom().items());
+        String body = "{\"password\":\"secret123\"}";
+
+        String masked = service.maskResponseBody("/api/x", "GET", body, "application/problem+json");
+
+        JsonNode node = objectMapper.readTree(masked);
+        assertEquals("***", node.get("password").asText());
     }
 
     @Test

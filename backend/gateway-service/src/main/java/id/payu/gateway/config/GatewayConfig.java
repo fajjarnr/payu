@@ -129,6 +129,14 @@ public interface GatewayConfig {
     @WithName("response-masking")
     ResponseMaskingConfig responseMasking();
 
+    /**
+     * Request/response transformation filters configuration (IMP-018).
+     * Wired in loop 153 (REQUEST/RESPONSE-TRANSFORM-DEAD-CONFIG-001): both
+     * transformation filters previously hardcoded enabled=true.
+     */
+    @WithName("transformations")
+    TransformationsConfig transformations();
+
     interface ServiceConfig {
         String url();
 
@@ -568,5 +576,13 @@ public interface GatewayConfig {
         @WithName("masked-paths")
         @WithDefault("/api/v1/partners,/api/v1/v1/partner,/v1/partner,/v1.0")
         List<String> maskedPaths();
+    }
+
+    /**
+     * Request/response transformation filters configuration (IMP-018).
+     */
+    interface TransformationsConfig {
+        @WithDefault("true")
+        boolean enabled();
     }
 }

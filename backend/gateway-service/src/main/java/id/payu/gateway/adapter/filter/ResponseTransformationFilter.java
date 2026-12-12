@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import id.payu.gateway.application.service.RequestTransformationService;
 import id.payu.gateway.config.GatewayConfig;
 import io.quarkus.logging.Log;
-import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -47,18 +46,11 @@ public class ResponseTransformationFilter implements ContainerResponseFilter {
     @Inject
     ObjectMapper objectMapper;
 
-    private boolean enabled;
-
-    @PostConstruct
-    void init() {
-        this.enabled = true;
-        Log.infof("ResponseTransformationFilter initialized (enabled: %s)", enabled);
-    }
-
     @Override
     public void filter(ContainerRequestContext requestContext,
                        ContainerResponseContext responseContext) throws IOException {
-        if (!enabled) {
+        // RESPONSE-TRANSFORM-DEAD-CONFIG-001 fixed (option B): live config.
+        if (!config.transformations().enabled()) {
             return;
         }
 
@@ -69,7 +61,14 @@ public class ResponseTransformationFilter implements ContainerResponseFilter {
             return;
         }
 
-        transformHeaders(requestContext, responseContext, path, method);
+        // RESPONSE-TRANSFORM-HEADER-PROPAGATION-001 fixed: header decoration
+        // is fail-open like the body path — a throwing header transform is
+        // logged and swallowed; the body transformation still runs.
+        try {
+            transformHeaders(requestContext, responseContext, path, method);
+        } catch (Exception e) {
+            Log.warnf(e, "Failed to transform response headers for %s %s", method, path);
+        }
 
         transformBody(requestContext, responseContext, path, method);
 
@@ -95,10 +94,18 @@ public class ResponseTransformationFilter implements ContainerResponseFilter {
         Map<String, List<String>> transformedHeaders =
             transformationService.transformResponseHeaders(path, method, headers);
 
+        if (transformedHeaders == null) {
+            Log.debugf("Response transformation returned null headers for %s %s; skipping application", method, path);
+            return;
+        }
+
         for (Map.Entry<String, List<String>> entry : transformedHeaders.entrySet()) {
             String headerName = entry.getKey();
             List<String> values = entry.getValue();
 
+            if (values == null) {
+                continue;
+            }
             if (!values.isEmpty()) {
                 responseContext.getHeaders().remove(headerName);
                 for (String value : values) {
@@ -111,8 +118,11 @@ public class ResponseTransformationFilter implements ContainerResponseFilter {
     private void transformBody(ContainerRequestContext requestContext,
                                ContainerResponseContext responseContext,
                                String path, String method) {
-        if (responseContext.getMediaType() == null ||
-            !responseContext.getMediaType().toString().contains("json")) {
+        // RESPONSE-TRANSFORM-MEDIATYPE-SUBSTRING-001 fixed: subtype-based JSON
+        // detection (json or +json suffix, case-insensitive) instead of raw
+        // contains("json") which also matched jsonx.
+        jakarta.ws.rs.core.MediaType mediaType = responseContext.getMediaType();
+        if (mediaType == null || !isJsonSubtype(mediaType.getSubtype())) {
             return;
         }
 
@@ -142,5 +152,11 @@ public class ResponseTransformationFilter implements ContainerResponseFilter {
         } catch (Exception e) {
             Log.warnf(e, "Failed to transform response body for %s %s", method, path);
         }
+    }
+
+    static boolean isJsonSubtype(String subtype) {
+        return subtype != null
+                && (subtype.equalsIgnoreCase("json")
+                || subtype.toLowerCase(java.util.Locale.ROOT).endsWith("+json"));
     }
 }
