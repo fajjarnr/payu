@@ -33,8 +33,6 @@ public class RiskProfileRepositoryAdapter implements RiskProfileRepositoryPort {
                     return newEntity;
                 });
 
-        entity.setFailedAttempts(domain.getFailedAttempts());
-
         if (domain.getKnownDevices() != null) {
             for (String deviceId : domain.getKnownDevices()) {
                 boolean exists = entity.getKnownDevices().stream()
@@ -70,7 +68,6 @@ public class RiskProfileRepositoryAdapter implements RiskProfileRepositoryPort {
 
         return UserRiskProfile.builder()
                 .username(entity.getUsername())
-                .failedAttempts(entity.getFailedAttempts())
                 .version(entity.getVersion())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())

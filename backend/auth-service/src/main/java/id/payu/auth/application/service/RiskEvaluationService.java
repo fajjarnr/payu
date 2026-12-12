@@ -3,92 +3,29 @@ package id.payu.auth.application.service;
 import id.payu.auth.domain.model.LoginContext;
 import id.payu.auth.domain.model.UserRiskProfile;
 import id.payu.auth.domain.port.out.RiskProfileRepositoryPort;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.util.*;
-
+/**
+ * Login risk-profile bookkeeping (known device/IP learning on successful
+ * login).
+ *
+ * <p>Loop 173: the former local lockout surface
+ * ({@code evaluateRisk}/{@code recordFailedAttempt}/{@code clearFailedAttempts}/
+ * {@code isAccountActive} + threshold config) is deleted — it had zero
+ * production callers since LOGIN-003 made Keycloak {@code bruteForceProtected}
+ * the sole lockout authority, and its live reader consulted a counter only
+ * the dead writers incremented. Deletion ticket AUTH-LOCKOUT-ORPHAN-001.
+ */
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class RiskEvaluationService {
 
     private final RiskProfileRepositoryPort riskProfileRepository;
-
-    @Value("${payu.security.risk.mfa-threshold:50}")
-    private int mfaThreshold;
-
-    // BUG-BE-120: MFA enable/disable via config instead of hardcoded false
-    @Value("${payu.security.risk.mfa-enabled:false}")
-    private boolean mfaEnabled;
-
-    // BUG-BE-121: Separate lockout threshold from MFA threshold
-    @Value("${payu.security.risk.lockout-threshold:5}")
-    private int lockoutThreshold;
-
-    @Value("${payu.security.risk.new-device-risk:40}")
-    private int newDeviceRisk;
-
-    @Value("${payu.security.risk.new-ip-risk:30}")
-    private int newIpRisk;
-
-    @Value("${payu.security.risk.failed-attempts-risk:20}")
-    private int failedAttemptsRisk;
-
-    @Value("${payu.security.risk.unusual-time-risk:25}")
-    private int unusualTimeRisk;
-
-    @Value("${payu.security.risk.unusual-hours-start:22}")
-    private int unusualHoursStart;
-
-    @Value("${payu.security.risk.unusual-hours-end:6}")
-    private int unusualHoursEnd;
-
-    public RiskEvaluationResult evaluateRisk(LoginContext context) {
-        UserRiskProfile profile = getUserRiskProfile(context.username());
-
-        int riskScore = 0;
-        List<String> riskFactors = new ArrayList<>();
-
-        if (isNewDevice(profile, context.deviceId())) {
-            riskScore += newDeviceRisk;
-            riskFactors.add("new_device");
-        }
-
-        if (isNewIpAddress(profile, context.ipAddress())) {
-            riskScore += newIpRisk;
-            riskFactors.add("new_ip_address");
-        }
-
-        if (profile.getFailedAttempts() > 0) {
-            riskScore += profile.getFailedAttempts() * failedAttemptsRisk;
-            riskFactors.add("failed_attempts:" + profile.getFailedAttempts());
-        }
-
-        if (isUnusualLoginTime(context.timestamp())) {
-            riskScore += unusualTimeRisk;
-            riskFactors.add("unusual_time");
-        }
-
-        // BUG-BE-120: MFA enabled/disabled via configuration property
-        boolean mfaRequired = mfaEnabled && riskScore >= mfaThreshold;
-
-        log.info("Risk evaluation for user {}: score={}, mfa_required={}, factors={}",
-                context.username(), riskScore, mfaRequired, riskFactors);
-
-        return new RiskEvaluationResult(
-                riskScore,
-                mfaRequired,
-                riskFactors,
-                mfaRequired ? "MFA required due to suspicious login patterns" : "Login pattern normal"
-        );
-    }
 
     @Transactional
     public void recordSuccessfulLogin(String username, LoginContext context) {
@@ -102,23 +39,7 @@ public class RiskEvaluationService {
             profile.addKnownIp(context.ipAddress());
         }
 
-        profile.setFailedAttempts(0);
         riskProfileRepository.save(profile);
-    }
-
-    @Transactional
-    public void recordFailedAttempt(String username) {
-        UserRiskProfile profile = getUserRiskProfile(username);
-        profile.setFailedAttempts(profile.getFailedAttempts() + 1);
-        riskProfileRepository.save(profile);
-    }
-
-    @Transactional
-    public void clearFailedAttempts(String username) {
-        riskProfileRepository.findByUsername(username).ifPresent(profile -> {
-            profile.setFailedAttempts(0);
-            riskProfileRepository.save(profile);
-        });
     }
 
     private UserRiskProfile getUserRiskProfile(String username) {
@@ -126,7 +47,6 @@ public class RiskEvaluationService {
                 .orElseGet(() -> {
                     UserRiskProfile newProfile = new UserRiskProfile();
                     newProfile.setUsername(username);
-                    newProfile.setFailedAttempts(0);
                     return riskProfileRepository.save(newProfile);
                 });
     }
@@ -159,64 +79,5 @@ public class RiskEvaluationService {
 
         return profile.getKnownIps().stream()
                 .noneMatch(ip -> Objects.equals(ip, ipAddress));
-    }
-
-    private boolean isUnusualLoginTime(Long timestamp) {
-        if (timestamp == null) {
-            return false;
-        }
-        LocalTime loginTime = Instant.ofEpochMilli(timestamp)
-                .atZone(ZoneId.systemDefault())
-                .toLocalTime();
-        int hour = loginTime.getHour();
-        return hour >= unusualHoursStart || hour < unusualHoursEnd;
-    }
-
-    /**
-     * Checks if a user account is active (not locked due to too many failed attempts).
-     */
-    public boolean isAccountActive(String userId) {
-        return riskProfileRepository.findByUsername(userId)
-                .map(profile -> {
-                    // BUG-BE-121: Use dedicated lockout threshold (default 5) instead of mfaThreshold (50)
-                    boolean isActive = profile.getFailedAttempts() < lockoutThreshold;
-                    if (!isActive) {
-                        log.warn("Account {} is locked due to {} failed attempts (threshold: {})",
-                                userId, profile.getFailedAttempts(), lockoutThreshold);
-                    }
-                    return isActive;
-                })
-                .orElse(true); // New users are considered active
-    }
-
-    public static class RiskEvaluationResult {
-        private final int riskScore;
-        private final boolean mfaRequired;
-        private final List<String> riskFactors;
-        private final String message;
-
-        public RiskEvaluationResult(int riskScore, boolean mfaRequired,
-                                   List<String> riskFactors, String message) {
-            this.riskScore = riskScore;
-            this.mfaRequired = mfaRequired;
-            this.riskFactors = riskFactors;
-            this.message = message;
-        }
-
-        public int getRiskScore() {
-            return riskScore;
-        }
-
-        public boolean isMfaRequired() {
-            return mfaRequired;
-        }
-
-        public List<String> getRiskFactors() {
-            return riskFactors;
-        }
-
-        public String getMessage() {
-            return message;
-        }
     }
 }

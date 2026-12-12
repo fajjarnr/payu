@@ -30,9 +30,6 @@ public class UserRiskProfileEntity {
     @ToString.Include
     private String username;
 
-    @Column(name = "failed_attempts")
-    private int failedAttempts;
-
     @Version
     private Long version;
 

@@ -61,9 +61,6 @@ management:
       enabled: true
 
 payu:
-  security:
-    risk:
-      mfa-threshold: 101
   cache:
     invalidation:
       enabled: false

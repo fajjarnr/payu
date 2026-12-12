@@ -18,7 +18,6 @@ import java.util.Set;
 public class UserRiskProfile {
 
     private String username;
-    private int failedAttempts;
     private Long version;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,16 +33,12 @@ class SessionValidationServiceTest {
     @Mock
     private JwtDecoder jwtDecoder;
 
-    @Mock
-    private RiskEvaluationService riskEvaluationService;
-
     private SessionValidationService sessionValidationService;
 
     @BeforeEach
     void setUp() {
-        sessionValidationService = new SessionValidationService(jwtDecoder, riskEvaluationService);
+        sessionValidationService = new SessionValidationService(jwtDecoder);
 
-        given(riskEvaluationService.isAccountActive(anyString())).willReturn(true);
     }
 
     @Nested
@@ -97,22 +92,6 @@ class SessionValidationServiceTest {
             Jwt jwt = createTestJwtWithIssuedAt("user-123", "testuser", issuedAt, expiresAt, List.of("USER"));
 
             Authentication authentication = new TestingAuthenticationToken(jwt, null);
-
-            SessionValidationResponse response = sessionValidationService.validateSession(authentication);
-
-            assertThat(response.valid()).isFalse();
-            assertThat(response.sessionActive()).isFalse();
-        }
-
-        @Test
-        @DisplayName("should return invalid when account is not active")
-        void shouldReturnInvalidWhenAccountNotActive() {
-            Jwt jwt = createTestJwt("user-123", "testuser",
-                    Instant.now().plusSeconds(3600), List.of("USER"));
-
-            Authentication authentication = new TestingAuthenticationToken(jwt, null);
-
-            given(riskEvaluationService.isAccountActive("user-123")).willReturn(false);
 
             SessionValidationResponse response = sessionValidationService.validateSession(authentication);
 

@@ -27,7 +27,6 @@ import java.util.stream.Collectors;
 public class SessionValidationService {
 
     private final JwtDecoder jwtDecoder;
-    private final RiskEvaluationService riskEvaluationService;
 
     public SessionValidationResponse validateSession(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -55,13 +54,6 @@ public class SessionValidationService {
             Set<String> roles = extractRoles(jwt);
 
             long expiresIn = calculateExpiresIn(jwt);
-
-            boolean isAccountActive = riskEvaluationService.isAccountActive(userId);
-
-            if (!isAccountActive) {
-                log.warn("Session validation failed: Account not active for user: {}", userId);
-                return SessionValidationResponse.invalid();
-            }
 
             log.debug("Session validated successfully for user: {}", userId);
             return SessionValidationResponse.valid(userId, username, expiresIn, roles);
@@ -150,11 +142,6 @@ public class SessionValidationService {
 
             Set<String> roles = extractRolesFromJwtOnly(jwt);
             long expiresIn = calculateExpiresIn(jwt);
-
-            boolean isAccountActive = riskEvaluationService.isAccountActive(userId);
-            if (!isAccountActive) {
-                return SessionValidationResponse.invalid();
-            }
 
             return SessionValidationResponse.valid(userId, username, expiresIn, roles);
 
