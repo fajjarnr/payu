@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
@@ -119,8 +121,24 @@ class CircuitBreakerServiceTest {
             ).await().atMost(Duration.ofSeconds(5));
 
             assertEquals(503, response.getStatus());
-            String body = response.readEntity(String.class);
-            assertTrue(body.contains("CIRCUIT_OPEN"));
+            // CIRCUITBREAKER-JSON-ESCAPE-001 fixed: structured Map entity
+            // (LinkedHashMap keeps wire key order error,message,status,retryAfterSeconds).
+            Map<String, Object> expected = new LinkedHashMap<>();
+            expected.put("error", "CIRCUIT_OPEN");
+            expected.put("message", "Service test-service is temporarily unavailable. Retry after "
+                    + expectedRetryAfter(response) + " seconds.");
+            expected.put("status", 503);
+            expected.put("retryAfterSeconds", expectedRetryAfter(response));
+            assertEquals(expected, response.getEntity());
+            // Map.equals is order-insensitive; pin insertion order explicitly
+            // (LinkedHashMap) so wire key order cannot silently regress.
+            assertEquals(java.util.List.of("error", "message", "status", "retryAfterSeconds"),
+                    java.util.List.copyOf(((Map<?, ?>) response.getEntity()).keySet()));
+            assertEquals(jakarta.ws.rs.core.MediaType.APPLICATION_JSON_TYPE, response.getMediaType());
+        }
+
+        private static long expectedRetryAfter(Response response) {
+            return Long.parseLong(response.getHeaderString("Retry-After"));
         }
 
         @Test
@@ -142,9 +160,59 @@ class CircuitBreakerServiceTest {
             assertTrue(retryAfter > 0, "Retry-After should be positive");
             assertTrue(retryAfter <= 30, "Retry-After should not exceed delay duration");
 
-            // Body should also contain retryAfterSeconds
-            String body = response.readEntity(String.class);
-            assertTrue(body.contains("retryAfterSeconds"));
+            // Structured body carries retryAfterSeconds as Long (getRetryAfterSeconds is long).
+            Map<?, ?> body = (Map<?, ?>) response.getEntity();
+            assertEquals("CIRCUIT_OPEN", body.get("error"));
+            assertEquals((long) retryAfter, body.get("retryAfterSeconds"));
+        }
+
+        @Test
+        @DisplayName("failure recovery entity is structured and breakout-safe")
+        void failureRecoveryEntityIsStructuredAndBreakoutSafe() {
+            String nasty = "boom \"quoted\" \\ tab\tsepctl";
+            Response response = service.execute("test-service", () ->
+                    Uni.createFrom().failure(new RuntimeException(nasty))
+            ).await().atMost(Duration.ofSeconds(5));
+
+            assertEquals(503, response.getStatus());
+            Map<?, ?> entity = (Map<?, ?>) response.getEntity();
+            assertEquals("SERVICE_UNAVAILABLE", entity.get("error"));
+            // Raw message survives verbatim in the Map; Jackson escapes on the wire.
+            assertEquals(nasty, entity.get("message"));
+            assertEquals(503, entity.get("status"));
+        }
+
+        @Test
+        @DisplayName("failure recovery null message keeps Unknown error string")
+        void failureRecoveryNullMessageKeepsUnknownError() {
+            Response response = service.execute("test-service", () ->
+                    Uni.createFrom().failure(new RuntimeException())
+            ).await().atMost(Duration.ofSeconds(5));
+
+            assertEquals(503, response.getStatus());
+            Map<?, ?> entity = (Map<?, ?>) response.getEntity();
+            assertEquals("Unknown error", entity.get("message"));
+        }
+
+        @Test
+        @DisplayName("open branch with quoted service name stays structured")
+        void openBranchQuotedServiceNameStaysStructured() {
+            String evilName = "svc\"evil\t";
+            for (int i = 0; i < 12; i++) {
+                service.execute(evilName, () ->
+                        Uni.createFrom().item(Response.status(503).entity("error").build())
+                ).await().atMost(Duration.ofSeconds(5));
+            }
+
+            Response response = service.execute(evilName, () ->
+                    Uni.createFrom().item(Response.ok("should not reach here").build())
+            ).await().atMost(Duration.ofSeconds(5));
+
+            assertEquals(503, response.getStatus());
+            Map<?, ?> entity = (Map<?, ?>) response.getEntity();
+            assertEquals("CIRCUIT_OPEN", entity.get("error"));
+            assertTrue(String.valueOf(entity.get("message")).contains(evilName),
+                    "message must carry the raw service name: " + entity.get("message"));
         }
 
         @Test

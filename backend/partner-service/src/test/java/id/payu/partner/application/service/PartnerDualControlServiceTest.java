@@ -6,6 +6,7 @@ import id.payu.partner.interfaces.dto.PartnerDTO;
 import id.payu.partner.adapter.persistence.repository.PartnerRepository;
 import id.payu.api.common.exception.BusinessException;
 import id.payu.api.common.exception.ConflictException;
+import id.payu.api.common.exception.ResourceNotFoundException;
 import id.payu.outbox.service.OutboxService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -162,6 +163,44 @@ public class PartnerDualControlServiceTest {
         PartnerEntity pending = pendingApproval("maker-1");
         when(partnerRepository.findById(1L)).thenReturn(Optional.of(pending));
         assertThrows(ConflictException.class, () -> partnerService.resubmitPartner(1L, "maker-1"));
+    }
+
+    @Test
+    void approve_unknownPartner_partnerNotFoundCodeVerbatim() {
+        // RNFE-CODE-MSG-BINDING-001 fixed: withCode binds code+verbatim message
+        // (was mangled via the public (resourceType, resourceId) ctor).
+        when(partnerRepository.findById(999L)).thenReturn(Optional.empty());
+
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> partnerService.approvePartner(999L, "checker-1"));
+        assertEquals("PARTNER_NOT_FOUND", ex.getCode());
+        assertEquals("Partner 999 not found", ex.getMessage());
+        assertNull(ex.getResourceType());
+        assertNull(ex.getResourceId());
+    }
+
+    @Test
+    void reject_unknownPartner_partnerNotFoundCodeVerbatim() {
+        when(partnerRepository.findById(999L)).thenReturn(Optional.empty());
+
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> partnerService.rejectPartner(999L, "checker-1", "incomplete docs"));
+        assertEquals("PARTNER_NOT_FOUND", ex.getCode());
+        assertEquals("Partner 999 not found", ex.getMessage());
+        assertNull(ex.getResourceType());
+        assertNull(ex.getResourceId());
+    }
+
+    @Test
+    void resubmit_unknownPartner_partnerNotFoundCodeVerbatim() {
+        when(partnerRepository.findById(999L)).thenReturn(Optional.empty());
+
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> partnerService.resubmitPartner(999L, "maker-1"));
+        assertEquals("PARTNER_NOT_FOUND", ex.getCode());
+        assertEquals("Partner 999 not found", ex.getMessage());
+        assertNull(ex.getResourceType());
+        assertNull(ex.getResourceId());
     }
 
     @Test

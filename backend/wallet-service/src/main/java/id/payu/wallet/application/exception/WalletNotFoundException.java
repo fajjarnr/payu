@@ -11,7 +11,8 @@ public class WalletNotFoundException extends ResourceNotFoundException {
         super("Wallet", identifier);
     }
 
-    public WalletNotFoundException(String code, String message) {
-        super(code, message);
-    }
+    // RNFE-CODE-MSG-BINDING-001 fixed: the unused (code, message) ctor was
+    // deleted — it mis-bound to ResourceNotFoundException(resourceType,
+    // resourceId), mangling message and downgrading the code. All prod
+    // callers use the 1-arg ctor above (correctly bound).
 }

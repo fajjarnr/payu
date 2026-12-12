@@ -11,6 +11,7 @@ import jakarta.inject.Inject;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -61,13 +62,19 @@ public class CircuitBreakerService {
             } else {
                 long retryAfterSeconds = cb.getRetryAfterSeconds();
                 Log.warnf("Circuit breaker for '%s' is OPEN — failing fast (retry-after: %ds)", serviceName, retryAfterSeconds);
+                // CIRCUITBREAKER-JSON-ESCAPE-001 fixed: structured Map entity
+                // (LinkedHashMap preserves wire key order) — serviceName is no
+                // longer interpolated raw into JSON text.
+                Map<String, Object> openBody = new LinkedHashMap<>();
+                openBody.put("error", "CIRCUIT_OPEN");
+                openBody.put("message", "Service " + serviceName
+                        + " is temporarily unavailable. Retry after " + retryAfterSeconds + " seconds.");
+                openBody.put("status", 503);
+                openBody.put("retryAfterSeconds", retryAfterSeconds);
                 return Uni.createFrom().item(
                         jakarta.ws.rs.core.Response.status(503)
                                 .header("Retry-After", String.valueOf(retryAfterSeconds))
-                                .entity("{\"error\":\"CIRCUIT_OPEN\",\"message\":\"Service " +
-                                        serviceName + " is temporarily unavailable. Retry after " +
-                                        retryAfterSeconds + " seconds.\",\"status\":503,\"retryAfterSeconds\":" +
-                                        retryAfterSeconds + "}")
+                                .entity(openBody)
                                 .type("application/json")
                                 .build()
                 );
@@ -85,9 +92,16 @@ public class CircuitBreakerService {
                 .onFailure().recoverWithItem(throwable -> {
                     Log.errorf("Circuit breaker caught failure for '%s': %s", serviceName, throwable.getMessage());
                     recordFailure(cb, serviceName);
+                    // Structured entity: serializer escapes quote/backslash/tab/
+                    // control chars (hand-rolled escapeJson missed tab/controls).
+                    // Null message keeps the historical "Unknown error" string.
+                    Map<String, Object> errorBody = new LinkedHashMap<>();
+                    errorBody.put("error", "SERVICE_UNAVAILABLE");
+                    errorBody.put("message", throwable.getMessage() != null
+                            ? throwable.getMessage() : "Unknown error");
+                    errorBody.put("status", 503);
                     return jakarta.ws.rs.core.Response.status(503)
-                            .entity("{\"error\":\"SERVICE_UNAVAILABLE\",\"message\":\"" +
-                                    escapeJson(throwable.getMessage()) + "\",\"status\":503}")
+                            .entity(errorBody)
                             .type("application/json")
                             .build();
                 });
@@ -156,14 +170,6 @@ public class CircuitBreakerService {
             cb.transitionTo(State.CLOSED);
             Log.infof("Circuit breaker for '%s' CLOSED (recovery confirmed)", serviceName);
         }
-    }
-
-    private String escapeJson(String value) {
-        if (value == null) return "Unknown error";
-        return value.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r");
     }
 
     /**

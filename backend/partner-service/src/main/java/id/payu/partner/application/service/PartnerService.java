@@ -136,7 +136,7 @@ public class PartnerService {
     @Transactional
     public PartnerDTO approvePartner(Long id, String checkerId) {
         PartnerEntity partner = partnerRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("PARTNER_NOT_FOUND", "Partner " + id + " not found"));
+                .orElseThrow(() -> ResourceNotFoundException.withCode("PARTNER_NOT_FOUND", "Partner " + id + " not found"));
         if (partner.getStatus() != PartnerStatus.PENDING_APPROVAL) {
             throw new ConflictException("PARTNER_CONFLICT_STATUS", "Partner not in PENDING_APPROVAL (current=" + partner.getStatus() + ")");
         }
@@ -167,7 +167,7 @@ public class PartnerService {
             throw new BusinessException("PARTNER_REJECTION_REASON_REQUIRED", "rejection_reason is required");
         }
         PartnerEntity partner = partnerRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("PARTNER_NOT_FOUND", "Partner " + id + " not found"));
+                .orElseThrow(() -> ResourceNotFoundException.withCode("PARTNER_NOT_FOUND", "Partner " + id + " not found"));
         if (partner.getStatus() != PartnerStatus.PENDING_APPROVAL) {
             throw new ConflictException("PARTNER_CONFLICT_STATUS", "Partner not in PENDING_APPROVAL (current=" + partner.getStatus() + ")");
         }
@@ -196,7 +196,7 @@ public class PartnerService {
     @Transactional
     public PartnerDTO resubmitPartner(Long id, String makerId) {
         PartnerEntity partner = partnerRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("PARTNER_NOT_FOUND", "Partner " + id + " not found"));
+                .orElseThrow(() -> ResourceNotFoundException.withCode("PARTNER_NOT_FOUND", "Partner " + id + " not found"));
         if (partner.getStatus() != PartnerStatus.REJECTED) {
             throw new ConflictException("PARTNER_CONFLICT_STATUS", "Only REJECTED can be resubmitted (current=" + partner.getStatus() + ")");
         }
