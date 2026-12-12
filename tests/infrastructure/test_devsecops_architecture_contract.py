@@ -486,12 +486,15 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertEqual(expected, dns)
         self.assertEqual(expected, routers)
 
-    def test_build_service_account_can_push_only_to_dev(self) -> None:
-        # RED BY DESIGN until CICD-PUSH-SCOPE-001 lands: the 5-namespace
-        # image-builder bindings also serve automated digest promotion
-        # (promote-image-task) to sit/uat/preprod; narrowing scope is a
-        # director security decision (see ticket for the recommendable
-        # prod-only removal form). No skip/xfail - this assert is the gate.
+    def test_build_service_account_cannot_push_to_prod(self) -> None:
+        # Loop 183 (CICD-PUSH-SCOPE-001 resolved): the pipeline SA may push
+        # images only to non-prod namespaces. Automated digest promotion
+        # to prod is removed by BOTH sides together — no image-builder
+        # binding in `payu` AND no "prod" in promote-image when-values —
+        # because either side alone drifts (binding without when = dead
+        # privilege; when without binding = guaranteed Forbidden step).
+        # Prod promotion is the manual `oc tag` fallback documented in
+        # INFRASTRUCTURE_DEPLOYMENT_PROD.md (must precede writeback).
         bindings = load_documents(
             REPO_ROOT
             / "infrastructure/foundation/namespaces/base/cicd-image-push-rolebindings.yaml"
@@ -501,9 +504,33 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             if item["roleRef"]["name"] == "system:image-builder"
         ]
         self.assertEqual(
-            ["payu-dev"],
+            ["payu-dev", "payu-sit", "payu-uat", "payu-preprod"],
             [item["metadata"]["namespace"] for item in image_builders],
         )
+
+        tekton_root = REPO_ROOT / "infrastructure/platform/cicd/tekton"
+        for pipeline_name in ("deploy-pipeline.yaml", "rollback-pipeline.yaml"):
+            pipeline = load_documents(tekton_root / pipeline_name)[0]
+            promote = next(
+                task
+                for task in pipeline["spec"]["tasks"]
+                if task["name"] == "promote-image"
+            )
+            when = next(
+                condition
+                for condition in promote["when"]
+                if condition["input"] == "$(params.environment)"
+            )
+            self.assertEqual(
+                "in",
+                when["operator"],
+                f"{pipeline_name}: promote-image when-operator drifted",
+            )
+            self.assertEqual(
+                ["sit", "uat", "preprod"],
+                when["values"],
+                f"{pipeline_name}: promote-image when-values drifted",
+            )
 
     def test_contract_gate_rejects_missing_or_failed_pacts(self) -> None:
         deploy_pipeline = load_documents(

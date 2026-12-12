@@ -66,6 +66,25 @@ Jika CRD Rollouts/AnalysisTemplate belum ada, atau Application production
 
 Hanya setelah approval tertulis, readiness audit hijau, dan sync window terbuka:
 
+**Langkah wajib loop 183 (CICD-PUSH-SCOPE-001) — mirror manual SEBELUM pipeline:**
+task `promote-image` kini dilewati untuk `prod` (`when` hanya sit/uat/preprod;
+manifest Git tak lagi me-bind SA pipeline ke `system:image-builder` di
+namespace `payu` — binding live di cluster nyata wajib dihapus manual
+`oc delete rolebinding payu-cicd-pipeline-image-builder -n payu` sampai
+prune itu dijalankan, karena `oc apply -k` tidak memangkas dokumen yang
+dihapus dari manifest),
+tetapi `gitops-writeback` tetap jalan dan mem-pin digest ke
+`overlays/payu-prod`. Tanpa langkah ini Argo akan sync deploy yang
+ImagePullBackOff. Operator dengan hak image-builder di `payu` wajib
+terlebih dahulu mirror/tag digest ke imagestream prod:
+
+```bash
+oc tag payu-preprod/<service>@<preprod-sha256-digest> payu/<service>:sha256-<hex>
+```
+
+(`oc image mirror` dari registry setara juga sah.) Baru setelah tag
+`sha256-<hex>` ada di `payu`, jalankan pipeline di bawah.
+
 ```bash
 rtk tkn pipeline start payu-deploy-gitops-pipeline -n payu-cicd \
   -w name=source,claimName=tekton-workspace-pvc \
@@ -101,6 +120,10 @@ Abort otomatis/manual bila analysis gagal, SLO breach, signature/policy gagal,
 VSO/Vault unhealthy, data migration error, atau audit evidence incomplete.
 
 Gunakan Rollout abort/rollback yang didefinisikan manifest, atau rollback
-pipeline/Git revert ke digest known-good. Preserve failed ReplicaSet, logs,
+pipeline/Git revert ke digest known-good. Catatan loop 183: rollback pipeline
+juga melewati `promote-image` untuk prod — bila digest target belum pernah
+di-mirror ke `payu` di bawah tag `sha256-<hex>`, mirror manual dulu
+(perintah sama seperti Controlled promotion) sebelum writeback mem-pin-nya.
+Preserve failed ReplicaSet, logs,
 and evidence sampai incident review selesai. Jangan menghapus PVC, CNPG,
 Kafka, cache, atau stateful CR production.

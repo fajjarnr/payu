@@ -82,7 +82,7 @@ spec:
       when:
         - input: "$(params.environment)"
           operator: in
-          values: ["sit", "uat", "preprod", "prod"]
+          values: ["sit", "uat", "preprod"]
       params:
         - name: service-name
           value: $(params.service-name)
