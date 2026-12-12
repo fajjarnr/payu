@@ -32,12 +32,19 @@ quarkus:
     info-contact-name: PayU Engineering Team
     info-contact-email: engineering@payu.fajjjar.my.id
     path: /q/openapi
+  index-dependency:
+    # Loop 169: index the shared commons jar so @LoggingFilter discovery
+    # finds MaskingLoggingFilter (quarkus.log.console.filter below).
+    quarkus-api-commons:
+      group-id: id.payu.shared
+      artifact-id: quarkus-api-commons
   log:
     level: INFO
     category:
       "id.payu.portal":
         level: DEBUG
     console:
+      filter: payu-pii-masking
       json:
         enabled: true
         log-format: ecs

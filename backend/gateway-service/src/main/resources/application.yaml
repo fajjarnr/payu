@@ -62,6 +62,12 @@ quarkus:
   swagger-ui:
     always-include: true
     path: /q/swagger-ui
+  index-dependency:
+    # Loop 169: index the shared commons jar so @LoggingFilter discovery
+    # finds MaskingLoggingFilter (quarkus.log.console.filter below).
+    quarkus-api-commons:
+      group-id: id.payu.shared
+      artifact-id: quarkus-api-commons
   # Logging
   log:
     level: INFO
@@ -71,6 +77,7 @@ quarkus:
       "io.quarkus.oidc":
         level: DEBUG
     console:
+      filter: payu-pii-masking
       json:
         enabled: true
         log-format: ecs

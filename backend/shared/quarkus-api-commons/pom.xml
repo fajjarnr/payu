@@ -25,6 +25,20 @@
 
     <dependencies>
         <!-- Jakarta REST (JAX-RS) -->
+        <!-- Loop 169: jboss-logmanager for ExtLogRecord in MaskingLoggingFilter;
+             version managed by the quarkus-bom parent. -->
+        <dependency>
+            <groupId>org.jboss.logmanager</groupId>
+            <artifactId>jboss-logmanager</artifactId>
+        </dependency>
+
+        <!-- Loop 169: @LoggingFilter annotation (io.quarkus.logging) for the
+             masking filter; version managed by the quarkus-bom parent. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-core</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>jakarta.ws.rs</groupId>
             <artifactId>jakarta.ws.rs-api</artifactId>
@@ -99,6 +113,13 @@
                     <release>25</release>
                     <parameters>true</parameters>
                 </configuration>
+            </plugin>
+            <!-- Loop 169: without an explicit surefire version this module falls
+                 back to the super-POM 2.17, which cannot discover JUnit 5 tests
+                 (all commons tests silently ran zero). Mirror gateway-service. -->
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
             </plugin>
         </plugins>
     </build>
