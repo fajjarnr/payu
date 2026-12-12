@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -128,7 +129,24 @@ public class GrpcStarterAutoConfiguration {
                 .maxInboundMessageSize(properties.getServer().getMaxMessageSize());
 
         if (properties.getServer().getSecurity().isEnabled()) {
-            log.info("gRPC server TLS enabled");
+            // GRPC-TLS-LOGONLY-001: never log "TLS enabled" over a plaintext
+            // builder. Wire transport security from the configured cert/key
+            // files, or fail fast so the misconfiguration is visible at
+            // startup instead of silently serving plaintext.
+            String certPath = properties.getServer().getSecurity().getCertificatePath();
+            String keyPath = properties.getServer().getSecurity().getPrivateKeyPath();
+            if (certPath == null || certPath.isBlank() || keyPath == null || keyPath.isBlank()) {
+                throw new IllegalStateException(
+                        "payu.grpc.server.security.enabled=true requires certificate-path and private-key-path "
+                                + "to be set, or disable it and rely on Istio mTLS");
+            }
+            try {
+                serverBuilder.useTransportSecurity(new File(certPath), new File(keyPath));
+            } catch (RuntimeException e) {
+                throw new IllegalStateException(
+                        "Failed to configure gRPC TLS from certificate-path/private-key-path", e);
+            }
+            log.info("gRPC server TLS enabled (transport security wired from configured certificate-path/private-key-path)");
         } else {
             log.info("gRPC server running without TLS (Istio handles TLS termination)");
         }
@@ -176,11 +194,16 @@ public class GrpcStarterAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(name = "grpcClientInterceptors")
     public List<ClientInterceptor> grpcClientInterceptors(
-            @Qualifier("grpcTracingClientInterceptor") ClientInterceptor tracingInterceptor,
+            // GRPC-TRACING-DISABLE-STARTUP-001: tracing must be optional like
+            // auth — its bean is conditional on the same tracing.enabled
+            // property, so a required qualifier broke startup when disabled.
+            @Autowired(required = false) @Qualifier("grpcTracingClientInterceptor") ClientInterceptor tracingInterceptor,
             @Autowired(required = false) @Qualifier("grpcAuthClientInterceptor") ClientInterceptor authInterceptor,
             @Qualifier("grpcRetryInterceptor") ClientInterceptor retryInterceptor) {
         List<ClientInterceptor> interceptors = new ArrayList<>();
-        interceptors.add(tracingInterceptor);
+        if (tracingInterceptor != null) {
+            interceptors.add(tracingInterceptor);
+        }
         if (authInterceptor != null) {
             interceptors.add(authInterceptor);
         }

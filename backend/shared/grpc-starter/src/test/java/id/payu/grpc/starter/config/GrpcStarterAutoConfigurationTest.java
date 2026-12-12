@@ -10,6 +10,7 @@ import io.grpc.ServerBuilder;
 import io.grpc.ServerInterceptor;
 import io.grpc.netty.NettyServerBuilder;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -33,11 +34,11 @@ import static org.mockito.Mockito.mock;
  * build()+start()s a real server at refresh, is pinned structurally
  * plus runner-negatives — starting a socket is IT surface.
  *
- * <p>Pinned quirks (ticketed in docs commit): tracing-disabled breaks
- * startup via the required @Qualifier on grpcClientInterceptors
- * (GRPC-TRACING-DISABLE-STARTUP-001); server TLS branch only logs
- * (GRPC-TLS-LOGONLY-001). The provider list omits error-handling
- * while the channel factory includes it — pinned as-is.
+ * <p>Fixed (loop 144): tracing-disabled no longer breaks startup
+ * (GRPC-TRACING-DISABLE-STARTUP-001 — optional tracing qualifier);
+ * server TLS branch wires transport security or fails fast instead
+ * of only logging (GRPC-TLS-LOGONLY-001). The provider list omits
+ * error-handling while the channel factory includes it — pinned as-is.
  */
 class GrpcStarterAutoConfigurationTest {
 
@@ -131,12 +132,22 @@ class GrpcStarterAutoConfigurationTest {
     }
 
     @Test
-    void tracingDisabledFailsStartupOnRequiredQualifierQuirk() {
+    void tracingDisabledContextHealthyProviderWithoutTracing() {
+        // GRPC-TRACING-DISABLE-STARTUP-001 fixed: tracing qualifier is optional
+        // (required=false + null-skip, like auth), so disabling tracing no
+        // longer breaks startup of grpcClientInterceptors.
         runner.withPropertyValues("payu.grpc.interceptors.tracing.enabled=false")
                 .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(context.getStartupFailure())
-                            .hasStackTraceContaining("grpcTracingClientInterceptor");
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean("grpcTracingClientInterceptor");
+                    assertThat(context).doesNotHaveBean("grpcTracingServerInterceptor");
+
+                    @SuppressWarnings("unchecked")
+                    List<ClientInterceptor> provider =
+                            context.getBean("grpcClientInterceptors", List.class);
+                    assertThat(provider).extracting(Object::getClass).containsExactly(
+                            GrpcAuthInterceptor.ClientInterceptor.class,
+                            GrpcRetryInterceptor.class);
                 });
     }
 
@@ -163,12 +174,76 @@ class GrpcStarterAutoConfigurationTest {
     }
 
     @Test
-    void tlsEnabledPropertyOnlyLogsBuilderStillCreatedQuirk() {
+    void tlsEnabledWithoutCertPathsFailsFastInsteadOfSilentPlaintext() {
+        // GRPC-TLS-LOGONLY-001 fixed: enabled=true without certificate/key
+        // paths must fail startup, never serve plaintext behind a TLS log line.
         runner.withPropertyValues("payu.grpc.server.security.enabled=true")
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .hasStackTraceContaining("certificate-path");
+                });
+    }
+
+    @Test
+    void tlsEnabledWithMissingCertFilesFailsFast() {
+        runner.withPropertyValues(
+                        "payu.grpc.server.security.enabled=true",
+                        "payu.grpc.server.security.certificate-path=/nonexistent/cert.pem",
+                        "payu.grpc.server.security.private-key-path=/nonexistent/key.pem")
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .hasStackTraceContaining("Failed to configure gRPC TLS");
+                });
+    }
+
+    @Test
+    void tlsEnabledWithValidCertFilesStartsAndRegistersBuilder(@TempDir java.nio.file.Path tempDir) throws Exception {
+        // Positive path: generate a throwaway self-signed cert/key into a temp
+        // dir at runtime (*.pem is gitignored repo-wide, so no fixture files).
+        String openssl = findOnPath("openssl");
+        org.junit.jupiter.api.Assumptions.assumeTrue(openssl != null,
+                "openssl not on PATH to generate throwaway test cert");
+        java.nio.file.Path cert = tempDir.resolve("cert.pem");
+        java.nio.file.Path key = tempDir.resolve("key.pem");
+        java.nio.file.Path opensslLog = tempDir.resolve("openssl.log");
+        Process opensslProcess = new ProcessBuilder(openssl, "req", "-x509", "-newkey", "rsa:2048",
+                "-keyout", key.toString(), "-out", cert.toString(),
+                "-days", "3650", "-nodes", "-subj", "/CN=localhost")
+                .redirectErrorStream(true)
+                .redirectOutput(opensslLog.toFile())
+                .start();
+        boolean finished = opensslProcess.waitFor(30, java.util.concurrent.TimeUnit.SECONDS);
+        assertThat(finished).as("openssl terminated within 30s; log: %s",
+                java.nio.file.Files.readString(opensslLog)).isTrue();
+        assertThat(opensslProcess.exitValue())
+                .as("openssl rc; log: %s", java.nio.file.Files.readString(opensslLog)).isZero();
+        assertThat(cert).exists();
+        assertThat(key).exists();
+
+        runner.withPropertyValues(
+                        "payu.grpc.server.security.enabled=true",
+                        "payu.grpc.server.security.certificate-path=" + cert,
+                        "payu.grpc.server.security.private-key-path=" + key)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     assertThat(context).hasBean("grpcServerBuilder");
                 });
+    }
+
+    private static String findOnPath(String program) {
+        String path = System.getenv("PATH");
+        if (path == null) {
+            return null;
+        }
+        for (String dir : path.split(java.io.File.pathSeparator)) {
+            java.io.File candidate = new java.io.File(dir, program);
+            if (candidate.isFile() && candidate.canExecute()) {
+                return candidate.getAbsolutePath();
+            }
+        }
+        return null;
     }
 
     @Test
