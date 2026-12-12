@@ -13,35 +13,15 @@ import java.lang.annotation.Target;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Reflection contract pins for {@link SagaOrchestration} and
- * {@link EnableSaga} (loop 84). Both annotations currently have zero
- * consumers/reads in saga-starter main (SagaAutoConfiguration binds
- * SagaProperties, not EnableSaga attributes) — ticketed
- * SAGA-ANNOTATION-UNREAD-001; pins record today's contract as-is.
+ * Reflection contract pins for the bare {@link EnableSaga} marker
+ * (loop 166): {@code @SagaOrchestration} was deleted outright (zero
+ * consumers ever; behavior promises duplicated the {@code payu.saga.*}
+ * property channel) and {@code @EnableSaga} keeps no attributes.
  */
 class SagaAnnotationsTest {
 
     @Test
-    void sagaOrchestrationStructureAndDefaults() throws Exception {
-        assertThat(SagaOrchestration.class.getAnnotation(Target.class).value())
-                .containsExactly(ElementType.TYPE);
-        assertThat(SagaOrchestration.class.getAnnotation(Retention.class).value())
-                .isEqualTo(RetentionPolicy.RUNTIME);
-        assertThat(SagaOrchestration.class.isAnnotationPresent(Documented.class)).isTrue();
-
-        // value() is required — no default exists.
-        assertThat(SagaOrchestration.class.getMethod("value").getDefaultValue()).isNull();
-        assertThat(SagaOrchestration.class.getMethod("description").getDefaultValue()).isEqualTo("");
-        assertThat(SagaOrchestration.class.getMethod("persistent").getDefaultValue()).isEqualTo(true);
-        assertThat(SagaOrchestration.class.getMethod("compensating").getDefaultValue()).isEqualTo(true);
-        assertThat(SagaOrchestration.class.getMethod("timeoutMs").getDefaultValue()).isEqualTo(300000L);
-        assertThat(SagaOrchestration.class.getMethod("publishEvents").getDefaultValue()).isEqualTo(true);
-        assertThat(SagaOrchestration.class.getMethod("eventTopic").getDefaultValue())
-                .isEqualTo("saga.events");
-    }
-
-    @Test
-    void enableSagaImportsAutoConfigurationWithTrueDefaults() throws Exception {
+    void enableSagaIsBareImportMarker() throws Exception {
         assertThat(EnableSaga.class.getAnnotation(Target.class).value())
                 .containsExactly(ElementType.TYPE);
         assertThat(EnableSaga.class.getAnnotation(Retention.class).value())
@@ -50,10 +30,7 @@ class SagaAnnotationsTest {
         assertThat(EnableSaga.class.getAnnotation(Import.class).value())
                 .containsExactly(SagaAutoConfiguration.class);
 
-        assertThat(((String[]) EnableSaga.class.getMethod("basePackages").getDefaultValue()))
-                .isEmpty();
-        assertThat(EnableSaga.class.getMethod("enablePersistence").getDefaultValue()).isEqualTo(true);
-        assertThat(EnableSaga.class.getMethod("enableMonitoring").getDefaultValue()).isEqualTo(true);
-        assertThat(EnableSaga.class.getMethod("enableCompensation").getDefaultValue()).isEqualTo(true);
+        // Bare marker: no attributes at all (loop 166 deletion).
+        assertThat(EnableSaga.class.getDeclaredMethods()).isEmpty();
     }
 }

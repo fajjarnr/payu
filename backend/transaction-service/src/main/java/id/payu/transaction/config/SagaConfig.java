@@ -19,11 +19,6 @@ import org.springframework.context.annotation.Configuration;
  * This config keeps the saga-starter enabled for the active Cashback/other sagas.
  */
 @Configuration
-@EnableSaga(
-        basePackages = "id.payu.transaction",
-        enablePersistence = true,
-        enableMonitoring = true,
-        enableCompensation = true
-)
+@EnableSaga
 public class SagaConfig {
 }
