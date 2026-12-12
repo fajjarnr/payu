@@ -2,6 +2,7 @@ package id.payu.gateway.adapter.web;
 
 import id.payu.gateway.application.service.CheckoutService;
 import id.payu.gateway.application.service.PaymentMethodService;
+import id.payu.gateway.interfaces.dto.ApiError;
 import id.payu.gateway.interfaces.dto.ApiResponse;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -38,9 +39,25 @@ public class CheckoutResource {
     @POST
     @Path("/tokens")
     public Response createCheckoutToken(CheckoutService.CreateCheckoutRequest request) {
+        // CHECKOUT-PAGE-AMOUNT-NPE-001 (loop 154): null-request guard BEFORE
+        // the log-line accessors (mirrors DeeplinkResource loop 149).
+        if (request == null) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(ApiResponse.error(
+                            new ApiError("BAD_REQUEST", "request is required", null, 400, null, null, null)))
+                    .build();
+        }
         Log.infof("POST /checkout/tokens partner=%s order=%s", request.partnerId(), request.orderId());
 
-        CheckoutService.CheckoutSession session = checkoutService.createCheckoutToken(request);
+        CheckoutService.CheckoutSession session;
+        try {
+            session = checkoutService.createCheckoutToken(request);
+        } catch (IllegalArgumentException e) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(ApiResponse.error(
+                            new ApiError("BAD_REQUEST", e.getMessage(), null, 400, null, null, null)))
+                    .build();
+        }
 
         return Response.status(Response.Status.CREATED)
                 .entity(ApiResponse.success(session))
@@ -106,6 +123,14 @@ public class CheckoutResource {
     public Response checkoutPage(@PathParam("token") String token) {
         try {
             CheckoutService.CheckoutSession session = checkoutService.getSession(token);
+
+            // CHECKOUT-PAGE-AMOUNT-NPE-001 fixed: explicit null check (not an
+            // NPE catch) — unusable legacy session takes the same 404 branch.
+            if (session.amount() == null) {
+                return Response.status(Response.Status.NOT_FOUND)
+                        .entity("<html><body><h2>Checkout not found</h2></body></html>")
+                        .build();
+            }
 
             String html = """
                 <!DOCTYPE html>

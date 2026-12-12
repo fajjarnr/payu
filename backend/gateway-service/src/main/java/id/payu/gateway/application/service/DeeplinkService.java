@@ -31,6 +31,11 @@ public class DeeplinkService {
      * Generate a signed deeplink URL.
      */
     public DeeplinkResult generateDeeplink(DeeplinkRequest request) {
+        // DEEPLINK-NEGATIVE-EXPIRY-001 fixed: reject non-positive expiry
+        // fail-fast instead of signing already-expired links (no clamping).
+        if (request.expiryMinutes() != null && request.expiryMinutes() <= 0) {
+            throw new IllegalArgumentException("expiryMinutes must be positive");
+        }
         String action = request.action() != null ? request.action() : "pay";
 
         StringBuilder urlBuilder = new StringBuilder(SCHEME)

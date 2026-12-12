@@ -50,6 +50,14 @@ public class CheckoutService {
      * Create a checkout token for hosted checkout.
      */
     public CheckoutSession createCheckoutToken(CreateCheckoutRequest request) {
+        // CHECKOUT-PAGE-AMOUNT-NPE-001 fixed: validate before storing so a
+        // null/non-positive amount can never poison a session (page dereferences it).
+        if (request.amount() == null) {
+            throw new IllegalArgumentException("amount is required");
+        }
+        if (request.amount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("amount must be positive");
+        }
         String token = "snap-" + UUID.randomUUID().toString().replace("-", "").substring(0, 24);
 
         CheckoutSession session = new CheckoutSession(

@@ -213,7 +213,11 @@ public class IntegrationService implements IntegrationUseCase {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                // INTEGRATION-RETRY-CANCEL-404-001 (loop 154): MPS nested type
+                // rethrows unwrapped in ALL five copies (uniform whitelist) so
+                // the handler's 404 branch is reachable in production.
+                || ex instanceof MessageProcessingService.MessageNotFoundException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for processSwiftMessage: {}", ex.getMessage());
@@ -225,7 +229,11 @@ public class IntegrationService implements IntegrationUseCase {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                // INTEGRATION-RETRY-CANCEL-404-001 (loop 154): MPS nested type
+                // rethrows unwrapped in ALL five copies (uniform whitelist) so
+                // the handler's 404 branch is reachable in production.
+                || ex instanceof MessageProcessingService.MessageNotFoundException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for generateOjkReport: {}", ex.getMessage());
@@ -237,7 +245,11 @@ public class IntegrationService implements IntegrationUseCase {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                // INTEGRATION-RETRY-CANCEL-404-001 (loop 154): MPS nested type
+                // rethrows unwrapped in ALL five copies (uniform whitelist) so
+                // the handler's 404 branch is reachable in production.
+                || ex instanceof MessageProcessingService.MessageNotFoundException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for sendSoapRequest: {}", ex.getMessage());
@@ -249,7 +261,11 @@ public class IntegrationService implements IntegrationUseCase {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                // INTEGRATION-RETRY-CANCEL-404-001 (loop 154): MPS nested type
+                // rethrows unwrapped in ALL five copies (uniform whitelist) so
+                // the handler's 404 branch is reachable in production.
+                || ex instanceof MessageProcessingService.MessageNotFoundException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for sendHttpRequest: {}", ex.getMessage());
@@ -261,7 +277,11 @@ public class IntegrationService implements IntegrationUseCase {
                 || ex instanceof IllegalArgumentException
                 || ex instanceof ConstraintViolationException
                 || ex instanceof HttpMessageNotReadableException
-                || ex instanceof AccessDeniedException) {
+                || ex instanceof AccessDeniedException
+                // INTEGRATION-RETRY-CANCEL-404-001 (loop 154): MPS nested type
+                // rethrows unwrapped in ALL five copies (uniform whitelist) so
+                // the handler's 404 branch is reachable in production.
+                || ex instanceof MessageProcessingService.MessageNotFoundException) {
             throw (RuntimeException) ex;
         }
         log.error("Fallback for retryMessage: {}", ex.getMessage());

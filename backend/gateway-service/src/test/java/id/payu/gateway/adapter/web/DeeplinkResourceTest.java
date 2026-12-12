@@ -63,6 +63,31 @@ class DeeplinkResourceTest {
     }
 
     @Test
+    void serviceIllegalArgumentReturns400ExactError() {
+        // DEEPLINK-NEGATIVE-EXPIRY-001 (loop 154): IAE-only catch — other
+        // RuntimeExceptions still propagate (serviceExceptionPropagates pin).
+        when(service.generateDeeplink(any())).thenThrow(new IllegalArgumentException("expiryMinutes must be positive"));
+        DeeplinkService.DeeplinkRequest bad =
+                new DeeplinkService.DeeplinkRequest("pay", "t", null, null, null, -5);
+
+        Response r = resource.generateDeeplink(bad);
+
+        assertEquals(400, r.getStatus());
+        ApiResponse<?> envelope = (ApiResponse<?>) r.getEntity();
+        assertTrue(!envelope.success());
+        assertNull(envelope.data());
+        assertNull(envelope.correlationId());
+        ApiError error = envelope.error();
+        assertEquals("BAD_REQUEST", error.error());
+        assertEquals("expiryMinutes must be positive", error.message());
+        assertNull(error.path());
+        assertEquals(400, error.status());
+        assertNull(error.timestamp());
+        assertNull(error.correlationId());
+        assertNull(error.requestId());
+    }
+
+    @Test
     void generateReturns201EnvelopeWithSameRequestAndResult() {
  DeeplinkService.DeeplinkRequest request = new DeeplinkService.DeeplinkRequest(
  "pay", "token-1", "50000.00", "order-1", "partner-1", 30);

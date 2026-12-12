@@ -120,15 +120,13 @@ class DeeplinkServiceTest {
     }
 
     @Test
-    void negativeExpiryAcceptedAsIsBracketed() {
-        Instant before = Instant.now();
-        DeeplinkService.DeeplinkResult result = service.generateDeeplink(
-                new DeeplinkService.DeeplinkRequest("pay", null, null, null, null, -5));
-        Instant after = Instant.now();
-
-        // Already-expired link: production performs no validation (ticketed).
-        assertBracket(result.expiresAt(), before, after, -5 * 60);
-        assertTrue(result.expiresAt().isBefore(Instant.now()));
+    void negativeExpiryRejected() {
+        // DEEPLINK-NEGATIVE-EXPIRY-001 fixed (loop 154): fail-fast IAE, no
+        // silently dead-on-arrival signed links (no clamping).
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> service.generateDeeplink(
+                        new DeeplinkService.DeeplinkRequest("pay", null, null, null, null, -5)));
+        assertEquals("expiryMinutes must be positive", ex.getMessage());
     }
 
     @Test
@@ -143,12 +141,10 @@ class DeeplinkServiceTest {
     }
 
     @Test
-    void zeroExpiryExpiresImmediatelyBracketed() {
-        Instant before = Instant.now();
-        DeeplinkService.DeeplinkResult result = service.generateDeeplink(
-                new DeeplinkService.DeeplinkRequest("pay", null, null, null, null, 0));
-        Instant after = Instant.now();
-
-        assertBracket(result.expiresAt(), before, after, 0);
+    void zeroExpiryRejected() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> service.generateDeeplink(
+                        new DeeplinkService.DeeplinkRequest("pay", null, null, null, null, 0)));
+        assertEquals("expiryMinutes must be positive", ex.getMessage());
     }
 }

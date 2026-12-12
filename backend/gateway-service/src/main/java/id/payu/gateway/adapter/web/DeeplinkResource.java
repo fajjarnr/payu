@@ -41,7 +41,17 @@ public class DeeplinkResource {
         }
         Log.infof("POST /deeplinks action=%s token=%s", request.action(), request.token());
 
-        DeeplinkService.DeeplinkResult result = deeplinkService.generateDeeplink(request);
+        DeeplinkService.DeeplinkResult result;
+        try {
+            result = deeplinkService.generateDeeplink(request);
+        } catch (IllegalArgumentException e) {
+            // DEEPLINK-NEGATIVE-EXPIRY-001: IAE-only catch (other failures
+            // propagate per existing pin) with the null-request envelope shape.
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(ApiResponse.error(
+                            new ApiError("BAD_REQUEST", e.getMessage(), null, 400, null, null, null)))
+                    .build();
+        }
 
         return Response.status(Response.Status.CREATED)
                 .entity(ApiResponse.success(result))

@@ -2,6 +2,7 @@ package id.payu.integration.adapter.web.exception;
 
 import id.payu.api.common.exception.problem.Rfc9457GlobalExceptionHandler;
 import id.payu.integration.application.service.IntegrationService.MessageNotFoundException;
+import id.payu.integration.application.service.MessageProcessingService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -22,8 +23,21 @@ public class Rfc9457IntegrationExceptionHandler extends Rfc9457GlobalExceptionHa
     @ExceptionHandler(MessageNotFoundException.class)
     public ResponseEntity<id.payu.api.common.exception.problem.ProblemDetail> handleMessageNotFound(
             MessageNotFoundException ex, HttpServletRequest request) {
-        log.info("Message not found in {}: {}", request.getRequestURI(), ex.getMessage());
-        return respondWith(HttpStatus.NOT_FOUND, "Resource not found", ex.getMessage(), "INT_404", request);
+        return messageNotFound(ex.getMessage(), request);
+    }
+
+    // INTEGRATION-RETRY-CANCEL-404-001 fixed (loop 154): retry/cancel delegate
+    // to MessageProcessingService, whose nested type was unregistered (500).
+    @ExceptionHandler(MessageProcessingService.MessageNotFoundException.class)
+    public ResponseEntity<id.payu.api.common.exception.problem.ProblemDetail> handleMessageNotFound(
+            MessageProcessingService.MessageNotFoundException ex, HttpServletRequest request) {
+        return messageNotFound(ex.getMessage(), request);
+    }
+
+    private ResponseEntity<id.payu.api.common.exception.problem.ProblemDetail> messageNotFound(
+            String message, HttpServletRequest request) {
+        log.info("Message not found in {}: {}", request.getRequestURI(), message);
+        return respondWith(HttpStatus.NOT_FOUND, "Resource not found", message, "INT_404", request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

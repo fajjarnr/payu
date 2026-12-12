@@ -30,18 +30,11 @@ import org.mockito.ArgumentCaptor;
  * Characterization of CheckoutResource (/api/v1/checkout).
  *
  * <p>No media-type assertions: none of the builders call .type() (the
- * @Produces applies only in-container). Pinned quirks (gate loop 97):
- * <ul>
- *   <li>CHECKOUT-PAGE-AMOUNT-NPE-001: a session created with a null amount
- *       (createCheckoutToken stores amount verbatim, no validation) makes
- *       checkoutPage NPE at amount().toPlainString(); the catch covers only
- *       IllegalArgumentException so it propagates. Pinned type-only.</li>
- *   <li>CHECKOUT-PAYLOAD-NULL-001: payload==null NPEs at payload.get —
- *       container reachability unproven in plain-unit; EXCLUDED from pins,
- *       ticketed for IT verification + 400.</li>
- *   <li>The 400-branch ApiError carries a literal null timestamp (constructed
- *       directly, not via ApiError.of) — asserted null, no bracket.</li>
- * </ul>
+ * @Produces applies only in-container). Fixed (loop 154):
+ * CHECKOUT-PAGE-AMOUNT-NPE-001 (create validates amount; page guards null
+ * amount -> 404 HTML) and CHECKOUT-PAYLOAD-NULL-001 (null payload -> same
+ * exact 400 branch, loop 149). The 400-branch ApiError carries a literal
+ * null timestamp (constructed directly, not via ApiError.of) — asserted null.
  */
 class CheckoutResourceTest {
 
@@ -263,9 +256,47 @@ class CheckoutResourceTest {
     }
 
     @Test
-    void checkoutPageNullAmountNpesAndPropagates() {
+    void checkoutPageNullAmountReturns404Html() {
+        // CHECKOUT-PAGE-AMOUNT-NPE-001 fixed: explicit null-amount check
+        // before formatting returns the same 404 HTML as unknown tokens.
         when(checkoutService.getSession("snap-1")).thenReturn(session("snap-1", "Item", null));
 
-        assertThrows(NullPointerException.class, () -> resource.checkoutPage("snap-1"));
+        Response r = resource.checkoutPage("snap-1");
+
+        assertEquals(404, r.getStatus());
+        assertEquals("<html><body><h2>Checkout not found</h2></body></html>", r.getEntity());
+    }
+
+    @Test
+    void createNullRequest400ExactErrorAndServiceNeverCalled() {
+        Response r = resource.createCheckoutToken(null);
+
+        assertEquals(400, r.getStatus());
+        ApiResponse<?> envelope = (ApiResponse<?>) r.getEntity();
+        assertFalse(envelope.success());
+        assertNull(envelope.data());
+        ApiError error = envelope.error();
+        assertEquals("BAD_REQUEST", error.error());
+        assertEquals("request is required", error.message());
+        assertEquals(400, error.status());
+        assertNull(error.timestamp());
+        verify(checkoutService, never()).createCheckoutToken(any());
+    }
+
+    @Test
+    void createInvalidAmount400WithServiceMessage() {
+        when(checkoutService.createCheckoutToken(any()))
+                .thenThrow(new IllegalArgumentException("amount is required"));
+        CheckoutService.CreateCheckoutRequest request = new CheckoutService.CreateCheckoutRequest(
+                "partner-1", "order-1", null, "IDR", "Item", "Cust",
+                "cust@example.com", "https://cb", "https://redir");
+
+        Response r = resource.createCheckoutToken(request);
+
+        assertEquals(400, r.getStatus());
+        ApiResponse<?> envelope = (ApiResponse<?>) r.getEntity();
+        assertEquals("amount is required", envelope.error().message());
+        assertEquals("BAD_REQUEST", envelope.error().error());
+        assertNull(envelope.error().timestamp());
     }
 }

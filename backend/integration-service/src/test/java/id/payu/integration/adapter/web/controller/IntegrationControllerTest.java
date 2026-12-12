@@ -2,6 +2,7 @@ package id.payu.integration.adapter.web.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -209,12 +210,19 @@ class IntegrationControllerTest {
     }
 
     @Test
-    void sendSoapNullResponseNpesOnMapOf() {
+    void sendSoapNullResponseReturns200WithNullResponseValue() {
+        // INTEGRATION-SOAPHTTP-NULL-RESPONSE-001 fixed: structured body
+        // tolerates null response (key present, null value) instead of NPE.
         SoapRequest request = SoapRequest.builder()
                 .endpoint("e").operation("op").payload("p").build();
         when(useCase.sendSoapRequest(any(), any(), any())).thenReturn(null);
 
-        assertThrows(NullPointerException.class, () -> controller.sendSoap(request));
+        ResponseEntity<Map<String, String>> r = controller.sendSoap(request);
+
+        assertEquals(HttpStatus.OK, r.getStatusCode());
+        assertTrue(r.getBody().containsKey("response"));
+        assertNull(r.getBody().get("response"));
+        assertEquals("SUCCESS", r.getBody().get("status"));
     }
 
     @Test
@@ -238,11 +246,16 @@ class IntegrationControllerTest {
     }
 
     @Test
-    void sendHttpNullResponseNpesOnMapOf() {
+    void sendHttpNullResponseReturns200WithNullResponseValue() {
         HttpRequest request = HttpRequest.builder().url("u").method("GET").build();
         when(useCase.sendHttpRequest(any(), any(), any(), any())).thenReturn(null);
 
-        assertThrows(NullPointerException.class, () -> controller.sendHttp(request));
+        ResponseEntity<Map<String, String>> r = controller.sendHttp(request);
+
+        assertEquals(HttpStatus.OK, r.getStatusCode());
+        assertTrue(r.getBody().containsKey("response"));
+        assertNull(r.getBody().get("response"));
+        assertEquals("SUCCESS", r.getBody().get("status"));
     }
 
     // ---------- message status / list ----------

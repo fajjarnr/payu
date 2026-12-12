@@ -137,10 +137,12 @@ public class IntegrationController {
                 request.getPayload()
         );
 
-        return ResponseEntity.ok(Map.of(
-                "response", response,
-                "status", "SUCCESS"
-        ));
+        // INTEGRATION-SOAPHTTP-NULL-RESPONSE-001 fixed: LinkedHashMap tolerates
+        // a null upstream response (key present, null value) instead of Map.of NPE.
+        Map<String, String> soapBody = new java.util.LinkedHashMap<>();
+        soapBody.put("response", response);
+        soapBody.put("status", "SUCCESS");
+        return ResponseEntity.ok(soapBody);
     }
 
     @PostMapping("/http/send")
@@ -163,10 +165,10 @@ public class IntegrationController {
                 request.getBody()
         );
 
-        return ResponseEntity.ok(Map.of(
-                "response", response,
-                "status", "SUCCESS"
-        ));
+        Map<String, String> httpBody = new java.util.LinkedHashMap<>();
+        httpBody.put("response", response);
+        httpBody.put("status", "SUCCESS");
+        return ResponseEntity.ok(httpBody);
     }
 
     @GetMapping("/status")

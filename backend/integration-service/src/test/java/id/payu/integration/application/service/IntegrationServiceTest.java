@@ -436,7 +436,10 @@ class IntegrationServiceTest {
                 new IllegalArgumentException("bad arg"),
                 new ConstraintViolationException("cv", Set.of()),
                 new HttpMessageNotReadableException("unreadable", mock(HttpInputMessage.class)),
-                new AccessDeniedException("denied"));
+                new AccessDeniedException("denied"),
+                // INTEGRATION-RETRY-CANCEL-404-001 (loop 154): MPS nested type
+                // must rethrow same-instance in ALL five copies (uniformity).
+                new MessageProcessingService.MessageNotFoundException("Message not found: m-1"));
 
         for (Object[] copy : copies) {
             String name = (String) copy[0];

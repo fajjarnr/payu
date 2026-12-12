@@ -32,9 +32,11 @@ import org.junit.jupiter.api.Test;
  * public API, hence the narrow reflection seeding of the private sessions
  * map for expired/PAID+expired cases only.
  *
- * <p>Excluded by design (gate loop 94): createCheckoutToken(null) and
- * null-token lookups — incidental NPEs from record/map dereferences, not
- * designed contracts.
+ * <p>Fixed (loop 154): amount validation now guards createCheckoutToken
+ * (null -> "amount is required"; <= 0 -> "amount must be positive"; nothing
+ * stored on rejection). createCheckoutToken(null request) still NPEs
+ * incidentally at the resource log line in prod shape — the RESOURCE guards
+ * null requests with a 400 before calling the service.
  */
 class CheckoutServiceTest {
 
@@ -55,6 +57,32 @@ class CheckoutServiceTest {
         Field f = CheckoutService.class.getDeclaredField("sessions");
         f.setAccessible(true);
         return (Map<String, CheckoutService.CheckoutSession>) f.get(service);
+    }
+
+    @Test
+    void createTokenNullAmountRejectedAndNothingStored() throws Exception {
+        CheckoutService.CreateCheckoutRequest bad = new CheckoutService.CreateCheckoutRequest(
+                "partner-1", "order-1", null, "IDR", "Item", "Cust",
+                "cust@example.com", "https://cb", "https://redir");
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> service.createCheckoutToken(bad));
+        assertEquals("amount is required", ex.getMessage());
+        assertTrue(sessions().isEmpty());
+    }
+
+    @Test
+    void createTokenZeroAndNegativeAmountRejected() throws Exception {
+        for (String amount : new String[] {"0", "-1.00"}) {
+            CheckoutService.CreateCheckoutRequest bad = new CheckoutService.CreateCheckoutRequest(
+                    "partner-1", "order-1", new BigDecimal(amount), "IDR", "Item", "Cust",
+                    "cust@example.com", "https://cb", "https://redir");
+
+            IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                    () -> service.createCheckoutToken(bad));
+            assertEquals("amount must be positive", ex.getMessage());
+        }
+        assertTrue(sessions().isEmpty());
     }
 
     private CheckoutService.CreateCheckoutRequest request(String currency) {
