@@ -85,7 +85,10 @@ public class WebhookConfig {
                     + "Set 'webhook.security.secret' to a strong, unique value in production! *****");
             String active = System.getenv("SPRING_PROFILES_ACTIVE");
             if (active == null) active = System.getProperty("spring.profiles.active", "");
-            boolean isProdLike = active != null && java.util.Set.of("prod", "container", "staging", "production").stream().anyMatch(active::contains);
+            // WEBHOOK-PROFILE-CASE-001: match case-insensitively so e.g.
+            // SPRING_PROFILES_ACTIVE=PROD cannot bypass the fail-closed gate.
+            String activeLower = active == null ? "" : active.toLowerCase(java.util.Locale.ROOT);
+            boolean isProdLike = java.util.Set.of("prod", "container", "staging", "production").stream().anyMatch(activeLower::contains);
             // ponytail: fail-closed in prod-like profiles — dev/container local remains warn-only without breaking local compose
             if (isProdLike) {
                 throw new IllegalStateException("webhook.security.secret default dev value forbidden in profile '" + active + "' — set WEBHOOK_SECRET via Vault");

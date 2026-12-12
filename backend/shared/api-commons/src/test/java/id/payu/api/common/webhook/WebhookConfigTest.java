@@ -100,12 +100,16 @@ class WebhookConfigTest {
     }
 
     @Test
-    void profileMatchIsCaseSensitiveUppercaseProdBypasses() {
+    void profileMatchIsCaseInsensitiveUppercaseProdFailsClosed() {
         assumeTrue(envAbsent());
-        System.setProperty("spring.profiles.active", "PROD");
-
-        // Pinned as-is (WEBHOOK-PROFILE-CASE-001): case-sensitive contains().
-        assertThatCode(new WebhookConfig()::validateSecret).doesNotThrowAnyException();
+        // WEBHOOK-PROFILE-CASE-001 fixed: profile matching is case-insensitive,
+        // so SPRING_PROFILES_ACTIVE=PROD no longer bypasses the fail-closed gate.
+        for (String profile : new String[] {"PROD", "Prod", "STAGING", "Production"}) {
+            System.setProperty("spring.profiles.active", profile);
+            assertThatThrownBy(new WebhookConfig()::validateSecret)
+                    .as("profile %s must fail closed", profile)
+                    .isInstanceOf(IllegalStateException.class);
+        }
     }
 
     @Test

@@ -238,6 +238,36 @@ class WebhookProcessorTest {
     }
 
     @Test
+    void nonRetryableProcessingExceptionStopsAfterSingleAttempt() {
+        // WEBHOOK-RETRYABLE-IGNORED-001 fixed: isRetryable()==false is honored.
+        RecordingHandler handler = new RecordingHandler();
+        handler.toThrow = new WebhookProcessingException("w11", "fatal-shape", null, false);
+
+        processor.processAsync("w11", "p", handler);
+
+        assertThat(handler.attempts.get()).isEqualTo(1);
+        assertThat(handler.errorCalls.get()).isEqualTo(1);
+        assertThat(handler.lastError).isSameAs(handler.toThrow);
+        assertThat(cache.values.get("webhook:w11"))
+                .isEqualTo("failed:Non-retryable failure: fatal-shape");
+    }
+
+    @Test
+    void retryableProcessingExceptionStillRetriesToExhaustion() throws Exception {
+        config.getRetry().setInitialDelayMs(10L);
+        RecordingHandler handler = new RecordingHandler();
+        handler.toThrow = new WebhookProcessingException("w12", "transient-down", null, true);
+
+        processor.processAsync("w12", "p", handler);
+        assertThat(handler.errorLatch.await(5, TimeUnit.SECONDS)).isTrue();
+
+        assertThat(handler.attempts.get()).isEqualTo(3);
+        assertThat(handler.errorCalls.get()).isEqualTo(1);
+        assertThat(cache.values.get("webhook:w12"))
+                .isEqualTo("failed:Max retries exceeded: transient-down");
+    }
+
+    @Test
     void handlerInterfaceDefaults() {
         WebhookHandler handler = new WebhookHandler() {
             @Override public void processWebhook(String webhookId, String payload) {

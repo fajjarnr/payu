@@ -140,6 +140,13 @@ public class WebhookVerifier {
      * @throws WebhookSecurityException if HMAC computation fails
      */
     public String computeSignature(String payload, long timestamp, String secret) {
+        // WEBHOOK-COMPUTESIG-NULL-001: validate here too (not only in verify*),
+        // so direct callers get WebhookSecurityException instead of a raw
+        // NullPointerException (null secret) or IllegalArgumentException from
+        // SecretKeySpec (empty secret).
+        if (secret == null || secret.isEmpty()) {
+            throw new WebhookSecurityException("Webhook secret is not configured", null);
+        }
         try {
             String message = timestamp + "." + payload;
 

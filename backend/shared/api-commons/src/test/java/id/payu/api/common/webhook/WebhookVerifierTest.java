@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Characterization of {@link WebhookVerifier} (loop 80) — dormant library
@@ -17,9 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>ts 1700000000000, payload {@code hello} ->
  *       sha256=1ea836ba1a9714e5a5824a9026b2b40567ee9e5e2ddd0d1cb598da3b42afce38</li>
  * </ul>
- * Excluded probe (ticketed WEBHOOK-COMPUTESIG-NULL-001): computeSignature
- * with null/empty secret throws uncaught NPE/IllegalArgumentException —
- * verify* guard those inputs, the raw compute path does not; not pinned.
+ * WEBHOOK-COMPUTESIG-NULL-001 fixed (loop 143): computeSignature itself now
+ * validates the secret and throws WebhookVerifier.WebhookSecurityException for null/empty,
+ * matching the guard verify* already applied.
  */
 class WebhookVerifierTest {
 
@@ -105,6 +106,20 @@ class WebhookVerifierTest {
         // Would pass under the unused 300s constant; fails under configured 60s.
         assertThat(verifier.verify("p", verifier.computeSignature("p", ts, SECRET), ts, SECRET))
                 .isFalse();
+    }
+
+    @Test
+    void computeSignatureRejectsNullAndEmptySecretAsSecurityException() {
+        // WEBHOOK-COMPUTESIG-NULL-001 fixed: direct computeSignature calls with
+        // a missing secret fail with WebhookSecurityException, not raw NPE/IAE.
+        verifier.computeSignature("payload", 0L, "s3cr3t"); // control: valid secret works
+
+        assertThatThrownBy(() -> verifier.computeSignature("payload", 0L, null))
+                .isInstanceOf(WebhookVerifier.WebhookSecurityException.class)
+                .hasMessageContaining("secret");
+        assertThatThrownBy(() -> verifier.computeSignature("payload", 0L, ""))
+                .isInstanceOf(WebhookVerifier.WebhookSecurityException.class)
+                .hasMessageContaining("secret");
     }
 
     @Test

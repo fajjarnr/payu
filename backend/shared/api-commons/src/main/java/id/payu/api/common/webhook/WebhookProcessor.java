@@ -231,6 +231,14 @@ public class WebhookProcessor implements DisposableBean {
             handler.onError(webhookId, e);
 
         } catch (Exception e) {
+            // WEBHOOK-RETRYABLE-IGNORED-001: honor an explicitly non-retryable
+            // WebhookProcessingException instead of retrying to exhaustion.
+            if (e instanceof WebhookProcessingException wpe && !wpe.isRetryable()) {
+                log.warn("Webhook processing failed (non-retryable): id={}", webhookId, e);
+                markFailed(webhookId, "Non-retryable failure: " + e.getMessage());
+                handler.onError(webhookId, e);
+                return;
+            }
             // Retryable error
             if (attempt < config.getRetryMaxAttempts() - 1) {
                 long delayMs = calculateBackoffDelay(attempt);
