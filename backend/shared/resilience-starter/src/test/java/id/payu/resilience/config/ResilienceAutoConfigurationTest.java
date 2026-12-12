@@ -73,6 +73,21 @@ class ResilienceAutoConfigurationTest {
     }
 
     @Test
+    void testDefaultRetryExceptionListsKeepEveryConfiguredClass() {
+        // Loop 160: RetryConfig.Builder.retryExceptions REPLACES the array on
+        // each call, so applying classes one-by-one kept only the last one.
+        // The predicate must accept EVERY configured retry class and reject
+        // ignored business exceptions and unlisted runtime exceptions.
+        var config = retryRegistry.retry("default").getRetryConfig();
+        var predicate = config.getExceptionPredicate();
+        assertThat(predicate.test(new java.io.IOException())).isTrue();
+        assertThat(predicate.test(new java.net.SocketTimeoutException())).isTrue();
+        assertThat(predicate.test(new java.net.ConnectException())).isTrue();
+        assertThat(predicate.test(new IllegalStateException())).isFalse();
+        assertThat(predicate.test(new RuntimeException())).isFalse();
+    }
+
+    @Test
     void testDefaultBulkheadConfig() {
         assertThat(bulkheadRegistry).isNotNull();
         Bulkhead defaultBulkhead = bulkheadRegistry.bulkhead("default");

@@ -109,6 +109,29 @@ payu:
     hotrod:
       server-list: ${PAYU_CACHE_HOTROD_SERVER_LIST:localhost:11222}
       cache-name: payu
+  # Loop 160: explicit retry instance for @Retry(name="integration").
+  # Effective registry is the resilience-starter's custom one (namespace
+  # payu.resilience.* — resilience4j.retry.instances.* would bind to the
+  # backed-off upstream registry and be inert). Lists mirror the starter
+  # defaults plus the MPS nested not-found type as defense-in-depth.
+  resilience:
+    services:
+      integration:
+        retry:
+          max-attempts: 3
+          wait-duration: 1s
+          enable-exponential-backoff: true
+          exponential-backoff-multiplier: 2
+          retry-exception-class-names:
+            - java.io.IOException
+            - java.net.SocketTimeoutException
+            - java.net.ConnectException
+          ignore-exception-class-names:
+            - id.payu.api.common.exception.BusinessException
+            - id.payu.api.common.exception.ValidationException
+            - id.payu.api.common.exception.ResourceNotFoundException
+            - id.payu.api.common.exception.ConflictException
+            - id.payu.integration.application.service.MessageProcessingService$MessageNotFoundException
   integration:
     api:
       server-url: https://integration.payu.fajjjar.my.id

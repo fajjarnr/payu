@@ -66,17 +66,7 @@ public class ResilienceAutoConfiguration {
                 .slowCallRateThreshold(properties.getCircuitBreaker().getSlowCallRateThreshold())
                 .slowCallDurationThreshold(properties.getCircuitBreaker().getSlowCallDurationThreshold());
 
-        // Add ignored exceptions (BusinessException should not trigger circuit breaker)
-        if (properties.getCircuitBreaker().getIgnoreExceptionClassNames() != null) {
-            for (String className : properties.getCircuitBreaker().getIgnoreExceptionClassNames()) {
-                try {
-                    Class<?> exceptionClass = Class.forName(className);
-                    cbBuilder.ignoreException(exceptionClass::isInstance);
-                } catch (ClassNotFoundException e) {
-                    log.warn("Exception class not found for circuit breaker ignore: {}", className);
-                }
-            }
-        }
+        applyCircuitBreakerIgnores(cbBuilder, properties.getCircuitBreaker().getIgnoreExceptionClassNames());
 
         CircuitBreakerConfig defaultConfig = cbBuilder.build();
 
@@ -86,7 +76,7 @@ public class ResilienceAutoConfiguration {
             properties.getServices().forEach((serviceName, serviceConfig) -> {
                 if (serviceConfig.getCircuitBreaker() != null) {
                     ResilienceProperties.CircuitBreaker cbConfig = serviceConfig.getCircuitBreaker();
-                    CircuitBreakerConfig customConfig = CircuitBreakerConfig.custom()
+                    CircuitBreakerConfig.Builder customBuilder = CircuitBreakerConfig.custom()
                             .failureRateThreshold(cbConfig.getFailureRateThreshold())
                             .waitDurationInOpenState(cbConfig.getWaitDurationInOpenState())
                             .permittedNumberOfCallsInHalfOpenState(cbConfig.getPermittedNumberOfCallsInHalfOpenState())
@@ -94,8 +84,11 @@ public class ResilienceAutoConfiguration {
                             .minimumNumberOfCalls(cbConfig.getMinimumNumberOfCalls())
                             .slidingWindowType(toCircuitBreakerWindowType(cbConfig.getSlidingWindowType()))
                             .automaticTransitionFromOpenToHalfOpenEnabled(
-                                    cbConfig.isAutomaticTransitionFromOpenToHalfOpenEnabled())
-                            .build();
+                                    cbConfig.isAutomaticTransitionFromOpenToHalfOpenEnabled());
+                    // Loop 160: honor the configured ignore list (previously dropped,
+                    // so service circuit breakers recorded every exception).
+                    applyCircuitBreakerIgnores(customBuilder, cbConfig.getIgnoreExceptionClassNames());
+                    CircuitBreakerConfig customConfig = customBuilder.build();
 
                     configs.put(serviceName, customConfig);
                     log.info("Configured circuit breaker for service: {}", serviceName);
@@ -128,41 +121,8 @@ public class ResilienceAutoConfiguration {
                 .maxAttempts(properties.getRetry().getMaxAttempts())
                 .intervalFunction(intervalFunction);
 
-        // BUG-BE-106: Validate isAssignableFrom(Throwable) before unchecked cast
-        if (properties.getRetry().getRetryExceptionClassNames() != null) {
-            for (String className : properties.getRetry().getRetryExceptionClassNames()) {
-                try {
-                    Class<?> clazz = Class.forName(className);
-                    if (!Throwable.class.isAssignableFrom(clazz)) {
-                        log.error("Configured retry exception class '{}' is not a Throwable subclass, skipping", className);
-                        continue;
-                    }
-                    @SuppressWarnings("unchecked")
-                    Class<? extends Throwable> exceptionClass = (Class<? extends Throwable>) clazz;
-                    builder.retryExceptions(exceptionClass);
-                } catch (ClassNotFoundException e) {
-                    log.warn("Exception class not found for retry: {}", className);
-                }
-            }
-        }
-
-        // Add ignored exceptions (BusinessException should not be retried)
-        if (properties.getRetry().getIgnoreExceptionClassNames() != null) {
-            for (String className : properties.getRetry().getIgnoreExceptionClassNames()) {
-                try {
-                    Class<?> clazz = Class.forName(className);
-                    if (!Throwable.class.isAssignableFrom(clazz)) {
-                        log.error("Configured retry ignore exception class '{}' is not a Throwable subclass, skipping", className);
-                        continue;
-                    }
-                    @SuppressWarnings("unchecked")
-                    Class<? extends Throwable> exceptionClass = (Class<? extends Throwable>) clazz;
-                    builder.ignoreExceptions(exceptionClass);
-                } catch (ClassNotFoundException e) {
-                    log.warn("Exception class not found for retry ignore: {}", className);
-                }
-            }
-        }
+        applyRetryExceptions(builder, properties.getRetry().getRetryExceptionClassNames());
+        applyIgnoreExceptions(builder, properties.getRetry().getIgnoreExceptionClassNames());
 
         configs.put("default", builder.build());
 
@@ -181,6 +141,14 @@ public class ResilienceAutoConfiguration {
                             .maxAttempts(rConfig.getMaxAttempts())
                             .intervalFunction(serviceIntervalFunction);
 
+                    // Loop 160: honor the configured exception lists. Without
+                    // them the predicate defaults to retry-all (empty
+                    // retryExceptions), so any payu.resilience.services.*
+                    // stanza silently amplified retries for every exception
+                    // type except the api-common ignores.
+                    applyRetryExceptions(serviceBuilder, rConfig.getRetryExceptionClassNames());
+                    applyIgnoreExceptions(serviceBuilder, rConfig.getIgnoreExceptionClassNames());
+
                     // Note: randomizeWait() is not available in Resilience4j 2.x
 
                     configs.put(serviceName, serviceBuilder.build());
@@ -194,6 +162,59 @@ public class ResilienceAutoConfiguration {
         // Metrics auto-registered by resilience4j-spring-boot3; manual binding skipped
 
         return registry;
+    }
+
+    // Loop 160: shared exception-list application for default + service
+    // retry configs (and circuit-breaker ignores). BUG-BE-106 validation
+    // (isAssignableFrom(Throwable) before the unchecked cast) preserved.
+    private void applyRetryExceptions(RetryConfig.Builder<?> builder, String[] classNames) {
+        var classes = loadThrowableClasses(classNames, "retry exception");
+        if (!classes.isEmpty()) {
+            // Single call: RetryConfig.Builder.retryExceptions REPLACES the
+            // array per call (verified by bytecode, loop 160) — a per-class
+            // loop would keep only the last class.
+            builder.retryExceptions(classes.toArray(Class[]::new));
+        }
+    }
+
+    private void applyIgnoreExceptions(RetryConfig.Builder<?> builder, String[] classNames) {
+        var classes = loadThrowableClasses(classNames, "retry ignore exception");
+        if (!classes.isEmpty()) {
+            builder.ignoreExceptions(classes.toArray(Class[]::new));
+        }
+    }
+
+    private java.util.List<Class<? extends Throwable>> loadThrowableClasses(String[] classNames, String kind) {
+        var result = new java.util.ArrayList<Class<? extends Throwable>>();
+        if (classNames == null) {
+            return result;
+        }
+        for (String className : classNames) {
+            try {
+                Class<?> clazz = Class.forName(className);
+                if (!Throwable.class.isAssignableFrom(clazz)) {
+                    log.error("Configured {} class '{}' is not a Throwable subclass, skipping", kind, className);
+                    continue;
+                }
+                @SuppressWarnings("unchecked")
+                Class<? extends Throwable> exceptionClass = (Class<? extends Throwable>) clazz;
+                result.add(exceptionClass);
+            } catch (ClassNotFoundException e) {
+                log.warn("Exception class not found for {}: {}", kind, className);
+            }
+        }
+        return result;
+    }
+
+    private void applyCircuitBreakerIgnores(CircuitBreakerConfig.Builder builder, String[] classNames) {
+        var classes = loadThrowableClasses(classNames, "circuit breaker ignore exception");
+        if (!classes.isEmpty()) {
+            // Single call: Builder.ignoreException(Predicate) REPLACES the
+            // predicate per call (bytecode, resilience4j-circuitbreaker
+            // 2.4.0) — a per-class loop kept only the last class (loop 160
+            // audit F1). ignoreExceptions(Class...) composes all of them.
+            builder.ignoreExceptions(classes.toArray(Class[]::new));
+        }
     }
 
     @Bean
