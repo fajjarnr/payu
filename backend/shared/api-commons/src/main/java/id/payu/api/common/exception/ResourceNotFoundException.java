@@ -40,9 +40,12 @@ public class ResourceNotFoundException extends BusinessException {
     }
 
     /**
-     * Internal constructor for all cases.
+     * Internal constructor for all cases. Protected (loop 147) so subclasses
+     * with verbatim-message semantics (e.g. BillerNotFoundException) can bind
+     * code+message explicitly instead of accidentally hitting the public
+     * (resourceType, resourceId) constructor.
      */
-    private ResourceNotFoundException(String code, String message, String resourceType, String resourceId) {
+    protected ResourceNotFoundException(String code, String message, String resourceType, String resourceId) {
         super(code, message);
         this.resourceType = resourceType;
         this.resourceId = resourceId;

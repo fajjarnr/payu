@@ -51,7 +51,10 @@ public class HealthController {
         result.put("timestamp", Instant.now().toString());
         result.put("details", details);
 
-        return ResponseEntity.ok(result);
+        // INVEST-HEALTH-DOWN-RETURNS-200-001 fixed: DOWN is HTTP 503 with the
+        // same body (deployment probes use /actuator/health/*, unaffected).
+        return allUp ? ResponseEntity.ok(result)
+                : ResponseEntity.status(503).body(result);
     }
 
     private boolean checkDatabase(Map<String, Object> details) {
@@ -74,13 +77,21 @@ public class HealthController {
     }
 
     private boolean checkKafka(Map<String, Object> details) {
-        if (listenerRegistry == null || listenerRegistry.getListenerContainerIds().isEmpty()) {
+        if (listenerRegistry == null) {
             details.put("kafka", "NOT_CONFIGURED");
             return true;
         }
         long start = System.currentTimeMillis();
         try {
-            boolean allRunning = listenerRegistry.getListenerContainerIds().stream()
+            // INVEST-HEALTH-KAFKA-FIRSTCALL-001 fixed: the container-id lookup
+            // happens INSIDE the try — a registry throw (or null return) on
+            // first call becomes kafka=DOWN / NOT_CONFIGURED, never escapes.
+            var containerIds = listenerRegistry.getListenerContainerIds();
+            if (containerIds == null || containerIds.isEmpty()) {
+                details.put("kafka", "NOT_CONFIGURED");
+                return true;
+            }
+            boolean allRunning = containerIds.stream()
                     .allMatch(id -> {
                         var container = listenerRegistry.getListenerContainer(id);
                         return container != null && container.isRunning();
@@ -88,7 +99,7 @@ public class HealthController {
             long duration = System.currentTimeMillis() - start;
             if (allRunning) {
                 details.put("kafka", "UP");
-                details.put("kafka.listeners", listenerRegistry.getListenerContainerIds().size());
+                details.put("kafka.listeners", containerIds.size());
                 details.put("kafka.latency_ms", duration);
                 return true;
             } else {

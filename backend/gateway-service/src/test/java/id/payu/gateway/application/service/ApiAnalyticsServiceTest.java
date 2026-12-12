@@ -25,17 +25,17 @@ import org.mockito.ArgumentCaptor;
 /**
  * Characterization of ApiAnalyticsService (in-memory metrics buffer → cache flush).
  *
- * <p>Pinned quirks (gate loop 94):
+ * <p>Fixed (gate loop 94 pins, loop 147 fixes):
  * <ul>
- *   <li>ANALYTICS-ERRORCOUNT-FROZEN-001: ApiMetrics.record() never updates
- *       errorCount — it is frozen at construction from the FIRST status code.</li>
- *   <li>ANALYTICS-STATUS-IGNORED-KEY-001: buildMetricsKey ignores statusCode;
- *       all statuses merge into one method:path bucket, and bufferSize counts
- *       record calls, not distinct keys.</li>
- *   <li>ANALYTICS-JSON-LOCALE-001: toJson uses String.format %.2f with no
- *       Locale — under a comma-decimal locale it emits invalid JSON numbers.
- *       Pinned here with locale-tolerant fragments + regex.</li>
- *   <li>parseMetricsJson is a dummy Map.of("raw", json) — cache hits are NOT parsed.</li>
+ *   <li>ANALYTICS-ERRORCOUNT-FROZEN-001: record(duration, statusCode) now
+ *       increments errorCount for >=400 on every call.</li>
+ *   <li>ANALYTICS-STATUS-IGNORED-KEY-001: DECISION option B — buildMetricsKey
+ *       intentionally aggregates per method:path (endpoint-level contract of
+ *       getMetrics); the status dimension lives in errorCount/errorRate.
+ *       bufferSize counts record calls (flush trigger), not distinct keys —
+ *       both semantics documented in production javadoc.</li>
+ *   <li>ANALYTICS-JSON-LOCALE-001: toJson uses Locale.ROOT (dot decimal);
+ *       parseMetricsJson is a real Jackson parse with raw-map fallback.</li>
  * </ul>
  *
  * <p>Stub discipline: cache.put is stubbed to a sync voidItem Uni in setUp
@@ -60,6 +60,7 @@ class ApiAnalyticsServiceTest {
         ApiAnalyticsService service = new ApiAnalyticsService();
         inject(service, "config", config);
         inject(service, "cache", cache);
+        inject(service, "objectMapper", new com.fasterxml.jackson.databind.ObjectMapper());
         service.init();
         return service;
     }
@@ -112,8 +113,8 @@ class ApiAnalyticsServiceTest {
     @Test
     void metricsRecordUpdatesCountTotalMinMaxAndAverage() {
         ApiAnalyticsService.ApiMetrics m = new ApiAnalyticsService.ApiMetrics("/x", "GET", 200, 100);
-        m.record(300);
-        m.record(50);
+        m.record(300, 200);
+        m.record(50, 200);
         Map<String, Object> map = m.toMap();
         assertEquals(3L, map.get("count"));
         assertEquals(450L, map.get("totalTime"));
@@ -129,23 +130,23 @@ class ApiAnalyticsServiceTest {
     }
 
     @Test
-    void metricsErrorCountFrozenFirstOkThenErrorsStayZero() {
+    void metricsErrorCountTracksStatusesFirstOkThenErrors() {
         ApiAnalyticsService.ApiMetrics m = new ApiAnalyticsService.ApiMetrics("/x", "GET", 200, 10);
-        m.record(10);
-        m.record(10);
-        m.record(10);
-        // errorCount never updated by record(): still 0 despite 3 more records.
-        assertEquals(0.0, (Double) m.toMap().get("errorRate"), 0.0001);
+        m.record(10, 500);
+        m.record(10, 503);
+        m.record(10, 404);
+        // errorCount now updates per record: 3 errors / 4 total = 75%.
+        assertEquals(75.0, (Double) m.toMap().get("errorRate"), 0.0001);
         assertEquals(4L, m.toMap().get("count"));
     }
 
     @Test
-    void metricsErrorCountFrozenFirstErrorDilutes() {
+    void metricsErrorCountTracksStatusesFirstErrorThenOk() {
         ApiAnalyticsService.ApiMetrics m = new ApiAnalyticsService.ApiMetrics("/x", "GET", 500, 10);
-        m.record(10);
-        m.record(10);
-        m.record(10);
-        // errorCount frozen at 1; rate dilutes 1/4 = 25%.
+        m.record(10, 200);
+        m.record(10, 200);
+        m.record(10, 200);
+        // Only the constructor-seeded first error counts: 1/4 = 25%.
         assertEquals(25.0, (Double) m.toMap().get("errorRate"), 0.0001);
     }
 
@@ -171,8 +172,8 @@ class ApiAnalyticsServiceTest {
         Map<String, Object> metrics = service.getMetrics("/x", "GET").await().indefinitely();
         assertEquals(2L, metrics.get("count"));
         assertEquals(400L, metrics.get("totalTime"));
-        // First status was 200 → errorRate frozen at 0 (both quirks combine).
-        assertEquals(0.0, (Double) metrics.get("errorRate"), 0.0001);
+        // Option-B aggregation: one bucket; the 500 now counts in errorRate.
+        assertEquals(50.0, (Double) metrics.get("errorRate"), 0.0001);
         assertEquals(1, buffer(service).size());
     }
 
@@ -200,13 +201,16 @@ class ApiAnalyticsServiceTest {
     }
 
     @Test
-    void getMetricsCacheHitReturnsRawUnparsedMap() throws Exception {
+    void getMetricsCacheHitReturnsParsedJsonMap() throws Exception {
         ApiAnalyticsService service = newService(true, 100, 90);
-        when(cache.get(anyString())).thenReturn(Uni.createFrom().item("{\"count\":7}"));
+        when(cache.get(anyString())).thenReturn(Uni.createFrom().item("{\"count\":7,\"avgTime\":12.50}"));
 
         Map<String, Object> result = service.getMetrics("/missing", "GET").await().indefinitely();
 
-        assertEquals(Map.of("raw", "{\"count\":7}"), result);
+        // Real Jackson parse: count arrives as Integer, avgTime as Double.
+        assertEquals(7, result.get("count"));
+        assertEquals(12.5, (Double) result.get("avgTime"), 0.0001);
+        assertFalse(result.containsKey("raw"));
         ArgumentCaptor<String> keyCaptor = ArgumentCaptor.forClass(String.class);
         verify(cache).get(keyCaptor.capture());
         String key = keyCaptor.getValue();
@@ -271,23 +275,35 @@ class ApiAnalyticsServiceTest {
 
     @Test
     void flushMetricsWritesJsonFragmentsWithRetentionTtl() throws Exception {
-        ApiAnalyticsService service = newService(true, 100, 30);
-        service.recordRequest("/x", "GET", 200, 100);
-        service.recordRequest("/x", "GET", 200, 200);
+        java.util.Locale originalLocale = java.util.Locale.getDefault();
+        ApiAnalyticsService service;
+        String key;
+        String json;
+        Duration ttl;
+        try {
+            // ANALYTICS-JSON-LOCALE-001: comma-decimal default locale must not
+            // leak into JSON numbers (Locale.ROOT in toJson). Restore in finally.
+            java.util.Locale.setDefault(java.util.Locale.GERMANY);
+            service = newService(true, 100, 30);
+            service.recordRequest("/x", "GET", 200, 100);
+            service.recordRequest("/x", "GET", 200, 200);
+            service.flushMetrics();
 
-        service.flushMetrics();
-
-        ArgumentCaptor<String> keys = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<String> jsons = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<Duration> ttls = ArgumentCaptor.forClass(Duration.class);
-        verify(cache).put(keys.capture(), jsons.capture(), ttls.capture());
-        String key = keys.getValue();
+            ArgumentCaptor<String> keys = ArgumentCaptor.forClass(String.class);
+            ArgumentCaptor<String> jsons = ArgumentCaptor.forClass(String.class);
+            ArgumentCaptor<Duration> ttls = ArgumentCaptor.forClass(Duration.class);
+            verify(cache).put(keys.capture(), jsons.capture(), ttls.capture());
+            key = keys.getValue();
+            json = jsons.getValue();
+            ttl = ttls.getValue();
+        } finally {
+            java.util.Locale.setDefault(originalLocale);
+        }
         LocalDate today = LocalDate.now();
         assertTrue(key.startsWith("analytics:") && key.endsWith(":GET:/x"), key);
         assertTrue(key.contains(":" + today + ":") || key.contains(":" + today.minusDays(1) + ":")
                 || key.contains(":" + today.plusDays(1) + ":"), key);
-        assertEquals(Duration.ofDays(30), ttls.getValue());
-        String json = jsons.getValue();
+        assertEquals(Duration.ofDays(30), ttl);
         assertTrue(json.contains("\"path\":\"/x\""), json);
         assertTrue(json.contains("\"method\":\"GET\""), json);
         assertTrue(json.contains("\"count\":2"), json);
@@ -295,11 +311,12 @@ class ApiAnalyticsServiceTest {
         assertTrue(json.contains("\"minTime\":100"), json);
         assertTrue(json.contains("\"maxTime\":200"), json);
         assertTrue(json.contains("\"errorCount\":0"), json);
-        assertTrue(json.matches("(?s).*\"avgTime\":\\d+[.,]\\d{2}.*"), json);
+        // Dot decimal even under German default locale.
+        assertTrue(json.contains("\"avgTime\":150.00"), json);
         // Exactly the 8 toJson keys — no errorRate/firstSeen/lastSeen (contrast toMap).
         assertFalse(json.contains("errorRate"), json);
         assertFalse(json.contains("firstSeen"), json);
- assertFalse(json.contains("lastSeen"), json);
+        assertFalse(json.contains("lastSeen"), json);
         assertTrue(buffer(service).isEmpty());
     }
 

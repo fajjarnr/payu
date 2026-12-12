@@ -1,5 +1,6 @@
 package id.payu.gateway.application.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import id.payu.gateway.config.GatewayConfig;
 import id.payu.gateway.adapter.cache.HotRodCacheClient;
 import io.quarkus.logging.Log;
@@ -31,6 +32,9 @@ public class ApiAnalyticsService {
     @Inject
     HotRodCacheClient cache;
 
+    @Inject
+    ObjectMapper objectMapper;
+
     private boolean enabled;
 
     @PostConstruct
@@ -53,11 +57,13 @@ public class ApiAnalyticsService {
             if (metrics == null) {
                 return new ApiMetrics(path, method, statusCode, duration);
             } else {
-                metrics.record(duration);
+                metrics.record(duration, statusCode);
                 return metrics;
             }
         });
 
+        // bufferSize counts record CALLS (flush trigger), not distinct keys —
+        // deliberate under the endpoint-aggregation decision (see buildMetricsKey).
         long currentSize = bufferSize.incrementAndGet();
 
         if (currentSize >= config.analytics().batchSize()) {
@@ -125,21 +131,37 @@ public class ApiAnalyticsService {
         }
     }
 
+    /**
+     * ANALYTICS-STATUS-IGNORED-KEY-001 — DECISION (option B, loop 147): keys are
+     * method:path BY DESIGN. getMetrics(path, method) has no status dimension,
+     * so buckets aggregate per endpoint; the per-status signal lives in
+     * errorCount/errorRate maintained by ApiMetrics.record. The statusCode
+     * parameter is intentionally unused (kept for call-site symmetry).
+     */
     private String buildMetricsKey(String path, String method, int statusCode) {
         return method + ":" + path;
     }
 
     private String toJson(ApiMetrics metrics) {
-        return String.format(
+        // ANALYTICS-JSON-LOCALE-001: Locale.ROOT pins dot-decimal numbers;
+        // the default locale would emit invalid JSON under comma locales.
+        return String.format(java.util.Locale.ROOT,
             "{\"path\":\"%s\",\"method\":\"%s\",\"count\":%d,\"totalTime\":%d,\"minTime\":%d,\"maxTime\":%d,\"avgTime\":%.2f,\"errorCount\":%d}",
             metrics.path, metrics.method, metrics.count, metrics.totalTime,
             metrics.minTime, metrics.maxTime, metrics.getAverageTime(), metrics.errorCount
         );
     }
 
+    @SuppressWarnings("unchecked")
     private Map<String, Object> parseMetricsJson(String json) {
-        // Simple JSON parsing - in production, use proper JSON library
-        return Map.of("raw", json);
+        // Real parse (loop 147): numeric values arrive as Integer/Double per
+        // Jackson defaults. Unparseable payloads (e.g. pre-fix comma-decimal
+        // flushes) fall back to the raw wrapper instead of failing the read.
+        try {
+            return objectMapper.readValue(json, Map.class);
+        } catch (Exception e) {
+            return Map.of("raw", json);
+        }
     }
 
     /**
@@ -167,11 +189,19 @@ public class ApiAnalyticsService {
             this.errorCount = (statusCode >= 400) ? 1 : 0;
         }
 
-        public void record(long duration) {
+        /**
+         * ANALYTICS-ERRORCOUNT-FROZEN-001 fixed: every recorded response with
+         * status >= 400 increments errorCount (previously frozen at the
+         * first-seen status from construction).
+         */
+        public void record(long duration, int statusCode) {
             count++;
             totalTime += duration;
             minTime = Math.min(minTime, duration);
             maxTime = Math.max(maxTime, duration);
+            if (statusCode >= 400) {
+                errorCount++;
+            }
             lastSeen = Instant.now();
         }
 

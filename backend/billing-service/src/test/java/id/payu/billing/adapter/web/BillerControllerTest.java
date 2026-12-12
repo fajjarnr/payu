@@ -23,12 +23,9 @@ import org.junit.jupiter.api.Test;
  * and the exception pin below. Happy paths already covered over HTTP are not
  * re-pinned beyond the delta cells.
  *
- * <p>KNOWN DEFECT pinned as-is (ticket BILLER-NOTFOUND-MSG-001): the 1-arg
- * BillerNotFoundException ctor binds to ResourceNotFoundException(String,
- * String), so the "message" argument becomes a resourceId and getMessage()
- * is the MANGLED "BILLER_NOT_FOUND with id 'Biller not found: &lt;code&gt;' not
- * found" with code NOT_FOUND. Fixing the ctor semantics is a separate
- * production ticket; this characterization must not be loosened to contains().
+ * <p>Fixed (loop 147, BILLER-NOTFOUND-MSG-001): BillerNotFoundException now
+ * binds verbatim — message as-is, code BILLER_NOT_FOUND, resourceType
+ * "Biller" (1-arg ctor: resourceId null). Exact assertions retained.
  */
 class BillerControllerTest {
 
@@ -120,23 +117,25 @@ class BillerControllerTest {
     }
 
     @Test
-    void getBillerAbsentPinsMangledExceptionMessage() {
+    void getBillerAbsentVerbatimMessageAndBillerCode() {
         BillerNotFoundException ex = assertThrows(BillerNotFoundException.class,
                 () -> controller.getBiller("NoPe"));
 
-        assertEquals("BILLER_NOT_FOUND with id 'Biller not found: NoPe' not found", ex.getMessage());
-        assertEquals("NOT_FOUND", ex.getCode());
-        assertEquals("BILLER_NOT_FOUND", ex.getResourceType());
-        assertEquals("Biller not found: NoPe", ex.getResourceId());
+        assertEquals("Biller not found: NoPe", ex.getMessage());
+        assertEquals("BILLER_NOT_FOUND", ex.getCode());
+        assertEquals("Biller", ex.getResourceType());
+        assertNull(ex.getResourceId());
     }
 
     @Test
-    void getBillerBlankCodeMangledExceptionMessage() {
+    void getBillerBlankCodeVerbatimMessage() {
         BillerNotFoundException ex = assertThrows(BillerNotFoundException.class,
                 () -> controller.getBiller(""));
 
-        assertEquals("BILLER_NOT_FOUND with id 'Biller not found: ' not found", ex.getMessage());
-        assertEquals("Biller not found: ", ex.getResourceId());
+        assertEquals("Biller not found: ", ex.getMessage());
+        assertEquals("BILLER_NOT_FOUND", ex.getCode());
+        assertEquals("Biller", ex.getResourceType());
+        assertNull(ex.getResourceId());
     }
 
     @Test

@@ -30,15 +30,12 @@ import org.springframework.kafka.listener.MessageListenerContainer;
  * Characterization of HealthController (investment-service).
  *
  * <p>Plain instantiation (manual ctor — @InjectMocks cannot express the null
- * registry branch). Pinned quirks: the endpoint ALWAYS returns HTTP 200,
- * even when body status is DOWN (deployment probes target
- * /actuator/health/*, so only manual/external monitors are misled by the
- * 200 — ticket INVEST-HEALTH-DOWN-RETURNS-200-001). checkKafka evaluates
- * getListenerContainerIds().isEmpty() BEFORE its try block, so a throw (or
- * null return) on that first call propagates out of health() instead of
- * producing a DOWN body (ticket INVEST-HEALTH-KAFKA-FIRSTCALL-001); only
- * throws inside the try become kafka=DOWN. Latency values are
- * nondeterministic: pinned as Long &gt;= 0, never exact.
+ * registry branch). Fixed (loop 147): DOWN now returns HTTP 503 with the
+ * same body (INVEST-HEALTH-DOWN-RETURNS-200-001; deployment probes use
+ * /actuator/health/* so they are unaffected); checkKafka evaluates
+ * getListenerContainerIds() INSIDE its try (first-call throw/null becomes
+ * kafka=DOWN / NOT_CONFIGURED respectively — INVEST-HEALTH-KAFKA-FIRSTCALL-001).
+ * Latency values are nondeterministic: pinned as Long &gt;= 0, never exact.
  */
 @ExtendWith(MockitoExtension.class)
 class HealthControllerTest {
@@ -137,10 +134,10 @@ class HealthControllerTest {
         assertFalse(details.containsKey("kafka.latency_ms"));
     }
 
-    // ---------- kafka down variants (still HTTP 200) ----------
+    // ---------- kafka down variants (HTTP 503) ----------
 
     @Test
-    void kafkaNotRunningDownButHttp200() throws Exception {
+    void kafkaNotRunningDownReturns503() throws Exception {
         stubDbHealthy();
         when(registry.getListenerContainerIds()).thenReturn(new java.util.LinkedHashSet<>(java.util.List.of("c1", "c2")));
         MessageListenerContainer up = container(true);
@@ -151,7 +148,7 @@ class HealthControllerTest {
 
         ResponseEntity<Map<String, Object>> r = controller.health();
 
-        assertEquals(HttpStatus.OK, r.getStatusCode());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, r.getStatusCode());
         assertEquals("DOWN", r.getBody().get("status"));
         Map<String, Object> details = detailsOf(r);
         assertEquals("DOWN", details.get("kafka"));
@@ -169,7 +166,7 @@ class HealthControllerTest {
 
         ResponseEntity<Map<String, Object>> r = controller.health();
 
-        assertEquals(HttpStatus.OK, r.getStatusCode());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, r.getStatusCode());
         assertEquals("DOWN", r.getBody().get("status"));
         assertEquals("Some Kafka listeners are not running", detailsOf(r).get("kafka.error"));
     }
@@ -183,7 +180,7 @@ class HealthControllerTest {
 
         ResponseEntity<Map<String, Object>> r = controller.health();
 
-        assertEquals(HttpStatus.OK, r.getStatusCode());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, r.getStatusCode());
         assertEquals("DOWN", r.getBody().get("status"));
         Map<String, Object> details = detailsOf(r);
         assertEquals("DOWN", details.get("kafka"));
@@ -192,17 +189,39 @@ class HealthControllerTest {
     }
 
     @Test
-    void kafkaFirstCallThrowPropagatesOutOfHealth() throws Exception {
+    void kafkaFirstCallThrowBecomesDownBody503() throws Exception {
         stubDbHealthy();
         when(registry.getListenerContainerIds()).thenThrow(new RuntimeException("registry dead"));
         HealthController controller = new HealthController(dataSource, registry);
 
-        // getListenerContainerIds() is evaluated before the try block:
-        // no DOWN body is produced, the exception escapes health().
-        assertThrows(RuntimeException.class, controller::health);
+        // INVEST-HEALTH-KAFKA-FIRSTCALL-001 fixed: first-call evaluation is
+        // inside the try — DOWN body + kafka.error, HTTP 503, never a throw.
+        ResponseEntity<Map<String, Object>> r = controller.health();
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, r.getStatusCode());
+        assertEquals("DOWN", r.getBody().get("status"));
+        Map<String, Object> details = detailsOf(r);
+        assertEquals("DOWN", details.get("kafka"));
+        assertEquals("RuntimeException: registry dead", details.get("kafka.error"));
+        assertLatency(details, "kafka.latency_ms");
     }
 
-    // ---------- database down variants (still HTTP 200) ----------
+    @Test
+    void kafkaNullIdsNotConfiguredCountsAsUp() throws Exception {
+        // Pinned choice: null container-id set = nothing observable (like
+        // empty) = NOT_CONFIGURED counts as up, never an NPE escape.
+        stubDbHealthy();
+        when(registry.getListenerContainerIds()).thenReturn(null);
+        HealthController controller = new HealthController(dataSource, registry);
+
+        ResponseEntity<Map<String, Object>> r = controller.health();
+
+        assertEquals(HttpStatus.OK, r.getStatusCode());
+        assertEquals("UP", r.getBody().get("status"));
+        assertEquals("NOT_CONFIGURED", detailsOf(r).get("kafka"));
+    }
+
+    // ---------- database down variants (HTTP 503) ----------
 
     @Test
     void dbGetConnectionThrowsDownNoStatementInteraction() throws Exception {
@@ -211,8 +230,7 @@ class HealthControllerTest {
 
         ResponseEntity<Map<String, Object>> r = controller.health();
 
-        assertEquals(HttpStatus.OK, r.getStatusCode());
-        assertEquals(HttpStatus.OK, r.getStatusCode());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, r.getStatusCode());
         assertEquals("DOWN", r.getBody().get("status"));
         Map<String, Object> details = detailsOf(r);
         assertEquals("DOWN", details.get("database"));
@@ -229,7 +247,7 @@ class HealthControllerTest {
 
         ResponseEntity<Map<String, Object>> r = controller.health();
 
-        assertEquals(HttpStatus.OK, r.getStatusCode());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, r.getStatusCode());
         assertEquals("DOWN", r.getBody().get("status"));
         Map<String, Object> details = detailsOf(r);
         assertEquals("DOWN", details.get("database"));
@@ -250,6 +268,7 @@ class HealthControllerTest {
 
         ResponseEntity<Map<String, Object>> r = controller.health();
 
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, r.getStatusCode());
         assertEquals("DOWN", r.getBody().get("status"));
         Map<String, Object> details = detailsOf(r);
         assertEquals("DOWN", details.get("database"));
