@@ -193,6 +193,8 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/onboarding');
     await page.waitForLoadState('domcontentloaded');
+    // Hydration gate before setInputFiles (money-journey pattern).
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
       name: 'ktp.png',
@@ -200,11 +202,19 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
       buffer: fakePng,
     });
     await page.click('button:has-text("Lanjut verifikasi")');
+    // Gate the step-2 transition so fills/submits below never race the
+    // step switch (observed: submit click landing mid-transition
+    // silently skips the mutation, leaving no loading state).
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
   });
 
   test('should display profile form', async ({ page }) => {
-    await expect(page.getByText('Lengkapi Profil')).toBeVisible();
-    await expect(page.getByText('Isi data diri sesuai identitas resmi')).toBeVisible();
+    // step2.title renders 'Data diri' (the old 'Lengkapi Profil' probe
+    // renders nowhere). The step2 subtitle is NOT asserted: its value
+    // 'Sesuai KTP' is identical to the name placeholder and the stepper
+    // subtitle, so a text probe cannot discriminate it.
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible({ timeout: 15000 });
   });
 
   test('should have NIK input field', async ({ page }) => {
@@ -256,9 +266,10 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
 
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    await page.waitForTimeout(500);
-
-    await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+    // Still on the step-2 form with the client-side NIK length error
+    // (schema literal rendered by the form rule).
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('NIK must be exactly 16 digits')).toBeVisible({ timeout: 15000 });
   });
 
   test('should validate email format', async ({ page }) => {
@@ -269,17 +280,17 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
 
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    await page.waitForTimeout(500);
-
-    await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+    // Still on the step-2 form with the schema email error rendered.
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Invalid email address')).toBeVisible({ timeout: 15000 });
   });
 
   test('should validate all required fields', async ({ page }) => {
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    const errors = page.locator('.text-red-500');
-    const errorCount = await errors.count();
-    expect(errorCount).toBeGreaterThanOrEqual(1);
+    // antd validation errors render .ant-form-item-explain-error
+    // (the old '.text-red-500' hook matches nothing).
+    await expect(page.locator('.ant-form-item-explain-error').first()).toBeVisible({ timeout: 15000 });
   });
 
   test('should show loading state during submission', async ({ page }) => {
@@ -290,12 +301,26 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
     await page.getByPlaceholder('Min. 8 karakter').fill('Password123!');
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
 
-    // Real backend - no mock, loading state may be brief but should still show
+    // Real backend - no mock. While the register mutation is pending
+    // the submit button swaps its label for a lucide Loader2 rendered
+    // with Tailwind 'animate-spin' (onboarding-form.tsx submit render);
+    // the step2.submitting locale key is not wired to this button.
+    // The unassisted pending window measures under 50ms against the
+    // deployed rejection path (probe-verified), so hold the request
+    // briefly before dispatch — the real request still runs and decides
+    // the outcome — to make the pending state deterministically observable.
+    await page.route('**/accounts/register', async (route) => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      setTimeout(resolve, 1200);
+      await promise;
+      await route.continue();
+    });
 
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    const loadingIcon = page.locator('.animate-spin');
-    await expect(loadingIcon).toBeVisible();
+    await expect
+      .poll(async () => page.locator('.animate-spin').count(), { intervals: [50], timeout: 10000 })
+      .toBeGreaterThan(0);
   });
 
   test('should have proper input styling', async ({ page }) => {
@@ -303,20 +328,23 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
     const inputs = page.locator('input[placeholder]').filter({ hasNot: page.locator('[type="hidden"]') });
     await expect(inputs).toHaveCount(6);
 
-    await expect(inputs.first()).toHaveClass(/h-12/);
+    // Large inputs render at 48px height (the visual result of the old
+    // h-12 class hook, which antd class merging no longer emits).
+    const box = await inputs.first().boundingBox();
+    expect(box?.height).toBe(48);
   });
 
   test('should have focus states on inputs', async ({ page }) => {
     const nikInput = page.getByPlaceholder('16 digit angka...');
     await nikInput.focus();
 
-    await expect(nikInput).toHaveClass(/h-12/);
+    await expect(nikInput).toBeFocused();
   });
 
   test('should be responsive on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
 
-    await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
     await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible();
 
     await page.screenshot({
@@ -326,22 +354,21 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
   });
 
   test('should update progress indicator', async ({ page }) => {
-    // Use bg-background to target the active step; completed steps use bg-primary.
-    const activeStep = page.locator('.h-10.w-10.rounded-xl.bg-background.border-primary');
+    // antd Steps: at step 2 exactly one item carries the process status.
+    const activeStep = page.locator('nav[aria-label="Registration Progress"] .ant-steps-item-process');
     await expect(activeStep).toBeVisible();
   });
 
-  test('should have grid for form fields', async ({ page }) => {
-    const gridContainer = page.locator('.grid.grid-cols-2').first();
-    await expect(gridContainer).toBeVisible();
-  });
+  // Deleted: 'should have grid for form fields'. The step-2 form lays
+  // fields out with antd Row/Col (onboarding-form.tsx step-2 render);
+  // no '.grid.grid-cols-2' container exists in the file.
 
   test('should have back button to return to step 1', async ({ page }) => {
     const backButton = page.locator('main button').filter({ hasText: 'Kembali' });
     await expect(backButton).toBeVisible();
 
     await backButton.click();
-    await expect(page.getByText('Unggah e-KTP')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible({ timeout: 15000 });
   });
 });
 
