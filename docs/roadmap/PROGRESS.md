@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Propagasi tenant gRPC wave-1 ter-deploy (2026-12-13)
+
+- **Starter grpc + transaction-service:1.18.160 + wallet-service:1.18.136**: nilai tenant menyeberang proses gRPC dengan gate keamanan (hanya terautentikasi, SYSTEM tak pernah diterima/dikirim termasuk bentuk ter-padding, leak ThreadLocal antar-panggilan diuji negatif). Migrasi TenantContext ganda wallet ke security-starter. Bukti: grpc-starter 51/51, WalletGrpcAdapterTest 21/21, wallet RLS IT hijau; kedua pod Ready tanpa restart, readiness UP, web `/id` 200.
+- **Wave-2 tetap terbuka di tiket yang sama**: rebuild account, billing, fx, investment, lending, promotion, statement (sudah memuat starter baru pada build berikutnya) + migrasi kanal mentah lending/statement; panggilan tokenless scheduler tetap kehilangan header di server (warn log terpasang, agresi terautentikasi penuh adalah pekerjaan hardening terpisah bila dibutuhkan).
+
 ## Slice support fleet RLS selesai — tiket dapat dibuat dan didaftarkan kembali (2026-12-13)
 
 - **Slice kelima RLS-DECLARED-QUERY-TX-001 ter-deploy `support-service:1.18.75`** (dari 1.18.74): `list()` tiket readOnly tx + kanonikalisasi tenant `create()` ke `TenantContext.getTenantId()` (sebelumnya hardcode `'payu'` melanggar WITH CHECK untuk konteks default). Bukti: IT baru 5/5 + unit hijau; pod Ready tanpa restart, readiness UP antar-pod, web `/id` 200.

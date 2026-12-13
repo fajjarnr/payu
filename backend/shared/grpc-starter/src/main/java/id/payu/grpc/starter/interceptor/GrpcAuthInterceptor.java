@@ -1,5 +1,6 @@
 package id.payu.grpc.starter.interceptor;
 
+import id.payu.security.multitenancy.TenantContext;
 import io.grpc.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -44,6 +45,8 @@ public class GrpcAuthInterceptor {
     // gRPC Context key for propagating authentication across threads
     public static final Context.Key<Authentication> AUTH_CONTEXT_KEY = Context.key("grpc-authentication");
 
+    private static final String SYSTEM_TENANT = "SYSTEM";
+
     /**
      * Server interceptor that validates JWT tokens from incoming gRPC calls.
      */
@@ -72,6 +75,7 @@ public class GrpcAuthInterceptor {
             String tenantId = headers.get(TENANT_ID_KEY);
             String rolesHeader = headers.get(ROLES_KEY);
 
+            String honoredTenant = null;
             try {
                 Authentication authentication = null;
 
@@ -96,8 +100,17 @@ public class GrpcAuthInterceptor {
                             authorities
                     );
 
-                    if (tenantId != null) {
-                        log.debug("Setting tenant context: {}", tenantId);
+                    // GRPC-TENANT-PROPAGATION-001: honor the tenant header only
+                    // on authenticated calls, and never SYSTEM (that value is
+                    // the FORCE RLS bypass — a header must not grant it).
+                    // Compare/honor the TRIMMED value: TenantContext stores
+                    // trimmed, so an untrimmed "SYSTEM " must not slip through.
+                    String normalizedTenantId = tenantId == null ? null : tenantId.trim();
+                    if (SYSTEM_TENANT.equals(normalizedTenantId)) {
+                        log.warn("Rejected SYSTEM tenant header on gRPC call - method: {}",
+                                call.getMethodDescriptor().getFullMethodName());
+                    } else if (normalizedTenantId != null && !normalizedTenantId.isBlank()) {
+                        honoredTenant = normalizedTenantId;
                     }
 
                     log.debug("Authenticated gRPC call - user: {}, tenant: {}, method: {}",
@@ -112,6 +125,10 @@ public class GrpcAuthInterceptor {
                     return new ServerCall.Listener<ReqT>() {};
                 } else {
                     // Allow anonymous access (some endpoints may be public)
+                    if (tenantId != null && !tenantId.isBlank()) {
+                        log.warn("Ignoring x-tenant-id on anonymous gRPC call - method: {}",
+                                call.getMethodDescriptor().getFullMethodName());
+                    }
                     log.debug("Anonymous gRPC call - method: {}",
                             call.getMethodDescriptor().getFullMethodName());
                 }
@@ -121,7 +138,9 @@ public class GrpcAuthInterceptor {
                 if (authentication != null) {
                     ctx = ctx.withValue(AUTH_CONTEXT_KEY, authentication);
                 }
-
+                // Immutable per-call capture (same pattern as the auth
+                // context): read in every callback on pooled threads.
+                final String callTenant = honoredTenant;
                 final Authentication auth = authentication;
 
                 ServerCall.Listener<ReqT> listener = Contexts.interceptCall(ctx, call, headers, next);
@@ -133,10 +152,16 @@ public class GrpcAuthInterceptor {
                         if (ctxAuth != null) {
                             SecurityContextHolder.getContext().setAuthentication(ctxAuth);
                         }
+                        if (callTenant != null) {
+                            TenantContext.setTenantId(callTenant);
+                        }
                     }
 
                     private void clearSecurityContext() {
                         SecurityContextHolder.clearContext();
+                        // Unconditional: pooled threads must never leak a
+                        // previous call's tenant into the next callback.
+                        TenantContext.clear();
                     }
 
                     @Override
@@ -254,6 +279,14 @@ public class GrpcAuthInterceptor {
                         if (!roles.isEmpty()) {
                             headers.put(ROLES_KEY, roles);
                         }
+                    }
+
+                    // GRPC-TENANT-PROPAGATION-001: forward an explicitly set
+                    // tenant (never SYSTEM — scheduler scopes restore the
+                    // owning tenant before outbound calls; a raw SYSTEM here
+                    // would hand the server an RLS bypass).
+                    if (TenantContext.isSet() && !SYSTEM_TENANT.equals(TenantContext.getTenantId())) {
+                        headers.put(TENANT_ID_KEY, TenantContext.getTenantId());
                     }
 
                     super.start(responseListener, headers);

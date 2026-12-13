@@ -70,7 +70,7 @@ public class WalletGrpcAdapter implements WalletServicePort {
         // deadline freezes at creation, so every call 30s after boot fails
         // with a growing negative offset. Apply per call via stubWithDeadline().
         channel = channelFactory.channel(walletServiceAddress);
-        walletStub = WalletServiceGrpc.newBlockingStub(channel);
+        walletStub = channelFactory.interceptedStub(WalletServiceGrpc.newBlockingStub(channel));
         log.info("Initialized gRPC wallet-service stub at {}:{}", host, port);
     }
 

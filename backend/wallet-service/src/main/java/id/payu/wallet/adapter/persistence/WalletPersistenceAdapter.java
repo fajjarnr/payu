@@ -12,7 +12,7 @@ import id.payu.wallet.domain.model.Wallet;
 import id.payu.wallet.domain.model.WalletTransaction;
 import id.payu.wallet.domain.model.LedgerEntry;
 import id.payu.wallet.domain.port.out.WalletPersistencePort;
-import id.payu.wallet.multitenancy.TenantContext;
+import id.payu.security.multitenancy.TenantContext;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
