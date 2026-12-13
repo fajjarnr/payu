@@ -100,6 +100,50 @@ class ServicesDocContractTest(unittest.TestCase):
         expected.update(d.name for d in (backend / "simulators").iterdir() if d.is_dir())
         self.assertEqual(expected, rows)
 
+    def test_wallet_flyway_no_false_count(self):
+        # Loop 197: Service Details §3 claimed "Flyway Migrations (3: ...)"
+        # while the wallet migration dir holds dozens of files. The exact
+        # count is not pinned (it rots); the specific falsehood must stay gone
+        # and the Flyway claim itself must remain in the wallet section.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        self.assertNotIn("Migrations (3:", text)
+        start = text.index("#### 3. wallet-service")
+        section = text[start:text.index("#### 4.", start)]
+        self.assertIn("Flyway Migrations", section)
+        migrations = list(
+            (REPO_ROOT / "backend" / "wallet-service" / "src" / "main"
+             / "resources" / "db" / "migration").glob("*.sql"))
+        self.assertGreater(len(migrations), 3,
+                           "wallet migration count premise changed; recount the doc claim")
+
+    def test_overview_quarkus_versions_match_poms(self):
+        # Loop 197 characterization pin: every Quarkus framework cell in the
+        # Services Overview table must equal the quarkus-bom parent version
+        # in that module's pom (backend/<name> or backend/simulators/<name>).
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        start = text.index("## Services Overview")
+        end = text.index("## Service Details", start)
+        checked = 0
+        for line in text[start:end].splitlines():
+            m = re.match(r"^\| \*\*([^*]+)\*\*\s*\|[^|]*\|\s*Quarkus (\d+\.\d+\.\d+)\s*\|", line)
+            if not m:
+                continue
+            name, cell_version = m.groups()
+            pom = None
+            for candidate in (REPO_ROOT / "backend" / name / "pom.xml",
+                              REPO_ROOT / "backend" / "simulators" / name / "pom.xml"):
+                if candidate.is_file():
+                    pom = candidate
+                    break
+            self.assertIsNotNone(pom, f"{name}: Quarkus overview row without pom")
+            pom_text = pom.read_text(encoding="utf-8", errors="ignore")
+            pm = re.search(r"<artifactId>quarkus-bom</artifactId>\s*<version>([^<]+)</version>", pom_text)
+            self.assertIsNotNone(pm, f"{name}: quarkus-bom version not found in pom")
+            self.assertEqual(cell_version, pm.group(1).strip(),
+                             f"{name}: overview Quarkus {cell_version} != pom {pm.group(1)}")
+            checked += 1
+        self.assertGreaterEqual(checked, 8, "quarkus overview rows vanished; pin is vacuous")
+
     def test_commands_block_has_no_phantom_tooling(self):
         # Loop 195: the Test Commands block instructed ./mvnw (no mvnw
         # anywhere in backend/; system mvn is the build) and

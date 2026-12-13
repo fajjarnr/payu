@@ -131,7 +131,7 @@
 - ✅ Ports: WalletUseCase, CardUseCase (input), Persistence (output)
 - ✅ Balance Management: get, reserve, commit, release, credit
 - ✅ Virtual Debit Card: Create, list, freeze/unfreeze
-- ✅ Flyway Migrations (3: wallet tables, cards, ledger)
+- ✅ Flyway Migrations (wallet tables, cards, ledger, pockets, escrow, settlement, split payment, outbox, saga, RLS — daftar bertumbuh seiring migrasi baru)
 - ✅ Kafka Events: wallet.created, balance.changed, etc.
 - ✅ Unit tests (WalletServiceTest, ControllerTest, ArchitectureTest)
 
