@@ -80,6 +80,41 @@ class ServicesDocContractTest(unittest.TestCase):
                     f"{name}: integration/unit-only claim contradicts *IntegrationTest.java files",
                 )
 
+    def test_overview_rows_match_backend_tree(self):
+        # Loop 195 characterization guard: the Services Overview table
+        # (## Services Overview -> ## Service Details) must name exactly
+        # the modules on disk — backend/* service dirs plus
+        # backend/simulators/*. Adding/removing a module without a doc
+        # row (or vice versa) turns this red.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        start = text.index("## Services Overview")
+        end = text.index("## Service Details", start)
+        rows = set(re.findall(r"^\| \*\*([^*]+)\*\*", text[start:end], re.MULTILINE))
+
+        backend = REPO_ROOT / "backend"
+        excluded = {"shared", "simulators"}
+        expected = {
+            d.name for d in backend.iterdir()
+            if d.is_dir() and not d.name.startswith(".") and d.name not in excluded
+        }
+        expected.update(d.name for d in (backend / "simulators").iterdir() if d.is_dir())
+        self.assertEqual(expected, rows)
+
+    def test_commands_block_has_no_phantom_tooling(self):
+        # Loop 195: the Test Commands block instructed ./mvnw (no mvnw
+        # anywhere in backend/; system mvn is the build) and
+        # `pytest --cov=src` (both Python pyprojects pin --cov=app).
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        start = text.index("### Test Commands Quick Reference")
+        end = text.index("### Test Categories", start)
+        block = text[start:end]
+        self.assertNotIn("./mvnw", block)
+        self.assertNotIn("--cov=src", block)
+        # Positive pins (loop-195 audit P3): negative-only checks pass
+        # vacuously on an emptied block.
+        self.assertIn("mvn test", block)
+        self.assertIn("--cov=app", block)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -333,12 +333,12 @@ cd backend/<service> && mvn test -Dtest=*Test       # Unit tests only
 cd backend/<service> && mvn test jacoco:report      # With coverage
 
 # Quarkus Services  
-cd backend/<service> && ./mvnw test                 # Run all tests
-cd backend/<service> && ./mvnw test -Dtest=*Test    # Unit tests only
+cd backend/<service> && mvn test                 # Run all tests
+cd backend/<service> && mvn test -Dtest=*Test    # Unit tests only
 
 # Python Services
 cd backend/<service> && pytest -v                   # Run all tests
-cd backend/<service> && pytest --cov=src            # With coverage
+cd backend/<service> && pytest --cov=app            # With coverage (matches pyproject addopts)
 
 # Full Suite (when working)
 ./scripts/run-all-tests.sh
