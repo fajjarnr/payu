@@ -12,6 +12,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
 
 import java.util.List;
 import java.util.Map;
@@ -44,9 +48,35 @@ class BatchDisbursementServiceTest {
     @Mock
     private OutboxService outboxService;
 
+    // No-op manager: TransactionTemplate executes callbacks directly
+    // (ports are mocks here; a Mockito mock manager returns null status).
+    private static final PlatformTransactionManager NOOP_TX_MANAGER = new AbstractPlatformTransactionManager() {
+        @Override
+        protected Object doGetTransaction() {
+            return new Object();
+        }
+
+        @Override
+        protected boolean isExistingTransaction(Object transaction) {
+            return false;
+        }
+
+        @Override
+        protected void doBegin(Object transaction, TransactionDefinition definition) {
+        }
+
+        @Override
+        protected void doCommit(DefaultTransactionStatus status) {
+        }
+
+        @Override
+        protected void doRollback(DefaultTransactionStatus status) {
+        }
+    };
+
     private BatchDisbursementService newService() {
         return new BatchDisbursementService(
-                batchRepository, disbursementRepository, disbursementService, outboxService);
+                batchRepository, disbursementRepository, disbursementService, outboxService, NOOP_TX_MANAGER);
     }
 
     @Test

@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Batch disbursement Kafka listener tenant fix — kode selesai, deploy tertunda token admin — 2026-12-13)
+
+- **Listener batch disbursement transaction-service diperbaiki di kode (ikut antrean deploy 1.18.161)**: `processBatchItems` berjalan dalam satu tx utuh di thread Kafka tanpa konteks tenant — batch partner "not found" lalu dilempar berulang tanpa pernah terproses. Kini: NOT_SUPPORTED melawan tx kelas readOnly, snapshot SYSTEM (status+tenant+ID item pending diekstrak di dalam tx baca karena items LAZY), lalu template tx per-item di bawah tenant pemilik dengan catch di luar template. Batch tak dikenal tetap throw untuk redelivery. Bukti: IT FORCE RLS baru 3/3 dengan capture tenant di dalam mock pemroses (partner/default) + unit test 4/4 hijau; audit delta menyetujui logika produksi dan menuntut capture tersebut. Lesson L-783.
+
 ### Fixed (Koreksi klaim kesehatan CNPG di header SERVICES.md — 2026-12-13)
 
 - **Header SERVICES.md diperbaiki dari klaim basi**: "CNPG 3/3 healthy" pada hari yang sama dengan degradasi terkonfirmasi (2/3, rejoin instance-1 berputar pada secret yang hilang, ContinuousArchiving gagal pada primary). Headline diturunkan 🟢→🟡 tanpa kata "healthy"; klausul Kafka/AMQ/Keycloak Ready dipertahankan setelah diverifikasi segar sesi ini (operator Ready=True, realm Keycloak HTTP 200). Inventaris service header terverifikasi akurat terhadap Deployment live. Lesson L-782.

@@ -6,13 +6,18 @@ import id.payu.outbox.service.OutboxService;
 import id.payu.transaction.adapter.persistence.entity.BatchDisbursementEntity;
 import id.payu.transaction.adapter.persistence.entity.DisbursementEntity;
 import id.payu.transaction.domain.model.Money;
+import id.payu.security.multitenancy.TenantContext;
+import id.payu.transaction.domain.model.BatchDisbursementStatus;
 import id.payu.transaction.domain.port.in.BatchDisbursementUseCase;
 import id.payu.transaction.domain.port.out.BatchDisbursementRepositoryPort;
 import id.payu.transaction.domain.port.out.DisbursementRepositoryPort;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -48,15 +53,18 @@ public class BatchDisbursementService implements BatchDisbursementUseCase {
     private final DisbursementRepositoryPort disbursementRepository;
     private final DisbursementService disbursementService;
     private final OutboxService outboxService;
+    private final TransactionTemplate txTemplate;
 
     public BatchDisbursementService(BatchDisbursementRepositoryPort batchRepository,
                                      DisbursementRepositoryPort disbursementRepository,
                                      DisbursementService disbursementService,
-                                     OutboxService outboxService) {
+                                     OutboxService outboxService,
+                                     PlatformTransactionManager transactionManager) {
         this.batchRepository = batchRepository;
         this.disbursementRepository = disbursementRepository;
         this.disbursementService = disbursementService;
         this.outboxService = outboxService;
+        this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
     @Override
@@ -206,7 +214,10 @@ public class BatchDisbursementService implements BatchDisbursementUseCase {
             // outbox publishes JSON strings; the global JacksonJsonDeserializer
             // cannot read them without type headers (ARCH-TOPIC-003)
             properties = "value.deserializer=org.apache.kafka.common.serialization.StringDeserializer")
-    @Transactional
+    // NOT_SUPPORTED (not bare removal): the class-level readOnly tx would
+    // otherwise open first and freeze the GUC binding at 'default' on the
+    // listener thread, hiding partner batches forever.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void processBatchItems(ConsumerRecord<String, String> record) {
         UUID batchId = extractBatchId(record);
         if (batchId == null) {
@@ -215,38 +226,72 @@ public class BatchDisbursementService implements BatchDisbursementUseCase {
         }
         log.info("Processing batch items for batch: {}", batchId);
 
-        BatchDisbursementEntity batch = batchRepository.findById(batchId)
-                .orElseThrow(() -> new IllegalArgumentException("Batch not found: " + batchId));
+        // RLS-DECLARED-QUERY-TX-001 (Kafka entry, billing precedent): the
+        // listener thread has no tenant. Snapshot scalars + pending item
+        // IDs inside one SYSTEM-scoped read tx (items is LAZY — touching
+        // it on the detached entity later would throw), then process each
+        // item in its own template tx under the owning tenant with the
+        // catch OUTSIDE the template (a shared tx would go rollback-only
+        // on the first failing item and undo succeeded items).
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        BatchSnapshot snapshot;
+        try {
+            snapshot = txTemplate.execute(status -> {
+                BatchDisbursementEntity batch = batchRepository.findById(batchId)
+                        .orElseThrow(() -> new IllegalArgumentException("Batch not found: " + batchId));
+                List<UUID> pendingItemIds = batch.getItems().stream()
+                        .filter(DisbursementEntity::isPending)
+                        .map(DisbursementEntity::getId)
+                        .toList();
+                return new BatchSnapshot(batch.getStatus(), batch.getTenantId(), pendingItemIds);
+            });
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
 
-        switch (batch.getStatus()) {
+        switch (snapshot.status()) {
             case COMPLETED, PARTIAL, FAILED -> {
                 log.warn("Ignoring {} event for batch {} in terminal status {}",
-                        TOPIC_BATCH, batchId, batch.getStatus());
+                        TOPIC_BATCH, batchId, snapshot.status());
                 return;
             }
             default -> { }
         }
-        List<DisbursementEntity> items = batch.getItems();
+
+        TenantContext.setTenantId(snapshot.tenantId());
         int successCount = 0;
         int failCount = 0;
-
-        for (DisbursementEntity item : items) {
-            try {
-                if (item.isPending()) {
-                    // Process the disbursement
-                    disbursementService.processDisbursement(item.getId());
+        try {
+            for (UUID itemId : snapshot.pendingItemIds()) {
+                try {
+                    txTemplate.executeWithoutResult(status -> disbursementService.processDisbursement(itemId));
                     successCount++;
-                    log.debug("Processed batch item: {}", item.getId());
+                    log.debug("Processed batch item: {}", itemId);
+                } catch (Exception e) {
+                    failCount++;
+                    log.error("Failed to process batch item: {}", itemId, e);
+                    // Continue processing other items - don't stop the batch
                 }
-            } catch (Exception e) {
-                failCount++;
-                log.error("Failed to process batch item: {}", item.getId(), e);
-                // Continue processing other items - don't stop the batch
             }
+        } finally {
+            restoreTenant(previous, previousExplicit);
         }
 
         log.info("Batch {} processing complete. Success: {}, Failed: {}",
                 batchId, successCount, failCount);
+    }
+
+    private record BatchSnapshot(BatchDisbursementStatus status, String tenantId, List<UUID> pendingItemIds) {
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
+        }
     }
 
     /**

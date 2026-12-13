@@ -1,5 +1,9 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Listener batch disbursement diperbaiki di kode — ikut antrean deploy 1.18.161 (2026-12-13)
+
+- **Cacat tenant keempat sekelas scheduler ditemukan di satu-satunya Kafka listener transaction-service**: `processBatchItems` dalam satu tx utuh di thread listener mengikat 'default' — batch partner tak pernah terproses (throw "not found" berulang). Perbaikan mengikuti pola billing processScheduledCharge dengan tiga koreksi spesifik (NOT_SUPPORTED melawan tx kelas, snapshot ID item di dalam tx baca SYSTEM karena items LAZY, template per-item dengan catch di luar). IT baru 3/3 (termasuk capture tenant di dalam mock) + unit 4/4 hijau; audit delta menyetujui. Deploy menyusul bersama PaymentExpiry pada 1.18.161 begitu token admin pulih. Lesson L-783.
+
 ## Koreksi drift header SERVICES.md (klaim CNPG healthy) (2026-12-13)
 
 - **Header OpenShift Status SERVICES.md diperbaiki** atas bukti live sesi ini: CNPG 3/3 healthy → terdegradasi 2/3 (instance-1 rejoin pada secret payu-backup-s3 hilang; ContinuousArchiving gagal pada primary database-2), headline 🟢→🟡 tanpa "healthy"; klausul Kafka/AMQ/Keycloak Ready dipertahankan pasca-verifikasi segar (Strimzi/AMQ Ready=True, realm HTTP 200). Inventaris 29 service header terverifikasi cocok dengan Deployment live (32 = 29 + web-app + 2 platform operator). Desain reviewer awalnya BLOCKED atas headline yang tersisa sehat, atribusi archiving ke instance yang salah, dan klausul Ready tanpa bukti — ketiganya diperbaiki. Lesson L-782.
