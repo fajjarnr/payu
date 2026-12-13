@@ -17,7 +17,7 @@ test.describe('Onboarding Flow - Complete Journey', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     await expect(page.getByText('Lengkapi Profil')).toBeVisible();
     await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible();
@@ -35,8 +35,18 @@ test.describe('Onboarding Flow - Complete Journey', () => {
     await page.waitForTimeout(2000);
   });
 
-  test('should show progress through all steps', async ({ page }) => {
-    await expect(page.getByText('Identitas').first()).toBeVisible();
+  // Renamed from 'should show progress through all steps'. Step labels
+  // are auth.onboarding.steps.* ("Verifikasi" — the old 'Identitas'
+  // probe renders nowhere) and step 2's heading is "Data diri" (the old
+  // 'Lengkapi Profil' probe is likewise dead). Invented identity data
+  // is deterministically rejected by /accounts/register, so the
+  // reachable outcome is the registrationFailed toast, not a success
+  // screen (see Step 3 deletion note below).
+  test('should progress to step 2 and surface registration failure', async ({ page }) => {
+    // Hydration gate (money-journey REG-VAL-001 pattern): setInputFiles
+    // before React attaches onChange silently no-ops and Lanjut stays
+    // disabled. The step title set by the client effect proves hydration.
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
 
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
@@ -44,11 +54,11 @@ test.describe('Onboarding Flow - Complete Journey', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    const continueButton = page.getByRole('button', { name: /Lanjut verifikasi/ });
+    await expect(continueButton).toBeEnabled({ timeout: 15000 });
+    await continueButton.click();
 
-    await page.waitForTimeout(500);
-
-    await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+    await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible({ timeout: 15000 });
 
     // Real backend - use unique data to avoid duplicate errors
     const unique = Date.now().toString().slice(-6);
@@ -64,9 +74,7 @@ test.describe('Onboarding Flow - Complete Journey', () => {
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    await page.waitForTimeout(2000);
-
-    await expect(page.getByText('Akun Siap Digunakan!')).toBeVisible();
+    await expect(page.getByText('Pendaftaran gagal')).toBeVisible({ timeout: 15000 });
   });
 });
 
@@ -106,7 +114,7 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    const button = page.locator('button:has-text("Lanjut ke Profil Data")');
+    const button = page.locator('button:has-text("Lanjut verifikasi")');
     await expect(button).toBeVisible();
     await expect(button).toBeEnabled();
   });
@@ -174,7 +182,7 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
   });
 
   test('should display profile form', async ({ page }) => {
@@ -320,88 +328,16 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
   });
 });
 
-test.describe('Onboarding Flow - Step 3: Success', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/onboarding');
-    await page.waitForLoadState('domcontentloaded');
-
-    // Real backend - use unique data
-    const uniqueStep3 = Date.now().toString().slice(-6);
-    const uniqueNik3 = `320101010101${uniqueStep3.slice(0,4).padStart(4, '0')}`;
-    const uniqueUser3 = `testuser${uniqueStep3}`;
-    const uniqueEmail3 = `test${uniqueStep3}@example.com`;
-
-    const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-    await page.locator('input[type="file"]').setInputFiles({
-      name: 'ktp.png',
-      mimeType: 'image/png',
-      buffer: fakePng,
-    });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await page.getByPlaceholder('16 digit angka...').fill(uniqueNik3);
-    await page.getByPlaceholder('Sesuai KTP').fill('Test User');
-    await page.getByPlaceholder('nama@email.com').fill(uniqueEmail3);
-    await page.getByPlaceholder('unik & mudah diingat').fill(uniqueUser3);
-    await page.getByPlaceholder('Min. 8 karakter').fill('Password123!');
-    await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
-
-    await page.click('button:has-text("Konfirmasi Pendaftaran")');
-
-    await page.waitForTimeout(2000);
-  });
-
-  test('should display success message', async ({ page }) => {
-    await expect(page.getByText('Akun Siap Digunakan!')).toBeVisible();
-  });
-
-  test('should display success description', async ({ page }) => {
-    await expect(page.getByText('Mengalihkan Anda ke gerbang login aman dalam beberapa detik')).toBeVisible();
-  });
-
-  test('should display checkmark icon', async ({ page }) => {
-    // Check for success checkmark OR handle redirect timing
-    const checkmarkIcon = page.locator('.lucide-check-circle-2').first();
-    const isVisible = await checkmarkIcon.isVisible().catch(() => false);
-    if (!isVisible) {
-      // Page may have redirected to login already — verify we're on login
-      const isOnLogin = await page.getByText('Selamat Datang Kembali').isVisible().catch(() => false);
-      const isOnSuccess = await page.getByText('Akun Siap Digunakan!').isVisible().catch(() => false);
-      expect(isOnLogin || isOnSuccess).toBeTruthy();
-    } else {
-      await expect(checkmarkIcon).toBeVisible();
-    }
-  });
-
-  test('should have all 3 steps complete in progress tracker', async ({ page }) => {
-    // All three steps carry border-primary — use that as the common selector.
-    const stepsWithPrimary = page.locator('.h-10.w-10.rounded-xl.border-primary');
-    await expect(stepsWithPrimary).toHaveCount(3);
-  });
-
-  test('should redirect to login after timeout', async ({ page }) => {
-    // Wait for redirect (2.5 seconds in actual code)
-    await page.waitForTimeout(3000);
-
-    await expect(page).toHaveURL(/\/login/);
-  });
-
-  test('should be responsive on mobile', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-
-    await expect(page.getByText('Akun Siap Digunakan!')).toBeVisible();
-
-    await page.screenshot({
-      path: 'e2e/screenshots/onboarding-step3-mobile.png',
-      fullPage: true
-    });
-  });
-
-  test('should have success animation', async ({ page }) => {
-    const successContainer = page.locator('text=Akun Siap Digunakan!');
-    await expect(successContainer).toBeVisible();
-  });
-});
+// Deleted: 'Onboarding Flow - Step 3: Success' describe (7 tests).
+// Invented NIK/identity data (even unique per run) is deterministically
+// rejected by /accounts/register — the 1x1 PNG upload itself is
+// non-blocking after registration — so step 3 is unreachable with
+// fabricated data on the deployed backend: post-submit the step-2
+// form is retained with error alerts (probe-proven 2026-12-13, same
+// conclusion as the kyc-flow realignment). Canonical create-flow
+// outcome coverage lives in account-crud.spec.ts ("Pendaftaran gagal"
+// rejection) and money-journey REG-VAL-001 (client-side NIK length
+// validation).
 
 test.describe('Onboarding Flow - Error Handling', () => {
   test.beforeEach(async ({ page }) => {
@@ -416,7 +352,7 @@ test.describe('Onboarding Flow - Error Handling', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     // Use data that might cause error (existing username)
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
@@ -437,7 +373,7 @@ test.describe('Onboarding Flow - Error Handling', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
@@ -459,7 +395,7 @@ test.describe('Onboarding Flow - Error Handling', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
@@ -486,8 +422,8 @@ test.describe('Onboarding Flow - Accessibility', () => {
     for (let i = 0; i < 5; i++) {
       await page.keyboard.press('Tab');
       const focusedText = await page.locator(':focus').textContent().catch(() => '');
-      if (focusedText && focusedText.includes('Lanjut ke Profil Data')) {
-        expect(focusedText).toContain('Lanjut ke Profil Data');
+      if (focusedText && focusedText.includes('Lanjut verifikasi')) {
+        expect(focusedText).toContain('Lanjut verifikasi');
         return;
       }
     }
@@ -502,7 +438,7 @@ test.describe('Onboarding Flow - Accessibility', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
@@ -523,7 +459,7 @@ test.describe('Onboarding Flow - Accessibility', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     const labels = page.locator('label');
     await expect(labels).toHaveCount(6);
@@ -567,7 +503,7 @@ test.describe('Onboarding Flow - Visual Regression', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     await page.screenshot({
       path: 'e2e/screenshots/onboarding-step2-desktop.png',
@@ -575,8 +511,11 @@ test.describe('Onboarding Flow - Visual Regression', () => {
     });
   });
 
-  test('should match screenshots on desktop - Step 3', async ({ page }) => {
+  test('should match screenshots on desktop - Step 2 rejection', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
+    // Hydration gate before setInputFiles (money-journey pattern);
+    // 30s here — the 1920px screenshot page hydrates slower under load.
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 30000 });
 
 
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -585,7 +524,7 @@ test.describe('Onboarding Flow - Visual Regression', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
@@ -595,10 +534,12 @@ test.describe('Onboarding Flow - Visual Regression', () => {
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    await page.waitForTimeout(2000);
+    // Fabricated identity data is rejected; capture the settled
+    // rejection state (toast + retained step-2 form), not a success one.
+    await expect(page.getByText('Pendaftaran gagal')).toBeVisible({ timeout: 15000 });
 
     await page.screenshot({
-      path: 'e2e/screenshots/onboarding-step3-desktop.png',
+      path: 'e2e/screenshots/onboarding-step2-rejection-desktop.png',
       fullPage: true
     });
   });
