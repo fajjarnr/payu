@@ -10,13 +10,15 @@
  * Provisioning performed 2026-12-13 via official APIs (fixture-provisioning
  * skill): POST /lending/pre-approval/check created an APPROVED offer
  * (verified by-id + DB row) and POST /lending/paylater/activate set an
- * ACTIVE PayLater limit of Rp5.000.000. Two backend defects keep them from
- * surfacing, so the empty states below are still the live truth:
- * (1) GET /lending/pre-approval/user/{sub}/active returns 404 empty
- * despite the APPROVED row existing (suspected tenant/RLS filtering) —
- * LENDING-ACTIVE-PREAPPROVAL-EMPTY-001; the page therefore renders
- * offersEmpty and no apply buttons.
- * (2) POST /lending/paylater/{sub}/purchase fails 409 "Wallet with id
+ * ACTIVE PayLater limit of Rp5.000.000.
+ * (1) FIXED 2026-12-13 (lending-service:1.18.134 + web-app:1.18.162):
+ * LENDING-ACTIVE-PREAPPROVAL-EMPTY-001 was a stack of two defects — the
+ * declared @Query ran in autocommit so TenantDataSource never bound
+ * app.tenant_id under FORCE RLS (backend readOnly tx fix), and the
+ * frontend typed the single-offer response as a list and crashed on
+ * .filter (normalization fix). The APPROVED offer now renders with its
+ * apply button — see the offers test below.
+ * (2) STILL LIVE: POST /lending/paylater/{sub}/purchase fails 409 "Wallet with id
  * '{sub}' not found" (wallet-service keyed by account UUID, lending by
  * KC sub) — LENDING-PAYLATER-IDENTITY-001; transactions stay empty.
  * Usage/minimum labels DO render (amounts asserted format-based below);
@@ -87,15 +89,15 @@ test.describe('Lending Flow', () => {
     await expect(page.getByRole('heading', { level: 3 })).toContainText(/Rp\s*[\d.]+/);
   });
 
-  test('should display offers empty state', async ({ authPage: page }) => {
-    // lending.offersTitle / offersSubtitle / offersEmpty — an APPROVED
-    // pre-approval exists (provisioned via check endpoint) but the
-    // active-by-user endpoint returns 404 (LENDING-ACTIVE-PREAPPROVAL-EMPTY-001),
-    // so the page renders the empty state and no apply buttons.
+  test('should display approved offer with apply button', async ({ authPage: page }) => {
+    // LENDING-ACTIVE-PREAPPROVAL-EMPTY-001 fixed 2026-12-13 (backend readOnly
+    // tx binds tenant GUC under FORCE RLS; frontend normalizes the single
+    // active-offer response to a list). The provisioned APPROVED
+    // pre-approval now renders as an offer card instead of the empty state.
     await expect(page.getByRole('heading', { name: 'Penawaran untuk Anda' })).toBeVisible();
     await expect(page.getByText('Pre-approved, tanpa dokumen tambahan')).toBeVisible();
-    await expect(page.getByText('Belum ada penawaran pinjaman yang tersedia.')).toBeVisible();
-    await expect(page.locator('[data-testid^="apply-loan-"]')).toHaveCount(0);
+    await expect(page.getByText('Belum ada penawaran pinjaman yang tersedia.')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('[data-testid^="apply-loan-"]').first()).toBeVisible({ timeout: 10000 });
   });
 
   test('should have activate PayLater button', async ({ authPage: page }) => {

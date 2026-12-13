@@ -57,6 +57,12 @@ describe('LendingService', () => {
       expect(result[0].id).toBe('pa-1');
     });
 
+    it('returns empty array for nullish response', async () => {
+      vi.mocked(api.get).mockResolvedValueOnce({ data: null } as never);
+
+      await expect(service.getActivePreApprovals('user-1')).resolves.toEqual([]);
+    });
+
     it('passes through an array response unchanged', async () => {
       vi.mocked(api.get).mockResolvedValueOnce({ data: [activeOffer] } as never);
 
