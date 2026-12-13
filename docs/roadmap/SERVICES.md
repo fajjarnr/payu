@@ -84,7 +84,7 @@
 | **loan-origination-process** | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Loan origination multi-step approval — manual state machine (BPMN deferred), tests |
 | **promotion-service**       | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Rewards, Cashback                                           |
 | **backoffice-service**      | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Admin, Fraud Ops                                            |
-| **partner-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | SNAP BI Basic                                               |
+| **partner-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | SNAP BI payment/refund (v1.0 transfer-va + legacy aliases)  |
 | **dispute-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Refund & Dispute Management                                 |
 | **integration-service**     | Java 25     | Spring Boot 4.1.0 | ✅ Complete | External Swift MT / SOAP / OJK Adapter                      |
 | **biller-simulator**        | Java 25     | Quarkus 3.36.3    | ✅ Complete | PLN, PDAM, Telco simulation                                 |

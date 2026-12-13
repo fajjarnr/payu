@@ -344,6 +344,17 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         for claim in ("BUG-BE-090", "BUG-BE-091", "IMP-005", "LOGIN-004"):
             self.assertIn(claim, row)
 
+    def test_diagram_compliance_label_matches_sudah_tepat_row(self):
+        # The architecture diagram must not label compliance-service as
+        # doing AML: the Sudah Tepat row (test_sudah_tepat_compliance_
+        # row_matches_mechanism) records AML screening is not implemented
+        # (enum label only). Diagram and row must agree.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        self.assertNotIn("compliance-service (AML,", text)
+        self.assertIn("compliance-service (regulatory audit reporting)", text)
+        standard = next((REPO_ROOT / "backend" / "compliance-service" / "src" / "main").rglob("ComplianceStandard.java"))
+        self.assertRegex(standard.read_text(encoding="utf-8", errors="ignore"), r"(?m)^\s*AML\b")
+
     def test_sudah_tepat_outbox_row_states_at_least_once(self):
         # outbox-starter publishes at-least-once (OutboxPublisher javadoc:
         # crash after Kafka ack can duplicate on retry; consumers must

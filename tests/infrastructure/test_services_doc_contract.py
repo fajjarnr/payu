@@ -518,6 +518,23 @@ class ServicesDocContractTest(unittest.TestCase):
         for value in ("PLN", "PDAM", "BPJS", "GOPAY", "INDOVISION", "FIFASTRA"):
             self.assertIn(value + "(", enum_body)
 
+    def test_partner_overview_note_matches_snapbi_endpoints(self):
+        # Overview note must name the implemented SNAP-BI surface (v1.0
+        # transfer-va + legacy /v1/partner aliases), not an undefined
+        # "Basic" tier that appears nowhere in partner-service source.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if "**partner-service**" in l)
+        self.assertNotIn("SNAP BI Basic", row)
+        self.assertIn("transfer-va", row)
+        controller = next((REPO_ROOT / "backend" / "partner-service" / "src" / "main").rglob("SnapBiController.java"))
+        body = controller.read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("/v1.0/transfer-va/payment", body)
+        self.assertIn("/v1/partner/payments", body)
+        main = REPO_ROOT / "backend" / "partner-service" / "src" / "main"
+        hits = [str(p.relative_to(REPO_ROOT)) for p in main.rglob("*.java")
+                if "Basic" in p.read_text(encoding="utf-8", errors="ignore")]
+        self.assertEqual([], hits)
+
     def test_todos_header_matches_deployed_state(self):
         # The TODOS header is a present-tense sync line (like the
         # SERVICES header): on the current sandbox404 cluster only

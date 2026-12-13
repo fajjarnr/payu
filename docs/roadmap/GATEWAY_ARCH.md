@@ -159,7 +159,7 @@ Yang sudah ada dan relevan untuk payment gateway:
         │
         ├──── lending-service (installment/PayLater for Dolan/Sinau)
         │
-        ├──── compliance-service (AML, audit trail)
+        ├──── compliance-service (regulatory audit reporting)
         │
         └──── notification-service (internal + partner alert)
 ```
