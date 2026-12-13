@@ -300,7 +300,7 @@ export default function TransferActivity({
             <Link
               href="/transactions"
               className="payu-focus-ring"
-              style={{ fontSize: 13, fontWeight: 600 }}
+              style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 13, fontWeight: 600 }}
             >
               {t("viewAll")}
             </Link>
