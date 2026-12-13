@@ -8,6 +8,7 @@ metadata:
     service: investment-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: investment-service-pipeline
   params:

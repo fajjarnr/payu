@@ -12,6 +12,12 @@ subjects:
   - kind: ServiceAccount
     name: pipeline
     namespace: payu-cicd
+  # Loop 186: PipelineRuns bind rhacs-ci run-wide; buildah push uses the
+  # SA token merge, so rhacs-ci needs the same image-builder grant
+  # (prod `payu` binding removed loop 183 — rhacs-ci gets no prod push).
+  - kind: ServiceAccount
+    name: rhacs-ci
+    namespace: payu-cicd
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -25,6 +31,12 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: pipeline
+    namespace: payu-cicd
+  # Loop 186: PipelineRuns bind rhacs-ci run-wide; buildah push uses the
+  # SA token merge, so rhacs-ci needs the same image-builder grant
+  # (prod `payu` binding removed loop 183 — rhacs-ci gets no prod push).
+  - kind: ServiceAccount
+    name: rhacs-ci
     namespace: payu-cicd
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -40,6 +52,12 @@ subjects:
   - kind: ServiceAccount
     name: pipeline
     namespace: payu-cicd
+  # Loop 186: PipelineRuns bind rhacs-ci run-wide; buildah push uses the
+  # SA token merge, so rhacs-ci needs the same image-builder grant
+  # (prod `payu` binding removed loop 183 — rhacs-ci gets no prod push).
+  - kind: ServiceAccount
+    name: rhacs-ci
+    namespace: payu-cicd
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -53,4 +71,10 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: pipeline
+    namespace: payu-cicd
+  # Loop 186: PipelineRuns bind rhacs-ci run-wide; buildah push uses the
+  # SA token merge, so rhacs-ci needs the same image-builder grant
+  # (prod `payu` binding removed loop 183 — rhacs-ci gets no prod push).
+  - kind: ServiceAccount
+    name: rhacs-ci
     namespace: payu-cicd

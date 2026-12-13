@@ -8,6 +8,7 @@ metadata:
     service: auth-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: auth-service-pipeline
   params:

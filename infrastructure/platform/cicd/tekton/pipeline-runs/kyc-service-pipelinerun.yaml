@@ -8,6 +8,7 @@ metadata:
     service: kyc-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: kyc-service-pipeline
   params:

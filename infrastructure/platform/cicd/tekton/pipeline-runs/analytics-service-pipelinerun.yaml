@@ -8,6 +8,7 @@ metadata:
     service: analytics-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: analytics-service-pipeline
   params:

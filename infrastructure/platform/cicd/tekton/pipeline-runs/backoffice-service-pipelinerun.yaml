@@ -8,6 +8,7 @@ metadata:
     service: backoffice-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: backoffice-service-pipeline
   params:

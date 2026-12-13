@@ -8,6 +8,7 @@ metadata:
     service: product-catalog-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: product-catalog-service-pipeline
   params:

@@ -8,6 +8,7 @@ metadata:
     service: wallet-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: wallet-service-pipeline
   params:

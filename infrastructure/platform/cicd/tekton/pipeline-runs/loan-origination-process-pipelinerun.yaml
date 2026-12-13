@@ -8,6 +8,7 @@ metadata:
     service: loan-origination-process
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: loan-origination-process-pipeline
   params:

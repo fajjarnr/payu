@@ -8,6 +8,7 @@ metadata:
     service: web-app
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: web-app-pipeline
   params:

@@ -8,6 +8,7 @@ metadata:
     service: api-portal-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: api-portal-service-pipeline
   params:

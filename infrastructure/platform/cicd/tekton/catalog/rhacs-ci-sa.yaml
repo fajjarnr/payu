@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rhacs-ci
+  namespace: payu-cicd
+  labels:
+    app.kubernetes.io/name: rhacs-ci
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/component: supply-chain-security
+    app: payu
+    type: security
+# Loop 186 (CICD-RHACS-TOKEN-001): identity for RHACS tasks. RHACS
+# tokens are projected per-TaskRun (audience rhacs-ci, 600s) via explicit
+# volumes in rhacs-tasks.yaml. Automount stays ON because PipelineRuns
+# bind this SA run-wide (Tekton has no per-task SA) and sibling tasks
+# (promote-image, argocd-sync, litmus, buildah) read the automounted SA
+# token — the bound token is itself short-lived/audience-bound. RBAC
+# grants for this SA sit alongside `pipeline` (argocd-sync, litmus-gate,
+# image-builder bindings) — audit that subject list when rotating.
+automountServiceAccountToken: true

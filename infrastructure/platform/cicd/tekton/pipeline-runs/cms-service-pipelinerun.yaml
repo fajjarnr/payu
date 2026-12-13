@@ -8,6 +8,7 @@ metadata:
     service: cms-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: cms-service-pipeline
   params:

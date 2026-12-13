@@ -8,6 +8,7 @@ metadata:
     service: billing-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: billing-service-pipeline
   params:

@@ -8,6 +8,7 @@ metadata:
     service: dispute-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: dispute-service-pipeline
   params:

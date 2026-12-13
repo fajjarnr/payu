@@ -8,6 +8,7 @@ metadata:
     service: dukcapil-simulator
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: dukcapil-simulator-pipeline
   params:

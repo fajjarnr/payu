@@ -8,6 +8,7 @@ metadata:
     service: promotion-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: promotion-service-pipeline
   params:

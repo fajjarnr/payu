@@ -1438,8 +1438,94 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertIn("--ca /var/run/rhacs-ca/ca.pem", task_file)
         self.assertIn("central.stackrox.svc:443", task_file)
 
+        # Loop 186 (CICD-RHACS-TOKEN-001 in-repo scope): BOTH deployed
+        # copies carry the identical projected-token shape (L-526 drift
+        # guard), the scan swallow is gone, the rhacs-ci SA exists and is
+        # bound on every example PipelineRun, and the long-lived-token
+        # ExternalSecret is deleted. Live Central M2M config + Vault
+        # revocation remain ops residuals (see TODOS row).
+        catalog_text = (
+            tekton_root / "catalog/rhacs-tasks.yaml"
+        ).read_text(encoding="utf-8")
+        self.assertEqual(task_file, catalog_text, "rhacs task copies drifted")
+        for text in (task_file, catalog_text):
+            self.assertNotIn("roxctl-api-token", text)
+            self.assertEqual(3, text.count("audience: rhacs-ci"))
+            self.assertEqual(3, text.count("expirationSeconds: 600"))
+            self.assertNotIn("non-blocking", text)
+            self.assertNotIn("continuing", text.lower())
+        self.assertIn("set -euo pipefail", task_file)
+        # Swallow removal scoped to the SCAN task: rhacs-image-check keeps
+        # its set+e status capture because it must write the Tekton result
+        # (PASS/FAIL) before exiting 1 — fail-closed either way.
+        scan_task = next(
+            task for task in load_documents(tekton_root / "tasks/rhacs-tasks.yaml")
+            if task["metadata"]["name"] == "rhacs-image-scan"
+        )
+        scan_script = scan_task["spec"]["steps"][0]["script"]
+        self.assertNotIn("set +e", scan_script)
+        self.assertIn("set -euo pipefail", scan_script)
+
+        for task_doc in load_documents(tekton_root / "tasks/rhacs-tasks.yaml"):
+            volumes = task_doc["spec"].get("volumes", [])
+            identity = next(
+                (v for v in volumes if v["name"] == "rhacs-identity"), None
+            )
+            self.assertIsNotNone(identity, task_doc["metadata"]["name"])
+            projected = identity["projected"]["sources"][0]["serviceAccountToken"]
+            self.assertEqual(
+                {
+                    "audience": "rhacs-ci",
+                    "expirationSeconds": 600,
+                    "path": "token",
+                },
+                projected,
+            )
+
+        sa = load_documents(tekton_root / "catalog/rhacs-ci-sa.yaml")[0]
+        self.assertEqual("ServiceAccount", sa["kind"])
+        self.assertEqual("rhacs-ci", sa["metadata"]["name"])
+        self.assertEqual("payu-cicd", sa["metadata"]["namespace"])
+        # Loop 186 audit: automount must stay ON — sibling tasks in the
+        # same PipelineRun read the SA token mount (promote-image, oc tasks).
+        self.assertTrue(sa.get("automountServiceAccountToken", True))
+
+        secret_docs = load_documents(
+            REPO_ROOT / "infrastructure/platform/security/acs/rhacs-secrets.yaml"
+        )
+        self.assertNotIn(
+            "roxctl-api-token",
+            [d["metadata"]["name"] for d in secret_docs],
+        )
+
+        bindings = load_documents(
+            REPO_ROOT
+            / "infrastructure/foundation/namespaces/base/cicd-image-push-rolebindings.yaml"
+        )
+        for binding in bindings:
+            subjects = {
+                (s["kind"], s["name"], s.get("namespace"))
+                for s in binding.get("subjects", [])
+            }
+            self.assertIn(
+                ("ServiceAccount", "rhacs-ci", "payu-cicd"),
+                subjects,
+                f"{binding['metadata']['namespace']}: rhacs-ci missing from image-builder subjects",
+            )
+
+        run_files = sorted((tekton_root / "pipeline-runs").glob("*.yaml"))
+        self.assertTrue(run_files)
+        for run_file in run_files:
+            with self.subTest(run_file=run_file.name):
+                run_doc = load_documents(run_file)[0]
+                self.assertEqual(
+                    "rhacs-ci",
+                    run_doc["spec"].get("serviceAccountName"),
+                )
+
         kustomization = load_documents(tekton_root / "kustomization.yaml")[0]
         self.assertIn("rhacs-central-ca.yaml", kustomization["resources"])
+        self.assertIn("catalog/rhacs-ci-sa.yaml", kustomization["resources"])
         ca_config = load_documents(tekton_root / "rhacs-central-ca.yaml")[0]
         self.assertEqual("ConfigMap", ca_config["kind"])
         self.assertIn("BEGIN CERTIFICATE", ca_config["data"]["ca.pem"])

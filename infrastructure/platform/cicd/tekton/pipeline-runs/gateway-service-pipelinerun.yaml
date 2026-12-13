@@ -8,6 +8,7 @@ metadata:
     service: gateway-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: gateway-service-pipeline
   params:

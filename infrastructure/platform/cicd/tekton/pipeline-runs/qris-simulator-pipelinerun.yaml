@@ -8,6 +8,7 @@ metadata:
     service: qris-simulator
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: qris-simulator-pipeline
   params:

@@ -8,6 +8,7 @@ metadata:
     service: notification-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: notification-service-pipeline
   params:

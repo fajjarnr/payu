@@ -8,6 +8,7 @@ metadata:
     service: account-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: payu-build-pipeline
   params:

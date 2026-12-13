@@ -8,6 +8,7 @@ metadata:
     service: transaction-service
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: transaction-service-pipeline
   params:

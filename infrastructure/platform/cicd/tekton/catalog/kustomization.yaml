@@ -18,6 +18,7 @@ resources:
   - litmus-gate-task.yaml
   - kraken-gate-task.yaml
   - rhacs-tasks.yaml
+  - rhacs-ci-sa.yaml
   - maven-task.yaml
   - maven-java21-task.yaml
   - pact-verify-task.yaml

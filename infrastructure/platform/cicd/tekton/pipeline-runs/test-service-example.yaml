@@ -8,6 +8,7 @@ metadata:
     service: account-service
     type: test
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: payu-test-pipeline
   params:

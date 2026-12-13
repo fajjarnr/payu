@@ -8,6 +8,7 @@ metadata:
     service: bi-fast-simulator
     type: build
 spec:
+  serviceAccountName: rhacs-ci
   pipelineRef:
     name: bi-fast-simulator-pipeline
   params:
