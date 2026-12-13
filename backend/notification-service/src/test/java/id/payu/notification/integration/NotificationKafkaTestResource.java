@@ -1,7 +1,7 @@
 package id.payu.notification.integration;
 
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
-import org.testcontainers.containers.KafkaContainer;
+import org.testcontainers.kafka.ConfluentKafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
@@ -21,7 +21,7 @@ import java.util.Map;
  */
 public class NotificationKafkaTestResource implements QuarkusTestResourceLifecycleManager {
 
-    private static KafkaContainer kafka;
+    private static ConfluentKafkaContainer kafka;
 
     public static String bootstrapServers() {
         return kafka.getBootstrapServers();
@@ -34,7 +34,7 @@ public class NotificationKafkaTestResource implements QuarkusTestResourceLifecyc
     @Override
     public synchronized Map<String, String> start() {
         if (kafka == null || !kafka.isRunning()) {
-            kafka = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.0"))
+            kafka = new ConfluentKafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.0"))
                     .withStartupTimeout(Duration.ofSeconds(120));
             kafka.start();
         }

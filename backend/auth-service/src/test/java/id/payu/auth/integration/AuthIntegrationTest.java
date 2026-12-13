@@ -58,7 +58,7 @@ public class AuthIntegrationTest {
     private static final String TEST_EMAIL = "testuser@payu.fajjjar.my.id";
 
     static KeycloakContainer keycloak;
-    static org.testcontainers.containers.PostgreSQLContainer<?> postgres;
+    static org.testcontainers.postgresql.PostgreSQLContainer postgres;
     private static RestTemplate restTemplate = new RestTemplate();
 
     @LocalServerPort
@@ -76,7 +76,7 @@ public class AuthIntegrationTest {
                     .withAdminPassword("admin");
             keycloak.start();
 
-            postgres = new org.testcontainers.containers.PostgreSQLContainer<>("postgres:16-alpine")
+            postgres = new org.testcontainers.postgresql.PostgreSQLContainer("postgres:16-alpine")
                     .withDatabaseName("auth_test")
                     .withUsername("test")
                     .withPassword("test");

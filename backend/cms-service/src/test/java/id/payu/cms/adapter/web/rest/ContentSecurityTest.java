@@ -41,7 +41,7 @@ class ContentSecurityTest {
     // dockerless skip); the manual start/stop mirrors the repo IT verbatim
     // (GenericContainer.start() early-returns when already running).
     @org.testcontainers.junit.jupiter.Container
-    static org.testcontainers.containers.PostgreSQLContainer<?> postgres = new org.testcontainers.containers.PostgreSQLContainer<>("postgres:16-alpine")
+    static org.testcontainers.postgresql.PostgreSQLContainer postgres = new org.testcontainers.postgresql.PostgreSQLContainer("postgres:16-alpine")
             .withDatabaseName("cms_test")
             .withUsername("test")
             .withPassword("test");

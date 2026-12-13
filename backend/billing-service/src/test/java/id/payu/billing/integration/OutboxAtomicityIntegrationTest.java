@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -75,8 +75,8 @@ class OutboxAtomicityIntegrationTest {
     static class BillingTestcontainersConfig {
         @Bean
         @ServiceConnection
-        PostgreSQLContainer<?> postgreSQLContainer() {
-            return new PostgreSQLContainer<>("postgres:16-alpine")
+        PostgreSQLContainer postgreSQLContainer() {
+            return new PostgreSQLContainer("postgres:16-alpine")
                     .withDatabaseName("billing_test")
                     .withUsername("test")
                     .withPassword("test");

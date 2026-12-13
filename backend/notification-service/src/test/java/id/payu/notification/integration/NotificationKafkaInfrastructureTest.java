@@ -14,7 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-import org.testcontainers.containers.KafkaContainer;
+import org.testcontainers.kafka.ConfluentKafkaContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -54,7 +54,7 @@ import static org.awaitility.Awaitility.await;
 public class NotificationKafkaInfrastructureTest {
 
     @Container
-    static KafkaContainer kafka = new KafkaContainer(
+    static ConfluentKafkaContainer kafka = new ConfluentKafkaContainer(
             DockerImageName.parse("confluentinc/cp-kafka:7.5.0")
     );
 
@@ -139,7 +139,9 @@ public class NotificationKafkaInfrastructureTest {
     @DisplayName("Should have correct Kafka bootstrap servers configuration")
     void shouldHaveCorrectKafkaConfiguration() {
         String bootstrapServers = kafka.getBootstrapServers();
-        assertThat(bootstrapServers).matches("PLAINTEXT://\\w+:\\d+");
+        // ConfluentKafkaContainer returns plain host:port (the deprecated
+        // KafkaContainer shim prefixed PLAINTEXT://).
+        assertThat(bootstrapServers).matches("(PLAINTEXT://)?[\\w.-]+:\\d+");
     }
 
     @Test

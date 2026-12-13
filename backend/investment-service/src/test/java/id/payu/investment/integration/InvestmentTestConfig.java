@@ -5,7 +5,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,8 +22,8 @@ public class InvestmentTestConfig {
 
     @Bean
     @ServiceConnection
-    static PostgreSQLContainer<?> postgresContainer() {
-        return new PostgreSQLContainer<>("postgres:16-alpine")
+    static PostgreSQLContainer postgresContainer() {
+        return new PostgreSQLContainer("postgres:16-alpine")
                 .withDatabaseName("investment_test")
                 .withUsername("test")
                 .withPassword("test");

@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Migrasi API deprecated grpc dan Testcontainers — 2026-12-13)
+
+- **Dua deprecation teratasi di sumbernya**: grpc-starter bermigrasi ke `ProtoReflectionServiceV1` (kelas lama deprecated tanpa replacement di kelas yang sama; v1alpha tidak lagi terdaftar — tanpa konsumen di repo); 20 file test bermigrasi ke `org.testcontainers.postgresql.PostgreSQLContainer` dan 3 file Kafka ke `ConfluentKafkaContainer` (bukan KafkaContainer bernama sama yang dibangun untuk image lain), dengan assertion format bootstrap diselaraskan. Bukti: compile gate 14 modul hijau, runtime IT per pola pemakaian hijau, suite Kafka notification hijau. Satu kegagalan health investment terbukti pra-ada dan dicatat sebagai residu terpisah. Lesson L-801.
+
 ### Fixed (Build modul load-test dan performance — 2026-12-13)
 
 - **Modul yatim tests/load-tests dan tests/performance kini terkompilasi**: load-tests lepas dari parent fiktif yang tak ter-resolve menjadi POM standalone; Scala 2.13.14 → 2.13.17 (dukungan JDK 25) di kedua modul; 33 error DSL Gatling sumber diperbaiki (postfixOps, import ChainBuilder, inline jsonPath checks, injection helper Seq, penghapusan helper throttleRps mati, FiniteDuration); duplikat build.gradle performance dihapus. Verifikasi test-compile kedua modul hijau; simulasi tidak dijalankan. Lesson L-800.

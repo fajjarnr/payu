@@ -10,7 +10,7 @@ import io.grpc.Server;
 import io.grpc.ServerBuilder;
 import io.grpc.ServerInterceptor;
 import io.grpc.netty.NettyServerBuilder;
-import io.grpc.protobuf.services.ProtoReflectionService;
+import io.grpc.protobuf.services.ProtoReflectionServiceV1;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -152,8 +152,11 @@ public class GrpcStarterAutoConfiguration {
         }
 
         if (properties.getServer().isReflectionEnabled()) {
-            serverBuilder.addService(ProtoReflectionService.newInstance());
-            log.info("gRPC reflection service enabled");
+            // ProtoReflectionServiceV1: the merged v1+v1alpha service was
+            // deprecated upstream without replacement; v1-only is the
+            // direction (no in-repo v1alpha consumer exists).
+            serverBuilder.addService(ProtoReflectionServiceV1.newInstance());
+            log.info("gRPC reflection service enabled (v1)");
         }
 
         return serverBuilder;

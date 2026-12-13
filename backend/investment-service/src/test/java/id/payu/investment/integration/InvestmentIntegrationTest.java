@@ -23,7 +23,7 @@ import javax.sql.DataSource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
-import org.testcontainers.containers.KafkaContainer;
+import org.testcontainers.kafka.ConfluentKafkaContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -50,7 +50,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class InvestmentIntegrationTest {
 
     @Container
-    static KafkaContainer kafka = new KafkaContainer(
+    static ConfluentKafkaContainer kafka = new ConfluentKafkaContainer(
             DockerImageName.parse("confluentinc/cp-kafka:7.5.0")
     );
 
@@ -133,7 +133,9 @@ public class InvestmentIntegrationTest {
     @DisplayName("Should have correct Kafka configuration")
     void shouldHaveCorrectKafkaConfiguration() {
         String bootstrapServers = kafka.getBootstrapServers();
-        assertThat(bootstrapServers).matches("PLAINTEXT://\\w+:\\d+");
+        // ConfluentKafkaContainer returns plain host:port (the deprecated
+        // KafkaContainer shim prefixed PLAINTEXT://).
+        assertThat(bootstrapServers).matches("(PLAINTEXT://)?[\\w.-]+:\\d+");
     }
 
     @Test
