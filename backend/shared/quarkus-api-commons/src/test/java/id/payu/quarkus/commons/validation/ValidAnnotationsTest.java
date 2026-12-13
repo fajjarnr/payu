@@ -1,8 +1,6 @@
 package id.payu.quarkus.commons.validation;
 
 import jakarta.validation.Constraint;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
 import org.junit.jupiter.api.Test;
 
 import java.lang.annotation.Documented;
@@ -19,12 +17,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * (loop 83) via reflection (validators themselves are covered by
  * RegexValidatorsTest; no Hibernate Validator on this test classpath).
  *
- * <p>Pinned today but ticketed (QUARKUS-VALIDAMOUNT-PARITY-001):
- * ValidAmount's empty validatedBy is correct ONLY as constraint
- * composition — @DecimalMin/@Digits metas carry enforcement, and the
- * outer message() default never surfaces. The pin therefore asserts
- * all three together. Spring parity gaps (configurable min/max/
- * currency + AmountValidator) are ticketed, not fixed here.
+ * <p>QUARKUS-VALIDAMOUNT-PARITY-001 resolved (loop 191) by porting the
+ * Spring contract: ValidAmount now delegates to AmountValidator with
+ * min/max/currency attributes (defaults 1000 / 250000000 / IDR, amounts
+ * in cents) instead of the former @DecimalMin/@Digits composition.
+ * Consequence: the generic digits/scale enforcement of the composition
+ * is gone and the floor rises 0.01 → 10.00, exactly as on the Spring
+ * twin. Zero @ValidAmount call sites exist in backend/ today.
  */
 class ValidAnnotationsTest {
 
@@ -43,7 +42,7 @@ class ValidAnnotationsTest {
                     "Invalid Indonesian phone number format",
                     new Class<?>[] {IndonesianPhoneNumberValidator.class}),
             ValidAmount.class, new Spec(ValidAmount.class,
-                    "Invalid amount", new Class<?>[] {}));
+                    "Invalid amount", new Class<?>[] {AmountValidator.class}));
 
     @Test
     void allFiveAnnotationsShareStructureAndExactMessageDefaults() throws Exception {
@@ -70,20 +69,16 @@ class ValidAnnotationsTest {
     }
 
     @Test
-    void validAmountComposesDecimalMinAndDigitsBehindEmptyValidatedBy() {
-        // The empty validatedBy is only meaningful with these metas present.
-        DecimalMin min = ValidAmount.class.getAnnotation(DecimalMin.class);
-        assertThat(min).isNotNull();
-        assertThat(min.value()).isEqualTo("0.01");
-        assertThat(min.message()).isEqualTo("Amount must be greater than zero");
+    void validAmountPortsSpringContract() throws Exception {
+        // Enforcement now lives in AmountValidator (validatedBy), not meta
+        // composition — parity with the Spring twin (loop 191).
+        assertThat(ValidAmount.class.getAnnotation(Constraint.class).validatedBy())
+                .containsExactly(AmountValidator.class);
+        assertThat(ValidAmount.class.getAnnotation(jakarta.validation.constraints.DecimalMin.class)).isNull();
+        assertThat(ValidAmount.class.getAnnotation(jakarta.validation.constraints.Digits.class)).isNull();
 
-        Digits digits = ValidAmount.class.getAnnotation(Digits.class);
-        assertThat(digits).isNotNull();
-        assertThat(digits.integer()).isEqualTo(15);
-        assertThat(digits.fraction()).isEqualTo(4);
-        assertThat(digits.message())
-                .isEqualTo("Amount must have at most 15 integer digits and 4 decimal places");
-
-        assertThat(ValidAmount.class.getAnnotation(Constraint.class).validatedBy()).isEmpty();
+        assertThat(ValidAmount.class.getMethod("min").getDefaultValue()).isEqualTo(1000L);
+        assertThat(ValidAmount.class.getMethod("max").getDefaultValue()).isEqualTo(250000000L);
+        assertThat(ValidAmount.class.getMethod("currency").getDefaultValue()).isEqualTo("IDR");
     }
 }
