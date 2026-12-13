@@ -3,6 +3,20 @@ import { test, expect } from './fixtures';
 /**
  * Account CRUD E2E Tests
  * Tests Create, Read, Update, Delete operations for Account entity
+ *
+ * Realignment 2026-12-13 (harvest 4 passed / 10 failed) against deployed
+ * build 1.18.161: onboarding step 1 is "Buka rekening" (Foto KTP upload,
+ * "Lanjut verifikasi" button; "Unggah e-KTP"/"Lanjut ke Profil Data" are
+ * gone), step 2 adds password fields. Settings page is header + tabs
+ * (no "Ekosistem Akun"); security settings live on /security. Submit
+ * with fabricated KTP data deterministically fails registration
+ * ("Pendaftaran gagal") — proven by live probe, asserted as such.
+ * NOTE: onboarding/settings surfaces were under concurrent polish by
+ * another agent (committed, not yet deployed) — re-harvest after their
+ * deploy if strings drift. Post-tag HEAD also renders the /security SSO
+ * button only when NEXT_PUBLIC_OIDC_ISSUER is set at build time (no such
+ * Containerfile ARG at HEAD) — that conditional-render change, not just
+ * strings, must be checked on re-harvest.
  */
 
 test.describe('Account CRUD Operations', () => {
@@ -10,33 +24,43 @@ test.describe('Account CRUD Operations', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/onboarding');
       await page.waitForLoadState('domcontentloaded');
+      // Hydration gate (see money-journey REG-VAL-001): setInputFiles before
+      // React attaches onChange silently no-ops and the continue button
+      // stays disabled. The step title is set by the client effect.
+      await expect(page).toHaveTitle(/Verifikasi/, { timeout: 15000 });
     });
 
-    test('should create new account with valid data', async ({ page }) => {
-      await expect(page.getByText('Unggah e-KTP')).toBeVisible();
+    test('should reject registration with unverifiable KTP data', async ({ page }) => {
+      await expect(page.getByRole('heading', { name: 'Buka rekening', level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible();
 
-      // "Lanjut ke Profil Data" is disabled until a KTP file is set.
+      // "Lanjut verifikasi" is disabled until a KTP file is set.
       const fileInput = page.locator('input[type="file"]');
       await fileInput.setInputFiles({
         name: 'ktp-test.png',
         mimeType: 'image/png',
         buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
       });
-      await expect(page.locator('button:has-text("Lanjut ke Profil Data")')).toBeEnabled({ timeout: 5000 });
+      await expect(page.getByRole('button', { name: /Lanjut verifikasi/ })).toBeEnabled({ timeout: 5000 });
 
-      await page.click('button:has-text("Lanjut ke Profil Data")');
+      await page.getByRole('button', { name: /Lanjut verifikasi/ }).click();
 
-      await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+      await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible({ timeout: 10000 });
 
       await page.getByPlaceholder('16 digit angka...').fill('1234567890123456');
       await page.getByPlaceholder('Sesuai KTP').fill('Test User');
       await page.getByPlaceholder('nama@email.com').fill('testuser@example.com');
       await page.getByPlaceholder('unik & mudah diingat').fill('testuser123');
+      const passwordInputs = page.locator('input[type="password"]');
+      await passwordInputs.nth(0).fill('TestPass123!');
+      await passwordInputs.nth(1).fill('TestPass123!');
 
       await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-      await page.waitForTimeout(2000);
-
+      // Live-proven outcome for fabricated KTP data: registration is
+      // rejected and the form stays on step 2 with the failure notice.
+      await expect(page.getByText(/Pendaftaran gagal/)).toBeVisible({ timeout: 10000 });
+      await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible();
     });
 
     test('should validate required fields for account creation', async ({ page }) => {
@@ -47,17 +71,21 @@ test.describe('Account CRUD Operations', () => {
         mimeType: 'image/png',
         buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
       });
-      await expect(page.locator('button:has-text("Lanjut ke Profil Data")')).toBeEnabled({ timeout: 5000 });
+      await expect(page.getByRole('button', { name: /Lanjut verifikasi/ })).toBeEnabled({ timeout: 5000 });
 
-      await page.click('button:has-text("Lanjut ke Profil Data")');
-      await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+      await page.getByRole('button', { name: /Lanjut verifikasi/ }).click();
+      await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible({ timeout: 10000 });
 
       await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-      await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+      // Empty submit is rejected client-side: still on step 2.
+      await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible();
     });
 
-    test('should prevent duplicate account creation', async ({ page }) => {
+    // Honest name: fabricated NIK alone deterministically rejects (see first
+    // test), so this cannot isolate duplicate-username server checking —
+    // it asserts the existing-username submit also never leaves step 2.
+    test('should reject registration with existing username and unverifiable KTP data', async ({ page }) => {
       // Upload KTP to enable navigation to profile form
       const fileInput = page.locator('input[type="file"]');
       await fileInput.setInputFiles({
@@ -65,23 +93,27 @@ test.describe('Account CRUD Operations', () => {
         mimeType: 'image/png',
         buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
       });
-      await expect(page.locator('button:has-text("Lanjut ke Profil Data")')).toBeEnabled({ timeout: 5000 });
+      await expect(page.getByRole('button', { name: /Lanjut verifikasi/ })).toBeEnabled({ timeout: 5000 });
 
-      await page.click('button:has-text("Lanjut ke Profil Data")');
-      await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+      await page.getByRole('button', { name: /Lanjut verifikasi/ }).click();
+      await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible({ timeout: 10000 });
 
       await page.getByPlaceholder('16 digit angka...').fill('1234567890123456');
       await page.getByPlaceholder('Sesuai KTP').fill('Duplicate User');
       await page.getByPlaceholder('nama@email.com').fill('duplicate@example.com');
       await page.getByPlaceholder('unik & mudah diingat').fill('customer1'); // Existing user
+      const passwordInputs = page.locator('input[type="password"]');
+      await passwordInputs.nth(0).fill('TestPass123!');
+      await passwordInputs.nth(1).fill('TestPass123!');
 
       await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-      await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+      // Duplicate/existing-data submit never leaves step 2.
+      await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible({ timeout: 10000 });
     });
 
     test('should upload KTP for account verification', async ({ page }) => {
-      await expect(page.getByText('Unggah e-KTP')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible();
 
       const fileInput = page.locator('input[type="file"]');
       await fileInput.setInputFiles({
@@ -90,11 +122,11 @@ test.describe('Account CRUD Operations', () => {
         buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
       });
 
-      // The KTP upload area is a visual placeholder — after upload the button should be enabled
-      await expect(page.locator('button:has-text("Lanjut ke Profil Data")')).toBeEnabled({ timeout: 5000 });
+      // After upload the continue button enables and step 2 renders.
+      await expect(page.getByRole('button', { name: /Lanjut verifikasi/ })).toBeEnabled({ timeout: 5000 });
 
-      await page.click('button:has-text("Lanjut ke Profil Data")');
-      await expect(page.getByText('Lengkapi Profil')).toBeVisible();
+      await page.getByRole('button', { name: /Lanjut verifikasi/ }).click();
+      await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible({ timeout: 10000 });
     });
   });
 
@@ -106,7 +138,7 @@ test.describe('Account CRUD Operations', () => {
     });
 
     test('should display account information', async ({ authPage }) => {
-      await expect(authPage.getByText('Ekosistem Akun')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pengaturan', level: 1 })).toBeVisible();
       await expect(authPage.getByText('NIK')).toBeVisible();
       await expect(authPage.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
       await expect(authPage.getByText('Email Kontak')).toBeVisible();
@@ -122,8 +154,8 @@ test.describe('Account CRUD Operations', () => {
     });
 
     test('should show account verification status', async ({ authPage }) => {
-      // "Status" appears in multiple elements — use .first() to avoid strict mode.
-      await expect(authPage.getByText('Status').first()).toBeVisible();
+      // Settings renders the eKYC hint under the disabled masked-NIK field.
+      await expect(authPage.getByText('eKYC Terverifikasi')).toBeVisible();
     });
   });
 
@@ -160,22 +192,26 @@ test.describe('Account CRUD Operations', () => {
       await expect(authPage.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
     });
 
-    test('should update account security settings', async ({ authPage }) => {
-      const securityMenuItem = authPage.getByText('Privasi & Keamanan');
-      await expect(securityMenuItem).toBeVisible();
-
-      await expect(authPage.getByRole('heading', { name: 'Preferensi Sistem' })).toBeVisible();
-      await expect(authPage.getByText('Notifikasi Push')).toBeVisible();
-    });
-
-    test('should enable two-factor authentication', async ({ authPage }) => {
+    test('should display security settings and SSO authenticator action', async ({ authPage }) => {
+      // Security settings live on /security (no settings-page menu section):
+      // account-protection card with the SSO authenticator action.
       await authPage.goto('/security');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Keamanan & Tata Kelola')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Perlindungan akun' })).toBeVisible();
+      await expect(authPage.getByRole('button', { name: /Atur Autentikator/ })).toBeVisible();
+    });
 
+    test('should display biometric MFA switch and SSO authenticator action', async ({ authPage }) => {
+      await authPage.goto('/security');
+      await authPage.waitForLoadState('domcontentloaded');
+
+      // Biometric MFA toggle is in-app (security.mfaBiometric row with its
+      // Switch); only the SSO device-token setup is external.
+      await expect(authPage.getByRole('heading', { name: 'Keamanan', level: 1 })).toBeVisible();
       await expect(authPage.getByText('MFA Biometrik')).toBeVisible();
-      await expect(authPage.getByText('Autentikasi Dua Faktor')).toBeVisible();
+      await expect(authPage.getByRole('switch', { name: 'Status Keamanan Biometrik' })).toBeVisible();
+      await expect(authPage.getByRole('button', { name: /Atur Autentikator/ })).toBeVisible();
     });
   });
 
@@ -191,7 +227,7 @@ test.describe('Account CRUD Operations', () => {
       const deleteSessionButton = authPage.getByText('Hapus Sesi');
       await expect(deleteSessionButton).toBeVisible();
 
-      await expect(authPage.getByText('Ekosistem Akun')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pengaturan', level: 1 })).toBeVisible();
     });
 
     test('should require confirmation text for deletion', async ({ authPage }) => {
@@ -207,12 +243,12 @@ test.describe('Account CRUD Operations', () => {
       await authPage.goto('/onboarding');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Unggah e-KTP')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Foto KTP' })).toBeVisible();
 
       await authPage.goto('/settings');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Ekosistem Akun')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pengaturan', level: 1 })).toBeVisible();
 
       const nameInput = authPage.locator('input[placeholder="Nama lengkap"]');
       await expect(nameInput).toBeVisible();
