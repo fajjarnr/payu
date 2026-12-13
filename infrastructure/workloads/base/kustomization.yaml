@@ -42,10 +42,13 @@ resources:
 # The referenced secrets are provisioned externally; no credential material is
 # stored in this repository.
 # OVERLAY-STRUCT-001: the tls-client mount (volumeMounts/volumes index 1) and
-# the mTLS env injected below are DEVOURED on the payu-dev render path by
-# overlays/payu-dev/components/dev-cache (strategic $patch: delete + no-mount
-# since per-service renders never include this base patch). Promoted envs keep
-# the mTLS shape. Do NOT move this patch into per-service bases.
+# the mTLS env injected below are DEVOURED on every env render path (dev via
+# dev-cache component; sit/uat/preprod/prod via their root *-plain-cache
+# strips + per-service plain patches, loops 45/46/185) because every data
+# overlay serves the standalone plain Hot Rod server (loop 184 deleted the
+# operator CR). This base keeps injecting the mTLS shape because per-service
+# leaf renders DO include it — the strips must therefore exist at BOTH root
+# and per-service level per env. Do NOT move this patch into per-service bases.
 patches:
   - target:
       group: apps

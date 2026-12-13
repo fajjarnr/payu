@@ -23,3 +23,46 @@ patches:
                     value: "https://sso-prod.apps.fajjjar.my.id/realms/payu"
                   - name: OIDC_JWK_SET_URI
                     value: "https://sso-prod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+  # Loop 185: prod plain Hot Rod (mirror prod-plain-cache root + sit loop-46):
+  # strip base mTLS/auth env (server is plain/no-auth); server-list/cache-name
+  # from service-endpoints. USE_SSL=false aligns with the declared
+  # payu.io/cache-protocol: plain-2026-08-04 posture.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: promotion-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: PAYU_CACHE_PROVIDER
+                    value: hotrod
+                  - name: PAYU_CACHE_HOTROD_SERVER_LIST
+                    valueFrom:
+                      configMapKeyRef:
+                        name: service-endpoints
+                        key: DATAGRID_HOTROD_SERVER_LIST
+                  - name: PAYU_CACHE_HOTROD_CACHE_NAME
+                    valueFrom:
+                      configMapKeyRef:
+                        name: service-endpoints
+                        key: DATAGRID_CACHE_NAME
+                  - name: PAYU_CACHE_HOTROD_USE_SSL
+                    value: "false"
+                  - name: PAYU_CACHE_HOTROD_SNI_HOST_NAME
+                    value: payu-cache
+                  - name: PAYU_CACHE_HOTROD_AUTH_USERNAME
+                    $patch: delete
+                  - name: PAYU_CACHE_HOTROD_AUTH_PASSWORD
+                    $patch: delete
+                  - name: PAYU_CACHE_HOTROD_TRUST_STORE_FILE_NAME
+                    $patch: delete
+                  - name: PAYU_CACHE_HOTROD_TRUST_STORE_PASSWORD
+                    $patch: delete
+                  - name: PAYU_CACHE_HOTROD_KEY_STORE_FILE_NAME
+                    $patch: delete
+                  - name: PAYU_CACHE_HOTROD_KEY_STORE_PASSWORD
+                    $patch: delete

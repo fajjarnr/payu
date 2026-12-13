@@ -913,6 +913,53 @@ patches:
       selector:
         matchLabels:
           app.kubernetes.io/name: partner-service
+# Prod runs the same standalone plain Hot Rod cache as every other env
+# (loop 184/185: operator CR deleted after in-cluster webhook panic; the
+# prod data overlay serves plain/no-auth Hot Rod). Strip the base TLS/auth
+# env + client-tls volume so apps speak plain Hot Rod to payu-cache:11222
+# — mirror of sit-plain-cache.
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: "^(account-service|analytics-service|api-portal-service|auth-service|backoffice-service|billing-service|cms-service|compliance-service|dispute-service|fx-service|gateway-service|integration-service|investment-service|kyc-service|lending-service|loan-origination-process|notification-service|partner-service|product-catalog-service|promotion-service|statement-service|support-service|transaction-service|wallet-service)$"
+  patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: prod-plain-cache
+    spec:
+      template:
+        spec:
+          containers:
+            - name: app
+              env:
+              - name: PAYU_CACHE_HOTROD_AUTH_USERNAME
+                $patch: delete
+              - name: PAYU_CACHE_HOTROD_AUTH_PASSWORD
+                $patch: delete
+              - name: PAYU_CACHE_HOTROD_USE_SSL
+                value: "false"
+              - name: PAYU_CACHE_HOTROD_TRUST_STORE_FILE_NAME
+                $patch: delete
+              - name: PAYU_CACHE_HOTROD_TRUST_STORE_PASSWORD
+                $patch: delete
+              - name: PAYU_CACHE_HOTROD_KEY_STORE_FILE_NAME
+                $patch: delete
+              - name: PAYU_CACHE_HOTROD_KEY_STORE_PASSWORD
+                $patch: delete
+# Companion to prod-plain-cache above: remove the datagrid-client-tls mount
+# the shared base injects (index 1 in this render path — volumes: tmp + tls).
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: "^(account-service|analytics-service|api-portal-service|auth-service|backoffice-service|billing-service|cms-service|compliance-service|dispute-service|fx-service|gateway-service|integration-service|investment-service|kyc-service|lending-service|loan-origination-process|notification-service|partner-service|product-catalog-service|promotion-service|statement-service|support-service|transaction-service|wallet-service)$"
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/containers/0/volumeMounts/1
+    - op: remove
+      path: /spec/template/spec/volumes/1
 - target:
     kind: ConfigMap
     name: workload-resource-budget
