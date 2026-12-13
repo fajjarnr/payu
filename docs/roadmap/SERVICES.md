@@ -110,19 +110,19 @@
 - ✅ Registration response & outbox payload PII-minimized (ACCOUNT-004)
 - ✅ eKYC Integration with Dukcapil Simulator
 - ✅ Tenant dari JWT claim; Hibernate tenant filter di-enforce (ACCOUNT-003)
-- ✅ Kafka events via outbox (user-created, user-updated, kyc-completed)
+- ✅ Kafka events via outbox (user-created, user-updated)
 - ✅ Hexagonal Architecture
 - ✅ Unit tests (OnboardingControllerTest, BeneficiaryControllerAuthorizationTest, BudgetOwnershipTest, TenantFilterTest, RequestDtoMaskingTest, ArchitectureTest)
 
 #### 2. auth-service (Port 8080)
 
 - ✅ Keycloak Admin Client Integration
-- ✅ Login proxy + account lockout (5 attempts / 15 min) + risk evaluation
-- ✅ Rate limiting 10/min per IP/account, fail-closed (LOGIN-004)
-- ✅ Deterministic error contract: 200 / 401 invalid / 423 locked / 429 / 503 IdP down (LOGIN-005)
+- ✅ Login via OIDC callback + lockout didelegasikan ke Keycloak bruteForceProtected (konfigurasi realm; permukaan lockout lokal dihapus, LOGIN-003) + pencatatan known-IP pada login sukses
+- ✅ Rate limiting per endpoint (callback 30/min, refresh/device-poll 20/min, register/device-init/delete-user 10/min), fail-closed (LOGIN-004)
+- ✅ Deterministic error contract per endpoint: /callback 200/400 invalid code/429/503 IdP down/500 fallback (LOGIN-005); /validate 401; step-up verify 423 when locked
 - ✅ Logout revoke via Keycloak end_session + refresh replay ditolak (LOGIN-002)
 - ✅ OAuth2 Resource Server
-- ⚠️ Password grant masih dipakai (LOGIN-003 PKCE/MFA open)
+- ✅ OIDC authorization-code + PKCE callback — credentials never reach auth-service (LOGIN-003); password grant not used by the login flow
 - ✅ Unit tests
 
 #### 3. wallet-service (Port 8080)

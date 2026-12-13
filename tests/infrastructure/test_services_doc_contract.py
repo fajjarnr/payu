@@ -445,6 +445,43 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("payu.billing.subscription-event.v1",
                       adapter.read_text(encoding="utf-8", errors="ignore"))
 
+    def test_auth_detail_matches_code(self):
+        # Login is OIDC authorization-code + PKCE (no password grant in
+        # src/main); callback errors are 400/429/503 (+500 fallback) with
+        # 401 only on /validate and 423 only in step-up verify; callback
+        # rate limit is 30/min; the 5/15 lockout numbers are unconsumed
+        # config (lockout lives in Keycloak bruteForceProtected).
+        span = self._service_section("#### 2. auth-service", "#### 3.")
+        self.assertNotIn("Password grant masih dipakai", span)
+        self.assertNotIn("200 / 401 invalid / 423 locked", span)
+        self.assertNotIn("Rate limiting 10/min per IP/account", span)
+        self.assertNotIn("(5 attempts / 15 min)", span)
+        self.assertIn("authorization-code + PKCE", span)
+        self.assertIn("30/min", span)
+        main = REPO_ROOT / "backend" / "auth-service" / "src" / "main"
+        keycloak = next(main.rglob("KeycloakService.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn('grant_type", "authorization_code"', keycloak)
+        java_texts = [p.read_text(encoding="utf-8", errors="ignore") for p in main.rglob("*.java")]
+        self.assertFalse(any('grant_type", "password"' in t for t in java_texts))
+        self.assertFalse(any("maxLoginAttempts" in t or "lockout-duration" in t for t in java_texts))
+        controller = next(main.rglob("AuthController.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("@RateLimit(requests = 30", controller)
+        self.assertIn("Credentials never reach this service", controller)
+
+    def test_account_detail_has_no_kyc_completed_event(self):
+        # The account outbox publisher emits only user-created and
+        # user-updated; there is no kyc-completed event in account-service.
+        span = self._service_section("#### 1. account-service", "#### 2.")
+        self.assertNotIn("kyc-completed", span)
+        self.assertIn("(user-created, user-updated)", span)
+        main = REPO_ROOT / "backend" / "account-service" / "src" / "main"
+        adapter = next(main.rglob("KafkaUserEventPublisherAdapter.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("payu.account.user-created.v1", adapter)
+        self.assertIn("payu.account.user-updated.v1", adapter)
+        hits = [str(p.relative_to(REPO_ROOT)) for p in main.rglob("*.java")
+                if "kyc-completed" in p.read_text(encoding="utf-8", errors="ignore").lower()]
+        self.assertEqual([], hits)
+
     def test_todos_header_matches_deployed_state(self):
         # The TODOS header is a present-tense sync line (like the
         # SERVICES header): on the current sandbox404 cluster only
