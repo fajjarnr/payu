@@ -1,5 +1,9 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Audit dispute fleet RLS — disposisi tanpa perubahan produksi (2026-12-13)
+
+- **Dispute-service diaudit atas RLS-DECLARED-QUERY-TX-001: tidak ada jalur rusak.** Class-level `@Transactional` ketiga service menutup semua declared reads; `pg_advisory_xact_lock` refund berjalan dalam tx nyata; evidence hanya via cascade; tak ada entry point non-transaksional di modul. Tidak ada perubahan kode, tidak ada deploy — commit docs-only. Sisa fleet: support-service (tersangka statis terakhir) plus misteri varians runtime lintas-service. Lesson L-773.
+
 ## Slice billing fleet RLS selesai + kolom charged_at hilang terverifikasi live (2026-12-13)
 
 - **Slice keempat RLS-DECLARED-QUERY-TX-001 ter-deploy `billing-service:1.18.135`** (dari 1.18.134): jalur NOT_SUPPORTED PaymentService (idempotency pre-check, get-by-reference, reconcile sweep), sweep subscription per-baris TransactionTemplate, dan jalur Kafka processScheduledCharge. Bukti: IT baru 10/10 (8 merah pre-fix) + unit terkait hijau 76 total; pod Ready tanpa restart, readiness UP antar-pod, web `/id` 200.

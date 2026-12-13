@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Audit dispute fleet RLS — tanpa perubahan produksi — 2026-12-13)
+
+- **Audit dispute-service atas RLS-DECLARED-QUERY-TX-001 selesai tanpa perubahan kode/deploy**: ketiga service class-level `@Transactional` menutup seluruh declared reads pada tabel FORCE RLS (disputes, refunds, dispute_evidence); tidak ada pemanggil non-transaksional, scheduler, listener, atau jalur NOT_SUPPORTED di modul; tabel chargebacks non-RLS; pemetaan kolom entitas bersih terhadap DDL dan profil test `ddl-auto: validate` menangkap kelas bug kolom-fantom. Disposisi tercatat di tiket fleet; pelajaran L-773.
+
 ### Fixed (RLS billing slice + charged_at migration — 2026-12-13)
 
 - **Slice billing RLS-DECLARED-QUERY-TX-001 selesai, ter-deploy `billing-service:1.18.135`**: pre-check idempotency pembayaran dan lookup referensi selalu melewatkan baris pada jalur NOT_SUPPORTED; sweep reconcile pembayaran kosong; sweep subscription mengikat tenant 'default' sehingga subscription partner tak pernah ter-charge/dunning/trial-activate; jalur Kafka subscription-due memperlakukan subscription partner sebagai not-found lalu meng-ack event. Perbaikan: readOnly per-metode pada adapter, sweep SYSTEM-read dengan transaksi per-baris di bawah tenant pemilik, isolasi per-baris anti poison-row. **Bug laten terangkat**: kolom `subscription_charges.charged_at` dipetakan entitas tetapi tidak pernah dibuat migrasi apa pun — setiap baca/tulis charge gagal terhadap PostgreSQL nyata dan charging subscription mati total secara diam-diam; ditambahkan via migrasi aditif V11 dan terverifikasi live. Bukti: IT baru 10/10 + unit terkait hijau (76 total); pod 1.18.135 Ready tanpa restart, readiness UP, web `/id` 200. Lesson L-772.
