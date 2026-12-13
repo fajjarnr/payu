@@ -11,20 +11,3 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/biller-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/biller-simulator
     newTag: "1.18.74"
-patches:
-  - target:
-      kind: Deployment
-      name: biller-simulator
-    patch: |-
-      apiVersion: apps/v1
-      kind: Deployment
-      metadata:
-        name: biller-simulator
-      spec:
-        template:
-          spec:
-            containers:
-              - name: biller-simulator
-                env:
-                  - name: OIDC_ISSUER
-                    value: "https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu"

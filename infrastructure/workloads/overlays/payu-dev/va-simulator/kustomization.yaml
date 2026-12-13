@@ -11,20 +11,3 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/va-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/va-simulator
     newTag: "1.18.104"
-patches:
-  - target:
-      kind: Deployment
-      name: va-simulator
-    patch: |-
-      apiVersion: apps/v1
-      kind: Deployment
-      metadata:
-        name: va-simulator
-      spec:
-        template:
-          spec:
-            containers:
-              - name: va-simulator
-                env:
-                  - name: OIDC_ISSUER
-                    value: "https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu"

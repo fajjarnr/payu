@@ -5,7 +5,8 @@ test.describe('Forgot Password (WEB-003)', () => {
     const response = await page.goto('/forgot-password');
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/forgot-password/);
-    await expect(page.getByRole('heading', { name: /lupa password/i })).toBeVisible();
+    // Copy: messages/id.json -> auth.forgotTitle ("Lupa kata sandi").
+    await expect(page.getByRole('heading', { name: /lupa kata sandi/i })).toBeVisible();
     await expect(page.locator('input#email')).toBeVisible();
   });
 });

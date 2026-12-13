@@ -42,8 +42,6 @@ patches:
                     valueFrom:
                       secretKeyRef:
                         name: payu-cache-credentials
-                  - name: SERVICES_ANALYTICS_URL
-                    value: "http://analytics-service:8080"
   # WEB-CSP-001 issuer alignment: tokens carry the PUBLIC SSO issuer
   # (https://sso-dev...); validators must expect it. JWK/auth-server URLs stay
   # internal (in-cluster).
