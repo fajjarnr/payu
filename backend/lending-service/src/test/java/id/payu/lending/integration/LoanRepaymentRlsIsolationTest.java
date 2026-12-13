@@ -39,9 +39,9 @@ class LoanRepaymentRlsIsolationTest {
             st.execute("CREATE POLICY tenant_isolation_loan_repayment_payments ON loan_repayment_payments "
                     + "USING (current_setting('app.tenant_id', true) = 'SYSTEM' OR tenant_id = current_setting('app.tenant_id', true)) "
                     + "WITH CHECK (current_setting('app.tenant_id', true) = 'SYSTEM' OR tenant_id = current_setting('app.tenant_id', true))");
-            st.execute("CREATE ROLE app LOGIN");
+            st.execute("CREATE ROLE app LOGIN PASSWORD 'app'");
             st.execute("GRANT SELECT ON loan_repayment_payments TO app");
-            try (Connection app = DriverManager.getConnection(PG.getJdbcUrl().replace("/payu_lending_test", "/payu_lending_test"), "app", "")) {
+            try (Connection app = DriverManager.getConnection(PG.getJdbcUrl().replace("/payu_lending_test", "/payu_lending_test"), "app", "app")) {
                 app.setAutoCommit(false);
                 try (Statement s2 = app.createStatement()) {
                     ResultSet rs = s2.executeQuery("SELECT count(*) FROM loan_repayment_payments");

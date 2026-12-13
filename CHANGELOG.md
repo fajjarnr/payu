@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Harness IT isolasi RLS lending — 2026-12-13)
+
+- **`LoanRepaymentRlsIsolationTest` diperbaiki**: role uji `app` kini memiliki password sehingga koneksi JDBC lolos SCRAM postgres:16 (sebelumnya gagal di setup sendiri dengan password kosong). Test-only, tanpa perubahan produksi. Lesson L-788.
+
 ### Fixed (Lending reconcile sweep tenant scoping — kode selesai, deploy tertunda token admin — 2026-12-13)
 
 - **Sweep reconcile lending kini melihat dan memproses baris semua tenant (di kode, deploy menyusul token admin)**: `reconcileRepayments()` tak lagi whole-method `@Transactional` ber-binding 'default' yang menyembunyikan baris partner di bawah FORCE RLS. Kini: snapshot SYSTEM via adapter readOnly, template tx per-baris di bawah tenant pemilik (commit kegagalan wallet mencerminkan `noRollbackFor` interaktif), PROCESSING orphans terangkat, dan recheck idempotency pasca-lock dengan validasi payload menutup double-apply retry konkuren. Bukti: unit loan 23/23 + IT campuran-tenant 1/1. Lesson L-787.
