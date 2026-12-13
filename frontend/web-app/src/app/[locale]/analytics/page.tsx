@@ -28,7 +28,6 @@ const Pie = dynamic(() => import("@ant-design/plots").then((m) => m.Pie), {
 import { Button, Card, Space, Row, Col, Typography, Tag, Segmented, Table, theme } from "antd";
 import type { TableColumnsType } from "antd";
 import { formatCurrency } from "@/lib/currency";
-import { SkipLink } from "@/lib/a11y";
 
 export default function AnalyticsPage() {
   const t = useTranslations("analytics");
@@ -131,7 +130,6 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
         <Row justify="space-between" align="bottom">
           <div>

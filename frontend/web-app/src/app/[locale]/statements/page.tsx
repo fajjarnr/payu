@@ -6,7 +6,6 @@ import { Space } from 'antd';
 import DashboardLayout from '@/components/DashboardLayout';
 import PageHeader from '@/components/PageHeader';
 import StatementDownloader from '@/components/settings/statement-downloader';
-import { SkipLink } from "@/lib/a11y";
 
 /**
  * QAMVP-019: dedicated statement page.
@@ -18,7 +17,6 @@ export default function StatementsPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
         <PageHeader title={t('pageTitle')} subtitle={t('pageSubtitle')} />
         <StatementDownloader />

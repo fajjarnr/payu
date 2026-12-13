@@ -26,7 +26,6 @@ import type { TableColumnsType } from 'antd';
 import { notify as toast } from '@/lib/notify';
 import { addCurrency, formatCurrency } from '@/lib/currency';
 import type { Transaction, TransactionFilters, TransactionStatus, TransactionType } from '@/types';
-import { SkipLink } from "@/lib/a11y";
 
 const statusConfig: Record<string, { labelKey: string; color: string; icon: typeof Clock }> = {
   PENDING: { labelKey: 'statusPending', color: 'warning', icon: Clock },
@@ -296,7 +295,6 @@ export default function TransactionsPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={16} style={{ width: '100%' }}>
         {/* Header */}
         <PageHeader

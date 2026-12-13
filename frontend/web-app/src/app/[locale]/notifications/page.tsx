@@ -29,7 +29,6 @@ import PageHeader from "@/components/PageHeader";
 import { useNotifications, useMarkNotificationRead } from "@/hooks";
 import { useAuthStore } from "@/stores/authStore";
 import { notify as toast } from "@/lib/notify";
-import { SkipLink } from "@/lib/a11y";
 
 const { Text } = Typography;
 
@@ -133,7 +132,6 @@ export default function NotificationsPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <PageHeader
         title={t("title")}
         subtitle={t("subtitle")}

@@ -43,7 +43,6 @@ import {
 import DashboardLayout from "@/components/DashboardLayout";
 import { notify } from "@/lib/notify";
 import { useTranslations } from "next-intl";
-import { SkipLink } from "@/lib/a11y";
 import { ON_PRIMARY } from '@/theme/tokens';
 
 const labelStyle: CSSProperties = {
@@ -209,7 +208,6 @@ export default function ExchangePage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
         <Row justify="space-between" align="bottom" gutter={[16, 16]}>
           <div>

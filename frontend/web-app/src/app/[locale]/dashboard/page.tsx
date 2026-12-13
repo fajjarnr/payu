@@ -29,7 +29,6 @@ import { formatCurrency } from "@/lib/currency";
 import { ArrowRightLeft, Download } from "@/components/icons";
 import { ON_BRAND, ON_LIME } from "@/theme/tokens";
 import { Link } from "@/lib/navigation";
-import { SkipLink } from "@/lib/a11y";
 
 // Below-the-fold activity stays lazy; everything else (carousel, health,
 // insights, charts, investments, budget, offers, invest CTA, promo popup)
@@ -91,8 +90,6 @@ function Dashboard({
 
   return (
     <DashboardLayout username={username} onLogout={handleLogout}>
-      {/* Accessibility Skip Link */}
-      <SkipLink href="#main-content" />
 
       <div className="overflow-x-hidden">
         <Space orientation="vertical" size={24} style={{ width: '100%' }}>

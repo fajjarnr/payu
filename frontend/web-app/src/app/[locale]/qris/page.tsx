@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
-import { SkipLink } from "@/lib/a11y";
 import {
   QrCode,
   Camera,
@@ -142,7 +141,6 @@ export default function QRISPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink href="#main-content" />
       <div style={{ overflowX: "hidden" }}>
         <style>{`@keyframes qris-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } } .qris-scan-ring { animation: qris-pulse 2s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { .qris-scan-ring { animation: none; } }`}</style>
         <Space orientation="vertical" size={16}>

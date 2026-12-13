@@ -23,7 +23,6 @@ import {
   Typography,
 } from "antd";
 import { useTranslations } from "next-intl";
-import { SkipLink } from "@/lib/a11y";
 import { useTickets, useCreateTicket } from "@/hooks";
 import { notify as toast } from "@/lib/notify";
 import { ON_BRAND, ON_LIME } from "@/theme/tokens";
@@ -122,7 +121,6 @@ export default function SupportPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <PageHeader
         title={t("title")}
         subtitle={t("subtitle")}

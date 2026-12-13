@@ -5,7 +5,6 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Card, Divider, Space, Typography, theme } from 'antd';
 import { Shield, AlertCircle, CheckCircle2 } from '@/components/icons';
 import PageHeader from "@/components/PageHeader";
-import { SkipLink } from "@/lib/a11y";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -17,7 +16,6 @@ export default function TermsPage() {
   const iconColor = token.colorPrimaryText;
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
         <PageHeader
           title="Syarat dan Ketentuan"

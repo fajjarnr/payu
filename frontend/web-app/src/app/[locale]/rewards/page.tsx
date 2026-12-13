@@ -4,7 +4,6 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { SkipLink } from "@/lib/a11y";
 import { notify as toast } from "@/lib/notify";
 import {
   Gift,
@@ -245,7 +244,6 @@ export default function RewardsPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
         <Space orientation="vertical" size={4}>
           <Typography.Title level={1} style={{ margin: 0 }}>

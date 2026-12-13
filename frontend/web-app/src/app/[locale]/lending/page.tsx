@@ -46,7 +46,6 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import { asMoney, formatCurrency } from "@/lib/currency";
 import { notify as toast } from "@/lib/notify";
-import { SkipLink } from "@/lib/a11y";
 import { useTranslations } from "next-intl";
 import { useUIStore } from '@/stores';
 import {
@@ -153,7 +152,6 @@ export default function LendingPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
         <Row justify="space-between" align="bottom" gutter={[16, 16]}>
           <div>

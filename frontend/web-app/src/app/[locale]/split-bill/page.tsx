@@ -44,7 +44,6 @@ import {
   type Money,
 } from "@/lib/currency";
 import type { SplitBillParticipant } from "@/services/TransactionService";
-import { SkipLink } from "@/lib/a11y";
 import { ON_PRIMARY } from "@/theme/tokens";
 
 const { Title, Text } = Typography;
@@ -205,7 +204,6 @@ export default function SplitBillPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
         {/* Header */}
         <PageHeader

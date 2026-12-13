@@ -29,7 +29,6 @@ import { useUIStore } from '@/stores';
 import type { ScheduledTransfer } from '@/services/TransactionService';
 import { addCurrency, asMoney, formatCurrency, parseCurrencyExact } from '@/lib/currency';
 import { ON_BRAND, ON_LIME } from '@/theme/tokens';
-import { SkipLink } from "@/lib/a11y";
 
 const { Title, Text } = Typography;
 
@@ -252,7 +251,6 @@ export default function ScheduledTransfersPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
         <PageHeader
           title={t("title")}

@@ -5,7 +5,6 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Card, Space, Typography, theme } from 'antd';
 import { Shield, Eye, Database, Lock, RefreshCw, CheckCircle2 } from '@/components/icons';
 import PageHeader from "@/components/PageHeader";
-import { SkipLink } from "@/lib/a11y";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -17,7 +16,6 @@ export default function PrivacyPage() {
   const iconColor = token.colorPrimaryText;
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
         <PageHeader
           title="Kebijakan Privasi"

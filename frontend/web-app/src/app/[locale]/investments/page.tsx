@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl';
 import { asMoney, formatCurrency } from '@/lib/currency';
 import { BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED } from '@/theme/tokens';
 import { notify as toast } from '@/lib/notify';
-import { SkipLink } from "@/lib/a11y";
 
 export default function InvestmentsPage() {
   const t = useTranslations('investments');
@@ -53,7 +52,6 @@ export default function InvestmentsPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
         <Row justify="space-between" align="bottom" gutter={[16, 16]}>
           <div>

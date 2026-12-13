@@ -25,7 +25,6 @@ import { useTranslations } from "next-intl";
 import { BalanceResponse, WalletTransaction, Pocket } from "@/types";
 import api from "@/lib/api";
 import DashboardLayout from "@/components/DashboardLayout";
-import { SkipLink } from "@/lib/a11y";
 import { Link } from "@/lib/navigation";
 import { useAuthStore } from "@/stores";
 import {
@@ -302,7 +301,6 @@ export default function PocketsPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink href="#main-content" />
       <div>
         <Space orientation="vertical" size={24} style={{ width: "100%" }}>
           {/* Header */}

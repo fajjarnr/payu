@@ -24,14 +24,16 @@ test.describe('Dashboard Functional Tests', () => {
     expect(hasBalance || hasContent).toBeTruthy();
   });
 
-  test('should display investment CTA section', async ({ authPage: page }) => {
-    await expect(page.getByText('Masa Depan Finansial Anda.')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText('Mulai Berinvestasi')).toBeVisible();
+  // The dashboard home carries no investment CTA section by design
+  // (dashboard/page.tsx comment + DashboardPage.test "keeps secondary
+  // sections off home"); investments are reached via the layout nav.
+  test('should expose investments in the dashboard navigation', async ({ authPage: page }) => {
+    await expect(page.getByRole('link', { name: 'Investasi' })).toBeVisible();
   });
 
-  test('should navigate to investments from CTA', async ({ authPage: page }) => {
-    const investLink = page.getByText('Mulai Berinvestasi');
-    await expect(investLink).toBeVisible({ timeout: 15000 });
+  test('should navigate to investments from the navigation', async ({ authPage: page }) => {
+    const investLink = page.getByRole('link', { name: 'Investasi' });
+    await expect(investLink).toBeVisible();
     await investLink.click();
     await expect(page).toHaveURL(/.*\/investments/);
   });
@@ -53,10 +55,10 @@ test.describe('Dashboard Functional Tests', () => {
 publicTest.describe('Landing Page Tests', () => {
   publicTest('should display landing page with hero section', async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('domcontentloaded');
-    const hasBadge = await page.getByText('Terpercaya & Aman').isVisible().catch(() => false);
-    const hasHero = await page.getByText('Solusi Finansial').isVisible().catch(() => false);
-    publicExpect(hasBadge || hasHero).toBeTruthy();
+    // Copy: messages/id.json -> landing.hero.title ("Solusi finansial")
+    // + titleEm ("masa depan.") inside the single h1.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Solusi finansial');
   });
 
   publicTest('should display navigation bar', async ({ page }) => {

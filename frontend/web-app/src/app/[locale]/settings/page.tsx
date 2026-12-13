@@ -28,7 +28,6 @@ import { useUpdateUser, useLogout } from "@/hooks";
 import { notify as toast } from "@/lib/notify";
 import BeneficiaryManager from "@/components/account/BeneficiaryManager";
 import StatementDownloader from "@/components/settings/statement-downloader";
-import { SkipLink } from "@/lib/a11y";
 import {
   ON_BRAND,
   ON_LIME,
@@ -306,7 +305,6 @@ export default function SettingsPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <PageHeader title={t("header.title")} subtitle={t("header.subtitle")} />
       <Card styles={{ body: { paddingTop: 12 } }}>
         <Tabs items={tabs} />

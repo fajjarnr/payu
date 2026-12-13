@@ -18,9 +18,6 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => {
     const map: Record<string, string> = {
       "common.user": "User",
-      futureTitle: "Start Investing",
-      futureDesc: "Grow your wealth",
-      startInvesting: "Invest Now",
     };
     return map[key] || key;
   },
@@ -89,10 +86,6 @@ vi.mock("@/components/cms/PromoPopup", () => ({
 vi.mock("@/components/personalization/SegmentedOffers", () => ({
   default: () => <div data-testid="segmented-offers">Offers</div>,
 }));
-vi.mock("@/lib/a11y", () => ({
-  SkipLink: () => <div>Skip</div>,
-}));
-
 vi.mock("@/lib/navigation", () => ({
   Link: ({
     children,

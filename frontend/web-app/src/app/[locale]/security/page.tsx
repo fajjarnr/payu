@@ -29,7 +29,6 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import { notify as toast } from "@/lib/notify";
 import { AuthService } from "@/services/AuthService";
-import { SkipLink } from "@/lib/a11y";
 import { formatCurrency } from "@/lib/currency";
 import { DANGER_PANEL_BG } from "@/theme/tokens";
 
@@ -151,7 +150,6 @@ export default function SecurityPage() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>

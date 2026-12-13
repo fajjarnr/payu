@@ -9,7 +9,6 @@ import { Alert, Button, Card, Col, Input, Row, Space, Tag, Typography } from 'an
 import { Building2, Key, Mail, ShieldCheck, Loader2, Store } from '@/components/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores';
-import { SkipLink } from "@/lib/a11y";
 import {
   ON_BRAND,
   ON_LIME,
@@ -102,7 +101,6 @@ export default function MerchantDashboard() {
   if (loading) {
     return (
       <DashboardLayout>
-      <SkipLink />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
           <Loader2 spin style={{ fontSize: 32, color: 'var(--ant-color-primary-text)' }} />
         </div>
@@ -113,7 +111,6 @@ export default function MerchantDashboard() {
   if (loadError) {
     return (
       <DashboardLayout>
-      <SkipLink />
         <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 48 }}>
           <Card style={{ width: '100%', maxWidth: 560 }} styles={{ body: { padding: 32 } }}>
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -138,7 +135,6 @@ export default function MerchantDashboard() {
   if (!partner) {
     return (
       <DashboardLayout>
-      <SkipLink />
         <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 48 }}>
           <Card style={{ width: '100%', maxWidth: 560 }} styles={{ body: { padding: 40 } }}>
             <Space orientation="vertical" size={24} align="center" style={{ width: '100%', textAlign: 'center' }}>
@@ -176,7 +172,6 @@ export default function MerchantDashboard() {
 
   return (
     <DashboardLayout>
-      <SkipLink />
       <Space orientation="vertical" size={24} style={{ width: '100%' }}>
         {/* FigCraft page-head: title/subtitle left, merchant pill right. */}
         <Row justify="space-between" align="top" gutter={[16, 16]}>
