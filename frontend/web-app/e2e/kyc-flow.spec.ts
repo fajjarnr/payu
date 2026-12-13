@@ -20,7 +20,7 @@ test.describe('KYC Onboarding Flow', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
     await waitForAnimations(page);
 
     await expect(page.getByText('Lengkapi Profil')).toBeVisible({ timeout: 10000 });
@@ -34,7 +34,7 @@ test.describe('KYC Onboarding Flow', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
     await waitForAnimations(page);
 
     const nikInput = page.getByPlaceholder('16 digit angka...');
@@ -64,7 +64,7 @@ test.describe('KYC Onboarding Flow', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
     await waitForAnimations(page);
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
@@ -134,7 +134,7 @@ test.describe('KYC Flow - Step Navigation', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
     await waitForAnimations(page);
 
     await expect(page.getByText('Lengkapi Profil')).toBeVisible({ timeout: 10000 });
@@ -151,7 +151,7 @@ test.describe('KYC Flow - Step Navigation', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
     await waitForAnimations(page);
 
     // Use the form's "Kembali" button (not the branding panel's link)
@@ -173,7 +173,7 @@ test.describe('KYC Flow - Form Validation', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
     await waitForAnimations(page);
   });
 
@@ -220,7 +220,7 @@ test.describe('KYC Flow - Success State', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
     await waitForAnimations(page);
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
@@ -246,19 +246,27 @@ test.describe('KYC Flow - Success State', () => {
     }
   });
 
-  test('should display all steps as complete', async ({ page }) => {
-    // The stepper uses rounded-xl and bg-primary for completed steps, border-primary for active
-    // Without backend, we may still be on step 2 (or redirected). Check available step indicators.
-    const stepperNav = page.locator('nav[aria-label="Registration Progress"]');
-    const isStepperVisible = await stepperNav.isVisible().catch(() => false);
-    if (isStepperVisible) {
-      const completedOrActiveSteps = stepperNav.locator('.bg-primary, .border-primary');
-      const count = await completedOrActiveSteps.count();
-      expect(count).toBeGreaterThanOrEqual(1);
-    } else {
-      // Page may have redirected (to login) - that's acceptable behavior
-      expect(true).toBeTruthy();
-    }
+  // Renamed from 'should display all steps as complete'. After the
+  // beforeEach submit, three outcomes are valid: step-3 success heading
+  // (auth.onboarding.step3.title "Rekening aktif", then auto-redirect),
+  // step-2 form retained with an error alert on backend failure, or
+  // redirect to login (heading auth.welcomeBack "Masuk ke PayU").
+  // The stepper nav itself renders unconditionally from first paint, so
+  // it cannot discriminate settlement. The old body passed vacuously via
+  // expect(true) when the stepper was absent, and its login probe
+  // searched 'Selamat Datang Kembali' — a string that renders nowhere.
+  test('should display stepper or login after submit', async ({ page }) => {
+    await expect
+      .poll(
+        async () => {
+          const success = await page.getByText('Rekening aktif').isVisible().catch(() => false);
+          const login = await page.getByText('Masuk ke PayU').isVisible().catch(() => false);
+          const errorAlert = await page.locator('.ant-alert-error').isVisible().catch(() => false);
+          return success || login || errorAlert;
+        },
+        { timeout: 15000 },
+      )
+      .toBe(true);
   });
 
   test('should have loading spinner', async ({ page }) => {
@@ -303,7 +311,7 @@ test.describe('KYC Flow - Accessibility', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     const labels = page.locator('label');
     await expect(labels).toHaveCount(6);
@@ -342,7 +350,7 @@ test.describe('KYC Flow - Visual Regression', () => {
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await page.click('button:has-text("Lanjut verifikasi")');
 
     await page.screenshot({
       path: 'e2e/screenshots/kyc-step2-desktop.png',
