@@ -108,6 +108,25 @@ class GrpcAuthInterceptorClientTokenTest {
     }
 
     @Test
+    void sendsNoTokenForExpiredJwt() {
+        // Wave-2 design finding: forwarding an expired bearer makes the
+        // server close UNAUTHENTICATED even for anonymous-allowed calls;
+        // skip it (plus 30s skew) and keep today's token-less behavior.
+        Jwt expired = Jwt.withTokenValue("expired-token")
+                .header("alg", "RS256")
+                .subject("user-1")
+                .issuedAt(Instant.now().minusSeconds(3600))
+                .expiresAt(Instant.now().minusSeconds(60))
+                .build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new JwtAuthenticationToken(expired, List.of()));
+
+        Metadata headers = outboundHeaders();
+
+        assertThat(headers.get(GrpcAuthInterceptor.AUTHORIZATION_KEY)).isNull();
+    }
+
+    @Test
     void sendsNoTokenForAnonymousAuthentication() {
         SecurityContextHolder.getContext().setAuthentication(
                 new org.springframework.security.authentication.AnonymousAuthenticationToken(

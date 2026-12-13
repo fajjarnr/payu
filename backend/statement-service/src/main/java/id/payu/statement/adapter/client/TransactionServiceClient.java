@@ -1,5 +1,6 @@
 package id.payu.statement.adapter.client;
 
+import id.payu.grpc.starter.config.GrpcChannelFactory;
 import id.payu.grpc.starter.config.GrpcChannelSupport;
 import id.payu.statement.interfaces.dto.TransactionRecord;
 import id.payu.statement.interfaces.dto.TransactionType;
@@ -36,12 +37,18 @@ public class TransactionServiceClient implements TransactionServicePort {
     @Value("${payu.grpc.clients.transaction-service.address:static://transaction-service:9090}")
     private String transactionServiceAddress;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private GrpcChannelFactory channelFactory;
+
     @PostConstruct
     void init() {
-        channel = GrpcChannelSupport.channel(transactionServiceAddress);
+        channel = channelFactory.channel(transactionServiceAddress);
         // GRPC-012 / RELAY-011: NEVER bake deadline into shared stub — freezes at creation.
         // Deadline applies per call below.
-        stub = TransactionServiceGrpc.newBlockingStub(channel);
+        // Intercepted so auth tracing/error-handling and tenant propagation
+        // (wave-2) apply; SERVER_STREAMING history is not auto-retried
+        // (GrpcRetryInterceptor excludes streaming types).
+        stub = channelFactory.interceptedStub(TransactionServiceGrpc.newBlockingStub(channel));
     }
 
     @PreDestroy

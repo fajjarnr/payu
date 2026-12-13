@@ -137,6 +137,25 @@ class GrpcRetryInterceptorTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void serverStreamingPassesThroughUntouched() {
+        // Wave-2 design finding: replaying a server stream after a
+        // mid-stream failure re-delivers the already-forwarded prefix
+        // (statement getHistory collects without reset/dedup), so
+        // SERVER_STREAMING must not be retried.
+        Channel channel = mock(Channel.class);
+        ClientCall<Object, Object> direct = mock(ClientCall.class);
+        when(channel.newCall(any(), any())).thenReturn(direct);
+        GrpcRetryInterceptor interceptor = new GrpcRetryInterceptor(3, 1, 10);
+
+        ClientCall<Object, Object> call = interceptor.interceptCall(
+                method(MethodDescriptor.MethodType.SERVER_STREAMING), CallOptions.DEFAULT, channel);
+
+        assertThat(call).isSameAs(direct);
+        verify(channel, times(1)).newCall(any(), any());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     void nonIdempotentMethodTypePassesThroughUntouched() {
         Channel channel = mock(Channel.class);
         ClientCall<Object, Object> direct = mock(ClientCall.class);

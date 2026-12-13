@@ -8,7 +8,7 @@ import id.payu.wallet.grpc.WalletServiceGrpc;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import io.grpc.ManagedChannel;
-import id.payu.grpc.starter.config.GrpcChannelSupport;
+import id.payu.grpc.starter.config.GrpcChannelFactory;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import io.grpc.ManagedChannel;
@@ -31,14 +31,19 @@ public class WalletGrpcPaymentAdapter implements WalletPaymentPort {
     @Value("${payu.grpc.clients.wallet-service.address:static://wallet-service:9090}")
     private String walletServiceAddress;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private GrpcChannelFactory channelFactory;
+
     private ManagedChannel channel;
     private WalletServiceGrpc.WalletServiceBlockingStub walletStub;
 
     @PostConstruct
     void init() {
-        channel = GrpcChannelSupport.channel(walletServiceAddress);
+        channel = channelFactory.channel(walletServiceAddress);
         // GRPC-012 / RELAY-011: base stub deadline-free. Per-call withDeadlineAfter(3s) below replaces.
-        walletStub = WalletServiceGrpc.newBlockingStub(channel);
+        // Intercepted so auth tracing/retry/error-handling and tenant
+        // propagation (wave-2) apply like every other PayU stub.
+        walletStub = channelFactory.interceptedStub(WalletServiceGrpc.newBlockingStub(channel));
     }
 
     @PreDestroy

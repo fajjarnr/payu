@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.server.resource.authentication.AbstractOAuth2TokenAuthenticationToken;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -311,7 +312,7 @@ public class GrpcAuthInterceptor {
                     && oauth.getToken() != null) {
                 Object token = oauth.getToken();
                 if (token instanceof Jwt jwt) {
-                    return blankToNull(jwt.getTokenValue());
+                    return isExpired(jwt) ? null : blankToNull(jwt.getTokenValue());
                 }
                 if (token instanceof String value) {
                     return blankToNull(value);
@@ -319,12 +320,24 @@ public class GrpcAuthInterceptor {
             }
             Object credentials = authentication.getCredentials();
             if (credentials instanceof Jwt jwt) {
-                return blankToNull(jwt.getTokenValue());
+                return isExpired(jwt) ? null : blankToNull(jwt.getTokenValue());
             }
             if (credentials instanceof String value) {
                 return blankToNull(value);
             }
             return null;
+        }
+
+        /**
+         * An expired (or expiring-imminently) token must not be forwarded:
+         * the server closes UNAUTHENTICATED on any undecodable/expired
+         * bearer even when anonymous calls are allowed, which would turn
+         * previously-working anonymous service calls into failures.
+         * Skipping falls back to today's token-less behavior.
+         */
+        private static boolean isExpired(Jwt jwt) {
+            return jwt.getExpiresAt() != null
+                    && jwt.getExpiresAt().isBefore(Instant.now().plusSeconds(30));
         }
 
         private static String blankToNull(String value) {

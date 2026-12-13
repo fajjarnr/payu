@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Propagasi tenant gRPC wave-2 selesai — tiket GRPC-TENANT-PROPAGATION-001 ditutup (2026-12-13)
+
+- **Rebuild fleet grpc-starter tuntas**: account:1.18.141, billing:1.18.136, fx:1.18.137, investment:1.18.135, lending:1.18.137, promotion:1.18.134, statement:1.18.135 ter-deploy Ready tanpa restart (readiness UP antar-pod, web `/id` 200). Migrasi stub mentah lending+statement ke interceptedStub; GrpcRetryInterceptor mengecualikan SERVER_STREAMING; client melewatkan token kedaluwarsa. Bukti: grpc-starter 53/53, WalletGrpcPaymentAdapterTest 9/9.
+- **Residu tercatat**: panggilan tokenless asal scheduler kehilangan header tenant di gate server (warn log) — jalur tenant-partner untuk panggilan terjadwal tetap seperti sebelum wave (perbaikan penuhnya butuh jalur terautentikasi service-account, bukan bagian tiket ini).
+
 ## Propagasi tenant gRPC wave-1 ter-deploy (2026-12-13)
 
 - **Starter grpc + transaction-service:1.18.160 + wallet-service:1.18.136**: nilai tenant menyeberang proses gRPC dengan gate keamanan (hanya terautentikasi, SYSTEM tak pernah diterima/dikirim termasuk bentuk ter-padding, leak ThreadLocal antar-panggilan diuji negatif). Migrasi TenantContext ganda wallet ke security-starter. Bukti: grpc-starter 51/51, WalletGrpcAdapterTest 21/21, wallet RLS IT hijau; kedua pod Ready tanpa restart, readiness UP, web `/id` 200.

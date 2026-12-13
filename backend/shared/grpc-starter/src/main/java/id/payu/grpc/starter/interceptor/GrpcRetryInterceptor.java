@@ -27,10 +27,13 @@ public class GrpcRetryInterceptor implements ClientInterceptor {
      * Methods considered safe to retry (idempotent by nature).
      * Non-idempotent methods (e.g., those starting with "Create", "Insert")
      * should NOT be retried to avoid duplicate side effects.
+     * SERVER_STREAMING is excluded: replaying a stream after a mid-stream
+     * failure re-delivers the already-forwarded prefix, duplicating
+     * messages for collecting consumers (statement getHistory) — the
+     * failure must surface instead (wave-2 design finding).
      */
     private static final Set<MethodDescriptor.MethodType> IDEMPOTENT_METHOD_TYPES = Set.of(
-            MethodDescriptor.MethodType.UNARY,
-            MethodDescriptor.MethodType.SERVER_STREAMING
+            MethodDescriptor.MethodType.UNARY
     );
 
     private final int maxRetries;
@@ -69,7 +72,8 @@ public class GrpcRetryInterceptor implements ClientInterceptor {
 
     /**
      * Determines if a gRPC method is safe to retry.
-     * Only UNARY and SERVER_STREAMING are considered safe by default.
+     * Only UNARY is considered safe by default (streaming replay would
+     * duplicate already-delivered messages).
      */
     private <ReqT, RespT> boolean isIdempotent(MethodDescriptor<ReqT, RespT> method) {
         return IDEMPOTENT_METHOD_TYPES.contains(method.getType());
