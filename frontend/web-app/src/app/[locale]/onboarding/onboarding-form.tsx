@@ -793,7 +793,6 @@ export default function OnboardingForm() {
                 </Row>
                 <Form.Item
                   name="externalId"
-                  initialValue={stableExternalId}
                   hidden
                 >
                   <Input type="hidden" />

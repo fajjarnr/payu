@@ -152,6 +152,9 @@ p, li { text-wrap: pretty; }
   }
   html {
     overflow-x: hidden;
+    /* Focus/scroll targets must clear the sticky shell headers (72px app,
+       76px landing); matches the landing sections' scrollMarginTop. */
+    scroll-padding-top: 96px;
     -webkit-text-size-adjust: 100%;
     -moz-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -167,6 +170,12 @@ p, li { text-wrap: pretty; }
     font-size: 0.875rem; /* 14px base, DESIGN.md body */
     line-height: 1.5;
     letter-spacing: -0.011em;
+  }
+
+  /* Themed text selection (pale lime + ink, readable in both themes). */
+  ::selection {
+    background: var(--color-primary-light);
+    color: var(--color-text-primary);
   }
 
   /* Wise display (landing hero): Manrope 800, clamp keeps 64px off 360px screens. */
