@@ -9,13 +9,16 @@ test.describe('QRIS Payment Flow', () => {
 
   test('should display QRIS page correctly', async ({ authPage: page }) => {
     await expect(page).toHaveTitle(/PayU/);
-    await expect(page.getByText('Pembayaran QRIS')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Pindai kode QRIS merchant atau P2P untuk membayar secara instan')).toBeVisible({ timeout: 10000 });
+    // messages qris.title / qris.subtitle
+    await expect(page.getByRole('heading', { name: 'Bayar QRIS', level: 1 })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Scan atau tampilkan QR Anda di jutaan merchant.')).toBeVisible({ timeout: 10000 });
   });
 
   test('should display QR scanner area', async ({ authPage: page }) => {
-    const scannerArea = page.locator('.border-2.border-dashed').first();
-    await expect(scannerArea).toBeVisible({ timeout: 10000 });
+    // Scanner frame is inline-styled; its ring carries the qris-scan-ring
+    // class (pulse animation defined in page <style>). scanTitle header:
+    await expect(page.getByText('Scan QR')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.qris-scan-ring').first()).toBeVisible({ timeout: 10000 });
   });
 
   test('should have camera icon in scanner area', async ({ authPage: page }) => {
@@ -23,7 +26,8 @@ test.describe('QRIS Payment Flow', () => {
   });
 
   test('should have scanning instruction text', async ({ authPage: page }) => {
-    await expect(page.getByText('Scanning for QRIS Codes')).toBeVisible();
+    // messages qris.scanningHint (idle state)
+    await expect(page.getByText('Memindai Kode QRIS...')).toBeVisible();
   });
 
   test('should have open camera button', async ({ authPage: page }) => {
@@ -65,9 +69,9 @@ test.describe('QRIS Payment Flow', () => {
   });
 
   test('should display daily limit information', async ({ authPage: page }) => {
-    await expect(page.getByText('Limit Harian QRIS')).toBeVisible();
-    await expect(page.getByText('Rp 10.000.000')).toBeVisible();
-    await expect(page.getByText('0% Terpakai')).toBeVisible();
+    // messages qris.todayUsage / todayTransactions — usage card, not a limit bar.
+    await expect(page.getByText('Pemakaian QRIS Hari Ini')).toBeVisible();
+    await expect(page.getByText('0 transaksi hari ini')).toBeVisible();
   });
 
   test('should be responsive on mobile viewport', async ({ authPage: page }) => {
@@ -75,8 +79,8 @@ test.describe('QRIS Payment Flow', () => {
     await page.goto('/qris');
     await waitForPageStable(page);
 
-    await expect(page.getByText('Pembayaran QRIS')).toBeVisible();
-    await expect(page.locator('.border-2.border-dashed')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bayar QRIS', level: 1 })).toBeVisible();
+    await expect(page.locator('.qris-scan-ring').first()).toBeVisible();
 
     await page.screenshot({
       path: 'e2e/screenshots/qris-mobile.png',
@@ -103,25 +107,23 @@ test.describe('QRIS Flow - Scanner Interaction', () => {
     await waitForPageStable(page);
   });
 
-  test('should highlight scanner area on hover', async ({ authPage: page }) => {
-    // Hover on the parent scanner container (not the absolute overlay)
-    const scannerContainer = page.locator('.relative.aspect-square').first();
-
-    await scannerContainer.hover();
-
-    const scannerOverlay = page.locator('.border-2.border-dashed').first();
-    await expect(scannerOverlay).toBeVisible({ timeout: 10000 });
+  // The old hover-highlight mechanic no longer exists: the frame border is
+  // state-driven (isScanning) with inline styles. Assert the frame ring
+  // itself, which is the current scanner affordance.
+  test('should display scanner frame ring', async ({ authPage: page }) => {
+    await expect(page.locator('.qris-scan-ring').first()).toBeVisible({ timeout: 10000 });
   });
 
   test('should have click handler for camera button', async ({ authPage: page }) => {
-    const cameraButton = page.locator('button:has-text("Buka Kamera")');
+    const cameraButton = page.locator('[data-testid="qris-camera-button"]');
 
     await expect(cameraButton).toBeEnabled();
 
     await cameraButton.click();
     await waitForAnimations(page);
 
-    await expect(cameraButton).toBeVisible();
+    // Label flips to the close affordance while scanning (qris.closeCamera).
+    await expect(page.getByRole('button', { name: /Tutup Kamera/ })).toBeVisible();
   });
 
   test('should have click handler for upload button', async ({ authPage: page }) => {
@@ -142,20 +144,23 @@ test.describe('QRIS Flow - My QR Code', () => {
     await waitForPageStable(page);
   });
 
-  test('should display my QR code card with gradient background', async ({ authPage: page }) => {
-    const myQrCard = page.locator('.bg-gray-900').first();
-    await expect(myQrCard).toBeVisible({ timeout: 10000 });
+  // Card styling moved to inline token styles (no .bg-gray-900 utility);
+  // assert the card affordances instead of a utility class.
+  test('should display personal QR code card', async ({ authPage: page }) => {
+    await expect(page.getByRole('heading', { name: 'QRIS Personal' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('qris-show-personal-button')).toBeVisible();
   });
 
-  test('should have show code button with hover effect', async ({ authPage: page }) => {
-    const showCodeButton = page.locator('button:has-text("Tampilkan Kode Saya")');
+  test('should toggle personal QR code visibility', async ({ authPage: page }) => {
+    const showCodeButton = page.getByTestId('qris-show-personal-button');
 
     await expect(showCodeButton).toBeVisible({ timeout: 10000 });
 
     await showCodeButton.click();
     await waitForAnimations(page);
 
-    await expect(showCodeButton).toBeVisible();
+    // Label flips to qris.hideCode while the code is shown.
+    await expect(page.getByRole('button', { name: /Sembunyikan Kode/ })).toBeVisible();
   });
 
   test('should display my QR code text correctly', async ({ authPage: page }) => {
@@ -172,7 +177,7 @@ test.describe('QRIS Flow - Security Information', () => {
 
   test('should display encryption security info', async ({ authPage: page }) => {
     await expect(page.getByText('Enkripsi RESP-V3')).toBeVisible();
-    await expect(page.getByText('Token dinamik di-hash per transaksi untuk keamanan maksimal')).toBeVisible();
+    await expect(page.getByText('Token dinamis di-hash per transaksi untuk keamanan maksimal.')).toBeVisible();
   });
 
   test('should display ASPI/BI compliance info', async ({ authPage: page }) => {
@@ -202,8 +207,7 @@ test.describe('QRIS Flow - Recent Transactions', () => {
   test('should have view all history button', async ({ authPage: page }) => {
     const viewAllButton = page.getByText('Lihat Semua');
     await expect(viewAllButton).toBeVisible({ timeout: 10000 });
-    // Check if button has the emerald color class (more flexible check)
-    await expect(viewAllButton).toHaveClass(/text-emerald/);
+    await expect(viewAllButton).toBeEnabled();
   });
 });
 
@@ -214,9 +218,11 @@ test.describe('QRIS Flow - Accessibility', () => {
   });
 
   test('should have proper heading hierarchy', async ({ authPage: page }) => {
+    // First h2 is the personal-QR card title (qris.personalQris);
+    // "Pembayaran QRIS" (qris.paymentLabel) only labels transaction rows.
     const h2 = page.locator('h2').first();
     await expect(h2).toBeVisible({ timeout: 10000 });
-    await expect(h2).toContainText('Pembayaran QRIS', { timeout: 5000 });
+    await expect(h2).toContainText('QRIS Personal', { timeout: 5000 });
   });
 
   test('should support keyboard navigation', async ({ authPage: page }) => {
