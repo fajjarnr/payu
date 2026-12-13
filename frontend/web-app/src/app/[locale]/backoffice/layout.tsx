@@ -450,6 +450,7 @@ export default function BackofficeLayout({
               />
               <Avatar
                 size={36}
+                aria-hidden="true"
                 style={{
                   background: BRAND_PANEL_BG,
                   color: LIME_ACCENT,

@@ -287,7 +287,7 @@ export default function TransactionsPage() {
             ],
           }}
         >
-          <Button type="text" shape="circle" style={{ minWidth: 44, minHeight: 44, borderRadius: 12 }} icon={<MoreHorizontal style={{ width: 16, height: 16 }} />} aria-label={t('transactionOptionsAria')} />
+          <Button type="text" shape="circle" style={{ minWidth: 44, minHeight: 44, borderRadius: 12 }} icon={<MoreHorizontal style={{ width: 16, height: 16 }} />} aria-label={`${t('transactionOptionsAria')}${transaction.description ? ` ${transaction.description}` : ''}`} />
         </Dropdown>
       ),
     },

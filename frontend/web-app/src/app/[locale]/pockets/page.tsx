@@ -709,7 +709,7 @@ export default function PocketsPage() {
                           >
                             <Button
                               type="text"
-                              aria-label={t("pocketOptions")}
+                              aria-label={`${t("pocketOptions")} ${pocket.name}`}
                               icon={<MoreVertical />}
                               style={{ minWidth: 44, minHeight: 44 }}
                             />
