@@ -128,13 +128,23 @@ public class LoanManagementService implements LoanManagementUseCase {
         if (loan.getUserId() == null) {
             throw new IllegalArgumentException("Loan has no repayment account: " + loan.getId());
         }
-        // LENDING-PAYLATER-IDENTITY-001: wallet-service keys wallets by account
-        // UUID, loans by KC subject. Resolve BEFORE the payment row is saved
-        // and OUTSIDE the wallet try/catch below, so resolution failure rolls
-        // back cleanly for idempotent retry instead of RECONCILIATION_REQUIRED.
-        // Scheduler retries have no SecurityContext and cannot resolve yet —
-        // follow-up: persist accountId snapshot at loan creation.
-        UUID walletAccountId = accountGrpcClient.resolveAccountId(loan.getUserId().toString());
+        // LENDING-PAYLATER-IDENTITY-001 + LENDING-ACCOUNTID-SNAPSHOT-001:
+        // wallet-service keys wallets by account UUID, loans by KC subject.
+        // Snapshot-first: a previously resolved accountId is reused without
+        // a gRPC call, which is what makes scheduler retries (no
+        // SecurityContext) able to move money at all. On first resolution
+        // the snapshot is backfilled with an explicit early save — before
+        // the payment row and outside the wallet try/catch, so resolution
+        // failure rolls back cleanly and the backfill commits even when the
+        // wallet leg lands in RECONCILIATION_REQUIRED (noRollbackFor on this
+        // method; the scheduler loop catch inside the outer tx likewise).
+        UUID walletAccountId = loan.getAccountId();
+        if (walletAccountId == null) {
+            walletAccountId = accountGrpcClient.resolveAccountId(loan.getUserId().toString());
+            loan.setAccountId(walletAccountId);
+            loan.setUpdatedAt(LocalDateTime.now());
+            loanPersistencePort.save(loan);
+        }
 
         BigDecimal newPaidAmount = totalPaid.add(amount);
         BigDecimal principalApplied = principalApplied(schedule, totalPaid, newPaidAmount);

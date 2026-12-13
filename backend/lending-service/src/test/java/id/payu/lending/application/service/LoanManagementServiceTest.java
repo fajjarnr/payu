@@ -494,6 +494,130 @@ class LoanManagementServiceTest {
             verify(walletPaymentPort, times(2)).collectRepayment(any(), any(), any(), any(), any(), any());
         }
 
+        @Test
+        @DisplayName("should skip account resolution when loan carries account snapshot")
+        void shouldSkipResolutionWhenSnapshotPresent() {
+            UUID scheduleId = UUID.randomUUID();
+            RepaymentSchedule schedule = new RepaymentSchedule();
+            schedule.setId(scheduleId);
+            schedule.setLoanId(loanId);
+            schedule.setInstallmentAmount(new BigDecimal("1078000"));
+            schedule.setPrincipalAmount(new BigDecimal("1000000"));
+            schedule.setInterestAmount(new BigDecimal("78000"));
+            schedule.setStatus(RepaymentStatus.PENDING);
+            schedule.setPaidAmount(BigDecimal.ZERO);
+
+            testLoan.setAccountId(accountId);
+            lenient().when(accountGrpcClient.resolveAccountId(anyString()))
+                    .thenThrow(new IllegalStateException("no SecurityContext token"));
+
+            when(repaymentSchedulePersistencePort.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
+            when(repaymentSchedulePersistencePort.save(any(RepaymentSchedule.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(loanPersistencePort.findById(loanId)).thenReturn(Optional.of(testLoan));
+            when(repaymentPaymentPersistencePort.findByIdempotencyKey(any())).thenReturn(Optional.empty());
+            when(repaymentPaymentPersistencePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(walletPaymentPort.collectRepayment(any(), any(), any(), any(), any(), any())).thenReturn("wallet-snap");
+
+            RepaymentSchedule result = loanManagementService.processRepayment(
+                    scheduleId, new BigDecimal("1078000"), "snapshot-key");
+
+            assertThat(result.getStatus()).isEqualTo(RepaymentStatus.FULLY_PAID);
+            verify(accountGrpcClient, never()).resolveAccountId(anyString());
+            verify(walletPaymentPort).collectRepayment(eq(loanId), eq(accountId), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("should resolve once and backfill loan snapshot before wallet collection")
+        void shouldBackfillSnapshotBeforeWalletCall() {
+            UUID scheduleId = UUID.randomUUID();
+            RepaymentSchedule schedule = new RepaymentSchedule();
+            schedule.setId(scheduleId);
+            schedule.setLoanId(loanId);
+            schedule.setInstallmentAmount(new BigDecimal("1078000"));
+            schedule.setPrincipalAmount(new BigDecimal("1000000"));
+            schedule.setInterestAmount(new BigDecimal("78000"));
+            schedule.setStatus(RepaymentStatus.PENDING);
+            schedule.setPaidAmount(BigDecimal.ZERO);
+
+            when(repaymentSchedulePersistencePort.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
+            when(repaymentSchedulePersistencePort.save(any(RepaymentSchedule.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(loanPersistencePort.findById(loanId)).thenReturn(Optional.of(testLoan));
+            when(loanPersistencePort.save(any(Loan.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(repaymentPaymentPersistencePort.findByIdempotencyKey(any())).thenReturn(Optional.empty());
+            when(repaymentPaymentPersistencePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(walletPaymentPort.collectRepayment(any(), any(), any(), any(), any(), any())).thenReturn("wallet-backfill");
+
+            loanManagementService.processRepayment(scheduleId, new BigDecimal("1078000"), "backfill-key");
+
+            assertThat(testLoan.getAccountId()).isEqualTo(accountId);
+            org.mockito.InOrder inOrder = inOrder(loanPersistencePort, walletPaymentPort);
+            inOrder.verify(loanPersistencePort).save(argThat(loan -> accountId.equals(loan.getAccountId())));
+            inOrder.verify(walletPaymentPort).collectRepayment(eq(loanId), eq(accountId), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("should backfill snapshot even when installment is interest-only")
+        void shouldBackfillSnapshotOnInterestOnlyInstallment() {
+            UUID scheduleId = UUID.randomUUID();
+            RepaymentSchedule schedule = new RepaymentSchedule();
+            schedule.setId(scheduleId);
+            schedule.setLoanId(loanId);
+            // Installment entirely interest: principalApplied == 0, the late
+            // loan save (guarded by principalApplied > 0) never runs.
+            schedule.setInstallmentAmount(new BigDecimal("78000"));
+            schedule.setPrincipalAmount(BigDecimal.ZERO);
+            schedule.setInterestAmount(new BigDecimal("78000"));
+            schedule.setStatus(RepaymentStatus.PENDING);
+            schedule.setPaidAmount(BigDecimal.ZERO);
+
+            when(repaymentSchedulePersistencePort.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
+            when(repaymentSchedulePersistencePort.save(any(RepaymentSchedule.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(loanPersistencePort.findById(loanId)).thenReturn(Optional.of(testLoan));
+            when(loanPersistencePort.save(any(Loan.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(repaymentPaymentPersistencePort.findByIdempotencyKey(any())).thenReturn(Optional.empty());
+            when(repaymentPaymentPersistencePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(walletPaymentPort.collectRepayment(any(), any(), any(), any(), any(), any())).thenReturn("wallet-interest");
+
+            loanManagementService.processRepayment(scheduleId, new BigDecimal("78000"), "interest-only-key");
+
+            assertThat(testLoan.getAccountId()).isEqualTo(accountId);
+            verify(loanPersistencePort, atLeastOnce()).save(argThat(loan -> accountId.equals(loan.getAccountId())));
+        }
+
+        @Test
+        @DisplayName("should complete scheduler reconciliation from snapshot without resolution")
+        void shouldReconcileFromSnapshotWithoutResolution() {
+            UUID scheduleId = UUID.randomUUID();
+            RepaymentSchedule schedule = new RepaymentSchedule();
+            schedule.setId(scheduleId);
+            schedule.setLoanId(loanId);
+            schedule.setInstallmentAmount(new BigDecimal("1078000"));
+            schedule.setPrincipalAmount(new BigDecimal("1000000"));
+            schedule.setInterestAmount(new BigDecimal("78000"));
+            schedule.setStatus(RepaymentStatus.PENDING);
+            schedule.setPaidAmount(BigDecimal.ZERO);
+
+            testLoan.setAccountId(accountId);
+            lenient().when(accountGrpcClient.resolveAccountId(anyString()))
+                    .thenThrow(new IllegalStateException("no SecurityContext token"));
+
+            RepaymentPayment pending = reconciliationPayment(scheduleId);
+            when(repaymentPaymentPersistencePort.findByStatusIn(any())).thenReturn(List.of(pending));
+            when(repaymentPaymentPersistencePort.findByIdempotencyKey("recover-key")).thenReturn(Optional.of(pending));
+            when(repaymentSchedulePersistencePort.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
+            when(repaymentSchedulePersistencePort.save(any(RepaymentSchedule.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(loanPersistencePort.findById(loanId)).thenReturn(Optional.of(testLoan));
+            when(repaymentPaymentPersistencePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(walletPaymentPort.collectRepayment(any(), any(), any(), any(), any(), any())).thenReturn("wallet-reconciled");
+
+            // Scheduler thread: no SecurityContext — resolution must not be consulted.
+            loanManagementService.reconcileRepayments();
+
+            assertThat(schedule.getStatus()).isEqualTo(RepaymentStatus.FULLY_PAID);
+            verify(accountGrpcClient, never()).resolveAccountId(anyString());
+            verify(walletPaymentPort).collectRepayment(eq(loanId), eq(accountId), any(), any(), any(), any());
+        }
+
         private RepaymentPayment reconciliationPayment(UUID scheduleId) {
             RepaymentPayment payment = new RepaymentPayment();
             payment.setId(UUID.randomUUID());

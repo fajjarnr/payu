@@ -64,11 +64,12 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
             }
         }
 
-        // LENDING-PAYLATER-IDENTITY-001: wallet-service keys wallets by account
-        // UUID; lending users are keyed by KC subject. Resolve AFTER the
-        // replay check (replays must survive account-service outages) and
-        // BEFORE locking/saving, so a resolution failure rolls back cleanly.
-        UUID walletAccountId = accountGrpcClient.resolveAccountId(userId.toString());
+        // LENDING-PAYLATER-IDENTITY-001 + LENDING-ACCOUNTID-SNAPSHOT-001:
+        // snapshot-first via peek-load (never the pessimistic lock — it must
+        // not be held across the gRPC resolve), else resolve BEFORE
+        // locking/saving so failure rolls back cleanly. The backfill folds
+        // into the existing save(payLater) below.
+        UUID walletAccountId = resolveWalletAccountId(userId);
 
         // PAYLATER-001: pessimistic write lock serializes concurrent purchases
         // so read-modify-write of usedCredit cannot lose updates.
@@ -85,6 +86,9 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
             throw new IllegalStateException("Insufficient PayLater credit limit");
         }
 
+        // Fold snapshot backfill into this existing save (no-op when already
+        // present; wallet-failure rollback re-resolves next call).
+        payLater.setAccountId(walletAccountId);
         payLater.setUsedCredit(newUsedCredit);
         payLater.setAvailableCredit(payLater.getCreditLimit().subtract(newUsedCredit));
         payLater.setUpdatedAt(LocalDateTime.now());
@@ -139,9 +143,10 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
             }
         }
 
-        // LENDING-PAYLATER-IDENTITY-001: see recordPurchase — resolve after
-        // replay check, before locking/saving.
-        UUID walletAccountId = accountGrpcClient.resolveAccountId(userId.toString());
+        // LENDING-PAYLATER-IDENTITY-001 + LENDING-ACCOUNTID-SNAPSHOT-001:
+        // see recordPurchase — snapshot-first peek, resolve after replay
+        // check and before locking/saving.
+        UUID walletAccountId = resolveWalletAccountId(userId);
 
         PayLater payLater = payLaterPersistencePort.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalArgumentException("PayLater account not found for user: " + userId));
@@ -152,6 +157,9 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
             throw new IllegalArgumentException("Payment amount exceeds used credit");
         }
 
+        // Fold snapshot backfill into this existing save (no-op when already
+        // present; wallet-failure rollback re-resolves next call).
+        payLater.setAccountId(walletAccountId);
         payLater.setUsedCredit(newUsedCredit);
         payLater.setAvailableCredit(payLater.getCreditLimit().subtract(newUsedCredit));
         payLater.setUpdatedAt(LocalDateTime.now());
@@ -193,6 +201,20 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
                 .orElseThrow(() -> new IllegalArgumentException("PayLater account not found for user: " + userId));
 
         return transactionPersistencePort.findByPayLaterAccountIdOrderByTransactionDateDesc(payLater.getId());
+    }
+
+    /**
+     * Snapshot-first wallet account resolution: a peek-load (no lock) reads
+     * the persisted snapshot; only when absent is account-service consulted.
+     * Peek-empty keeps today's precedence — resolve runs, then the lock-load
+     * below throws not-found exactly as before.
+     */
+    private UUID resolveWalletAccountId(UUID userId) {
+        java.util.Optional<PayLater> existing = payLaterPersistencePort.findByUserId(userId);
+        if (existing.isPresent() && existing.get().getAccountId() != null) {
+            return existing.get().getAccountId();
+        }
+        return accountGrpcClient.resolveAccountId(userId.toString());
     }
 
     private String generateExternalId() {

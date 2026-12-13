@@ -45,6 +45,7 @@ public class PayLaterPersistenceAdapter implements PayLaterPersistencePort {
         payLater.setId(entity.getId());
         payLater.setExternalId(entity.getExternalId());
         payLater.setUserId(entity.getUserId());
+        payLater.setAccountId(entity.getAccountId());
         payLater.setCreditLimit(entity.getCreditLimit());
         payLater.setUsedCredit(entity.getUsedCredit());
         payLater.setAvailableCredit(entity.getAvailableCredit());
@@ -67,6 +68,10 @@ public class PayLaterPersistenceAdapter implements PayLaterPersistencePort {
                                 "PayLater not found: " + payLater.getId()));
         entity.setExternalId(payLater.getExternalId());
         entity.setUserId(payLater.getUserId());
+        // Preserve-on-save (snapshot): see LoanPersistenceAdapter.
+        if (payLater.getAccountId() != null) {
+            entity.setAccountId(payLater.getAccountId());
+        }
         entity.setCreditLimit(payLater.getCreditLimit());
         entity.setUsedCredit(payLater.getUsedCredit());
         entity.setAvailableCredit(payLater.getAvailableCredit());

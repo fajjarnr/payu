@@ -53,6 +53,7 @@ public class LoanPersistenceAdapter implements LoanPersistencePort {
         loan.setId(entity.getId());
         loan.setExternalId(entity.getExternalId());
         loan.setUserId(entity.getUserId());
+        loan.setAccountId(entity.getAccountId());
         loan.setType(entity.getType());
         loan.setPrincipalAmount(entity.getPrincipalAmount());
         loan.setInterestRate(entity.getInterestRate());
@@ -75,6 +76,11 @@ public class LoanPersistenceAdapter implements LoanPersistencePort {
                         .orElseThrow(() -> new IllegalStateException("Loan not found: " + loan.getId()));
         entity.setExternalId(loan.getExternalId());
         entity.setUserId(loan.getUserId());
+        // Preserve-on-save (snapshot): a stale domain copy without the
+        // snapshot must never null the persisted account_id.
+        if (loan.getAccountId() != null) {
+            entity.setAccountId(loan.getAccountId());
+        }
         entity.setType(loan.getType());
         entity.setPrincipalAmount(loan.getPrincipalAmount());
         entity.setInterestRate(loan.getInterestRate());

@@ -1,5 +1,6 @@
 package id.payu.lending.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import java.math.BigDecimal;
@@ -11,6 +12,9 @@ public class PayLater {
     private UUID id;
     private String externalId;
     private UUID userId;
+    // Wallet account UUID snapshot (LENDING-ACCOUNTID-SNAPSHOT-001), see Loan.
+    @JsonIgnore
+    private UUID accountId;
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal creditLimit;
     @JsonSerialize(using = ToStringSerializer.class)
@@ -49,6 +53,14 @@ public class PayLater {
 
     public void setUserId(UUID userId) {
         this.userId = userId;
+    }
+
+    public UUID getAccountId() {
+        return accountId;
+    }
+
+    public void setAccountId(UUID accountId) {
+        this.accountId = accountId;
     }
 
     public BigDecimal getCreditLimit() {

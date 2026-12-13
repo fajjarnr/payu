@@ -1,5 +1,6 @@
 package id.payu.lending.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import java.math.BigDecimal;
@@ -12,6 +13,12 @@ public class Loan {
     private UUID id;
     private String externalId;
     private UUID userId;
+    // Wallet account UUID snapshot (LENDING-ACCOUNTID-SNAPSHOT-001):
+    // resolved once from the authenticated context and persisted so
+    // scheduler retries can move money without a SecurityContext.
+    // Internal routing identifier — never exposed in API payloads.
+    @JsonIgnore
+    private UUID accountId;
     private LoanType type;
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal principalAmount;
@@ -53,6 +60,14 @@ public class Loan {
 
     public void setUserId(UUID userId) {
         this.userId = userId;
+    }
+
+    public UUID getAccountId() {
+        return accountId;
+    }
+
+    public void setAccountId(UUID accountId) {
+        this.accountId = accountId;
     }
 
     public LoanType getType() {

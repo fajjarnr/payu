@@ -26,6 +26,9 @@ public class LoanEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
+    @Column(name = "account_id")
+    private UUID accountId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "type", nullable = false)
     private id.payu.lending.domain.model.LoanType type;
@@ -94,6 +97,8 @@ public class LoanEntity {
     public void setExternalId(String externalId) { this.externalId = externalId; }
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
+    public UUID getAccountId() { return accountId; }
+    public void setAccountId(UUID accountId) { this.accountId = accountId; }
     public id.payu.lending.domain.model.LoanType getType() { return type; }
     public void setType(id.payu.lending.domain.model.LoanType type) { this.type = type; }
     public BigDecimal getPrincipalAmount() { return principalAmount; }

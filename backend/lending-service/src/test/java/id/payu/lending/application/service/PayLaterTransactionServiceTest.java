@@ -11,6 +11,7 @@ import id.payu.lending.domain.port.out.WalletPaymentPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -206,6 +207,72 @@ class PayLaterTransactionServiceTest {
 
         service().recordPayment(userId, new BigDecimal("50000"), "ext-pay-1");
 
+        verify(walletPaymentPort).collectRepayment(
+                any(), eq(accountId), eq(new BigDecimal("50000")), eq("IDR"), any(), any());
+    }
+
+    @Test
+    void recordPurchaseWithSnapshotSkipsResolution() {
+        payLater.setAccountId(accountId);
+        when(payLaterPersistencePort.findByUserId(userId)).thenReturn(Optional.of(payLater));
+        when(payLaterPersistencePort.findByUserIdForUpdate(userId)).thenReturn(Optional.of(payLater));
+        lenient().when(accountGrpcClient.resolveAccountId(any()))
+                .thenThrow(new IllegalStateException("no unique account for subject"));
+        when(transactionPersistencePort.save(any(PayLaterTransaction.class)))
+                .thenAnswer(inv -> {
+                    PayLaterTransaction t = inv.getArgument(0);
+                    t.setId(UUID.randomUUID());
+                    return t;
+                });
+        when(walletPaymentPort.creditAccount(any(), any(), any(), any(), any())).thenReturn("ledger-snap");
+
+        service().recordPurchase(userId, "merchant", new BigDecimal("50000"), "test", "ext-snap-1");
+
+        verify(accountGrpcClient, never()).resolveAccountId(any());
+        verify(walletPaymentPort).creditAccount(
+                eq(accountId.toString()), eq(new BigDecimal("50000")), eq("IDR"), any(), any());
+    }
+
+    @Test
+    void recordPurchaseWithoutSnapshotResolvesAndBackfillsIntoExistingSave() {
+        when(payLaterPersistencePort.findByUserId(userId)).thenReturn(Optional.of(payLater));
+        when(payLaterPersistencePort.findByUserIdForUpdate(userId)).thenReturn(Optional.of(payLater));
+        when(transactionPersistencePort.save(any(PayLaterTransaction.class)))
+                .thenAnswer(inv -> {
+                    PayLaterTransaction t = inv.getArgument(0);
+                    t.setId(UUID.randomUUID());
+                    return t;
+                });
+        when(walletPaymentPort.creditAccount(any(), any(), any(), any(), any())).thenReturn("ledger-backfill");
+
+        service().recordPurchase(userId, "merchant", new BigDecimal("50000"), "test", "ext-backfill-1");
+
+        ArgumentCaptor<PayLater> saved = ArgumentCaptor.forClass(PayLater.class);
+        verify(payLaterPersistencePort).save(saved.capture());
+        assertThat(saved.getValue().getAccountId()).isEqualTo(accountId);
+        verify(walletPaymentPort).creditAccount(
+                eq(accountId.toString()), eq(new BigDecimal("50000")), eq("IDR"), any(), any());
+    }
+
+    @Test
+    void recordPaymentWithSnapshotSkipsResolution() {
+        payLater.setAccountId(accountId);
+        when(payLaterPersistencePort.findByUserId(userId)).thenReturn(Optional.of(payLater));
+        when(payLaterPersistencePort.findByUserIdForUpdate(userId)).thenReturn(Optional.of(payLater));
+        lenient().when(accountGrpcClient.resolveAccountId(any()))
+                .thenThrow(new IllegalStateException("no unique account for subject"));
+        when(transactionPersistencePort.save(any(PayLaterTransaction.class)))
+                .thenAnswer(inv -> {
+                    PayLaterTransaction t = inv.getArgument(0);
+                    t.setId(UUID.randomUUID());
+                    return t;
+                });
+        when(walletPaymentPort.collectRepayment(any(), any(), any(), any(), any(), any()))
+                .thenReturn("ledger-pay-snap");
+
+        service().recordPayment(userId, new BigDecimal("50000"), "ext-pay-snap-1");
+
+        verify(accountGrpcClient, never()).resolveAccountId(any());
         verify(walletPaymentPort).collectRepayment(
                 any(), eq(accountId), eq(new BigDecimal("50000")), eq("IDR"), any(), any());
     }

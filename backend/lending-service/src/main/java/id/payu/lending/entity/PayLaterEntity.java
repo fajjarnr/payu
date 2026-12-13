@@ -24,6 +24,9 @@ public class PayLaterEntity {
     @Column(name = "user_id", unique = true, nullable = false)
     private UUID userId;
 
+    @Column(name = "account_id")
+    private UUID accountId;
+
     @Column(name = "credit_limit", nullable = false, precision = 19, scale = 4)
     private BigDecimal creditLimit; // AUDIT-042
 
@@ -73,6 +76,8 @@ public class PayLaterEntity {
     public void setExternalId(String externalId) { this.externalId = externalId; }
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
+    public UUID getAccountId() { return accountId; }
+    public void setAccountId(UUID accountId) { this.accountId = accountId; }
     public BigDecimal getCreditLimit() { return creditLimit; }
     public void setCreditLimit(BigDecimal creditLimit) { this.creditLimit = creditLimit; }
     public BigDecimal getUsedCredit() { return usedCredit; }
