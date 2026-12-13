@@ -124,12 +124,16 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
     await expect(button).toBeEnabled({ timeout: 15000 });
   });
 
+  // The sole step-1 back link renders in a Col lg={0}, hidden at lg and
+  // up; pin a mobile viewport so the visible affordance is asserted.
   test('should have back button to login', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
     const backButton = page.getByText('Kembali').first();
-    await expect(backButton).toBeVisible();
+    await expect(backButton).toBeVisible({ timeout: 15000 });
   });
 
   test('should navigate to login when clicking back', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.click('a:has-text("Kembali")');
     await expect(page).toHaveURL(/\/login$/);
   });
@@ -145,35 +149,38 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
   });
 
   test('should display 3-step progress tracker', async ({ page }) => {
-    // Stepper uses h-10 w-10 rounded-xl (not rounded-full)
-    const steps = page.locator('.h-10.w-10.rounded-xl');
+    // antd Steps items render .ant-steps-item inside the labelled nav.
+    const steps = page.locator('nav[aria-label="Registration Progress"] .ant-steps-item');
     await expect(steps).toHaveCount(3);
   });
 
   test('should have step 1 active initially', async ({ page }) => {
-    // Active step uses bg-background border-primary; completed uses bg-primary
-    const activeStep = page.locator('.h-10.w-10.rounded-xl.border-primary');
+    // current={step-1} = 0 on step 1: exactly one process-status item.
+    const activeStep = page.locator('nav[aria-label="Registration Progress"] .ant-steps-item-process');
     await expect(activeStep).toHaveCount(1);
   });
 
   test('should display step labels', async ({ page }) => {
-    await expect(page.getByText('Identitas').first()).toBeVisible();
-    await expect(page.getByText('Profil').first()).toBeVisible();
-    await expect(page.getByText('Selesai').first()).toBeVisible();
+    // auth.onboarding.steps labels: Verifikasi / Data diri / Selesai.
+    // Scoped to the stepper nav: an unscoped 'Verifikasi' first-match
+    // resolves to the hidden-on-mobile brand panel description.
+    const stepper = page.locator('nav[aria-label="Registration Progress"]');
+    await expect(stepper.getByText('Verifikasi')).toBeVisible({ timeout: 15000 });
+    await expect(stepper.getByText('Data diri')).toBeVisible({ timeout: 15000 });
+    await expect(stepper.getByText('Selesai')).toBeVisible({ timeout: 15000 });
   });
 
-  test('should have system footer text', async ({ page }) => {
-    await expect(page.getByText('Sistem Operasional')).toBeVisible();
-    await expect(page.getByText('v2.4.0')).toBeVisible();
-  });
+  // Deleted: 'should have system footer text'. Neither probe string
+  // ('Sistem Operasional', 'v2.4.0') exists in src/ or messages — the
+  // onboarding page renders no such footer text at any step.
 
   test('should be responsive on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/onboarding');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.getByText('Unggah e-KTP')).toBeVisible();
-    await expect(page.locator('.border-2.border-dashed')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: 'Ambil foto KTP' })).toBeVisible({ timeout: 15000 });
 
     await page.screenshot({
       path: 'e2e/screenshots/onboarding-step1-mobile.png',
