@@ -112,8 +112,8 @@ Yang sudah ada dan relevan untuk payment gateway:
 | `transaction-service` sharding       | Handle concurrent high-volume dari 5 partner (TokoBapak, Nobar, Dolan, Sinau, Maca) — kode ada (`ShardingConfig`/`ShardRouter`/V5) tetapi nonaktif default (`sharding.enabled=false`) |
 | `wallet-service` double-entry ledger | Audit-grade untuk reconciliation + escrow balance tracking                          |
 | `api-portal-service` sandbox         | Onboarding tim dev 5 partner project sebelum production                             |
-| `compliance-service` AML             | OJK requirement untuk payment processor                                             |
-| `auth-service` risk-based MFA        | Payment gateway handle uang orang lain — security tidak bisa dikurangi              |
+| `compliance-service` (regulatory audit reporting) | OJK requirement untuk payment processor — permukaan audit nyata (audit reports + GDPR data-access audit); AML screening tidak diimplementasikan di service ini (`AML` hanya label enum `ComplianceStandard`) |
+| `auth-service` (Keycloak-backed auth + PIN step-up) | Payment gateway handle uang orang lain — security tidak bisa dikurangi; risk-based MFA sebagai mekanisme login-time tidak diimplementasikan di `src/main` (path `/mfa/*` diizinkan tetapi tanpa handler; `RiskEvaluationService` hanya mencatat known-IP saat login sukses (pencatatan known-device dinonaktifkan — call-nya dikomentari mati)) |
 | `api-commons` `WebhookProcessor`     | **Inbound** webhook handling (dari bank, QRIS) — sudah bagus; outbound kini di partner-service (`WebhookDispatcherService` + `FinancialEventConsumer`, GAP-001) |
 | `api-commons` `RateLimitAspect`      | Rate limiting per endpoint — historis: BUG-BE-090 terverifikasi fixed (Lua script), BUG-BE-091 Won't Do/superseded IMP-005; kini fail-closed per-account key (LOGIN-004) |
 
@@ -204,7 +204,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 
 ### Phase 4: Dolan Integration ✅ COMPLETED
 
-- [x] ~~Implement GAP-011 — Split payment~~ ✅ Feb 26 — Multi-merchant split in `wallet-service`, 34 unit tests
+- [x] ~~Implement GAP-011 — Split payment~~ ✅ Feb 26 — Multi-merchant split in `wallet-service`
 - [x] ~~Implement GAP-010 — Multi-currency settlement (FX-aware)~~ ✅ Feb 28
 - [x] ~~Extend GAP-007 — Escrow untuk host payout~~ ✅ Feb 26 — Escrow supports buyer/seller/partner model
 - [x] ~~Extend GAP-009 — Partial refund~~ ✅ Feb 28 — `CreatePartialRefundRequest` in `dispute-service`

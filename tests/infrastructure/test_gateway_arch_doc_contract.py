@@ -283,6 +283,57 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "api-management"
                          / "3scale" / "payu-capabilities.yaml").is_file())
 
+    def _sudah_tepat_section(self):
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        start = text.index("Arsitektur yang Sudah Tepat")
+        return text[start:text.index("Target Integration Architecture", start)]
+
+    def test_sudah_tepat_auth_row_matches_mechanism(self):
+        # auth-service: Keycloak-backed auth + PIN step-up is the live
+        # mechanism; risk-based MFA exists only as permitted-but-unhandled
+        # paths and bookkeeping (no evaluateRisk, unused metric).
+        section = self._sudah_tepat_section()
+        self.assertIn("`auth-service` (Keycloak-backed auth + PIN step-up)", section)
+        self.assertNotIn("`auth-service` risk-based MFA", section)
+        auth_main = REPO_ROOT / "backend" / "auth-service" / "src" / "main" / "java"
+        step_up = next(auth_main.rglob("StepUpController.java"))
+        self.assertIn('"/internal/v1/auth/step-up"',
+                      step_up.read_text(encoding="utf-8", errors="ignore"))
+        risk = next(auth_main.rglob("RiskEvaluationService.java"))
+        risk_body = risk.read_text(encoding="utf-8", errors="ignore")
+        self.assertNotIn("evaluateRisk(", risk_body)
+        # Device recording is commented out; only known-IP recording is live.
+        device_lines = [l for l in risk_body.splitlines() if "addKnownDevice" in l]
+        self.assertTrue(device_lines, "addKnownDevice premise changed; recount")
+        self.assertTrue(all(l.lstrip().startswith("//") for l in device_lines),
+                        "known-device recording became active; auth row qualifier must be revisited")
+        self.assertIn("addKnownIp(context.ipAddress())", risk_body)
+        callers = [str(p.relative_to(REPO_ROOT)) for p in auth_main.rglob("*.java")
+                   if "recordMfaChallenge" in p.read_text(encoding="utf-8", errors="ignore")]
+        self.assertEqual(
+            ["backend/auth-service/src/main/java/id/payu/auth/application/metrics/BusinessMetrics.java"],
+            callers)
+
+    def test_sudah_tepat_compliance_row_matches_mechanism(self):
+        # compliance-service is regulatory audit reporting; AML is an enum
+        # label only, with no screening/watchlist/sanctions mechanism.
+        section = self._sudah_tepat_section()
+        self.assertNotIn("`compliance-service` AML", section)
+        self.assertIn("regulatory audit reporting", section)
+        compliance_main = (REPO_ROOT / "backend" / "compliance-service"
+                           / "src" / "main" / "java")
+        standard = next(compliance_main.rglob("ComplianceStandard.java"))
+        self.assertRegex(standard.read_text(encoding="utf-8", errors="ignore"),
+                         r"(?m)^\s*AML\b")
+        for controller in ("ComplianceAuditController.java", "GdprAuditController.java"):
+            self.assertTrue(next(compliance_main.rglob(controller)).is_file(), controller)
+
+    def test_phase4_has_no_rotting_unit_count(self):
+        # The GAP-011 "34 unit tests" figure is not reproducible under any
+        # stated counting rule today; drop it, add no replacement number.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        self.assertNotIn("34 unit tests", text)
+
     def test_ratelimit_row_no_longer_present_tense_bug(self):
         text = GATEWAY_ARCH.read_text(encoding="utf-8")
         start = text.index("Arsitektur yang Sudah Tepat")
