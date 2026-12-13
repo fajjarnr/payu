@@ -25,7 +25,6 @@ import { useTranslations } from "next-intl";
 import { BalanceResponse, WalletTransaction, Pocket } from "@/types";
 import api from "@/lib/api";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Link } from "@/lib/navigation";
 import { useAuthStore } from "@/stores";
 import {
   usePockets,
@@ -813,9 +812,7 @@ export default function PocketsPage() {
                   <Typography.Title level={2} style={{ marginBottom: 0 }}>
                     {t("nearestTargets")}
                   </Typography.Title>
-                  <Link href="/investments">
-                    <Button type="link">{t("managePortfolio")}</Button>
-                  </Link>
+                  <Button href="/investments" type="link">{t("managePortfolio")}</Button>
                 </Flex>
 
                 <Row gutter={[16, 16]}>
@@ -1105,9 +1102,7 @@ export default function PocketsPage() {
                     />
                   )}
                   <div style={{ marginTop: "auto", paddingTop: 24 }}>
-                    <Link href="/statements">
-                      <Button block>{t("viewStatement")}</Button>
-                    </Link>
+                    <Button href="/statements" block>{t("viewStatement")}</Button>
                   </div>
                 </Card>
               </Space>
@@ -1386,11 +1381,9 @@ export default function PocketsPage() {
                   {t("wealthDescription")}
                 </Typography.Text>
               </Space>
-              <Link href="/investments">
-                <Button type="primary" size="large">
-                  {t("exploreMarketplace")}
-                </Button>
-              </Link>
+              <Button href="/investments" type="primary" size="large">
+                {t("exploreMarketplace")}
+              </Button>
             </Flex>
           </Card>
         </Space>

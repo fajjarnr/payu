@@ -437,6 +437,7 @@ export default function BackofficeLayout({
               <ThemeToggle />
               <Button
                 type="text"
+                href="/notifications"
                 icon={
                   <Bell
                     style={{

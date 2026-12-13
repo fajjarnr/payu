@@ -15,7 +15,6 @@ import {
   CheckCircle2,
 } from '@/components/icons';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/lib/navigation';
 import { Alert, Button, Card, Col, Empty, Input, Modal, Row, Select, Space, Switch, Tag, Typography, theme } from 'antd';
 import {
   useScheduledTransfers,
@@ -256,11 +255,9 @@ export default function ScheduledTransfersPage() {
           title={t("title")}
           subtitle={t("subtitle")}
           actions={
-            <Link href="/transfer">
-              <Button type="primary" size="small">
-                <Plus style={{ marginRight: 8 }} /> {t('newSchedule')}
-              </Button>
-            </Link>
+            <Button href="/transfer" type="primary" size="small">
+              <Plus style={{ marginRight: 8 }} /> {t('newSchedule')}
+            </Button>
           }
         />
         <Row gutter={[16, 16]}>
@@ -315,9 +312,7 @@ export default function ScheduledTransfersPage() {
                   description={
                     <Space orientation="vertical" size={8}>
                       <Text type="secondary">{t('emptyTitle')}</Text>
-                      <Link href="/transfer">
-                        <Button type="primary" size="small">{t('emptyAction')}</Button>
-                      </Link>
+                      <Button href="/transfer" type="primary" size="small">{t('emptyAction')}</Button>
                     </Space>
                   }
                 />

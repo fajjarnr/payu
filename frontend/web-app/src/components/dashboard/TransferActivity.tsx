@@ -227,12 +227,9 @@ export default function TransferActivity({
             <Row gutter={[16, 16]}>
               {QUICK_CATEGORIES.map((item) => (
                 <Col span={6} key={item.id}>
-                  <Link
+                  <Button
                     href={item.href}
                     data-testid={`quick-transfer-category-${item.id}`}
-                    style={{ display: "block" }}
-                  >
-                  <Button
                     type="text"
                     style={{ height: "auto", width: "100%", padding: 8, minHeight: 44 }}
                   >
@@ -267,7 +264,6 @@ export default function TransferActivity({
                       </Text>
                     </Space>
                   </Button>
-                  </Link>
                 </Col>
               ))}
             </Row>

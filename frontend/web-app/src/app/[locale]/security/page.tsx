@@ -4,7 +4,6 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
 import PageHeader from "@/components/PageHeader";
-import { Link } from "@/lib/navigation";
 import {
   ShieldCheck,
   Monitor,
@@ -230,13 +229,14 @@ export default function SecurityPage() {
                     {t("hardwareEncryption")}
                   </Text>
                 </div>
-                <a
+                <Button
                   href="https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu/account/#/security/signingin"
                   target="_blank"
                   rel="noreferrer"
+                  size="small"
                 >
-                  <Button size="small">{t("setupSsoAuthenticator")}</Button>
-                </a>
+                  {t("setupSsoAuthenticator")}
+                </Button>
               </div>
             </Card>
           </Col>
@@ -316,20 +316,19 @@ export default function SecurityPage() {
                 </Space>
               </Col>
               <Col xs={24} lg={8}>
-                <Link href="/support">
-                  <Button
-                    block
-                    style={{
-                      height: 56,
-                      backgroundColor: "var(--ant-color-bg-container)",
-                      color: "var(--ant-color-error)",
-                      borderColor: "transparent",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {t("contactEmergencySupport")}
-                  </Button>
-                </Link>
+                <Button
+                  href="/support"
+                  block
+                  style={{
+                    height: 56,
+                    backgroundColor: "var(--ant-color-bg-container)",
+                    color: "var(--ant-color-error)",
+                    borderColor: "transparent",
+                    fontWeight: 600,
+                  }}
+                >
+                  {t("contactEmergencySupport")}
+                </Button>
               </Col>
             </Row>
           </div>
