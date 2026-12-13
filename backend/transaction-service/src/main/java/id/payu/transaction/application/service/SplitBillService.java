@@ -86,6 +86,7 @@ public class SplitBillService implements SplitBillUseCase {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public SplitBillResponse getSplitBill(UUID splitBillId) {
         SplitBillEntity splitBill = persistencePort.findById(splitBillId)
                 .orElseThrow(() -> new IllegalArgumentException("Split bill not found"));
@@ -95,6 +96,7 @@ public class SplitBillService implements SplitBillUseCase {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SplitBillEntity> getAccountSplitBills(UUID accountId, int page, int size) {
         return persistencePort.findByCreatorAccountId(accountId, page, size).stream()
                 .peek(bill -> bill.setParticipants(

@@ -139,7 +139,11 @@ public class TransactionPersistenceAdapter implements TransactionPersistencePort
         return transactionJpaRepository.countByAccountId(accountId);
     }
 
+    // RLS-DECLARED-QUERY-TX-001: only production callers are the non-transactional
+    // gRPC GetByReference/ExistsByReference paths; without this tx the declared
+    // query runs in autocommit, SET LOCAL is skipped, and FORCE RLS returns empty.
     @Override
+    @Transactional(readOnly = true)
     public List<TransactionEntity> findByReferenceNumber(String referenceNumber) {
         if (shardingConfig.isEnabled()) {
             log.debug("Finding transactions by reference number {}", referenceNumber);
@@ -156,6 +160,7 @@ public class TransactionPersistenceAdapter implements TransactionPersistencePort
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<TransactionEntity> findByIdempotencyKey(String idempotencyKey) {
         if (shardingConfig.isEnabled()) {
             log.debug("Finding transactions by idempotency key {}", idempotencyKey);
@@ -178,6 +183,7 @@ public class TransactionPersistenceAdapter implements TransactionPersistencePort
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TransactionEntity> findPendingOlderThan(Instant cutoff) {
         return transactionJpaRepository.findByStatusAndCreatedAtBefore(id.payu.transaction.domain.model.TransactionStatus.PENDING, cutoff);
     }

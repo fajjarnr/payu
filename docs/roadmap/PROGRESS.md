@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Slice transaction fleet RLS selesai + failover CNPG manual (2026-12-13)
+
+- **Slice ketiga RLS-DECLARED-QUERY-TX-001 ter-deploy `transaction-service:1.18.159`** (dari 1.18.158): bacaan referensi/idempotency gRPC, sweep scheduler SYSTEM + tenant per-baris, archival nightly end-to-end, getters split-bill/scheduled readOnly. Empat bug laten archival terangkat dan diperbaiki (L-771). Bukti: IT baru 11/11 + unit terkait 24/24 hijau; pod Ready, readiness UP, web `/id` 200.
+- **Insiden infra saat deploy**: primary CNPG `payu-database-1` crashloop "Not enough disk space" (exit 4 instance-manager; PVC 20Gi terikat normal, replica disk 2–7% — akar penyebab pada lapis instance-manager/volume belum terisolasi). Lease terlepas tanpa promosi otomatis; penghapusan pod primary yang crashloop memicu promosi `payu-database-2` (replay 2/6F000000 > posisi lease 2/6C00C420). Cluster `Waiting for instances active` (READY 2/3) selama database-1 rejoin sebagai replica — pantau sebagai residu infra, bukan regresi slice. Push image membutuhkan route registry (`default-route-…`) karena host tak menyelesaikan nama `.svc`.
+- **Tidak ter-deploy**: namespace `payu` (gate bootstrap prod eksternal tetap); kredensial smoke lama (password grant customer1) basi — verifikasi live bertumpu pada IT + readiness antar-pod, probe terautentikasi menyusul resep baru.
+
 ## Sinkronisasi docs — status kanonik (2026-12-10)
 
 - **Cakupan**: header `TODOS.md` (Last Release v1.18.150, backlog aktif aktual, baris PLAT-DRIFT), header + readiness matrix + versi framework (Java 25 / Spring Boot 4.1.0 / Quarkus 3.33.3) `SERVICES.md`, dan 21 baris tabel Implementation Status ADR yang berubah sejak audit Fase 0. Section historis bertanggal di file-file ini tidak diubah (arsip).

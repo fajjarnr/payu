@@ -1,5 +1,6 @@
 package id.payu.transaction.application.scheduler;
 
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.transaction.adapter.persistence.entity.TransactionEntity;
 import id.payu.transaction.domain.model.TransactionStatus;
 import id.payu.transaction.domain.model.TransactionType;
@@ -40,13 +41,26 @@ public class ReconciliationScheduler {
     @Scheduled(fixedDelay = 300000)
     public void reconcilePendingTransfers() {
         Instant cutoff = Instant.now().minus(5, ChronoUnit.MINUTES);
-        List<TransactionEntity> candidates = transactionPersistencePort.findPendingOlderThan(cutoff);
+        // RLS-DECLARED-QUERY-TX-001: scheduler thread has no request tenant;
+        // SYSTEM-scoped sweep read sees every tenant's pending rows, then
+        // each candidate is healed under its owning tenant (heal saves run
+        // in their own transactions and must bind the row tenant).
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<TransactionEntity> candidates;
+        try {
+            candidates = transactionPersistencePort.findPendingOlderThan(cutoff);
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
         if (candidates.isEmpty()) {
             log.debug("Reconciliation: no PENDING >5m candidates");
             return;
         }
         log.info("Reconciliation: found {} PENDING >5m candidates", candidates.size());
         for (TransactionEntity tx : candidates) {
+            TenantContext.setTenantId(tx.getTenantId());
             try {
                 String latest = transferStatusPort.getLatestTransactionStatus(tx.getReferenceNumber());
                 log.info("Reconciliation polling referenceNo={} railStatus={}", tx.getReferenceNumber(), latest);
@@ -58,7 +72,17 @@ public class ReconciliationScheduler {
                 }
             } catch (Exception e) {
                 log.warn("Reconciliation failed for {}: {}", tx.getReferenceNumber(), e.getMessage());
+            } finally {
+                restoreTenant(previous, previousExplicit);
             }
+        }
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
         }
     }
 

@@ -165,6 +165,7 @@ public class ScheduledTransferService implements ScheduledTransferUseCase {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ScheduledTransferEntity> getAccountScheduledTransfers(UUID accountId) {
         return persistencePort.findBySenderAccountId(accountId);
     }

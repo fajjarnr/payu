@@ -35,6 +35,7 @@ public class TransactionArchivalPersistenceAdapter implements TransactionArchiva
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TransactionEntity> findTransactionsToArchive(Instant beforeDate, int limit) {
         Pageable pageable = PageRequest.of(0, limit);
         return transactionArchiveJpaRepository.findTransactionsToArchive(beforeDate, pageable);
@@ -46,7 +47,15 @@ public class TransactionArchivalPersistenceAdapter implements TransactionArchiva
         if (archives.isEmpty()) {
             return;
         }
-        transactionArchiveJpaRepository.saveAll(archives);
+        // Retry safety: a prior run may have committed archives but failed
+        // the source delete; those ids are already archived — skip them
+        // instead of failing every subsequent batch on the PK.
+        List<TransactionArchiveEntity> pending = archives.stream()
+                .filter(a -> !transactionArchiveJpaRepository.existsById(a.getId()))
+                .toList();
+        if (!pending.isEmpty()) {
+            transactionArchiveJpaRepository.saveAll(pending);
+        }
     }
 
     @Override
@@ -56,7 +65,12 @@ public class TransactionArchivalPersistenceAdapter implements TransactionArchiva
             return;
         }
 
-        String sql = "DELETE FROM transactions WHERE id = ANY(?)";
+        // IN placeholders, not ANY(?): JdbcTemplate spreads an Object[]
+        // argument across parameters, so ANY(?) received one parameter
+        // per UUID ("column index out of range") and the delete always
+        // failed — archival aborted before counting any batch.
+        String placeholders = String.join(",", java.util.Collections.nCopies(transactionIds.size(), "?"));
+        String sql = "DELETE FROM transactions WHERE id IN (" + placeholders + ")";
         jdbcTemplate.update(sql, transactionIds.toArray());
     }
 
@@ -68,17 +82,20 @@ public class TransactionArchivalPersistenceAdapter implements TransactionArchiva
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countTransactionsToArchive(Instant beforeDate) {
         return transactionArchiveJpaRepository.countTransactionsToArchive(beforeDate);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TransactionArchiveEntity> findByAccountId(UUID accountId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         return transactionArchiveJpaRepository.findByAccountId(accountId, pageable);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TransactionArchiveEntity> findByBatchId(Long batchId) {
         return transactionArchiveJpaRepository.findByArchivedBatchId(batchId);
     }

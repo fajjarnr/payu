@@ -5,6 +5,7 @@ import id.payu.transaction.adapter.persistence.entity.ScheduledTransferEntity;
 import id.payu.transaction.domain.port.out.ScheduledTransferPersistencePort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -51,6 +52,7 @@ public class ScheduledTransferPersistenceAdapter implements ScheduledTransferPer
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ScheduledTransferEntity> findDueScheduledTransfers(Instant now) {
         return repository.findDueScheduledTransfers(now);
     }

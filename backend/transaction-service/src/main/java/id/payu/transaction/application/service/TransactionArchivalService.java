@@ -1,5 +1,6 @@
 package id.payu.transaction.application.service;
 
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.transaction.interfaces.dto.ArchivalResult;
 import id.payu.transaction.adapter.persistence.entity.TransactionEntity;
 import id.payu.transaction.adapter.persistence.entity.TransactionArchiveEntity;
@@ -50,6 +51,25 @@ public class TransactionArchivalService {
      * (Assuming the persistence port manages its own transactions for save/delete).
      */
     public ArchivalResult archiveOldTransactions() {
+        // RLS-DECLARED-QUERY-TX-001: nightly thread has no request tenant;
+        // the scan and per-batch writes run as SYSTEM (sanctioned RLS
+        // bypass) while archive rows carry their SOURCE tenant
+        // (convertToArchives) so partner archives stay tenant-visible.
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        try {
+            return doArchiveOldTransactions();
+        } finally {
+            if (previousExplicit) {
+                TenantContext.setTenantId(previous);
+            } else {
+                TenantContext.clear();
+            }
+        }
+    }
+
+    private ArchivalResult doArchiveOldTransactions() {
         if (!archivalEnabled) {
             log.info("TransactionEntity archival is disabled");
             return ArchivalResult.builder()
@@ -167,6 +187,9 @@ public class TransactionArchivalService {
                     .archivalReason("RETENTION_EXPIRED")
                     .archivedBatchId(batchId)
                     .build();
+            // Source tenant: the builder does not set it; a null tenant
+            // would be stamped from the (SYSTEM) nightly context.
+            archive.setTenantId(transaction.getTenantId());
             archives.add(archive);
         }
 

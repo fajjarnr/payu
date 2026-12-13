@@ -5,6 +5,8 @@ import id.payu.transaction.domain.model.*;
 import id.payu.security.multitenancy.TenantAware;
 import id.payu.security.multitenancy.TenantEntityListener;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -284,8 +286,10 @@ public class TransactionArchiveEntity {
 
 
 
+    // No @GeneratedValue: archival rows always carry the SOURCE transaction
+    // id (assigned identity). With a generator, Hibernate treated the
+    // assigned id as detached on both persist and merge paths.
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     /**
@@ -323,7 +327,8 @@ public class TransactionArchiveEntity {
     @Column(name = "failure_reason", length = 500)
     private String failureReason;
 
-    @Column(name = "metadata", columnDefinition = "TEXT")
+    @Column(name = "metadata", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
     private String metadata;
 
     @Column(name = "created_at", nullable = false)
