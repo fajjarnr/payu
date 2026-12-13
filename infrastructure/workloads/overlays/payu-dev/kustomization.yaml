@@ -300,6 +300,50 @@ patches:
                       secretKeyRef:
                         name: payu-keycloak-client-secrets
                         key: payu-web-client-secret
+  # WEB-OS-008 (mirror of overlays/payu-dev/web-app): without this env the
+  # BFF /api/ws-ticket route returns 500 TICKET_SECRET_MISSING on the root
+  # direct-apply path (analytics live-update dead; REST fallback only).
+  # Pinned by test_payu_dev_root_overlay_wires_webapp_ws_ticket_secret.
+  - target:
+      kind: Deployment
+      name: web-app
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: web-app
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: WS_TICKET_SECRET
+                    valueFrom:
+                      secretKeyRef:
+                        name: dev-env-secrets
+                        key: WS_TICKET_SECRET
+  # ROOT-OVERLAY-DRIFT-001 F5 (mirror of overlays/payu-dev/account-service):
+  # dev-only health visibility for canary evidence; dedicated patch (NOT
+  # the multi-service SPRINGDOC regex patch above).
+  # Pinned by
+  # test_payu_dev_root_overlay_wires_account_health_and_kyc_keycloak_url.
+  - target:
+      kind: Deployment
+      name: account-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: account-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS
+                    value: "always"
   - target:
       kind: Deployment
       name: web-app

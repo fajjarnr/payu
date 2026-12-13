@@ -59,6 +59,28 @@ patches:
                   secretKeyRef:
                     name: dev-env-secrets
                     key: WS_TICKET_SECRET
+  # kyc-service (Python): jwt_auth derives JWKS from KEYCLOAK_URL and
+  # fails closed without it (jwt_auth.py "KEYCLOAK_URL not configured"
+  # -> require_auth 401). Only the in-cluster JWKS URL is needed; the
+  # public issuer is not read by this service, so no OIDC_ISSUER here.
+  # Pinned via root render by
+  # test_payu_dev_root_overlay_wires_account_health_and_kyc_keycloak_url.
+  - target:
+      kind: Deployment
+      name: kyc-service
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: kyc-service
+      spec:
+        template:
+          spec:
+            containers:
+            - name: app
+              env:
+              - name: KEYCLOAK_URL
+                value: "http://payu-keycloak-service.payu-sso.svc.cluster.local:8080"
   - target:
       kind: Deployment
       name: backoffice-service

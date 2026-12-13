@@ -1654,6 +1654,56 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertEqual("payu-keycloak-client-secrets", ref["name"])
         self.assertEqual("payu-web-client-secret", ref["key"])
 
+    def _payu_dev_root_deployments(self) -> dict:
+        result = self.render("infrastructure/workloads/overlays/payu-dev")
+        self.assertEqual(0, result.returncode, result.stderr)
+        documents = [d for d in yaml.safe_load_all(result.stdout) if isinstance(d, dict)]
+        return {
+            d["metadata"]["name"]: d
+            for d in documents
+            if d.get("kind") == "Deployment"
+        }
+
+    def _deployment_env(self, deployments: dict, name: str) -> dict:
+        containers = deployments[name]["spec"]["template"]["spec"]["containers"]
+        return {e["name"]: e for e in containers[0].get("env", [])}
+
+    def test_payu_dev_root_overlay_wires_webapp_ws_ticket_secret(self) -> None:
+        # WEB-OS-008: the BFF ws-ticket route 500s without WS_TICKET_SECRET
+        # (route unit test pins the fail-closed branch). The per-service
+        # web-app overlay wires it from dev-env-secrets; the root
+        # direct-apply overlay must carry the same secretKeyRef (no
+        # plaintext value) or analytics live-update stays broken on dev.
+        env = self._deployment_env(
+            self._payu_dev_root_deployments(), "web-app"
+        )
+        self.assertIn("WS_TICKET_SECRET", env)
+        entry = env["WS_TICKET_SECRET"]
+        self.assertNotIn("value", entry)
+        ref = entry["valueFrom"]["secretKeyRef"]
+        self.assertEqual("dev-env-secrets", ref["name"])
+        self.assertEqual("WS_TICKET_SECRET", ref["key"])
+
+    def test_payu_dev_root_overlay_wires_account_health_and_kyc_keycloak_url(
+        self,
+    ) -> None:
+        # ROOT-OVERLAY-DRIFT-001 audit residuals that change runtime
+        # behavior on the root direct-apply path: account-service health
+        # details (per-service intent vs container-profile default) and
+        # kyc-service KEYCLOAK_URL (jwt_auth fails closed without it;
+        # missing on BOTH surfaces because dev-oidc had no kyc target).
+        deployments = self._payu_dev_root_deployments()
+        account_env = self._deployment_env(deployments, "account-service")
+        self.assertEqual(
+            "always",
+            account_env["MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS"]["value"],
+        )
+        kyc_env = self._deployment_env(deployments, "kyc-service")
+        self.assertEqual(
+            "http://payu-keycloak-service.payu-sso.svc.cluster.local:8080",
+            kyc_env["KEYCLOAK_URL"]["value"],
+        )
+
     def test_logging_bundle_contains_no_placeholder_storage(self) -> None:
         root = REPO_ROOT / "infrastructure/platform/observability/logging"
         kustomization = load_documents(root / "kustomization.yaml")[0]
