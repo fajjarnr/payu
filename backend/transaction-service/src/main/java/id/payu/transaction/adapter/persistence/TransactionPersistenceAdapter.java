@@ -77,7 +77,38 @@ public class TransactionPersistenceAdapter implements TransactionPersistencePort
         sort = sort.and(org.springframework.data.domain.Sort.by(
                 org.springframework.data.domain.Sort.Direction.DESC, "id"));
         Pageable pageable = PageRequest.of(page, size, sort);
-        return transactionJpaRepository.findByAccountIdFiltered(accountId, status, type, startDate, endDate, pageable);
+        return transactionJpaRepository
+                .findAll(filteredSpec(accountId, status, type, startDate, endDate), pageable)
+                .getContent();
+    }
+
+    /**
+     * Filter predicates are added only for non-null filters — never bind a
+     * nullable JPQL parameter ({@code (:p IS NULL OR ...)} binds an untyped
+     * NULL per occurrence, which PostgreSQL rejects with 42P18).
+     */
+    private org.springframework.data.jpa.domain.Specification<TransactionEntity> filteredSpec(
+            UUID accountId, TransactionStatus status, TransactionType type,
+            Instant startDate, Instant endDate) {
+        return (root, query, cb) -> {
+            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            predicates.add(cb.or(
+                    cb.equal(root.get("senderAccountId"), accountId),
+                    cb.equal(root.get("recipientAccountId"), accountId)));
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (type != null) {
+                predicates.add(cb.equal(root.get("type"), type));
+            }
+            if (startDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), startDate));
+            }
+            if (endDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), endDate));
+            }
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
     }
 
     @Override
@@ -86,7 +117,7 @@ public class TransactionPersistenceAdapter implements TransactionPersistencePort
         if (shardingConfig.isEnabled()) {
             log.debug("Counting filtered transactions for account {}", accountId);
         }
-        return transactionJpaRepository.countByAccountIdFiltered(accountId, status, type, startDate, endDate);
+        return transactionJpaRepository.count(filteredSpec(accountId, status, type, startDate, endDate));
     }
 
     @Override

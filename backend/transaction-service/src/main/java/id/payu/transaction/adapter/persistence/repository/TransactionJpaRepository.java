@@ -3,6 +3,7 @@ package id.payu.transaction.adapter.persistence.repository;
 import id.payu.transaction.adapter.persistence.entity.TransactionEntity;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -29,7 +30,8 @@ import id.payu.transaction.domain.model.TransactionType;
  * </ul>
  */
 @Repository
-public interface TransactionJpaRepository extends JpaRepository<TransactionEntity, UUID> {
+public interface TransactionJpaRepository extends JpaRepository<TransactionEntity, UUID>,
+        JpaSpecificationExecutor<TransactionEntity> {
 
     /**
      * Find transaction by unique reference number.
@@ -52,29 +54,12 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
     List<TransactionEntity> findByAccountId(@Param("accountId") UUID accountId,
                                        org.springframework.data.domain.Pageable pageable);
 
-    /**
-     * Filtered variant (loop 159): null params disable their predicate; date
-     * bounds inclusive. No ORDER BY — the Pageable sort governs (whitelisted
-     * by the query handler to createdAt/amountValue/status).
-     */
-    @Query("SELECT t FROM TransactionEntity t WHERE (t.senderAccountId = :accountId OR t.recipientAccountId = :accountId) "
-            + "AND (:status IS NULL OR t.status = :status) "
-            + "AND (:type IS NULL OR t.type = :type) "
-            + "AND (:startDate IS NULL OR t.createdAt >= :startDate) "
-            + "AND (:endDate IS NULL OR t.createdAt <= :endDate)")
-    List<TransactionEntity> findByAccountIdFiltered(@Param("accountId") UUID accountId,
-            @Param("status") TransactionStatus status, @Param("type") TransactionType type,
-            @Param("startDate") java.time.Instant startDate, @Param("endDate") java.time.Instant endDate,
-            org.springframework.data.domain.Pageable pageable);
-
-    @Query("SELECT COUNT(t) FROM TransactionEntity t WHERE (t.senderAccountId = :accountId OR t.recipientAccountId = :accountId) "
-            + "AND (:status IS NULL OR t.status = :status) "
-            + "AND (:type IS NULL OR t.type = :type) "
-            + "AND (:startDate IS NULL OR t.createdAt >= :startDate) "
-            + "AND (:endDate IS NULL OR t.createdAt <= :endDate)")
-    long countByAccountIdFiltered(@Param("accountId") UUID accountId,
-            @Param("status") TransactionStatus status, @Param("type") TransactionType type,
-            @Param("startDate") java.time.Instant startDate, @Param("endDate") java.time.Instant endDate);
+    // Filtered list/count (loop 159) moved to a JPA Specification built in
+    // TransactionPersistenceAdapter: the former (:param IS NULL OR ...)
+    // JPQL failed on PostgreSQL with 42P18 "could not determine data type
+    // of parameter $7" (live-proven 2026-12-13) because each nullable
+    // occurrence binds an untyped NULL. The specification only adds
+    // predicates for non-null filters, so no parameter is ever untyped.
 
     /**
      * Keyset cursor pagination for account transactions (ARCH-PAGE-001).

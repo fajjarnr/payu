@@ -56,9 +56,9 @@ test.describe('PayU E2E — full money journey (real)', () => {
     await page.waitForLoadState('domcontentloaded');
     // The file input is display:none; hydration must attach React's onChange
     // before setInputFiles or the upload silently no-ops (button stays
-    // disabled). Gate on the STEP title ("Identitas | ...") set by the
+    // disabled). Gate on the STEP title ("Verifikasi | ...") set by the
     // onboarding client effect — /PayU/ alone matches the SSR shell title.
-    await expect(page).toHaveTitle(/Identitas \| PayU/, { timeout: 15000 });
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
       'base64',
@@ -68,7 +68,7 @@ test.describe('PayU E2E — full money journey (real)', () => {
     await fileInput.setInputFiles({ name: 'ktp.png', mimeType: 'image/png', buffer: png });
     // setKtpFile is async React state — the continue button enables only
     // after the change event is processed. Never click a disabled button.
-    const continueButton = page.getByRole('button', { name: /Lanjut ke Profil Data/ });
+    const continueButton = page.getByRole('button', { name: /Lanjut verifikasi/ });
     await expect(continueButton).toBeEnabled({ timeout: 15000 });
     await continueButton.click();
     // The profile step renders after an async transition; wait for it before
@@ -104,7 +104,9 @@ test.describe('PayU E2E — full money journey (real)', () => {
     await authPage.locator('[data-testid="review-transfer-button"]').click();
     // The review view has no "Tinjau Transfer" title; it shows the amount summary
     await expect(authPage.getByText('Jumlah Transfer')).toBeVisible({ timeout: 10000 });
-    await expect(authPage.getByText(/Rp\s*10\.000/)).toBeVisible({ timeout: 10000 });
+    // Negative lookahead: /Rp\s*10\.000/ alone also substring-matches the
+    // balance header "Saldo: Rp 10.000.000" (strict-mode violation 2026-12-13).
+    await expect(authPage.getByText(/Rp\s*10\.000(?![\d.])/)).toBeVisible({ timeout: 10000 });
 
     const post = authPage.waitForResponse(
       (resp) => resp.url().includes('/api/v1/transactions/transfer') && resp.request().method() === 'POST',

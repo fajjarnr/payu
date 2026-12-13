@@ -18,15 +18,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 /**
- * Loop 159 delegation pins: filtered list/count pass every argument
- * through to the JPA repository; the list pin also proves the adapter
+ * Loop 159 delegation pins, retargeted 2026-12-13 to the Specification
+ * executor: filtered list/count pass a non-null specification plus the
+ * Pageable to the repository; the list pin also proves the adapter
  * appends deterministic tie-breakers (createdAt DESC, id DESC) after the
- * requested sort field. Sharding disabled so no partition logging
- * interferes.
+ * requested sort field. Specification predicate correctness itself is
+ * proven against real PostgreSQL by
+ * {@code TransactionFilteredQueryIntegrationTest} (mock delegation cannot
+ * see PG parameter-typing failures). Sharding disabled so no partition
+ * logging interferes.
  */
 @ExtendWith(MockitoExtension.class)
 class TransactionPersistenceAdapterFilteredTest {
@@ -51,19 +57,19 @@ class TransactionPersistenceAdapterFilteredTest {
                 Sort.by(Sort.Direction.ASC, "amountValue")
                         .and(Sort.by(Sort.Direction.DESC, "createdAt"))
                         .and(Sort.by(Sort.Direction.DESC, "id")));
-        when(transactionJpaRepository.findByAccountIdFiltered(
-                eq(ACCOUNT), eq(TransactionStatus.FAILED), eq(TransactionType.QRIS_PAYMENT),
-                eq(START), eq(END), eq(expectedPageable)))
-                .thenReturn(List.of(entity));
+        when(transactionJpaRepository.findAll(
+                org.mockito.ArgumentMatchers.<Specification<TransactionEntity>>any(),
+                eq(expectedPageable)))
+                .thenReturn(new PageImpl<>(List.of(entity)));
 
         var result = adapter.findByAccountIdFiltered(
                 ACCOUNT, TransactionStatus.FAILED, TransactionType.QRIS_PAYMENT, START, END,
                 1, 10, "amountValue", true);
 
         assertThat(result).containsExactly(entity);
-        verify(transactionJpaRepository).findByAccountIdFiltered(
-                eq(ACCOUNT), eq(TransactionStatus.FAILED), eq(TransactionType.QRIS_PAYMENT),
-                eq(START), eq(END), eq(expectedPageable));
+        var specCaptor = org.mockito.ArgumentCaptor.forClass(Specification.class);
+        verify(transactionJpaRepository).findAll(specCaptor.capture(), eq(expectedPageable));
+        assertThat(specCaptor.getValue()).isNotNull();
     }
 
     @Test
@@ -71,33 +77,30 @@ class TransactionPersistenceAdapterFilteredTest {
         var expectedPageable = PageRequest.of(0, 10,
                 Sort.by(Sort.Direction.DESC, "createdAt")
                         .and(Sort.by(Sort.Direction.DESC, "id")));
-        when(transactionJpaRepository.findByAccountIdFiltered(
-                eq(ACCOUNT), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(),
-                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(),
+        when(transactionJpaRepository.findAll(
+                org.mockito.ArgumentMatchers.<Specification<TransactionEntity>>any(),
                 eq(expectedPageable)))
-                .thenReturn(List.of());
+                .thenReturn(new PageImpl<>(List.of()));
 
         adapter.findByAccountIdFiltered(ACCOUNT, null, null, null, null, 0, 10, "createdAt", false);
 
-        verify(transactionJpaRepository).findByAccountIdFiltered(
-                eq(ACCOUNT), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(),
-                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(),
+        verify(transactionJpaRepository).findAll(
+                org.mockito.ArgumentMatchers.<Specification<TransactionEntity>>any(),
                 eq(expectedPageable));
     }
 
     @Test
     void countByAccountIdFilteredDelegatesAllArguments() {
-        when(transactionJpaRepository.countByAccountIdFiltered(
-                eq(ACCOUNT), eq(TransactionStatus.FAILED), eq(TransactionType.QRIS_PAYMENT),
-                eq(START), eq(END)))
+        when(transactionJpaRepository.count(
+                org.mockito.ArgumentMatchers.<Specification<TransactionEntity>>any()))
                 .thenReturn(7L);
 
         long count = adapter.countByAccountIdFiltered(
                 ACCOUNT, TransactionStatus.FAILED, TransactionType.QRIS_PAYMENT, START, END);
 
         assertThat(count).isEqualTo(7L);
-        verify(transactionJpaRepository).countByAccountIdFiltered(
-                eq(ACCOUNT), eq(TransactionStatus.FAILED), eq(TransactionType.QRIS_PAYMENT),
-                eq(START), eq(END));
+        var specCaptor = org.mockito.ArgumentCaptor.forClass(Specification.class);
+        verify(transactionJpaRepository).count(specCaptor.capture());
+        assertThat(specCaptor.getValue()).isNotNull();
     }
 }

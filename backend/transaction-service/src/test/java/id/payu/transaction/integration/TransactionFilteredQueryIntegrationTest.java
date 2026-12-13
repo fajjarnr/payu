@@ -7,6 +7,7 @@ import id.payu.transaction.adapter.persistence.repository.TransactionJpaReposito
 import id.payu.transaction.config.TestcontainersConfig;
 import id.payu.transaction.domain.model.TransactionStatus;
 import id.payu.transaction.domain.model.TransactionType;
+import id.payu.transaction.domain.port.out.TransactionPersistencePort;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Set;
@@ -19,18 +20,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * TXN-FILTERED-JPQL-SLICE-001 (loop 176): real PostgreSQL execution proof
- * for the loop-159 filtered JPQL ({@code findByAccountIdFiltered} /
- * {@code countByAccountIdFiltered}) — the {@code (:param IS NULL OR ...)}
- * pattern with nullable enum/Instant params is an execution-only risk
- * (PG null-parameter type inference) that mock-delegation tests cannot see.
+ * TXN-FILTERED-JPQL-SLICE-001: real PostgreSQL execution proof for the
+ * filtered account-transactions query, exercised through the persistence
+ * port (handler → adapter → Specification). History: the loop-176 version
+ * of this test targeted the {@code (:param IS NULL OR ...)} JPQL directly
+ * and was only ever compiled + skipped on dockerless hosts; first real
+ * execution (2026-12-13, rootful Podman Postgres 16) failed 7/7 with PG
+ * 42P18 "could not determine data type of parameter $7" — the same error
+ * the live payu-dev cluster served as HTTP 500. The JPQL was replaced by
+ * a JPA Specification that adds predicates only for non-null filters
+ * (no untyped NULL parameters); this test now pins that production path.
  * The all-null case is the dominant production caller shape.
  *
  * <p>Wiring mirrors {@code OutboxAtomicityIntegrationTest} (proven module
@@ -40,9 +44,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * default surefire exclusion applies. Dockerless hosts skip via
  * {@code disabledWithoutDocker} — execution proof requires a container
  * runtime, e.g.:
- * {@code DOCKER_HOST=unix:///run/user/1000/podman/podman.sock
+ * {@code DOCKER_HOST=tcp://127.0.0.1:23750
  * TESTCONTAINERS_RYUK_DISABLED=true mvn -f backend/pom.xml test
- * -pl :transaction-service -Dtest=TransactionJpaRepositoryFilteredIntegrationTest
+ * -pl :transaction-service -am
+ * -Dtest=TransactionFilteredQueryIntegrationTest
  * -Dtest.excluded.groups=} (7/7 green expected).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
@@ -50,8 +55,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Import(TestcontainersConfig.class)
 @Testcontainers(disabledWithoutDocker = true)
 @Tag("integration")
-@DisplayName("TXN-FILTERED-JPQL-SLICE-001 — filtered JPQL real PG execution")
-class TransactionJpaRepositoryFilteredIntegrationTest {
+@DisplayName("TXN-FILTERED-JPQL-SLICE-001 — filtered query real PG execution")
+class TransactionFilteredQueryIntegrationTest {
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
@@ -77,6 +82,9 @@ class TransactionJpaRepositoryFilteredIntegrationTest {
 
     @Autowired
     private TransactionJpaRepository repository;
+
+    @Autowired
+    private TransactionPersistencePort persistencePort;
 
     @BeforeEach
     void seed() {
@@ -112,9 +120,9 @@ class TransactionJpaRepositoryFilteredIntegrationTest {
 
     private void assertParity(Set<String> expected, TransactionStatus status, TransactionType type,
                               Instant start, Instant end) {
-        var page = PageRequest.of(0, 100, Sort.by(Sort.Direction.DESC, "createdAt"));
-        var rows = repository.findByAccountIdFiltered(ACCOUNT_A, status, type, start, end, page);
-        long count = repository.countByAccountIdFiltered(ACCOUNT_A, status, type, start, end);
+        var rows = persistencePort.findByAccountIdFiltered(
+                ACCOUNT_A, status, type, start, end, 0, 100, "createdAt", false);
+        long count = persistencePort.countByAccountIdFiltered(ACCOUNT_A, status, type, start, end);
         assertThat(refs(rows)).isEqualTo(expected);
         assertThat(count).isEqualTo(expected.size());
     }
