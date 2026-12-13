@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { SilentRefreshProvider } from '@/components/auth/SilentRefreshProvider';
 
 export const metadata: Metadata = {
-  title: "FX Exchange",
-  description: "Currency exchange with real-time rates. Convert between IDR, USD, EUR, SGD, JPY, GBP, AUD, and CNY.",
+  title: "Exchange | PayU Digital Banking",
+  description: "Konversi mata uang secara real-time. Tukar IDR, USD, EUR, SGD, JPY, GBP, AUD, dan CNY.",
   robots: {
     index: false,
     follow: false,

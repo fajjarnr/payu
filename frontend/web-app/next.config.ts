@@ -80,8 +80,10 @@ const nextConfig: NextConfig = {
             value: 'camera=(), microphone=(), geolocation=()'
           },
           {
+            // Deprecated auditor left off (MDN): '1; mode=block' can reopen
+            // XSS holes in legacy browsers; CSP above is the real control.
             key: 'X-XSS-Protection',
-            value: '1; mode=block'
+            value: '0'
           }
         ]
       }
