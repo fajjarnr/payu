@@ -115,6 +115,20 @@ class TenantInterceptorTest {
 
             assertThat(TenantContext.getTenantId()).isEqualTo(TenantContext.DEFAULT_TENANT_ID);
             assertThat(TenantContext.isSet()).isFalse();
+            // Restore must not manufacture an explicit-default context the
+            // caller never had (loop 187 audit residual).
+            assertThat(TenantContext.isExplicitlySet()).isFalse();
+        }
+
+        @Test
+        @DisplayName("explicit default previous tenant stays explicit after restore")
+        void explicitDefaultRestoredAsExplicit() {
+            TenantContext.setTenantId(TenantContext.DEFAULT_TENANT_ID);
+
+            interceptor.executeInTenant("tenant-b", () -> { });
+
+            assertThat(TenantContext.getTenantId()).isEqualTo(TenantContext.DEFAULT_TENANT_ID);
+            assertThat(TenantContext.isExplicitlySet()).isTrue();
         }
 
         @Test

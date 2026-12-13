@@ -46,30 +46,50 @@ class TenantContextTest {
         }
 
         @Test
-        @DisplayName("null tenant falls back to default")
+        @DisplayName("null tenant falls back to default and is not explicitly set")
         void nullFallsBackToDefault() {
             TenantContext.setTenantId(null);
             assertThat(TenantContext.getTenantId()).isEqualTo(TenantContext.DEFAULT_TENANT_ID);
             assertThat(TenantContext.isSet()).isFalse();
+            assertThat(TenantContext.isExplicitlySet()).isFalse();
         }
 
         @Test
-        @DisplayName("blank tenant falls back to default")
+        @DisplayName("blank tenant falls back to default and is not explicitly set")
         void blankFallsBackToDefault() {
             TenantContext.setTenantId("   ");
             assertThat(TenantContext.getTenantId()).isEqualTo(TenantContext.DEFAULT_TENANT_ID);
             assertThat(TenantContext.isSet()).isFalse();
+            assertThat(TenantContext.isExplicitlySet()).isFalse();
         }
 
         @Test
-        @DisplayName("explicit default tenant still reports not-set (pinned quirk, TENANT-DEFAULT-PREUPDATE-001)")
+        @DisplayName("explicit default tenant: isSet stays false but explicitly-set is true (TENANT-DEFAULT-PREUPDATE-001)")
         void explicitDefaultReportsNotSet() {
-            // Documented contract: isSet means "explicitly set (not default)".
-            // Consequence: TenantEntityListener @PreUpdate validation is
-            // skipped under explicit-default exactly as under unset.
+            // isSet keeps its documented contract ("set and not default") for
+            // existing consumers; isExplicitlySet tracks that a non-blank value
+            // was supplied, so the @PreUpdate guard can distinguish
+            // explicit-default from unset (background) context.
             TenantContext.setTenantId(TenantContext.DEFAULT_TENANT_ID);
             assertThat(TenantContext.getTenantId()).isEqualTo(TenantContext.DEFAULT_TENANT_ID);
             assertThat(TenantContext.isSet()).isFalse();
+            assertThat(TenantContext.isExplicitlySet()).isTrue();
+        }
+
+        @Test
+        @DisplayName("unset context is not explicitly set; explicit tenant is")
+        void explicitnessLifecycle() {
+            assertThat(TenantContext.isExplicitlySet()).isFalse();
+            TenantContext.setTenantId("tenant-a");
+            assertThat(TenantContext.isExplicitlySet()).isTrue();
+            TenantContext.clear();
+            assertThat(TenantContext.isExplicitlySet()).isFalse();
+            // Explicit -> null reset transition: null collapses to default
+            // and drops explicitness (audit residual, loop 187).
+            TenantContext.setTenantId("tenant-a");
+            TenantContext.setTenantId(null);
+            assertThat(TenantContext.getTenantId()).isEqualTo(TenantContext.DEFAULT_TENANT_ID);
+            assertThat(TenantContext.isExplicitlySet()).isFalse();
         }
 
         @Test

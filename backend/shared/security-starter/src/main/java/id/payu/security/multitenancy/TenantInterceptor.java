@@ -49,12 +49,16 @@ public class TenantInterceptor {
      */
     public void executeInTenant(String tenantId, Runnable task) {
         String previousTenant = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
         try {
             TenantContext.setTenantId(tenantId);
             enableTenantFilter();
             task.run();
         } finally {
-            if (previousTenant != null) {
+            // Restore explicitness too: restoring an unset context via
+            // setTenantId("default") would manufacture an explicit-default
+            // context the caller never had (loop 187 audit residual).
+            if (previousExplicit) {
                 TenantContext.setTenantId(previousTenant);
             } else {
                 TenantContext.clear();

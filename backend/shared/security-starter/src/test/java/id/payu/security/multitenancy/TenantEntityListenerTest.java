@@ -182,15 +182,29 @@ class TenantEntityListenerTest {
         }
 
         @Test
-        @DisplayName("unset context skips validation even on mismatch (incl. explicit default, TENANT-DEFAULT-PREUPDATE-001)")
+        @DisplayName("unset context skips validation even on mismatch (background bypass, TENANT-DEFAULT-PREUPDATE-001)")
         void unsetContextSkipsValidation() {
+            TenantContext.clear();
             TenantEntity entity = new TenantEntity();
             entity.setTenantId("tenant-b");
 
             assertThatCode(() -> listener.validateTenantOnUpdate(entity)).doesNotThrowAnyException();
+        }
 
+        @Test
+        @DisplayName("explicit default context validates: mismatch throws, matching default passes (TENANT-DEFAULT-PREUPDATE-001)")
+        void explicitDefaultValidates() {
             TenantContext.setTenantId(TenantContext.DEFAULT_TENANT_ID);
-            assertThatCode(() -> listener.validateTenantOnUpdate(entity)).doesNotThrowAnyException();
+
+            TenantEntity mismatched = new TenantEntity();
+            mismatched.setTenantId("tenant-b");
+            assertThatThrownBy(() -> listener.validateTenantOnUpdate(mismatched))
+                    .isInstanceOf(SecurityException.class)
+                    .hasMessage("Tenant mismatch: entity belongs to 'tenant-b' but current tenant is 'default'");
+
+            TenantEntity matching = new TenantEntity();
+            matching.setTenantId(TenantContext.DEFAULT_TENANT_ID);
+            assertThatCode(() -> listener.validateTenantOnUpdate(matching)).doesNotThrowAnyException();
         }
 
         @Test

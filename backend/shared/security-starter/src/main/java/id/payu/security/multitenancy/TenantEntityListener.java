@@ -68,7 +68,7 @@ public class TenantEntityListener {
             return;
         }
 
-        if (!TenantContext.isSet()) return;
+        if (!TenantContext.isExplicitlySet()) return;
 
         Field tenantField = findTenantField(entity.getClass());
         if (tenantField == null) return;
