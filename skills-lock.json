@@ -1,0 +1,208 @@
+{
+  "skills": {
+    "agent-owasp-compliance": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "fb9af4753613df63aa7507c85ee62dcaf9781b048a64a2f9e57d8a6cd8b8d5c6",
+      "skillPath": "skills/agent-owasp-compliance/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "argocd-gitops": {
+      "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
+      "computedHash": "d0193987d67b50fa906ae81c153d5d37e008f014134f41416359a8ccfacbfd61",
+      "skillPath": "devops/orchestration/argocd-gitops/SKILL.md",
+      "source": "BagelHole/DevOps-Security-Agent-Skills",
+      "sourceType": "github"
+    },
+    "chaos-engineer": {
+      "commit": "06f89ecb6b66044e720cc2d8c082546ee1c1e038",
+      "computedHash": "e2074513f6738a64b2835b0f25b5e3cb3e8c03cfac30c92e2ae32b6dc4b3f70b",
+      "skillPath": "plugin/skills/chaos-engineer/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "expo-dev-client": {
+      "commit": "6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f",
+      "computedHash": "e04d875eff8cbe80ff8179179eea3ed82865c9dbb9eb3172c831dcb4d94e632c",
+      "skillPath": "plugins/expo/skills/expo-dev-client/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "java-quarkus-development": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "51019d1d190b641d2e80a7a3a480c654beaa437ed3f27691c0ba5357442c38b5",
+      "skillPath": "java-quarkus-development/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "java-springboot": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "7a3a5343773c126e788966041eca919180e3347f01b66d5dea8dd9923cafd897",
+      "skillPath": "skills/java-springboot/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "java-testcontainers": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "9422e6aef4f4e8ae375e62e8539b6442c8cf0380d6ee4fd18fdfdb5f4d41e367",
+      "skillPath": "skills/java-testcontainers/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "kafka-configuration": {
+      "commit": "bf19b3c41423a81dd5c2870c407110df846b56b7",
+      "computedHash": "51651f1b96d7d450c8049fe6855999d8a064588d9d9320390f74c0b22b79ce5d",
+      "skillPath": "skills/kafka-configuration/SKILL.md",
+      "source": "Amplicode/spring-skills",
+      "sourceType": "github"
+    },
+    "kafka-development": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "07c03ea6b9415c567c0a88c802a6a0187495d6fa8abf63c9a68a8e9ad9ad19bb",
+      "skillPath": "kafka-development/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "kubernetes-specialist": {
+      "commit": "06f89ecb6b66044e720cc2d8c082546ee1c1e038",
+      "computedHash": "42f3fd2d0e153720668d2424b73e726493fcca4f991f0c9bf99a38514e90fae1",
+      "skillPath": "plugin/skills/kubernetes-specialist/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "migrate-spring-to-quarkus": {
+      "commit": "7f83499fcd910aa8972703fa6d6bda71f8d27616",
+      "computedHash": "0915456d449304d1a5540a500768569386a9414f6421459adf3b16aa02d48bc7",
+      "skillPath": "skills/migrate-spring-to-quarkus/SKILL.md",
+      "source": "quarkusio/skills",
+      "sourceType": "github"
+    },
+    "nextjs-app-router-patterns": {
+      "commit": "36715e2bc3094d584612ec4cf91d290bfb526ac8",
+      "computedHash": "39b84480d3a62355fd1199173dc70b97efe1daf6dbfae560cc7b85e127934a98",
+      "skillPath": "plugins/frontend-mobile-development/skills/nextjs-app-router-patterns/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "observability-and-instrumentation": {
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "3720071b84c8ee80bd5649dbc66da14a5a7b94262c672ca56bcb5b7480b463c4",
+      "skillPath": "skills/observability-and-instrumentation/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "owasp-top-10-testing": {
+      "commit": "0ac7e0ee646a00a29edbd771ef265141e39dc207",
+      "computedHash": "dc3518dd62ce6b048dad7a969adfe88ea8e4d8bb8fd9c8a1627b443c8a508996",
+      "skillPath": "skills/owasp-top-10-testing/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
+    },
+    "playwright-skill": {
+      "commit": "0560e624476a14b9e5de2a25ebc71a22cdc8a3fc",
+      "computedHash": "6df5991dcb229b17bb9926d8601533e96d14c38464074424ac29ebdf21c828fc",
+      "skillPath": "SKILL.md",
+      "source": "testdino-hq/playwright-skill",
+      "sourceType": "github"
+    },
+    "postgresql-code-review": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "a847ed08b9b1f786e9e7048e93a701f0fe20a92717d96b02b21b87301c8a4edf",
+      "skillPath": "skills/postgresql-code-review/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "postgresql-optimization": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "1a73e6ec361ca3841d488983c42ed41699c51904682cd0b0c6b8a2b8423eb9fe",
+      "skillPath": "skills/postgresql-optimization/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "postgresql-table-design": {
+      "commit": "36715e2bc3094d584612ec4cf91d290bfb526ac8",
+      "computedHash": "c2d9f4b5037b4320be0cc2489eeb287d3147477ae1f48b33f5f897e2c562ed06",
+      "skillPath": "plugins/database-design/skills/postgresql-table-design/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "quarkus-native-and-container": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "1f27512fb06ba7d0b5ea2fea34e8f929318b49f40a85fda57a6fe47bfb73cfa8",
+      "skillPath": "skills/quarkus-native-and-container/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "quarkus-patterns": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "c5d7d9c55407e47ac1b442462d7fc8a2d72eee1fea4efec91c45eea8e471431f",
+      "skillPath": "skills/quarkus-patterns/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "quarkus-security": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "0c02c5db9b3c5b812f6b716c0a668c75f4f7b2852816c253a09ccf30bd159109",
+      "skillPath": "skills/quarkus-security/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "quarkus-tdd": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "bd2c0bdd82e029a8848fac014a97581d98303bc6a45aa349559c1b1909c2d9db",
+      "skillPath": "skills/quarkus-tdd/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "quarkus-update": {
+      "commit": "7f83499fcd910aa8972703fa6d6bda71f8d27616",
+      "computedHash": "06b9d625ce4ebef2629f03d7a1c848f37647df2df7fec71398ec8c912245e43d",
+      "skillPath": "skills/quarkus-update/SKILL.md",
+      "source": "quarkusio/skills",
+      "sourceType": "github"
+    },
+    "quarkus-verification": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "dbcd371d00be8e7adb84deedc37cdfad1219f07df7449e814975cd01bd70d04f",
+      "skillPath": "skills/quarkus-verification/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "redis-core": {
+      "commit": "74708dab4b3f81a9845803c3f642a4f7d443af69",
+      "computedHash": "90a1693b597e61a3224a203661e26022f94d2c17cea1f659d826cd783aea34d5",
+      "skillPath": "skills/redis-core/SKILL.md",
+      "source": "redis/agent-skills",
+      "sourceType": "github"
+    },
+    "scaffold-quarkus-mcp-server": {
+      "commit": "7f83499fcd910aa8972703fa6d6bda71f8d27616",
+      "computedHash": "e8c4e2105922bdd7c82bd0e2159495e5138295927183129624b56ba47f4c669d",
+      "skillPath": "skills/scaffold-quarkus-mcp-server/SKILL.md",
+      "source": "quarkusio/skills",
+      "sourceType": "github"
+    },
+    "security-audit": {
+      "commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+      "computedHash": "8a2e0659c09343699f95adc83ce94ea6aa591031b1c05a4e7e858aabca4791a7",
+      "skillPath": "skills/security-audit/SKILL.md",
+      "source": "cloudflare/security-audit-skill",
+      "sourceType": "github"
+    },
+    "security-review": {
+      "commit": "c6bfe453920f579a497019f3b03e8adbf182c32d",
+      "computedHash": "4af8c6b37142b46cbbca40d5f5e6c505699b8785486a7306faf1b79dcce7ff47",
+      "skillPath": "skills/security-review/SKILL.md",
+      "source": "getsentry/skills",
+      "sourceType": "github"
+    },
+    "stride-threat-modeling": {
+      "commit": "b2b6b5200ee91a249816df209a0b89ff01ae450a",
+      "computedHash": "95d1eab16ffa6fae183b593cf1ab7fa8d5fe7ee2a7c189660aeba10cdf78022e",
+      "skillPath": "threat-modeling/stride-threat-modeling/SKILL.md",
+      "source": "securityskills/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
