@@ -1,4 +1,4 @@
-import { test, expect, E2E_PASSWORD } from './fixtures';
+import { test, expect } from './fixtures';
 
 test.describe('Login Flow', () => {
   test.beforeEach(async ({ page }) => {
@@ -8,8 +8,11 @@ test.describe('Login Flow', () => {
 
   test('should display login page correctly', async ({ page }) => {
     await expect(page).toHaveTitle(/PayU/);
-    await expect(page.getByText('Selamat Datang Kembali')).toBeVisible();
-    await expect(page.getByText('Masuk ke dashboard finansial Anda')).toBeVisible();
+    // Copy: messages/id.json -> auth.welcomeBack / auth.subtitle
+    await expect(page.getByText('Masuk ke PayU')).toBeVisible();
+    await expect(
+      page.getByText('Lanjutkan dari perangkat mana pun, data Anda tetap sinkron.'),
+    ).toBeVisible();
   });
 
   test('should have branding panel on desktop', async ({ page }, testInfo) => {
@@ -17,10 +20,11 @@ test.describe('Login Flow', () => {
     test.skip(testInfo.project.name === 'Mobile Chrome', 'branding panel is desktop-only');
     // The branding column is an AntD <Col> (a plain div) with no landmark role and
     // no aria-label — target the heading it renders instead of a CSS selector.
-    // Copy: messages/id.json -> auth.branding.title
+    // Copy: messages/id.json -> auth.loginBrandQuote; AuthShell renders
+    // the brand title as an h2 above the form h1.
     const brandingTitle = page.getByRole('heading', {
-      level: 1,
-      name: /Platform Perbankan Digital Masa Depan/,
+      level: 2,
+      name: /Uang Anda, tumbuh dengan tenang/,
     });
     await expect(brandingTitle).toBeVisible();
   });
@@ -32,13 +36,16 @@ test.describe('Login Flow', () => {
   });
 
   test('should have register link', async ({ page }) => {
-    const registerLink = page.getByText('Daftar Sekarang');
+    // Copy: messages/id.json -> auth.registerLink; next-intl Link
+    // locale-prefixes the href (/id/onboarding on the deployed route).
+    const registerLink = page.getByTestId('register-link');
     await expect(registerLink).toBeVisible();
-    await expect(registerLink).toHaveAttribute('href', '/onboarding');
+    await expect(registerLink).toHaveText(/Buka rekening/);
+    await expect(registerLink).toHaveAttribute('href', /\/id\/onboarding\/?$/);
   });
 
   test('should navigate to registration page', async ({ page }) => {
-    await page.click('text=Daftar Sekarang');
+    await page.getByTestId('register-link').click();
     await expect(page).toHaveURL(/\/onboarding/);
   });
 
@@ -47,7 +54,7 @@ test.describe('Login Flow', () => {
     await page.goto('/login');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.getByText('Selamat Datang Kembali')).toBeVisible();
+    await expect(page.getByText('Masuk ke PayU')).toBeVisible();
     await expect(page.getByTestId('login-submit-button')).toBeVisible();
 
     await page.screenshot({
@@ -59,20 +66,25 @@ test.describe('Login Flow', () => {
   test('should display security features on branding panel', async ({ page }, testInfo) => {
     // Same desktop-only branding column as above.
     test.skip(testInfo.project.name === 'Mobile Chrome', 'branding panel is desktop-only');
-    // Copy: messages/id.json -> auth.branding.tag / auth.branding.features.*
-    await expect(page.getByText('Kontrol Keamanan')).toBeVisible();
-    await expect(page.getByText('Enkripsi AES-GCM di database')).toBeVisible();
-    await expect(page.getByText('Audit akses & skor fraud otomatis')).toBeVisible();
-    await expect(page.getByText('Integrasi Pembayaran QRIS & BI-FAST')).toBeVisible();
+    // Copy: messages/id.json -> auth.features.* (passed to AuthShell by
+    // the login form; auth.branding.* is a different screen's variant).
+    await expect(page.getByText('Enkripsi end-to-end & biometrik')).toBeVisible();
+    await expect(page.getByText('Tanpa biaya admin bulanan')).toBeVisible();
+    await expect(page.getByText('Terdaftar dan diawasi OJK')).toBeVisible();
   });
 
-  test('should have "or" divider between sign-in and register link', async ({ page }) => {
-    await expect(page.getByText('Atau')).toBeVisible();
+  test('should show the secure-redirect note on the login form', async ({ page }) => {
+    // The login form has no "or" divider; the explanation of the IdP
+    // redirect (messages/id.json -> auth.oidcNote) sits between the
+    // sign-in button block and the register block in the source.
+    await expect(
+      page.getByText('Anda akan diarahkan ke penyedia identitas aman kami.'),
+    ).toBeVisible();
   });
 
   test('should have no account text with register link', async ({ page }) => {
-    await expect(page.getByText('Belum memiliki akun?')).toBeVisible();
-    await expect(page.getByText('Daftar Sekarang')).toBeVisible();
+    await expect(page.getByText('Belum punya akun?')).toBeVisible();
+    await expect(page.getByTestId('register-link')).toBeVisible();
   });
 });
 
@@ -111,30 +123,15 @@ test.describe('Login Flow - OIDC PKCE journey (LOGIN-003)', () => {
     await page.waitForURL('**/login?error=invalid_state**', { timeout: 10000 });
   });
 
-  test('real login lands on the dashboard with httpOnly cookies (LOGIN-001)', async ({ page }) => {
-    // Requires the local podman stack (Keycloak :8099, seeded realm). Seeded users have a
-    // temporary password, so the first login shows Keycloak's update-password page.
-    const newPassword = 'Dev-customer1-new-2026';
-    await page.goto('/login');
-    await page.click('[data-testid="login-submit-button"]');
-    await page.waitForURL('**/realms/payu/protocol/openid-connect/auth?**', { timeout: 15000 });
-
-    if (await page.getByRole('button', { name: 'Sign In' }).isVisible().catch(() => false)) {
-      await page.getByRole('textbox', { name: 'Username or email' }).fill('customer1');
-      await page.getByRole('textbox', { name: 'Password' }).fill(E2E_PASSWORD);
-      await page.getByRole('button', { name: 'Sign In' }).click();
-    }
-
-    // Handle the temporary-password update page if shown (fresh realm import).
-    const updatePassword = page.getByText(/Update Password|Perbarui Password/i);
-    if (await updatePassword.isVisible().catch(() => false)) {
-      await page.locator('#new-password').fill(newPassword);
-      await page.locator('#confirm-password').fill(newPassword);
-      await page.getByRole('button', { name: /Submit|Kirim/i }).click();
-    }
-
-    await page.waitForURL('**/dashboard', { timeout: 20000 });
-    const cookies = await page.context().cookies();
+  test('real login lands on the dashboard with httpOnly cookies (LOGIN-001)', async ({ authPage }) => {
+    // Login itself is the shared fixture (fixtures/index.ts): hydration
+    // wait, Keycloak form, and the temporary-password update page on a
+    // fresh realm. Credential state is environment, not test logic:
+    // fresh realm -> E2E_PASSWORD is the temp password and
+    // E2E_NEW_PASSWORD the rotated value; rotated realm -> E2E_PASSWORD
+    // is the rotated secret. A wrong credential must fail loudly here.
+    expect(authPage.url()).toContain('/dashboard');
+    const cookies = await authPage.context().cookies();
     const accessCookie = cookies.find((c) => c.name === 'accessToken');
     expect(accessCookie).toBeDefined();
     expect(accessCookie?.httpOnly).toBe(true);
@@ -147,21 +144,17 @@ test.describe('Login Flow - OIDC PKCE journey (LOGIN-003)', () => {
 });
 
 test.describe('Login Flow - Accessibility', () => {
-  test('should have proper heading hierarchy', async ({ page }, testInfo) => {
+  test('should expose the sign-in form heading as the primary heading', async ({ page }) => {
     await page.goto('/login');
     await page.waitForLoadState('domcontentloaded');
 
-    // Mobile hides the branding h1 (xs={0}); the form h2 "Selamat Datang
-    // Kembali" is the page heading there.
-    if (testInfo.project.name === 'Mobile Chrome') {
-      const h2 = page.locator('h2');
-      await expect(h2).toBeVisible();
-      await expect(h2).toContainText('Selamat Datang Kembali');
-      return;
-    }
-    const h1 = page.locator('h1');
+    // The form Title level={1} (auth.welcomeBack) is the only h1 and is
+    // visible at every viewport; the AuthShell brand title is an h2 in
+    // the column hidden on mobile. (DOM order puts that h2 before the
+    // h1 — a known a11y ordering issue, tracked outside this spec.)
+    const h1 = page.getByRole('heading', { level: 1 });
     await expect(h1).toBeVisible();
-    await expect(h1).toContainText('Platform Perbankan');
+    await expect(h1).toContainText('Masuk ke PayU');
   });
 
   test('should have keyboard navigation support', async ({ page }) => {
@@ -177,8 +170,11 @@ test.describe('Login Flow - Accessibility', () => {
     await signInButton.focus();
     await expect(signInButton).toBeFocused();
 
+    // DOM order after the button: forgot-password link, then register.
+    const forgotLink = page.getByRole('link', { name: /Lupa kata sandi/ });
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(150);
+    await expect(forgotLink).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(registerLink).toBeFocused();
   });
 });
