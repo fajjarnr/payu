@@ -163,7 +163,7 @@ export default function CampaignsPage() {
           <Button
             type="text"
             icon={<Copy style={{ fontSize: 16 }} />}
-            aria-label="Salin kampanye"
+            aria-label={`Salin kampanye ${cmp.name}`}
             onClick={() => handleCopy(cmp)}
           />
         </Flex>

@@ -566,20 +566,20 @@ export default function CMSPage() {
               <Button
                 type="text"
                 icon={<Eye style={{ fontSize: 16 }} />}
-                aria-label="Lihat detail"
+                aria-label={`Lihat detail ${item.title}`}
                 onClick={() => handleViewDetail(item)}
               />
             )}
             <Button
               type="text"
               icon={<Edit style={{ fontSize: 16 }} />}
-              aria-label="Edit konten"
+              aria-label={`Edit konten ${item.title}`}
               onClick={() => openEditModal(item)}
             />
             <Button
               type="text"
               icon={<Trash2 style={{ fontSize: 16 }} />}
-              aria-label="Hapus konten"
+              aria-label={`Hapus konten ${item.title}`}
               onClick={() => handleDelete(item)}
             />
             <Dropdown
@@ -590,7 +590,7 @@ export default function CMSPage() {
               <Button
                 type="text"
                 icon={<MoreHorizontal style={{ fontSize: 16 }} />}
-                aria-label="Aksi lainnya"
+                aria-label={`Aksi lainnya untuk ${item.title}`}
               />
             </Dropdown>
           </Flex>
