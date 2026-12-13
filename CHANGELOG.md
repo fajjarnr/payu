@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Verifikasi IT RLS fleet — 2026-12-13)
+
+- **Seluruh 15 kelas IT FORCE RLS terverifikasi hijau** pada run grup integration eksplisit (wallet, billing, lending, support, security-starter, transaction, partner) — nol kegagalan, nol perubahan kode. Lesson L-797.
+
 ### Fixed (Koreksi mekanisme Redis & Queue TODOS — 2026-12-13)
 
 - **Sel velocity check dan API rate limiting kini menggambarkan mekanisme aktual**: velocity guard adalah Lua ZSET sliding window ADR-0030 (bukan INCR+EXPIRE); rate limiting gateway adalah Hot Rod sliding-window custom (bukan Bucket4j — hanya sebutan komentar). Javadoc `RateLimitFilter` yang masih mendeskripsikan desain Redis ZSET lama ditulis ulang mengikuti implementasi Hot Rod. Lesson L-796.
