@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Varians runtime declared-query terpecahkan; rejoin CNPG kini mentok di ArchiveWAL (2026-12-13)
+
+- **Misteri L-770 selesai**: differentiator account vs lending adalah `spring.datasource.hikari.auto-commit=false` pada container yml account (dikonfirmasi reviewer 0.92 + Context7 Hibernate): binder menembak pada statement pertama bila koneksi non-autocommit; assertion `provider_disables_autocommit` hanya kontrak pasangan transaksional, bukan penyebab. Inventaris: pool=false di account/dispute/fx/integration/product-catalog/promotion/transaction/wallet. Pinning fleet-wide ditolak (rollback senyap write non-tx di pool return). Lesson L-778.
+- **Residu CNPG database-1 berubah bentuk**: setelah ekspansi WAL 20Gi (L-777) guard low-disk lolos, tetapi rejoin kini gagal berulang di langkah ArchiveWAL instance-manager ("Error while calling ArchiveWAL, failing" + "Reconciler error" tiap 1–3 menit, PG tak pernah start; fase cluster berganti "Unable to create required cluster objects", READY tetap 2/3, primary database-2). Perbaikan butuh sesi admin: diagnosa destination archive WAL (barman object store di spec cluster), atau paksa instance segar via scale-down/up instances. Tercatat sebagai pekerjaan sesi berikutnya bersama deploy 1.18.161 yang masih tertunda token admin.
+
 ## PaymentExpiry redesign selesai di kode — deploy tertunda token admin; WAL CNPG diperbaiki (2026-12-13)
 
 - **PaymentExpiryScheduler Option B selesai + terverifikasi, BELUM ter-deploy**: IT baru 2/2 + unit 3/3 hijau, audit delta APPROVE 0.9. Deploy `transaction-service:1.18.161` BLOCKED: token oc admin/jay sandbox404 kedaluwarsa (Unauthorized di tengah sesi; tak ada `~/ocp/auth/kubeadmin-password` di host) — langkah berikutnya login ulang showroom lalu build+push via route registry + rollout + readiness probe. Kode dikomit apa adanya dengan status ini (L-777).

@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Investigasi varians runtime declared-query selesai — 2026-12-13)
+
+- **Misteri L-770 terpecahkan (docs/investigasi, tanpa perubahan kode)**: account-service mengikat tenant per-query tanpa tx Spring karena pool Hikari-nya `auto-commit=false` di `application-container.yml` (+ assertion `provider_disables_autocommit` sebagai kontrak pasangan); lending/billing/support memakai default autocommit=true sehingga binder melewati binding. Inventaris fleet 8 service berpool=false vs sisanya default. Pinning pool fleet-wide ditolak: write non-transaksional akan di-rollback senyap saat koneksi kembali ke pool — anotasi tx eksplisit tetap idiom aman. Lesson L-778.
+
 ### Fixed (PaymentExpiryScheduler per-row redesign — kode selesai, deploy tertunda token admin — 2026-12-13)
 
 - **Redesain batas tx PaymentExpiryScheduler selesai di kode (belum ter-deploy)**: kedua sweep terjadwal kehilangan @Transactional utuh yang mengikat tenant 'default' — transaksi kedaluwarsa milik partner tidak pernah ter-cancel dan saldonya tidak pernah ter-release, VA partner tidak pernah expire. Kini sweep dibaca SYSTEM via adapter readOnly, lalu tiap baris diproses dalam TransactionTemplate sendiri di bawah tenant pemiliknya (satu save per baris; event outbox atomik dengan save per baris; update kondisional VA IMP-2 utuh). Bukti: IT FORCE RLS baru 2/2 (baris partner ter-cancel/expire + release wallet terpanggil + baris masa-depan tak tersentuh) + unit test scheduler hijau dengan manager stub; audit delta APPROVE 0.9. **Deploy `transaction-service:1.18.161` tertunda**: token OAuth admin oc sandbox404 kedaluwarsa di tengah sesi dan tak ada file kredensial di host — butuh login ulang showroom, lalu build+push+rollout. Lesson L-777.
