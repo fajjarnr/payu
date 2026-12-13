@@ -6,6 +6,7 @@ import id.payu.lending.entity.RepaymentPaymentEntity;
 import id.payu.lending.repository.RepaymentPaymentRepository;
 import id.payu.security.multitenancy.TenantContext;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +35,9 @@ public class RepaymentPaymentPersistenceAdapter implements RepaymentPaymentPersi
     }
 
     @Override
+    // Declared query: caller (scheduler sweep) is non-transactional, so the
+    // readOnly tx is what binds app.tenant_id (SYSTEM under the sweep).
+    @Transactional(readOnly = true)
     public List<RepaymentPayment> findByStatusIn(List<id.payu.lending.domain.model.RepaymentPaymentStatus> statuses) {
         return repository.findByStatusIn(statuses).stream().map(this::toDomain).toList();
     }
@@ -56,6 +60,9 @@ public class RepaymentPaymentPersistenceAdapter implements RepaymentPaymentPersi
         target.setFailureReason(source.getFailureReason());
         target.setCreatedAt(source.getCreatedAt());
         target.setUpdatedAt(source.getUpdatedAt());
+        if (source.getTenantId() != null) {
+            target.setTenantId(source.getTenantId());
+        }
         return target;
     }
 
@@ -73,6 +80,7 @@ public class RepaymentPaymentPersistenceAdapter implements RepaymentPaymentPersi
         target.setFailureReason(source.getFailureReason());
         target.setCreatedAt(source.getCreatedAt());
         target.setUpdatedAt(source.getUpdatedAt());
+        target.setTenantId(source.getTenantId());
         return target;
     }
 }

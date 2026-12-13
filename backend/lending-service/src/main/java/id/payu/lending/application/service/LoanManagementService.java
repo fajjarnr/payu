@@ -13,6 +13,9 @@ import id.payu.lending.domain.port.out.RepaymentSchedulePersistencePort;
 import id.payu.lending.domain.port.out.WalletPaymentPort;
 import id.payu.lending.interfaces.dto.LoanRepaymentProcessedEvent;
 import id.payu.lending.exception.RepaymentProcessingException;
+import id.payu.security.multitenancy.TenantContext;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,19 +46,22 @@ public class LoanManagementService implements LoanManagementUseCase {
     private final WalletPaymentPort walletPaymentPort;
     private final LoanEventPublisherPort loanEventPublisherPort;
     private final id.payu.lending.adapter.client.AccountGrpcClient accountGrpcClient;
+    private final TransactionTemplate txTemplate;
 
     public LoanManagementService(LoanPersistencePort loanPersistencePort,
                                  RepaymentSchedulePersistencePort repaymentSchedulePersistencePort,
                                  RepaymentPaymentPersistencePort repaymentPaymentPersistencePort,
                                  WalletPaymentPort walletPaymentPort,
                                  LoanEventPublisherPort loanEventPublisherPort,
-                                 id.payu.lending.adapter.client.AccountGrpcClient accountGrpcClient) {
+                                 id.payu.lending.adapter.client.AccountGrpcClient accountGrpcClient,
+                                 PlatformTransactionManager transactionManager) {
         this.loanPersistencePort = loanPersistencePort;
         this.repaymentSchedulePersistencePort = repaymentSchedulePersistencePort;
         this.repaymentPaymentPersistencePort = repaymentPaymentPersistencePort;
         this.walletPaymentPort = walletPaymentPort;
         this.loanEventPublisherPort = loanEventPublisherPort;
         this.accountGrpcClient = accountGrpcClient;
+        this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
     @Override
@@ -113,6 +119,21 @@ public class LoanManagementService implements LoanManagementUseCase {
 
         RepaymentSchedule schedule = repaymentSchedulePersistencePort.findByIdForUpdate(repaymentScheduleId)
                 .orElseThrow(() -> new IllegalArgumentException("Repayment schedule not found: " + repaymentScheduleId));
+
+        // After-lock recheck (LENDING-RECONCILE-TENANT-001): a concurrent
+        // winner may have completed this idempotency key while this call
+        // waited for the schedule lock. Wallet dedupes by key, but lending
+        // would apply the amount a second time — return the locked schedule.
+        payment = repaymentPaymentPersistencePort.findByIdempotencyKey(idempotencyKey).orElse(payment);
+        if (payment != null) {
+            // Same payload contract as the pre-lock replay check: a winner
+            // that completed this key for a different schedule/amount must
+            // surface as a conflict, never as a silent false success.
+            validateIdempotencyReplay(payment, repaymentScheduleId, amount);
+        }
+        if (payment != null && payment.getStatus() == RepaymentPaymentStatus.COMPLETED) {
+            return schedule;
+        }
         if (schedule.getStatus() == RepaymentStatus.FULLY_PAID) {
             throw new IllegalStateException("Repayment already fully paid");
         }
@@ -219,16 +240,53 @@ public class LoanManagementService implements LoanManagementUseCase {
 
     @Scheduled(fixedDelayString = "${lending.repayment.reconciliation-interval-ms:60000}")
     @SchedulerLock(name = "LoanManagementService_reconcileRepayments", lockAtLeastFor = "PT1S", lockAtMostFor = "PT5M")
-    @Transactional
     public void reconcileRepayments() {
-        List<RepaymentPayment> pending = repaymentPaymentPersistencePort.findByStatusIn(
-                List.of(RepaymentPaymentStatus.RECONCILIATION_REQUIRED));
+        // LENDING-RECONCILE-TENANT-001 (billing Option B shape): no
+        // whole-method tx (it bound 'default' once and hid partner rows
+        // under FORCE RLS). SYSTEM-scoped snapshot read, then per-row
+        // template tx under the owning tenant with catch-continue.
+        // PROCESSING included: crash orphans heal here; the after-lock
+        // recheck in processRepayment prevents double-apply against a
+        // concurrent interactive completion.
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        List<RepaymentPayment> pending;
+        TenantContext.setTenantId("SYSTEM");
+        try {
+            pending = repaymentPaymentPersistencePort.findByStatusIn(List.of(
+                    RepaymentPaymentStatus.RECONCILIATION_REQUIRED,
+                    RepaymentPaymentStatus.PROCESSING));
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
         for (RepaymentPayment payment : pending) {
+            TenantContext.setTenantId(payment.getTenantId());
             try {
-                processRepayment(payment.getRepaymentScheduleId(), payment.getAmount(), payment.getIdempotencyKey());
+                txTemplate.executeWithoutResult(status -> {
+                    try {
+                        processRepayment(payment.getRepaymentScheduleId(), payment.getAmount(),
+                                payment.getIdempotencyKey());
+                    } catch (RepaymentProcessingException e) {
+                        // Mirror interactive noRollbackFor: commit incl. the
+                        // RECONCILIATION_REQUIRED save and any snapshot
+                        // backfill; the row is retried next sweep.
+                        log.warn("Repayment reconciliation still pending: repaymentId={}, scheduleId={}",
+                                payment.getId(), payment.getRepaymentScheduleId());
+                    }
+                });
             } catch (Exception ex) {
                 log.warn("Repayment reconciliation still pending: repaymentId={}", payment.getId(), ex);
+            } finally {
+                restoreTenant(previous, previousExplicit);
             }
+        }
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
         }
     }
 

@@ -18,6 +18,9 @@ public class RepaymentPayment {
     private String failureReason;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    // Owning tenant (entity tenant_id): scheduler sweeps need it to scope
+    // per-row processing; dropping it was the LENDING-RECONCILE-TENANT-001 trap.
+    private String tenantId;
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -43,4 +46,6 @@ public class RepaymentPayment {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public String getTenantId() { return tenantId; }
+    public void setTenantId(String tenantId) { this.tenantId = tenantId; }
 }

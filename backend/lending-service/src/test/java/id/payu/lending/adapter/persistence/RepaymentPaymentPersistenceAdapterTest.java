@@ -49,4 +49,44 @@ class RepaymentPaymentPersistenceAdapterTest {
         assertThat(saved.getId()).isEqualTo(paymentId);
         assertThat(managedEntity.getStatus()).isEqualTo(RepaymentPaymentStatus.COMPLETED);
     }
+
+    @Test
+    void toDomainCopiesTenantIdForSweepScoping() {
+        RepaymentPaymentEntity entity = new RepaymentPaymentEntity();
+        entity.setId(UUID.randomUUID());
+        entity.setTenantId("partner-x");
+        when(repository.findByIdempotencyKey("sweep-key")).thenReturn(Optional.of(entity));
+
+        RepaymentPayment found = adapter.findByIdempotencyKey("sweep-key").orElseThrow();
+
+        assertThat(found.getTenantId()).isEqualTo("partner-x");
+    }
+
+    @Test
+    void savePreservesLoadedTenantWhenDomainTenantNullAndStampsWhenPresent() {
+        UUID paymentId = UUID.randomUUID();
+        RepaymentPayment payment = new RepaymentPayment();
+        payment.setId(paymentId);
+        payment.setRepaymentScheduleId(UUID.randomUUID());
+        payment.setLoanId(UUID.randomUUID());
+        payment.setUserId(UUID.randomUUID());
+        payment.setAmount(new BigDecimal("1078000.0000"));
+        payment.setCurrency("IDR");
+        payment.setIdempotencyKey("tenant-key");
+        payment.setStatus(RepaymentPaymentStatus.PROCESSING);
+
+        RepaymentPaymentEntity managedEntity = new RepaymentPaymentEntity();
+        managedEntity.setId(paymentId);
+        managedEntity.setTenantId("partner-x");
+        when(repository.findById(paymentId)).thenReturn(Optional.of(managedEntity));
+        when(repository.save(any(RepaymentPaymentEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        adapter.save(payment);
+        assertThat(managedEntity.getTenantId()).isEqualTo("partner-x");
+
+        payment.setTenantId("partner-y");
+        adapter.save(payment);
+        assertThat(managedEntity.getTenantId()).isEqualTo("partner-y");
+    }
 }

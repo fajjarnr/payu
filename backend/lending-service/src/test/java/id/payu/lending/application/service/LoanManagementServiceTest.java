@@ -14,6 +14,10 @@ import id.payu.lending.domain.port.out.RepaymentPaymentPersistencePort;
 import id.payu.lending.domain.port.out.RepaymentSchedulePersistencePort;
 import id.payu.lending.domain.port.out.WalletPaymentPort;
 import id.payu.lending.exception.RepaymentProcessingException;
+import id.payu.security.multitenancy.TenantContext;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -57,6 +61,9 @@ class LoanManagementServiceTest {
     @Mock
     private AccountGrpcClient accountGrpcClient;
 
+    @Mock
+    private PlatformTransactionManager transactionManager;
+
     @InjectMocks
     private LoanManagementService loanManagementService;
 
@@ -70,6 +77,8 @@ class LoanManagementServiceTest {
         loanId = UUID.randomUUID();
         accountId = UUID.randomUUID();
         lenient().when(accountGrpcClient.resolveAccountId(anyString())).thenReturn(accountId);
+        lenient().when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+                .thenReturn(new SimpleTransactionStatus());
 
         testLoan = new Loan();
         testLoan.setId(loanId);
@@ -618,6 +627,118 @@ class LoanManagementServiceTest {
             verify(walletPaymentPort).collectRepayment(eq(loanId), eq(accountId), any(), any(), any(), any());
         }
 
+        @Test
+        @DisplayName("should return locked schedule when payment completed after lock recheck")
+        void shouldReturnLockedScheduleWhenPaymentCompletedAfterRecheck() {
+            UUID scheduleId = UUID.randomUUID();
+            RepaymentSchedule schedule = new RepaymentSchedule();
+            schedule.setId(scheduleId);
+            schedule.setLoanId(loanId);
+            schedule.setInstallmentAmount(new BigDecimal("1078000"));
+            schedule.setStatus(RepaymentStatus.FULLY_PAID);
+            schedule.setPaidAmount(new BigDecimal("1078000"));
+
+            RepaymentPayment processing = new RepaymentPayment();
+            processing.setRepaymentScheduleId(scheduleId);
+            processing.setAmount(new BigDecimal("1078000"));
+            processing.setIdempotencyKey("recheck-key");
+            processing.setStatus(RepaymentPaymentStatus.PROCESSING);
+            RepaymentPayment completed = new RepaymentPayment();
+            completed.setRepaymentScheduleId(scheduleId);
+            completed.setAmount(new BigDecimal("1078000"));
+            completed.setIdempotencyKey("recheck-key");
+            completed.setStatus(RepaymentPaymentStatus.COMPLETED);
+
+            // Concurrent winner completes between the pre-lock replay check
+            // and lock acquisition: the after-lock recheck must not re-apply.
+            when(repaymentPaymentPersistencePort.findByIdempotencyKey("recheck-key"))
+                    .thenReturn(Optional.of(processing), Optional.of(completed));
+            when(repaymentSchedulePersistencePort.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
+
+            RepaymentSchedule result = loanManagementService.processRepayment(
+                    scheduleId, new BigDecimal("1078000"), "recheck-key");
+
+            assertThat(result).isSameAs(schedule);
+            verifyNoInteractions(walletPaymentPort);
+            verify(repaymentSchedulePersistencePort, never()).save(any(RepaymentSchedule.class));
+            verifyNoInteractions(loanPersistencePort);
+        }
+
+        @Test
+        @DisplayName("should sweep partner rows under owning tenant and restore context")
+        void shouldSweepPartnerRowUnderOwningTenantAndRestore() {
+            UUID scheduleId = UUID.randomUUID();
+            RepaymentSchedule schedule = new RepaymentSchedule();
+            schedule.setId(scheduleId);
+            schedule.setLoanId(loanId);
+            schedule.setInstallmentAmount(new BigDecimal("1078000"));
+            schedule.setPrincipalAmount(new BigDecimal("1000000"));
+            schedule.setInterestAmount(new BigDecimal("78000"));
+            schedule.setStatus(RepaymentStatus.PENDING);
+            schedule.setPaidAmount(BigDecimal.ZERO);
+
+            testLoan.setAccountId(accountId);
+            RepaymentPayment partner = reconciliationPayment(scheduleId);
+            partner.setTenantId("partner-x");
+
+            java.util.concurrent.atomic.AtomicReference<String> snapshotTenant = new java.util.concurrent.atomic.AtomicReference<>();
+            java.util.concurrent.atomic.AtomicReference<String> walletTenant = new java.util.concurrent.atomic.AtomicReference<>();
+            when(repaymentPaymentPersistencePort.findByStatusIn(any())).thenAnswer(inv -> {
+                snapshotTenant.set(TenantContext.getTenantId());
+                return List.of(partner);
+            });
+            when(repaymentPaymentPersistencePort.findByIdempotencyKey("recover-key")).thenReturn(Optional.of(partner));
+            when(repaymentSchedulePersistencePort.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
+            when(repaymentSchedulePersistencePort.save(any(RepaymentSchedule.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(loanPersistencePort.findById(loanId)).thenReturn(Optional.of(testLoan));
+            when(repaymentPaymentPersistencePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(walletPaymentPort.collectRepayment(any(), any(), any(), any(), any(), any())).thenAnswer(inv -> {
+                walletTenant.set(TenantContext.getTenantId());
+                return "wallet-partner-sweep";
+            });
+
+            try {
+                loanManagementService.reconcileRepayments();
+
+                assertThat(snapshotTenant.get()).isEqualTo("SYSTEM");
+                assertThat(walletTenant.get()).isEqualTo("partner-x");
+                assertThat(TenantContext.isExplicitlySet()).isFalse();
+                assertThat(schedule.getStatus()).isEqualTo(RepaymentStatus.FULLY_PAID);
+            } finally {
+                TenantContext.clear();
+            }
+        }
+
+        @Test
+        @DisplayName("should reject mismatched payload completed by winner after lock")
+        void shouldRejectMismatchedPayloadCompletedAfterLock() {
+            UUID scheduleId = UUID.randomUUID();
+            RepaymentSchedule schedule = new RepaymentSchedule();
+            schedule.setId(scheduleId);
+            schedule.setLoanId(loanId);
+            schedule.setInstallmentAmount(new BigDecimal("1078000"));
+            schedule.setPaidAmount(BigDecimal.ZERO);
+            schedule.setStatus(RepaymentStatus.PENDING);
+
+            RepaymentPayment winnerOtherAmount = new RepaymentPayment();
+            winnerOtherAmount.setRepaymentScheduleId(scheduleId);
+            winnerOtherAmount.setAmount(new BigDecimal("500000"));
+            winnerOtherAmount.setIdempotencyKey("recheck-mismatch-key");
+            winnerOtherAmount.setStatus(RepaymentPaymentStatus.COMPLETED);
+
+            // No payment before the lock; a concurrent winner with a
+            // different amount completed the key while this call waited.
+            when(repaymentPaymentPersistencePort.findByIdempotencyKey("recheck-mismatch-key"))
+                    .thenReturn(Optional.empty(), Optional.of(winnerOtherAmount));
+            when(repaymentSchedulePersistencePort.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
+
+            assertThatThrownBy(() -> loanManagementService.processRepayment(
+                    scheduleId, new BigDecimal("1078000"), "recheck-mismatch-key"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("already used for a different repayment");
+            verifyNoInteractions(walletPaymentPort);
+        }
+
         private RepaymentPayment reconciliationPayment(UUID scheduleId) {
             RepaymentPayment payment = new RepaymentPayment();
             payment.setId(UUID.randomUUID());
@@ -627,6 +748,7 @@ class LoanManagementServiceTest {
             payment.setAmount(new BigDecimal("1078000"));
             payment.setIdempotencyKey("recover-key");
             payment.setStatus(RepaymentPaymentStatus.RECONCILIATION_REQUIRED);
+            payment.setTenantId("default");
             return payment;
         }
     }

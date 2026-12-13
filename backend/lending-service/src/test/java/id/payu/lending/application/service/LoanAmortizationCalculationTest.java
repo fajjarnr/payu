@@ -62,6 +62,9 @@ class LoanAmortizationCalculationTest {
     @Mock
     private id.payu.lending.adapter.client.AccountGrpcClient accountGrpcClient;
 
+    @Mock
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
     @InjectMocks
     private LoanManagementService service;
 

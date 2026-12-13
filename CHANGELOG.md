@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Lending reconcile sweep tenant scoping — kode selesai, deploy tertunda token admin — 2026-12-13)
+
+- **Sweep reconcile lending kini melihat dan memproses baris semua tenant (di kode, deploy menyusul token admin)**: `reconcileRepayments()` tak lagi whole-method `@Transactional` ber-binding 'default' yang menyembunyikan baris partner di bawah FORCE RLS. Kini: snapshot SYSTEM via adapter readOnly, template tx per-baris di bawah tenant pemilik (commit kegagalan wallet mencerminkan `noRollbackFor` interaktif), PROCESSING orphans terangkat, dan recheck idempotency pasca-lock dengan validasi payload menutup double-apply retry konkuren. Bukti: unit loan 23/23 + IT campuran-tenant 1/1. Lesson L-787.
+
 ### Fixed (Lending accountId snapshot for scheduler repayments — kode selesai, deploy tertunda token admin — 2026-12-13)
 
 - **Retry terjadwal repayment lending kini bisa menyelesaikan pembayaran RECONCILIATION_REQUIRED (di kode, deploy menyusul token admin)**: scheduler tanpa SecurityContext membuat resolusi account gRPC selalu fail-closed sehingga retry tak pernah bergerak. Snapshot uuid wallet dipersistkan pada `loans`/`paylater_accounts` (Flyway V14) saat resolusi interaktif pertama (lazy backfill dengan early save pada loan dan lipatan ke save yang ada pada paylater; snapshot-first setelahnya), dengan preserve-on-save di adapter agar salinan domain basi tak mengosongkan kolom dan `@JsonIgnore` karena domain ikut menjadi DTO respons. Visibilitas sweep untuk tenant partner tetap tiket terpisah `LENDING-RECONCILE-TENANT-001`. Bukti: unit 33/33 + IT FORCE RLS 2/2 (resolve tak pernah dipanggil saat reconcile tokenless). Lesson L-786.
