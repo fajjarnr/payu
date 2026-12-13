@@ -65,7 +65,7 @@ export default function CampaignsPage() {
   );
 
   const handleCopy = async (cmp: Promotion) => {
-    const summary = `Campaign: ${cmp.name}\nID: ${cmp.id}\nType: ${cmp.type}\nValue: ${cmp.value}\nStatus: ${cmp.status}\nClaims: ${cmp.currentClaims}/${cmp.maxClaims ?? "∞"}\nPeriod: ${new Date(cmp.startDate).toLocaleDateString()} - ${new Date(cmp.endDate).toLocaleDateString()}`;
+    const summary = `Campaign: ${cmp.name}\nID: ${cmp.id}\nType: ${cmp.type}\nValue: ${cmp.value}\nStatus: ${cmp.status}\nClaims: ${cmp.currentClaims}/${cmp.maxClaims ?? "∞"}\nPeriod: ${new Date(cmp.startDate).toLocaleDateString("id-ID")} - ${new Date(cmp.endDate).toLocaleDateString("id-ID")}`;
     await navigator.clipboard.writeText(summary);
     notify.success("Ringkasan kampanye disalin ke clipboard");
   };
@@ -93,8 +93,8 @@ export default function CampaignsPage() {
               style={{ fontSize: 12, color: "var(--ant-color-text-secondary)" }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {new Date(cmp.startDate).toLocaleDateString()} -{" "}
-              {new Date(cmp.endDate).toLocaleDateString()}
+              {new Date(cmp.startDate).toLocaleDateString("id-ID")} -{" "}
+              {new Date(cmp.endDate).toLocaleDateString("id-ID")}
             </Typography.Text>
           </Space>
         </Space>
@@ -122,7 +122,7 @@ export default function CampaignsPage() {
       title: "Reward terkirim",
       render: (_, cmp) => (
         <Typography.Text strong style={{ fontSize: 12 }}>
-          {cmp.currentClaims.toLocaleString()}
+          {cmp.currentClaims.toLocaleString("id-ID")}
         </Typography.Text>
       ),
     },

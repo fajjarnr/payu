@@ -113,10 +113,10 @@ export default function FxRatesAdminPage() {
       render: (_, fx) => (
         <Space orientation="vertical" size={2}>
           <Typography.Text style={{ fontSize: 12 }}>
-            {new Date(fx.validFrom).toLocaleTimeString()}
+            {new Date(fx.validFrom).toLocaleTimeString("id-ID")}
           </Typography.Text>
           <Typography.Text type="secondary" strong style={labelStyle}>
-            {new Date(fx.validFrom).toLocaleDateString()}
+            {new Date(fx.validFrom).toLocaleDateString("id-ID")}
           </Typography.Text>
         </Space>
       ),

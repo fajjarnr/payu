@@ -234,7 +234,7 @@ export default function RewardsPage() {
       iconBg: "var(--ant-color-success-bg)",
       title: t("earningsTitle"),
       description: t("earningsDescription", {
-        points: referralStats.totalEarnings.toLocaleString(),
+        points: referralStats.totalEarnings.toLocaleString("id-ID"),
       }),
     },
   ];
@@ -318,7 +318,7 @@ export default function RewardsPage() {
                                   color: ON_PRIMARY,
                                 }}
                               >
-                                {loyaltyStats.currentBalance.toLocaleString()}
+                                {loyaltyStats.currentBalance.toLocaleString("id-ID")}
                               </Typography.Title>
                             </Space>
                           </Space>
@@ -355,7 +355,7 @@ export default function RewardsPage() {
                                   color: ON_PRIMARY,
                                 }}
                               >
-                                {loyaltyStats.totalEarned.toLocaleString()}
+                                {loyaltyStats.totalEarned.toLocaleString("id-ID")}
                               </Typography.Title>
                             </Col>
                             <Col span={12}>
@@ -376,7 +376,7 @@ export default function RewardsPage() {
                                   color: ON_PRIMARY,
                                 }}
                               >
-                                {loyaltyStats.totalRedeemed.toLocaleString()}
+                                {loyaltyStats.totalRedeemed.toLocaleString("id-ID")}
                               </Typography.Title>
                             </Col>
                           </Row>
@@ -415,7 +415,7 @@ export default function RewardsPage() {
                                   >
                                     {t("pointsExpiringValue", {
                                       points:
-                                        loyaltyStats.pointsExpiring.toLocaleString(),
+                                        loyaltyStats.pointsExpiring.toLocaleString("id-ID"),
                                       date: loyaltyStats.expiryDate,
                                     })}
                                   </Typography.Text>

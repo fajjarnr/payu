@@ -214,10 +214,10 @@ export default function CompliancePage() {
       render: (_, log) => (
         <Space orientation="vertical" size={2} style={{ textAlign: "right" }}>
           <Typography.Text style={{ fontSize: 12 }}>
-            {new Date(log.timestamp).toLocaleTimeString()}
+            {new Date(log.timestamp).toLocaleTimeString("id-ID")}
           </Typography.Text>
           <Typography.Text type="secondary" strong style={labelStyle}>
-            {new Date(log.timestamp).toLocaleDateString()}
+            {new Date(log.timestamp).toLocaleDateString("id-ID")}
           </Typography.Text>
         </Space>
       ),

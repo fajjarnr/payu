@@ -482,10 +482,10 @@ export default function CMSPage() {
       render: (_, item) => (
         <Space orientation="vertical" size={4}>
           <Typography.Text style={{ fontSize: 12 }}>
-            S: {new Date(item.startDate).toLocaleDateString()}
+            S: {new Date(item.startDate).toLocaleDateString("id-ID")}
           </Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            E: {new Date(item.endDate).toLocaleDateString()}
+            E: {new Date(item.endDate).toLocaleDateString("id-ID")}
           </Typography.Text>
         </Space>
       ),
