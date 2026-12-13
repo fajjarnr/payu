@@ -17,7 +17,7 @@ vi.mock("@/components/MobileNav", () => ({
   default: () => <div data-testid="mobile-nav" />,
 }));
 
-import BackofficeLayout from "@/app/[locale]/backoffice/layout";
+import BackofficeLayout from "@/app/[locale]/backoffice/_components/BackofficeShell";
 
 describe("BackofficeLayout admin shell", () => {
   it("renders the design brand, groups, navigation and footer", () => {

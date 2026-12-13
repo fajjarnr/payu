@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import BackofficeLayout from "@/app/[locale]/backoffice/layout";
+import BackofficeLayout from "@/app/[locale]/backoffice/_components/BackofficeShell";
 
 let currentPath = "/backoffice/legal/privacy";
 
