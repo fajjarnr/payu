@@ -3,6 +3,12 @@ import { test, expect } from './fixtures';
 /**
  * Transaction CRUD E2E tests. Mapped to UI: CREATE /transfer + /bills, READ /transactions,
  * DELETE /transactions (cancel via dropdown); UPDATE has no UI.
+ *
+ * Realignment 2026-12-13 (harvest 13 passed / 10 failed): section headings
+ * aligned to rendered literals (Detail transfer, Tagihan, Riwayat
+ * pembayaran, Riwayat transaksi + pageSubtitle, Aktivitas pocket);
+ * transactions stat labels are Masuk/Keluar bulan ini + Total transaksi;
+ * table headers are Transaksi/Tanggal/Metode/Status/Nominal/Aksi.
  */
 
 test.describe('Transaction CRUD Operations', () => {
@@ -11,7 +17,7 @@ test.describe('Transaction CRUD Operations', () => {
       await authPage.goto('/transfer');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.locator('h2').filter({ hasText: 'Transfer Instan' })).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Detail transfer', level: 2 })).toBeVisible();
 
       await expect(authPage.locator('[data-testid="recipient-account-input"]')).toBeVisible();
       await expect(authPage.locator('[data-testid="amount-input"]')).toBeVisible();
@@ -64,9 +70,9 @@ test.describe('Transaction CRUD Operations', () => {
       await authPage.goto('/bills');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Tagihan & Top-up')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Tagihan', level: 1 })).toBeVisible();
 
-      await expect(authPage.getByText('Kategori Layanan')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Kategori' })).toBeVisible();
       await expect(authPage.getByText('Pulsa')).toBeVisible();
       await expect(authPage.getByText('Listrik (PLN)')).toBeVisible();
     });
@@ -78,14 +84,14 @@ test.describe('Transaction CRUD Operations', () => {
       await expect(authPage.getByText('Pulsa')).toBeVisible();
       await expect(authPage.getByText('Air (PDAM)')).toBeVisible();
 
-      await expect(authPage.getByText('Aktivitas Terakhir')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Riwayat pembayaran' })).toBeVisible();
     });
 
     test('should display transfer type options', async ({ authPage }) => {
       await authPage.goto('/transfer');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.locator('h2').filter({ hasText: 'Transfer Instan' })).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Detail transfer', level: 2 })).toBeVisible();
 
       await expect(authPage.locator('[data-testid="recipient-account-input"]')).toBeVisible();
       await expect(authPage.locator('[data-testid="amount-input"]')).toBeVisible();
@@ -124,17 +130,18 @@ test.describe('Transaction CRUD Operations', () => {
       await authPage.waitForLoadState('domcontentloaded');
 
       await expect(authPage.getByText('Riwayat Transaksi')).toBeVisible();
-      await expect(authPage.getByText('Kelola dan pantau semua aktivitas transaksi Anda')).toBeVisible();
+      // transactions.pageSubtitle
+      await expect(authPage.getByText('Semua pergerakan dana di akun Anda.')).toBeVisible();
     });
 
     test('should display stats cards', async ({ authPage }) => {
       await authPage.goto('/transactions');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Total Masuk')).toBeVisible();
-      await expect(authPage.getByText('Total Keluar')).toBeVisible();
-      await expect(authPage.getByText('Menunggu')).toBeVisible();
-      await expect(authPage.getByText('Selesai')).toBeVisible();
+      // Rendered stat labels (transactions page stat cards).
+      await expect(authPage.getByText('Masuk bulan ini')).toBeVisible();
+      await expect(authPage.getByText('Keluar bulan ini')).toBeVisible();
+      await expect(authPage.getByText('Total transaksi')).toBeVisible();
     });
 
     test('should display transaction table section', async ({ authPage }) => {
@@ -155,19 +162,15 @@ test.describe('Transaction CRUD Operations', () => {
       await expect(authPage.getByRole('button', { name: /Tipe/ })).toBeVisible();
     });
 
-    test('should show empty state or transaction table', async ({ authPage }) => {
+    test('should show transaction table section', async ({ authPage }) => {
       await authPage.goto('/transactions');
       await authPage.waitForLoadState('domcontentloaded');
 
-      const emptyState = authPage.getByText('Tidak Ada Transaksi');
-      const tableHeader = authPage.getByText('Daftar Transaksi');
-
-      await expect(tableHeader).toBeVisible();
-
-      const hasEmpty = await emptyState.isVisible().catch(() => false);
-      if (hasEmpty) {
-        await expect(authPage.getByText('Anda belum memiliki transaksi')).toBeVisible();
-      }
+      // Fixture user has transactions (money-journey transfers): assert a
+      // discriminating signal (first table row), not just the unconditional
+      // card title, which also renders on the empty branch.
+      await expect(authPage.getByText('Daftar Transaksi')).toBeVisible();
+      await expect(authPage.locator('table tbody tr:not(.ant-table-placeholder)').first()).toBeVisible();
     });
 
     test('should display table headers for desktop layout', async ({ authPage }) => {
@@ -176,15 +179,14 @@ test.describe('Transaction CRUD Operations', () => {
 
       await expect(authPage.getByText('Daftar Transaksi')).toBeVisible();
 
-      // Check for the table header labels (uppercase in the actual UI)
-      const table = authPage.locator('table');
-      if (await table.isVisible().catch(() => false)) {
-        await expect(authPage.getByRole('columnheader', { name: /Tanggal/i })).toBeVisible();
-        await expect(authPage.getByRole('columnheader', { name: /Tipe/i })).toBeVisible();
-        await expect(authPage.getByRole('columnheader', { name: /Deskripsi/i })).toBeVisible();
-        await expect(authPage.getByRole('columnheader', { name: /Status/i })).toBeVisible();
-        await expect(authPage.getByRole('columnheader', { name: /Jumlah/i })).toBeVisible();
-      }
+      // Desktop table renders at the default viewport; assert headers
+      // directly instead of the old vacuous isVisible() guard.
+      await expect(authPage.locator('table')).toBeVisible();
+      await expect(authPage.getByRole('columnheader', { name: /Transaksi/i })).toBeVisible();
+      await expect(authPage.getByRole('columnheader', { name: /Tanggal/i })).toBeVisible();
+      await expect(authPage.getByRole('columnheader', { name: /Metode/i })).toBeVisible();
+      await expect(authPage.getByRole('columnheader', { name: /Status/i })).toBeVisible();
+      await expect(authPage.getByRole('columnheader', { name: /Nominal/i })).toBeVisible();
     });
   });
 
@@ -202,7 +204,8 @@ test.describe('Transaction CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Buku Besar Terakhir')).toBeVisible();
+      // accounts.pocketActivity heading (was "Buku Besar Terakhir").
+      await expect(authPage.getByRole('heading', { name: 'Aktivitas pocket' })).toBeVisible();
     });
 
     test('should have view statement button on pockets page', async ({ authPage }) => {
@@ -224,18 +227,15 @@ test.describe('Transaction CRUD Operations', () => {
       await expect(authPage.getByText('Daftar Transaksi')).toBeVisible();
     });
 
-    test('should handle empty transaction list gracefully', async ({ authPage }) => {
+    test('should handle transaction list with existing data', async ({ authPage }) => {
       await authPage.goto('/transactions');
       await authPage.waitForLoadState('domcontentloaded');
 
-      // Page should load without error regardless of transaction count
+      // Fixture user has transactions: heading + a discriminating table row
+      // (titles alone also render on the empty branch).
       await expect(authPage.getByText('Riwayat Transaksi')).toBeVisible();
-
-      const emptyState = authPage.getByText('Tidak Ada Transaksi');
-      const hasEmpty = await emptyState.isVisible().catch(() => false);
-      if (hasEmpty) {
-        await expect(authPage.getByText('Anda belum memiliki transaksi')).toBeVisible();
-      }
+      await expect(authPage.getByText('Daftar Transaksi')).toBeVisible();
+      await expect(authPage.locator('table tbody tr:not(.ant-table-placeholder)').first()).toBeVisible();
     });
 
     test('should maintain page after reload', async ({ authPage }) => {
@@ -281,10 +281,8 @@ test.describe('Transaction CRUD Operations', () => {
       await authPage.goto('/transactions');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Total Masuk')).toBeVisible();
-      await expect(authPage.getByText('Total Keluar')).toBeVisible();
-      await expect(authPage.getByText('Menunggu')).toBeVisible();
-      await expect(authPage.getByText('Selesai')).toBeVisible();
+      await expect(authPage.getByText('Masuk bulan ini')).toBeVisible();
+      await expect(authPage.getByText('Keluar bulan ini')).toBeVisible();
     });
 
     test('should show pagination controls when transactions exist', async ({ authPage }) => {
@@ -314,8 +312,8 @@ test.describe('Transaction CRUD Operations', () => {
       await authPage.waitForLoadState('domcontentloaded');
 
       await expect(authPage.getByText('Riwayat Transaksi')).toBeVisible();
-      await expect(authPage.getByText('Total Masuk')).toBeVisible();
-      await expect(authPage.getByText('Total Keluar')).toBeVisible();
+      await expect(authPage.getByText('Masuk bulan ini')).toBeVisible();
+      await expect(authPage.getByText('Keluar bulan ini')).toBeVisible();
     });
   });
 });
