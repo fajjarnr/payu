@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Diagnosis ArchiveWAL CNPG presisi: secret payu-backup-s3 hilang (2026-12-13)
+
+- **Akar penyebab rejoin macet teridentifikasi persis dari log**: `while ensuring all WAL files are archived: rpc error ... while getting secret payu-backup-s3: secrets "payu-backup-s3" not found` — instance -1 wajib mengarsipkan WAL timeline lamanya sebelum rewind, tetapi secret S3 yang dirujuk konfigurasi barman (bucket s3://payu-backups-368694075944/payu-database, overlay dev mengaktifkan kembali plugin yang di base manifest dinonaktifkan sejak 2026-09-11 karena secret+bucket absen) tidak ada di namespace payu-dev (satu-satunya ExternalSecret tersinkron adalah payu-keycloak-client-secrets). Jebakan yang sama persis dengan insiden WAL-pileup 2026-09-11 yang sudah tercatat di manifest cnpg-cluster.yaml.
+- **Jalur perbaikan sesi admin berikutnya** (butuh login ulang showroom; token oc masih kedaluwarsa): (A) buat secret `payu-backup-s3` (kunci ACCESS_KEY_ID/SECRET_ACCESS_KEY, izin Put/Get/List/Delete di prefix `payu-database/`) — non-destruktif, rejoin lanjut archive+rewind; verifikasi juga status ContinuousArchiving pada primary (bila plugin live aktif tanpa secret, WAL primary ikut gagal terarsip dan menumpuk). (B) hanya bila A mustahil: snapshot kedua PVC -1 lalu hapus tertarget instance-1 (JANGAN scale-down 3→2: CNPG menghapus ordinal tertinggi -3 yang sehat). Deploy transaction-service:1.18.161 tetap satu antrean sesi admin yang sama. Lesson L-779.
+
 ## Varians runtime declared-query terpecahkan; rejoin CNPG kini mentok di ArchiveWAL (2026-12-13)
 
 - **Misteri L-770 selesai**: differentiator account vs lending adalah `spring.datasource.hikari.auto-commit=false` pada container yml account (dikonfirmasi reviewer 0.92 + Context7 Hibernate): binder menembak pada statement pertama bila koneksi non-autocommit; assertion `provider_disables_autocommit` hanya kontrak pasangan transaksional, bukan penyebab. Inventaris: pool=false di account/dispute/fx/integration/product-catalog/promotion/transaction/wallet. Pinning fleet-wide ditolak (rollback senyap write non-tx di pool return). Lesson L-778.
