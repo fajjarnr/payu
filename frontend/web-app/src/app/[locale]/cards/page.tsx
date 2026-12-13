@@ -5,7 +5,6 @@
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Link } from "@/lib/navigation";
 import {
   Eye,
   EyeOff,
@@ -460,11 +459,9 @@ export default function CardsPage() {
                   </Typography.Text>
                 </div>
               </Flex>
-              <Link href="/settings">
-                <Button type="primary" size="large">
-                  {t("upgradeNow")}
-                </Button>
-              </Link>
+              <Button href="/settings" type="primary" size="large">
+                {t("upgradeNow")}
+              </Button>
             </Flex>
           </Card>
 

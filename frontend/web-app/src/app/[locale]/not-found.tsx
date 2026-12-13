@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
-import { Link } from '@/lib/navigation';
 import { BRAND_HOVER, DARK_BRAND_HOVER } from '@/theme/tokens';
 import { useUIStore } from '@/stores';
 import { Button, Space, Typography } from 'antd';
@@ -68,14 +67,12 @@ export default function NotFoundPage() {
         </Typography.Paragraph>
 
         <Space size={12} wrap style={{ justifyContent: 'center' }}>
-          <Link href="/dashboard">
-            <Button type="primary" size="large">
-              {t('backDashboard')}
-            </Button>
-          </Link>
-          <Link href="/">
-            <Button size="large">{t('backHome')}</Button>
-          </Link>
+          <Button href="/dashboard" type="primary" size="large">
+            {t('backDashboard')}
+          </Button>
+          <Button href="/" size="large">
+            {t('backHome')}
+          </Button>
         </Space>
       </div>
     </div>

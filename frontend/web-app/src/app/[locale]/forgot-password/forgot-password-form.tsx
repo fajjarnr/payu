@@ -58,20 +58,20 @@ export default function ForgotPasswordPage() {
           items={[
             {
               title: t("forgotSteps.email"),
-              description: t("forgotSteps.emailSub"),
+              content: t("forgotSteps.emailSub"),
             },
             {
               title: t("forgotSteps.code"),
-              description: t("forgotSteps.codeSub"),
+              content: t("forgotSteps.codeSub"),
             },
             {
               title: t("forgotSteps.password"),
-              description: t("forgotSteps.passwordSub"),
+              content: t("forgotSteps.passwordSub"),
             },
           ]}
         />
         <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-          <Title level={2} style={{ margin: 0, fontSize: 24 }}>
+          <Title level={1} style={{ margin: 0, fontSize: 24 }}>
             {t("forgotTitle")}
           </Title>
           <Text type="secondary">{t("forgotLead")}</Text>
@@ -130,6 +130,7 @@ export default function ForgotPasswordPage() {
           style={{
             display: "inline-flex",
             alignItems: "center",
+            minHeight: 44,
             gap: 8,
             fontSize: 14,
             fontWeight: 600,

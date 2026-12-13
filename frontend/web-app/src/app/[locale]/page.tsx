@@ -266,18 +266,17 @@ export default async function LandingPage() {
               {t("hero.subtitle")}
             </p>
             <Flex wrap justify="center" style={{ marginTop: 28 }}>
-              <Link href={"/onboarding"} style={{ textDecoration: "none" }}>
-                <Button
-                  type="primary"
-                  size="large"
-                  style={{ height: 54, padding: "0 26px", borderRadius: 9999, fontSize: 15 }}
-                >
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                    {t("hero.cta")}
-                    {arrowSvg}
-                  </span>
-                </Button>
-              </Link>
+              <Button
+                href={"/onboarding"}
+                type="primary"
+                size="large"
+                style={{ height: 54, padding: "0 26px", borderRadius: 9999, fontSize: 15 }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  {t("hero.cta")}
+                  {arrowSvg}
+                </span>
+              </Button>
             </Flex>
             <p
               style={{
@@ -434,7 +433,7 @@ export default async function LandingPage() {
 
               <Feature span={4} tone="lime" icon="globe" title={t("features.global.title")} desc={t("features.global.desc")}>
                 <Flex align="center" justify="space-between" gap={16} style={{ width: "100%" }}>
-                  <span style={{ fontSize: 24, letterSpacing: "0.06em" }}>🇮🇩 🇸🇬 🇺🇸 🇯🇵 🇪🇺</span>
+                  <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: "0.06em", fontVariantNumeric: "tabular-nums" }}>IDR · SGD · USD · JPY · EUR</span>
                   <strong style={{ fontSize: 18, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{t("features.global.currencies")}</strong>
                 </Flex>
               </Feature>
@@ -508,25 +507,24 @@ export default async function LandingPage() {
                   {t("security.title")}
                 </h2>
                 <p style={{ margin: "14px 0 0", maxWidth: "46ch", color: BRAND_MUTED }}>{t("security.desc")}</p>
-                <Link href="/security" style={{ textDecoration: "none" }}>
-                  <Button
-                    style={{
-                      marginTop: 20,
-                      height: 44,
-                      padding: "0 18px",
-                      borderRadius: 9999,
-                      background: LIME_ACCENT,
-                      borderColor: "transparent",
-                      color: ON_LIME,
-                      fontWeight: 600,
-                    }}
-                  >
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                      {t("security.cta")}
-                      {arrowSvg}
-                    </span>
-                  </Button>
-                </Link>
+                <Button
+                  href="/security"
+                  style={{
+                    marginTop: 20,
+                    height: 44,
+                    padding: "0 18px",
+                    borderRadius: 9999,
+                    background: LIME_ACCENT,
+                    borderColor: "transparent",
+                    color: ON_LIME,
+                    fontWeight: 600,
+                  }}
+                >
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    {t("security.cta")}
+                    {arrowSvg}
+                  </span>
+                </Button>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {securityItems.map((item) => (
@@ -587,26 +585,25 @@ export default async function LandingPage() {
                 </h2>
                 <p style={{ margin: "8px 0 0", maxWidth: "44ch", color: LIME_MUTED }}>{t("cta.subtitle")}</p>
               </div>
-              <Link href={"/onboarding"} style={{ textDecoration: "none" }}>
-                <Button
-                  size="large"
-                  style={{
-                    height: 54,
-                    padding: "0 26px",
-                    borderRadius: 9999,
-                    background: INK_SURFACE,
-                    color: LIME_ACCENT,
-                    borderColor: "transparent",
-                    fontWeight: 600,
-                    fontSize: 15,
-                  }}
-                >
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                    {t("cta.button")}
-                    {arrowSvg}
-                  </span>
-                </Button>
-              </Link>
+              <Button
+                href={"/onboarding"}
+                size="large"
+                style={{
+                  height: 54,
+                  padding: "0 26px",
+                  borderRadius: 9999,
+                  background: INK_SURFACE,
+                  color: LIME_ACCENT,
+                  borderColor: "transparent",
+                  fontWeight: 600,
+                  fontSize: 15,
+                }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  {t("cta.button")}
+                  {arrowSvg}
+                </span>
+              </Button>
             </div>
           </div>
         </section>

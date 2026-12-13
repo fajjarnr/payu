@@ -331,7 +331,6 @@ export interface CurrencyInfo {
   code: string;
   name: string;
   symbol: string;
-  flag: string;
   decimalPlaces: number;
 }
 

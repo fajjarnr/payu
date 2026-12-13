@@ -714,7 +714,7 @@ export default function TransferPage() {
                           ? formatCurrency(balance.availableBalance, {
                               locale: bcp47Locale,
                             })
-                          : "—"}
+                          : "-"}
                       </Typography.Text>
                     </Card>
                   </Col>
@@ -2079,7 +2079,7 @@ export default function TransferPage() {
                 maxLength={20}
               />
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                Bank: PAYU — 10-20 digit
+                Bank: PAYU, 10-20 digit
               </Typography.Text>
             </Space>
           </Space>

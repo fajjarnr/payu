@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, CustomerCaseStatus, CustomerCasePriority } from '@/services';
 import type { CustomerCaseResponse } from '@/services';
-import { Link } from '@/lib/navigation';
 import { Search, ChevronLeft, ChevronRight, MessageSquare, Clock, AlertTriangle, BarChart3 } from '@/components/icons';
 import { Button, Card, Col, Divider, Empty, Flex, Input, Row, Select, Space, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
@@ -66,11 +65,9 @@ export default function CustomerCasesPage() {
       title: 'Aksi',
       align: 'right',
       render: (_, c) => (
-        <Link href={`/backoffice/customers/${c.id}`}>
-          <Button type="text" size="small" icon={<MessageSquare style={{ fontSize: 16 }} />} aria-label={`Buka tiket ${c.caseNumber}`}>
-            Buka
-          </Button>
-        </Link>
+        <Button href={`/backoffice/customers/${c.id}`} type="text" size="small" icon={<MessageSquare style={{ fontSize: 16 }} />} aria-label={`Buka tiket ${c.caseNumber}`}>
+          Buka
+        </Button>
       ),
     },
   ];
@@ -133,7 +130,7 @@ export default function CustomerCasesPage() {
           rowKey="id"
           pagination={false}
           loading={isLoading}
-          locale={{ emptyText: isError ? 'Akses ditolak — hubungi administrator' : 'Tidak ada tiket ditemukan' }}
+          locale={{ emptyText: isError ? 'Akses ditolak, hubungi administrator' : 'Tidak ada tiket ditemukan' }}
         />
         <Divider style={{ margin: 0 }} />
         <Flex align="center" justify="space-between" style={{ padding: '24px 32px' }}>

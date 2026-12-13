@@ -89,7 +89,7 @@ export default function FxRatesAdminPage() {
       title: "Tren",
       render: () => (
         <Typography.Text type="secondary" strong style={labelStyle}>
-          —
+          -
         </Typography.Text>
       ),
     },
@@ -98,7 +98,7 @@ export default function FxRatesAdminPage() {
       title: "Spread (%)",
       render: () => (
         <Typography.Text strong style={{ fontSize: 12 }}>
-          —
+          -
         </Typography.Text>
       ),
     },
@@ -137,7 +137,7 @@ export default function FxRatesAdminPage() {
             value: isLoading ? "…" : error ? "DOWN" : "LIVE",
             icon: RefreshCw,
           },
-          { label: "Override manual", value: "—", icon: Lock },
+          { label: "Override manual", value: "-", icon: Lock },
           {
             label: "Status pasar",
             value: isLoading ? "…" : marketLive ? "LIVE" : "DEGRADED",

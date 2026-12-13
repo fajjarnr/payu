@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Link } from "@/lib/navigation";
 import { ArrowRightLeft } from "@/components/icons";
 import { LIME_ACCENT } from "@/theme/tokens";
 import { Button, Card, Flex, Input } from "antd";
@@ -44,8 +43,6 @@ export function ConverterCard() {
 
   const fromCurrency = direction === "usdToIdr" ? "USD" : "IDR";
   const toCurrency = direction === "usdToIdr" ? "IDR" : "USD";
-  const fromFlag = direction === "usdToIdr" ? "🇺🇸" : "🇮🇩";
-  const toFlag = direction === "usdToIdr" ? "🇮🇩" : "🇺🇸";
 
   return (
     <Card
@@ -113,24 +110,25 @@ export function ConverterCard() {
               fontWeight: 600,
             }}
           >
-            <span aria-hidden="true">{fromFlag}</span> {fromCurrency}
+            {fromCurrency}
           </span>
         </label>
 
         <button
           type="button"
+          className="payu-focus-ring"
           aria-label={t("converter.swap")}
           onClick={() => setDirection((d) => (d === "usdToIdr" ? "idrToUsd" : "usdToIdr"))}
           style={{
             position: "absolute",
-            right: 16,
+            right: 12,
             top: "50%",
             transform: "translateY(-50%)",
             display: "grid",
             placeItems: "center",
             zIndex: 2,
-            width: 36,
-            height: 36,
+            width: 44,
+            height: 44,
             borderRadius: 9999,
             background: "var(--ant-color-primary)",
             color: LIME_ACCENT,
@@ -180,33 +178,32 @@ export function ConverterCard() {
               fontWeight: 600,
             }}
           >
-            <span aria-hidden="true">{toFlag}</span> {toCurrency}
+            {toCurrency}
           </span>
         </div>
       </div>
 
       <Flex align="center" justify="space-between" gap={12} style={{ marginTop: 12 }}>
         <span style={{ fontSize: 13, color: "var(--ant-color-text-secondary)" }}>{t("converter.foot")}</span>
-        <Link href="/exchange" style={{ textDecoration: "none" }}>
-          <Button
-            size="small"
-            style={{
-              height: 36,
-              padding: "0 14px",
-              borderRadius: 9999,
-              background: "var(--ant-color-primary-bg)",
-              borderColor: "transparent",
-              color: "var(--ant-color-primary-text)",
-              fontWeight: 600,
-              fontSize: 13,
-            }}
-          >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              {t("converter.check")}
-              {arrowSvg}
-            </span>
-          </Button>
-        </Link>
+        <Button
+          href="/exchange"
+          size="small"
+          style={{
+            height: 44,
+            padding: "0 14px",
+            borderRadius: 9999,
+            background: "var(--ant-color-primary-bg)",
+            borderColor: "transparent",
+            color: "var(--ant-color-primary-text)",
+            fontWeight: 600,
+            fontSize: 13,
+          }}
+        >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            {t("converter.check")}
+            {arrowSvg}
+          </span>
+        </Button>
       </Flex>
     </Card>
   );

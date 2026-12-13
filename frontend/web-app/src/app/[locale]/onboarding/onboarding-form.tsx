@@ -395,15 +395,15 @@ export default function OnboardingForm() {
               items={[
                 {
                   title: t("steps.identity"),
-                  description: t("steps.identitySub"),
+                  content: t("steps.identitySub"),
                 },
                 {
                   title: t("steps.profile"),
-                  description: t("steps.profileSub"),
+                  content: t("steps.profileSub"),
                 },
                 {
                   title: t("steps.complete"),
-                  description: t("steps.completeSub"),
+                  content: t("steps.completeSub"),
                 },
               ]}
             />

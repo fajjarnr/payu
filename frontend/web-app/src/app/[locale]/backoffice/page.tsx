@@ -67,11 +67,9 @@ export default function BackofficeDashboard() {
             >
               Refresh
             </Button>
-            <Link href="/backoffice/kyc">
-              <Button size="small" type="primary" icon={<Users style={{ fontSize: 16 }} />}>
-                Review KYC
-              </Button>
-            </Link>
+            <Button href="/backoffice/kyc" size="small" type="primary" icon={<Users style={{ fontSize: 16 }} />}>
+              Review KYC
+            </Button>
           </Space>
         }
       />
@@ -168,9 +166,7 @@ export default function BackofficeDashboard() {
       <Card
         title={<PanelTitle title={t('dashboard.todayActivityTitle')} subtitle={t('dashboard.todayActivitySub')} />}
         extra={
-          <Link href="/backoffice/compliance">
-            <Button type="link" size="small">{t('dashboard.auditLogTitle')}</Button>
-          </Link>
+          <Button href="/backoffice/compliance" type="link" size="small">{t('dashboard.auditLogTitle')}</Button>
         }
         style={{ borderRadius: 24 }}
       >

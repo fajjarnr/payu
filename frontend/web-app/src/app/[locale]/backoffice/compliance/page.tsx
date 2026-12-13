@@ -229,7 +229,7 @@ export default function CompliancePage() {
       <PageHeader title="Compliance Audit" subtitle="Jejak audit, akses, dan kepatuhan regulator." />
       <StatCards
         stats={[
-          { label: "Skor keamanan", value: "—", icon: Shield },
+          { label: "Skor keamanan", value: "-", icon: Shield },
           {
             label: "Log audit (24 jam)",
             value: isLoading ? "..." : String(auditLogs.length),
@@ -242,7 +242,7 @@ export default function CompliancePage() {
           },
           {
             label: "Status regulasi",
-            value: "—",
+            value: "-",
             icon: ClipboardCheck,
           },
         ]}
@@ -295,7 +295,7 @@ export default function CompliancePage() {
           loading={isLoading}
           locale={{
             emptyText: auditError ? (
-              "Audit stream tidak tersedia — periksa koneksi gateway"
+              "Audit stream tidak tersedia, periksa koneksi gateway"
             ) : !hasAuditFilter ? (
               <Space orientation="vertical" size={4} align="center">
                 <Typography.Text strong>
@@ -328,7 +328,7 @@ export default function CompliancePage() {
               ? "Aliran audit tidak tersedia"
               : hasAuditFilter
               ? "Aliran audit aktif"
-              : "Aliran audit siaga — masukkan pencarian"}
+              : "Aliran audit siaga, masukkan pencarian"}
           </Typography.Text>
         </Flex>
       </Card>

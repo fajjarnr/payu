@@ -5,7 +5,6 @@ import type { CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, BackofficeKycStatus } from '@/services';
 import type { KycReviewResponse } from '@/services';
-import { Link } from '@/lib/navigation';
 import { Search, ChevronLeft, ChevronRight, Clock, CheckCircle2, FileText, BarChart3 } from '@/components/icons';
 import { Avatar, Button, Card, Divider, Flex, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
@@ -82,11 +81,9 @@ export default function KycReviewsPage() {
       title: 'Aksi',
       align: 'right',
       render: (_, review) => (
-        <Link href={`/backoffice/kyc/${review.id}`}>
-          <Button type="text" size="small" icon={<ChevronRight style={{ fontSize: 16 }} />} aria-label={`Review ${review.fullName}`}>
-            Review
-          </Button>
-        </Link>
+        <Button href={`/backoffice/kyc/${review.id}`} type="text" size="small" icon={<ChevronRight style={{ fontSize: 16 }} />} aria-label={`Review ${review.fullName}`}>
+          Review
+        </Button>
       ),
     },
   ];
@@ -138,7 +135,7 @@ export default function KycReviewsPage() {
         rowKey="id"
         pagination={false}
         loading={isLoading}
-        locale={{ emptyText: isError ? 'Akses ditolak — hubungi administrator' : 'Tidak ada review ditemukan' }}
+        locale={{ emptyText: isError ? 'Akses ditolak, hubungi administrator' : 'Tidak ada review ditemukan' }}
       />
       <Divider style={{ margin: 0 }} />
       <Flex align="center" justify="space-between" style={{ padding: '24px 32px' }}>

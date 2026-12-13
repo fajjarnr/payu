@@ -119,7 +119,7 @@ function LoginForm() {
             <Link
               href="/forgot-password"
               className="payu-focus-ring"
-              style={{ fontSize: 14, fontWeight: 600 }}
+              style={{ fontSize: 14, fontWeight: 600, display: "inline-flex", alignItems: "center", minHeight: 44 }}
             >
               {t("forgotPassword")}
             </Link>
@@ -142,6 +142,8 @@ function LoginForm() {
               textUnderlineOffset: 3,
               display: "inline-flex",
               alignItems: "center",
+              paddingBlock: 12,
+              marginBlock: -12,
             }}
           >
             {t("registerLink")}{" "}

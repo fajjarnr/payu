@@ -113,7 +113,7 @@ export default function MerchantRegisterPage() {
           <div>
             <Space orientation="vertical" size={8}>
               <Typography.Title
-                level={2}
+                level={1}
                 style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.025em', margin: 0 }}
               >
                 {t('formTitle')}
@@ -173,7 +173,7 @@ export default function MerchantRegisterPage() {
           </Space>
 
           <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-            <Typography.Title level={4} style={{ margin: 0 }}>{t('typeTitle')}</Typography.Title>
+            <Typography.Title level={2} style={{ margin: 0 }}>{t('typeTitle')}</Typography.Title>
             {merchantTypes.map((type) => {
               const selected = formData.type === type.value;
               return (

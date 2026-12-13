@@ -57,7 +57,7 @@ export default function AuthShell({
             alignItems: "stretch",
           }}
         >
-          {/* Brand column — fixed emerald in both themes (design surface). */}
+          {/* Brand column: fixed emerald in both themes (design surface). */}
           <Col
             className="payu-lg-only"
             xs={0}
@@ -240,7 +240,7 @@ export default function AuthShell({
             </div>
           </Col>
 
-          {/* Form panel — centred column on the design's white surface. */}
+          {/* Form panel: centred column on the design's white surface. */}
           <Col
             xs={24}
             lg={12}
@@ -254,7 +254,71 @@ export default function AuthShell({
               background: "var(--ant-color-bg-container)",
             }}
           >
-            <div style={{ width: "100%", maxWidth: 420 }}>{children}</div>
+            <div style={{ width: "100%", maxWidth: 420 }}>
+              {/* Below lg the brand column is hidden, so mobile auth screens
+                  get this compact lockup: same mark and wordmark as the
+                  desktop column, on the light surface, linking home. */}
+              <div className="lg:hidden" style={{ marginBottom: 24 }}>
+                <Link
+                  href="/"
+                  className="payu-focus-ring"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    minHeight: 44,
+                    gap: 12,
+                    color: "var(--ant-color-text)",
+                    textDecoration: "none",
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 12,
+                      background: LIME_ACCENT,
+                      color: BRAND_PANEL_BG,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" style={{ width: 24, height: 24 }}>
+                      <path
+                        d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6"
+                        stroke="currentColor"
+                        strokeWidth={2.6}
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z"
+                        fill="currentColor"
+                        opacity={0.85}
+                      />
+                    </svg>
+                  </span>
+                  <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
+                    <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.04em" }}>
+                      PayU
+                    </span>
+                    {tagline && (
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 500,
+                          color: "var(--ant-color-text-description)",
+                        }}
+                      >
+                        {tagline}
+                      </span>
+                    )}
+                  </span>
+                </Link>
+              </div>
+              {children}
+            </div>
           </Col>
         </Row>
       </main>

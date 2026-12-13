@@ -67,7 +67,6 @@ export interface CurrencyInfo {
   code: string;
   name: string;
   symbol: string;
-  flag: string;
   decimalPlaces: number;
 }
 
@@ -76,56 +75,48 @@ export const SUPPORTED_CURRENCIES: Record<string, CurrencyInfo> = {
     code: 'IDR',
     name: 'Indonesian Rupiah',
     symbol: 'Rp',
-    flag: '🇮🇩',
     decimalPlaces: 0,
   },
   USD: {
     code: 'USD',
     name: 'US Dollar',
     symbol: '$',
-    flag: '🇺🇸',
     decimalPlaces: 2,
   },
   EUR: {
     code: 'EUR',
     name: 'Euro',
     symbol: '€',
-    flag: '🇪🇺',
     decimalPlaces: 2,
   },
   SGD: {
     code: 'SGD',
     name: 'Singapore Dollar',
     symbol: 'S$',
-    flag: '🇸🇬',
     decimalPlaces: 2,
   },
   JPY: {
     code: 'JPY',
     name: 'Japanese Yen',
     symbol: '¥',
-    flag: '🇯🇵',
     decimalPlaces: 0,
   },
   GBP: {
     code: 'GBP',
     name: 'British Pound',
     symbol: '£',
-    flag: '🇬🇧',
     decimalPlaces: 2,
   },
   AUD: {
     code: 'AUD',
     name: 'Australian Dollar',
     symbol: 'A$',
-    flag: '🇦🇺',
     decimalPlaces: 2,
   },
   CNY: {
     code: 'CNY',
     name: 'Chinese Yuan',
     symbol: '¥',
-    flag: '🇨🇳',
     decimalPlaces: 2,
   },
 };

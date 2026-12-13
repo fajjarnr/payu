@@ -485,7 +485,7 @@ export default function DashboardLayout({
                 piece of page content not contained by a landmark (axe region). */}
             <SkipLink href="#main-content" />
             {/* One content box for the whole app. The sidebar leaves 1632px at
-                1920 — capping at 1200 left 216px of empty margin on each side
+                1920: capping at 1200 left 216px of empty margin on each side
                 of a data-dense console, so the measure is 1440 (96px gutters)
                 and pages must not re-implement it. */}
             <div className="payu-content-inner mx-auto w-full max-w-[1440px] px-4 py-4 sm:px-6 sm:py-6">
@@ -498,7 +498,7 @@ export default function DashboardLayout({
           placement="left"
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
-          width={288}
+          size={288}
           title={
             // Drawer swaps places with the Sider below lg; its brand visual
             // stays out of the a11y tree so only one logo landmark exists.
@@ -538,7 +538,7 @@ export default function DashboardLayout({
           placement="top"
           open={searchOpen}
           onClose={() => setSearchOpen(false)}
-          height="auto"
+          size="auto"
           title="Pencarian cerdas"
           styles={{ body: { padding: 16 } }}
         >

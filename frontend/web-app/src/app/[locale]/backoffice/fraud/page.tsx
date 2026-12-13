@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, FraudCaseStatus, FraudRiskLevel } from '@/services';
 import type { FraudCaseResponse } from '@/services';
-import { Link } from '@/lib/navigation';
 import { formatCurrency } from '@/lib/currency';
 import { Search, ChevronLeft, ChevronRight, Eye, AlertTriangle, Shield, BarChart3 } from '@/components/icons';
 import { Alert, Button, Card, Col, Divider, Empty, Flex, Input, Progress, Row, Select, Space, Table, Tag, Typography } from 'antd';
@@ -61,11 +60,9 @@ import PanelTitle from '../_components/PanelTitle';
       title: 'Aksi',
       align: 'right',
       render: (_, c) => (
-        <Link href={`/backoffice/fraud/${c.id}`}>
-          <Button type="text" size="small" icon={<Eye style={{ fontSize: 16 }} />} aria-label={`Detail kasus ${c.id}`}>
-            Detail
-          </Button>
-        </Link>
+        <Button href={`/backoffice/fraud/${c.id}`} type="text" size="small" icon={<Eye style={{ fontSize: 16 }} />} aria-label={`Detail kasus ${c.id}`}>
+          Detail
+        </Button>
       ),
     },
   ];
@@ -137,7 +134,7 @@ import PanelTitle from '../_components/PanelTitle';
         rowKey="id"
         pagination={false}
         loading={isLoading}
-        locale={{ emptyText: isError ? 'Akses ditolak — hubungi administrator' : 'Tidak ada kasus ditemukan' }}
+        locale={{ emptyText: isError ? 'Akses ditolak, hubungi administrator' : 'Tidak ada kasus ditemukan' }}
       />
       <Divider style={{ margin: 0 }} />
       <Flex align="center" justify="space-between" style={{ padding: '24px 32px' }}>

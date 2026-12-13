@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { FileText, Lock } from '@/components/icons';
-import { Link } from '@/lib/navigation';
 import { Button, Card, Col, Empty, Flex, Row, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
 import PageHeader from '@/components/PageHeader';
@@ -64,7 +63,7 @@ export default function BackofficeLegalPage() {
       key: 'actions',
       title: t('legal.columnAction'),
       align: 'right',
-      render: () => <Typography.Text type="secondary">—</Typography.Text>,
+      render: () => <Typography.Text type="secondary">-</Typography.Text>,
     },
   ];
 
@@ -74,11 +73,9 @@ export default function BackofficeLegalPage() {
         title={t('legal.title')}
         subtitle={t('legal.subtitle')}
         actions={
-          <Link href="/legal/terms">
-            <Button size="small" type="link" icon={<FileText style={{ fontSize: 16 }} />}>
-              {t('legal.publicTerms')}
-            </Button>
-          </Link>
+          <Button href="/legal/terms" size="small" type="link" icon={<FileText style={{ fontSize: 16 }} />}>
+            {t('legal.publicTerms')}
+          </Button>
         }
       />
 
@@ -120,11 +117,9 @@ export default function BackofficeLegalPage() {
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 {t('legal.documentsNoneShown')}
               </Typography.Text>
-              <Link href="/backoffice/legal/privacy">
-                <Button type="link" size="small" icon={<Lock style={{ fontSize: 16 }} />}>
-                  {t('legal.privacyPolicy')}
-                </Button>
-              </Link>
+              <Button href="/backoffice/legal/privacy" type="link" size="small" icon={<Lock style={{ fontSize: 16 }} />}>
+                {t('legal.privacyPolicy')}
+              </Button>
             </Flex>
           </Card>
         </Col>

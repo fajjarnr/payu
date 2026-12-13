@@ -200,7 +200,7 @@ export default function PartnersPage() {
             value: isLoading ? "…" : String(pendingCount),
             icon: AlertCircle,
           },
-          { label: "Volume SNAP BI", value: "—", icon: Globe },
+          { label: "Volume SNAP BI", value: "-", icon: Globe },
         ]}
       />
 

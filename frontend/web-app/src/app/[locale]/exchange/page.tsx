@@ -304,7 +304,7 @@ export default function ExchangePage() {
                           options={Object.values(SUPPORTED_CURRENCIES).map(
                             (currency) => ({
                               value: currency.code,
-                              label: `${currency.flag} ${currency.code} - ${currency.name}`,
+                              label: `${currency.code} - ${currency.name}`,
                             }),
                           )}
                         />
@@ -353,7 +353,7 @@ export default function ExchangePage() {
                           options={Object.values(SUPPORTED_CURRENCIES).map(
                             (currency) => ({
                               value: currency.code,
-                              label: `${currency.flag} ${currency.code} - ${currency.name}`,
+                              label: `${currency.code} - ${currency.name}`,
                             }),
                           )}
                         />
@@ -805,8 +805,8 @@ export default function ExchangePage() {
                             align="middle"
                             style={{ marginBottom: 8 }}
                           >
-                            <Space size={8} style={{ fontSize: 18 }}>
-                              <span>{fromInfo?.flag}</span>
+                            <Space size={8} style={{ fontSize: 18, fontWeight: 600 }}>
+                              <span>{fromInfo?.code}</span>
                               <ArrowRightLeft
                                 style={{
                                   width: 16,
@@ -814,7 +814,7 @@ export default function ExchangePage() {
                                   color: "var(--ant-color-text-secondary)",
                                 }}
                               />
-                              <span>{toInfo?.flag}</span>
+                              <span>{toInfo?.code}</span>
                             </Space>
                             <Tag
                               color={statusColor}

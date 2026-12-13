@@ -30,10 +30,10 @@ vi.mock('@/hooks/useFx', () => ({
 
 vi.mock('@/services/FxService', () => ({
   SUPPORTED_CURRENCIES: {
-    IDR: { code: 'IDR', name: 'Indonesian Rupiah', symbol: 'Rp', flag: '🇮🇩', decimalPlaces: 0 },
-    USD: { code: 'USD', name: 'US Dollar', symbol: '$', flag: '🇺🇸', decimalPlaces: 2 },
-    EUR: { code: 'EUR', name: 'Euro', symbol: '€', flag: '🇪🇺', decimalPlaces: 2 },
-    SGD: { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$', flag: '🇸🇬', decimalPlaces: 2 },
+    IDR: { code: 'IDR', name: 'Indonesian Rupiah', symbol: 'Rp', decimalPlaces: 0 },
+    USD: { code: 'USD', name: 'US Dollar', symbol: '$', decimalPlaces: 2 },
+    EUR: { code: 'EUR', name: 'Euro', symbol: '€', decimalPlaces: 2 },
+    SGD: { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$', decimalPlaces: 2 },
   },
 }));
 

@@ -87,7 +87,7 @@ export function LandingNav({ brand }: LandingNavProps) {
           <Link
             href={"/"}
             aria-label="PayU, beranda"
-            style={{ cursor: "pointer", textDecoration: "none", color: "inherit" }}
+            style={{ cursor: "pointer", textDecoration: "none", color: "inherit", display: "inline-flex", alignItems: "center", minHeight: 44 }}
           >
             {brand}
           </Link>
@@ -95,7 +95,7 @@ export function LandingNav({ brand }: LandingNavProps) {
           <Flex
             component="nav"
             align="center"
-            gap={28}
+            gap={12}
             aria-label="Navigasi utama"
             className="payu-landing-links"
           >
@@ -105,7 +105,7 @@ export function LandingNav({ brand }: LandingNavProps) {
                 type="text"
                 href={`#${target}`}
                 onClick={(e) => handleNavClick(e, target)}
-                style={{ fontWeight: 500, fontSize: 13, color: "var(--ant-color-text-secondary)", padding: 0 }}
+                style={{ fontWeight: 500, fontSize: 13, color: "var(--ant-color-text-secondary)", padding: "0 8px", height: 44 }}
               >
                 {navLabels[target]}
               </Button>
@@ -118,6 +118,10 @@ export function LandingNav({ brand }: LandingNavProps) {
                 fontSize: 13,
                 fontWeight: 500,
                 color: "var(--ant-color-text-secondary)",
+                display: "inline-flex",
+                alignItems: "center",
+                height: 44,
+                padding: "0 8px",
               }}
             >
               {t("nav.support")}
@@ -127,28 +131,23 @@ export function LandingNav({ brand }: LandingNavProps) {
 
         <Flex align="center" gap={8}>
           <span className="payu-landing-ctas" style={{ gap: 8, alignItems: "center" }}>
-            <Link href={"/login"} style={{ cursor: "pointer", textDecoration: "none" }}>
-              <Button
-                type="default"
-                style={{ height: 44, padding: "0 18px", borderRadius: 9999, borderColor: HAIRLINE, background: "transparent", fontSize: 13, fontWeight: 600 }}
-              >
-                {t("nav.login")}
-              </Button>
-            </Link>
-            <Link
-              href={"/onboarding"}
-              style={{ cursor: "pointer", textDecoration: "none" }}
+            <Button
+              href={"/login"}
+              type="default"
+              style={{ height: 44, padding: "0 18px", borderRadius: 9999, borderColor: HAIRLINE, background: "transparent", fontSize: 13, fontWeight: 600 }}
             >
-              <Button
-                type="primary"
-                style={{ height: 44, padding: "0 18px", borderRadius: 9999, fontSize: 13, fontWeight: 600 }}
-              >
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  {t("nav.openAccount")}
-                  {arrowSvg}
-                </span>
-              </Button>
-            </Link>
+              {t("nav.login")}
+            </Button>
+            <Button
+              href={"/onboarding"}
+              type="primary"
+              style={{ height: 44, padding: "0 18px", borderRadius: 9999, fontSize: 13, fontWeight: 600 }}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                {t("nav.openAccount")}
+                {arrowSvg}
+              </span>
+            </Button>
           </span>
           <Button
             type="text"
@@ -214,22 +213,12 @@ export function LandingNav({ brand }: LandingNavProps) {
               {t("nav.support")}
             </Link>
             <Flex gap={10} style={{ marginTop: 8 }}>
-              <Link
-                href={"/login"}
-                style={{ cursor: "pointer", textDecoration: "none", flex: 1 }}
-              >
-                <Button type="default" block style={{ borderRadius: 9999 }}>
-                  {t("nav.login")}
-                </Button>
-              </Link>
-              <Link
-                href={"/onboarding"}
-                style={{ cursor: "pointer", textDecoration: "none", flex: 1 }}
-              >
-                <Button type="primary" block style={{ borderRadius: 9999 }}>
-                  {t("nav.openAccount")}
-                </Button>
-              </Link>
+              <Button href={"/login"} type="default" block style={{ flex: 1, borderRadius: 9999 }}>
+                {t("nav.login")}
+              </Button>
+              <Button href={"/onboarding"} type="primary" block style={{ flex: 1, borderRadius: 9999 }}>
+                {t("nav.openAccount")}
+              </Button>
             </Flex>
           </Flex>
         </nav>
