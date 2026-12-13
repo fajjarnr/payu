@@ -158,7 +158,7 @@ export default function BackofficeLayout({
           color: color-mix(in srgb, ${BRAND_PANEL_FG} 70%, ${BRAND_PANEL_BG}) !important;
         }
         .payu-backoffice-sider .ant-menu-item-group-title {
-          color: color-mix(in srgb, ${BRAND_PANEL_FG} 45%, ${BRAND_PANEL_BG}) !important;
+          color: color-mix(in srgb, ${BRAND_PANEL_FG} 70%, ${BRAND_PANEL_BG}) !important;
         }
         .payu-backoffice-sider .ant-menu-item:hover {
           background: color-mix(in srgb, ${BRAND_PANEL_FG} 8%, ${BRAND_PANEL_BG}) !important;
@@ -242,7 +242,7 @@ export default function BackofficeLayout({
                     style={{
                       margin: 0,
                       fontSize: 12,
-                      color: `color-mix(in srgb, ${BRAND_PANEL_FG} 55%, ${BRAND_PANEL_BG})`,
+                      color: `color-mix(in srgb, ${BRAND_PANEL_FG} 70%, ${BRAND_PANEL_BG})`,
                     }}
                   >
                     Operations
@@ -343,7 +343,7 @@ export default function BackofficeLayout({
                     style={{
                       margin: 0,
                       fontSize: 12,
-                      color: `color-mix(in srgb, ${BRAND_PANEL_FG} 55%, ${BRAND_PANEL_BG})`,
+                      color: `color-mix(in srgb, ${BRAND_PANEL_FG} 70%, ${BRAND_PANEL_BG})`,
                     }}
                   >
                     Super admin
