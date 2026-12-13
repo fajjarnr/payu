@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Disposisi kegagalan suite kontrak infrastruktur — 2026-12-13)
+
+- **Kegagalan `tests/infrastructure` terdisposisi tanpa perubahan kode**: 4 subtest dev-env-secrets merah by design sebagai gate promosi PLAT-ENV-ISOLATION-001(a); 2 error koleksi adalah test operasional pytest live-infra yang ter-mis-collect unittest; 1 kegagalan compose adalah limitasi rootless podman nested. Hitungan required refs pada tiket dikoreksi 14 → 15 entry. Lesson L-795.
+
 ### Fixed (Pact simulator biller dan dukcapil — 2026-12-13)
 
 - **Dua suite pact simulator hijau kembali**: biller — test settlement kini membayar akun PDAM disjoint agar tak menguras akun yang dipakai pact test pada database H2 bersama (penyebab insufficientBill urutan-kelas); dukcapil — mode simulasi `success` kini mem-bypass random liveness 95% yang hardcoded (flake pactMatchSuccess), test dan artefak JSON pact disinkronkan. Python services terverifikasi unit hijau sesi ini (analytics 186, KYC 157) dengan caveat wheel tak-terpin di Python 3.14 host. Lesson L-794.
