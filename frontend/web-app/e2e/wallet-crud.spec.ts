@@ -34,9 +34,11 @@ test.describe('Wallet CRUD Operations', () => {
     test('should open create pocket modal', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
+      // Page-settled gate before clicking (assertions below auto-wait
+      // for the modal; the old fixed sleep is gone).
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
 
       await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
-      await authPage.waitForTimeout(500);
 
       await expect(authPage.getByRole('heading', { name: 'Buat Kantong Baru' })).toBeVisible();
 
@@ -46,9 +48,9 @@ test.describe('Wallet CRUD Operations', () => {
     test('should display create form fields in modal', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
 
       await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
-      await authPage.waitForTimeout(500);
 
       await expect(authPage.getByText('Nama Kantong')).toBeVisible();
       await expect(authPage.getByText('Target Dana (Opsional)')).toBeVisible();
@@ -62,26 +64,36 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      // Wait for page to be fully interactive before clicking
-      await authPage.waitForTimeout(300);
+      // Fixed sleeps removed: this gate waits for the page header to
+      // render, and the submit-button/input assertions below auto-wait
+      // for the actual outcomes. (Pre-hydration click loss would fail
+      // those assertions loudly, never pass vacuously; 42/42 at
+      // --retries=0 in pass-43, both projects.)
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
       await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
-      await authPage.waitForTimeout(500);
 
       const submitButton = authPage.locator('button:has-text("Buat Kantong")').last();
       await expect(submitButton).toBeVisible({ timeout: 5000 });
 
-      await authPage.getByPlaceholder('Contoh: Dana Darurat, Liburan').fill(`Test Pocket ${Date.now()}`);
+      const pocketName = `Test Pocket ${Date.now()}`;
+      await authPage.getByPlaceholder('Contoh: Dana Darurat, Liburan').fill(pocketName);
       await authPage.getByPlaceholder('5000000').fill('1000000');
 
-      await expect(submitButton).toBeVisible();
+      // Form state accepted the typed values (the previous tail only
+      // re-asserted the already-visible submit button). The form is
+      // deliberately never submitted: creation would poison the
+      // zero-pocket empty-state assertions sharing this fixture user.
+      await expect(authPage.getByPlaceholder('Contoh: Dana Darurat, Liburan')).toHaveValue(pocketName);
+      await expect(authPage.getByPlaceholder('5000000')).toHaveValue('1000000');
+      await expect(submitButton).toBeEnabled();
     });
 
     test('should have pocket type selector buttons', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
 
       await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
-      await authPage.waitForTimeout(500);
 
       await expect(authPage.getByRole('button', { name: /Tabungan/i })).toBeVisible();
       await expect(authPage.getByRole('button', { name: /Target/i })).toBeVisible();
@@ -90,9 +102,9 @@ test.describe('Wallet CRUD Operations', () => {
     test('should have cancel button in create modal', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
 
       await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
-      await authPage.waitForTimeout(500);
 
       await expect(authPage.getByRole('button', { name: 'Batal' })).toBeVisible();
     });
@@ -132,9 +144,10 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.waitForLoadState('domcontentloaded');
 
       // accounts.nearestTargets + manage-portfolio action; fixture goals
-      // from the old seed env no longer exist on this page.
+      // from the old seed env no longer exist on this page. The action
+      // is an antd Button with href, which renders an <a> (link role).
       await expect(authPage.getByRole('heading', { name: 'Target terdekat' })).toBeVisible();
-      await expect(authPage.getByRole('button', { name: 'Kelola Portofolio' })).toBeVisible();
+      await expect(authPage.getByRole('link', { name: 'Kelola Portofolio' })).toBeVisible();
     });
 
     test('should display transaction ledger section', async ({ authPage }) => {
@@ -144,7 +157,8 @@ test.describe('Wallet CRUD Operations', () => {
       // accounts.pocketActivity heading (was "Buku Besar Terakhir").
       await expect(authPage.getByRole('heading', { name: 'Aktivitas pocket' })).toBeVisible();
 
-      await expect(authPage.getByRole('button', { name: /Lihat Rekening Koran/ })).toBeVisible();
+      // Button-with-href renders an <a> (link role), not a <button>.
+      await expect(authPage.getByRole('link', { name: 'Lihat Rekening Koran' })).toBeVisible();
     });
 
     test('should display shared pockets section', async ({ authPage }) => {
