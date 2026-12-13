@@ -20,6 +20,7 @@ actually hosts robo-advisory. Recommendation prose itself is not
 pinned (judgment, not fact).
 """
 
+import re
 import unittest
 from pathlib import Path
 
@@ -102,6 +103,102 @@ class GatewayArchSimpContractTest(unittest.TestCase):
             if p.is_file() and "robo" in p.read_text(encoding="utf-8", errors="ignore").lower()
         ]
         self.assertEqual([], offenders, "investment-service must stay robo-free")
+
+def _gap006_row():
+    text = GATEWAY_ARCH.read_text(encoding="utf-8")
+    for line in text.splitlines():
+        if line.startswith("|") and "GAP-006" in line:
+            return line
+    return None
+
+
+def _count_idempotent_annotations():
+    # Counting rule pinned with the GAP-006 errata numbers: occurrences of
+    # "@Idempotent(" on non-comment lines in backend/*/src/main/**,
+    # excluding backend/shared/** (the annotation definition lives there).
+    backend = REPO_ROOT / "backend"
+    total = 0
+    services = set()
+    for java in backend.glob("*/src/main/**/*.java"):
+        if "shared" in java.relative_to(backend).parts:
+            continue
+        hits = 0
+        for line in java.read_text(encoding="utf-8", errors="ignore").splitlines():
+            stripped = line.lstrip()
+            if stripped.startswith("//") or stripped.startswith("*"):
+                continue
+            hits += stripped.count("@Idempotent(")
+        if hits:
+            total += hits
+            services.add(java.relative_to(backend).parts[0])
+    return total, len(services)
+
+
+def _financial_paths():
+    src = (REPO_ROOT / "backend" / "gateway-service" / "src" / "main" / "java"
+           / "id" / "payu" / "gateway" / "adapter" / "filter"
+           / "IdempotencyFilter.java").read_text(encoding="utf-8", errors="ignore")
+    lines = src.splitlines()
+    decl = next(i for i, l in enumerate(lines, 1) if "FINANCIAL_PATHS = Set.of(" in l)
+    block = []
+    for line in lines[decl:]:
+        if ");" in line:
+            break
+        block.append(line)
+    entries = sum(l.count('"/') for l in block)
+    return entries, decl
+
+
+class GatewayArchDriftContractTest(unittest.TestCase):
+    """Loop 196: residual falsifiable drift outside the SIMP table."""
+
+    def test_gap006_errata_counts_match_filesystem(self):
+        row = _gap006_row()
+        self.assertIsNotNone(row, "GAP-006 row missing")
+        errata = row.split("Errata", 1)[1]
+        m_uses = re.search(r"(\d+) penggunaan", errata)
+        m_svcs = re.search(r"di (\d+) service", errata)
+        m_entries = re.search(r"(\d+) entri", errata)
+        m_line = re.search(r"IdempotencyFilter\.java:(\d+)", errata)
+        for m, name in ((m_uses, "uses"), (m_svcs, "services"),
+                        (m_entries, "FINANCIAL_PATHS entries"), (m_line, "decl line")):
+            self.assertIsNotNone(m, f"GAP-006 errata missing {name} count")
+        total, n_services = _count_idempotent_annotations()
+        entries, decl = _financial_paths()
+        self.assertEqual(total, int(m_uses.group(1)), "errata @Idempotent count stale")
+        self.assertEqual(n_services, int(m_svcs.group(1)), "errata service count stale")
+        self.assertEqual(entries, int(m_entries.group(1)), "errata FINANCIAL_PATHS count stale")
+        self.assertEqual(decl, int(m_line.group(1)), "errata FINANCIAL_PATHS line stale")
+
+    def test_target_diagram_hosts_are_real_services(self):
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        start = text.index("Target Integration Architecture")
+        section = text[start:text.index("Partner Payment Model Summary", start)]
+        for stale in ("[future] subscription-service", "[future] webhook-service",
+                      "[future] settlement-service"):
+            self.assertNotIn(stale, section)
+        # Functions live in existing hosts (GAP-001/003/008 completed).
+        self.assertIn("billing-service (subscription", section)
+        self.assertIn("partner-service (webhook", section)
+        self.assertIn("wallet-service (settlement", section)
+        # Pin the named host classes, not just the service directories.
+        for host_class in (
+            "backend/billing-service/src/main/java/id/payu/billing/adapter/web/SubscriptionController.java",
+            "backend/partner-service/src/main/java/id/payu/partner/application/service/WebhookDispatcherService.java",
+            "backend/partner-service/src/main/java/id/payu/partner/adapter/messaging/FinancialEventConsumer.java",
+            "backend/wallet-service/src/main/java/id/payu/wallet/adapter/web/SettlementController.java",
+        ):
+            self.assertTrue((REPO_ROOT / host_class).is_file(), host_class)
+
+    def test_ratelimit_row_no_longer_present_tense_bug(self):
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        start = text.index("Arsitektur yang Sudah Tepat")
+        section = text[start:text.index("Target Integration Architecture", start)]
+        row = next((l for l in section.splitlines() if "RateLimitAspect" in l), None)
+        self.assertIsNotNone(row, "RateLimitAspect row missing")
+        self.assertNotIn("ada bug (BUG-BE-090,091)", row)
+        for claim in ("BUG-BE-090", "BUG-BE-091", "IMP-005", "LOGIN-004"):
+            self.assertIn(claim, row)
 
 
 if __name__ == "__main__":

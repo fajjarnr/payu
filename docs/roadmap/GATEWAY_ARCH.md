@@ -75,7 +75,7 @@ Berikut adalah fitur yang **belum ada sama sekali** tapi wajib untuk payment gat
 | :---------- | :-------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ~~GAP-001~~ | ✅ **Outbound Webhook**                 | ~~PayU harus bisa notify partner saat transaksi selesai/gagal.~~ **COMPLETED Mar 16**: Created `FinancialEventConsumer` in partner-service — multi-topic Kafka consumer (20 topics total: 15 financial + 5 escrow) routing events to `WebhookDispatcherService` with HMAC-SHA256 signed delivery. Refactored `SubscriptionEventConsumer` for StringDeserializer compatibility. | TokoBapak (payment confirmation), Nobar (subscription activated), Dolan (booking confirmed/cancelled), Sinau (enrollment confirmed), Maca (purchase delivered) |
 | ~~GAP-002~~ | ✅ **Multi-Tenancy**                    | ~~`partner-service` menyimpan partner tapi tidak ada data isolation.~~ **COMPLETED Mar 16**: Added `@TenantAware` + `TenantEntityListener` + `tenantId` column across 23 microservices. Flyway migrations for all tables. Gateway `TenantFilter` updated with `X-Partner-Id` fallback. | Semua project client                                                                                                                                           |
-| ~~GAP-006~~ | ✅ **Idempotency Global**               | ~~Semua payment endpoint harus support `X-Idempotency-Key`.~~ **COMPLETED Mar 16**: `@Idempotent(required=true)` annotations added to 48 financial endpoints across 5 services (lending, fx, dispute, transaction, wallet). Gateway `IdempotencyFilter` FINANCIAL_PATHS expanded from 9 to 28. **Errata 2026-12-11 (loop 48)**: recount saat ini — 85 penggunaan `@Idempotent` di 11 service; `FINANCIAL_PATHS` kini 24 entri (`IdempotencyFilter.java:60`). Angka di atas adalah klaim per-tanggal selesai; hitungan drift seiring adopsi anotasi. | Semua financial endpoints                                                                                                                                      |
+| ~~GAP-006~~ | ✅ **Idempotency Global**               | ~~Semua payment endpoint harus support `X-Idempotency-Key`.~~ **COMPLETED Mar 16**: `@Idempotent(required=true)` annotations added to 48 financial endpoints across 5 services (lending, fx, dispute, transaction, wallet). Gateway `IdempotencyFilter` FINANCIAL_PATHS expanded from 9 to 28. **Errata 2026-12-13 (loop 196, menggantikan errata loop 48)**: recount — 86 penggunaan `@Idempotent(` di 12 service (aturan hitung: occurrence `@Idempotent(` di baris non-komentar `backend/*/src/main/**`, kecuali `backend/shared/**`; service = direktori modul backend); `FINANCIAL_PATHS` 24 entri (`IdempotencyFilter.java:60`). Angka di atas adalah klaim per-tanggal selesai; hitungan drift seiring adopsi anotasi dan kini dipin kontrak `tests/infrastructure/test_gateway_arch_doc_contract.py`. | Semua financial endpoints                                                                                                                                      |
 | ~~GAP-007~~ | ✅ **Escrow / Payment Holding Enhanced** | ~~Escrow mechanism sudah ada di wallet-service.~~ **COMPLETED Mar 16**: Added Kafka event publishing for escrow state changes (held/released/settled/refunded/expired) via transactional outbox pattern. `WalletEventPublisherPort` extended with 5 escrow event methods. `FinancialEventConsumer` listens to 5 escrow topics for webhook delivery. | TokoBapak, Dolan                                                                                                                                               |
 | ~~GAP-008~~ | ✅ **Recurring / Subscription Billing** | ~~Nobar: auto-debit streaming bulanan.~~ **COMPLETED Feb 28**: Subscription event webhooks dengan `SubscriptionEventAdapter`, event types: `subscription.created`, `subscription.renewed`, `subscription.cancelled`, `subscription.payment_failed`. | Nobar, Sinau, Maca                                                                                                                                             |
 
@@ -115,7 +115,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 | `compliance-service` AML             | OJK requirement untuk payment processor                                             |
 | `auth-service` risk-based MFA        | Payment gateway handle uang orang lain — security tidak bisa dikurangi              |
 | `api-commons` `WebhookProcessor`     | **Inbound** webhook handling (dari bank, QRIS) — sudah bagus, perlu tambah outbound |
-| `api-commons` `RateLimitAspect`      | Rate limiting per endpoint — ada bug (BUG-BE-090,091), tapi foundation benar        |
+| `api-commons` `RateLimitAspect`      | Rate limiting per endpoint — historis: BUG-BE-090 terverifikasi fixed (Lua script), BUG-BE-091 Won't Do/superseded IMP-005; kini fail-closed per-account key (LOGIN-004) |
 
 ---
 
@@ -150,11 +150,11 @@ Yang sudah ada dan relevan untuk payment gateway:
         ├──── transaction-service (one-time payment, QRIS, BI-FAST)
         │           └── wallet-service (escrow hold, commit, release)
         │
-        ├──── [future] subscription-service (Nobar/Sinau/Maca recurring)
+        ├──── billing-service (subscription Nobar/Sinau/Maca recurring)
         │
-        ├──── [future] webhook-service (notify all partners)
+        ├──── partner-service (webhook notify all partners)
         │
-        ├──── [future] settlement-service (payout, revenue share, royalty)
+        ├──── wallet-service (settlement: payout, revenue share, royalty)
         │           └── fx-service (multi-currency for Dolan/Maca)
         │
         ├──── lending-service (installment/PayLater for Dolan/Sinau)
