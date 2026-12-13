@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 public interface WalletPaymentPort {
-    String collectRepayment(UUID loanId, UUID userId, BigDecimal amount, String currency,
+    String collectRepayment(UUID loanId, UUID accountId, BigDecimal amount, String currency,
                             String referenceId, String description);
 
     /**

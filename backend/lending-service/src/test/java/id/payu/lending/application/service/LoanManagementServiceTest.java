@@ -1,5 +1,6 @@
 package id.payu.lending.application.service;
 
+import id.payu.lending.adapter.client.AccountGrpcClient;
 import id.payu.lending.domain.model.Loan;
 import id.payu.lending.domain.model.LoanStatus;
 import id.payu.lending.domain.model.LoanType;
@@ -53,15 +54,22 @@ class LoanManagementServiceTest {
     @Mock
     private LoanEventPublisherPort loanEventPublisherPort;
 
+    @Mock
+    private AccountGrpcClient accountGrpcClient;
+
     @InjectMocks
     private LoanManagementService loanManagementService;
 
     private Loan testLoan;
     private UUID loanId;
+    // Wallet-service keys wallets by account UUID, not KC sub (LENDING-PAYLATER-IDENTITY-001).
+    private UUID accountId;
 
     @BeforeEach
     void setUp() {
         loanId = UUID.randomUUID();
+        accountId = UUID.randomUUID();
+        lenient().when(accountGrpcClient.resolveAccountId(anyString())).thenReturn(accountId);
 
         testLoan = new Loan();
         testLoan.setId(loanId);
@@ -224,6 +232,39 @@ class LoanManagementServiceTest {
             assertThat(result.getPaidAmount()).isEqualByComparingTo(new BigDecimal("1078000"));
             assertThat(result.getPaidDate()).isNotNull();
             verify(repaymentSchedulePersistencePort).save(schedule);
+            // Wallet collection must target the resolved account UUID, not the KC subject.
+            verify(walletPaymentPort).collectRepayment(
+                    eq(loanId), eq(accountId), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("should propagate account resolution failure before saving payment")
+        void shouldPropagateAccountResolutionFailureBeforeSavingPayment() {
+            UUID scheduleId = UUID.randomUUID();
+            RepaymentSchedule schedule = new RepaymentSchedule();
+            schedule.setId(scheduleId);
+            schedule.setLoanId(loanId);
+            schedule.setInstallmentAmount(new BigDecimal("1078000"));
+            schedule.setPrincipalAmount(new BigDecimal("1000000"));
+            schedule.setInterestAmount(new BigDecimal("78000"));
+            schedule.setStatus(RepaymentStatus.PENDING);
+            schedule.setPaidAmount(BigDecimal.ZERO);
+
+            when(repaymentSchedulePersistencePort.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
+            when(loanPersistencePort.findById(loanId)).thenReturn(Optional.of(testLoan));
+            when(repaymentPaymentPersistencePort.findByIdempotencyKey(any())).thenReturn(Optional.empty());
+            when(accountGrpcClient.resolveAccountId(testLoan.getUserId().toString()))
+                    .thenThrow(new IllegalStateException("no unique account for subject"));
+
+            // Resolution failure must NOT be swallowed into RECONCILIATION_REQUIRED:
+            // it propagates before any payment row exists, so the caller can retry.
+            assertThatThrownBy(() -> loanManagementService.processRepayment(
+                    scheduleId, new BigDecimal("1078000"), "repayment-key-resolution"))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("no unique account");
+
+            verify(repaymentPaymentPersistencePort, never()).save(any());
+            verify(walletPaymentPort, never()).collectRepayment(any(), any(), any(), any(), any(), any());
         }
 
         @Test

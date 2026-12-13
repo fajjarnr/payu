@@ -1,5 +1,6 @@
 package id.payu.lending.application.service;
 
+import id.payu.lending.adapter.client.AccountGrpcClient;
 import id.payu.lending.domain.model.PayLater;
 import id.payu.lending.domain.model.PayLaterTransaction;
 import id.payu.lending.domain.port.in.PayLaterTransactionUseCase;
@@ -27,13 +28,16 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
     private final PayLaterPersistencePort payLaterPersistencePort;
     private final PayLaterTransactionPersistencePort transactionPersistencePort;
     private final WalletPaymentPort walletPaymentPort;
+    private final AccountGrpcClient accountGrpcClient;
 
-    public PayLaterTransactionService(PayLaterPersistencePort payLaterPersistencePort, 
+    public PayLaterTransactionService(PayLaterPersistencePort payLaterPersistencePort,
                                       PayLaterTransactionPersistencePort transactionPersistencePort,
-                                      WalletPaymentPort walletPaymentPort) {
+                                      WalletPaymentPort walletPaymentPort,
+                                      AccountGrpcClient accountGrpcClient) {
         this.payLaterPersistencePort = payLaterPersistencePort;
         this.transactionPersistencePort = transactionPersistencePort;
         this.walletPaymentPort = walletPaymentPort;
+        this.accountGrpcClient = accountGrpcClient;
     }
 
     @Override
@@ -59,6 +63,12 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
                 return existing.get();
             }
         }
+
+        // LENDING-PAYLATER-IDENTITY-001: wallet-service keys wallets by account
+        // UUID; lending users are keyed by KC subject. Resolve AFTER the
+        // replay check (replays must survive account-service outages) and
+        // BEFORE locking/saving, so a resolution failure rolls back cleanly.
+        UUID walletAccountId = accountGrpcClient.resolveAccountId(userId.toString());
 
         // PAYLATER-001: pessimistic write lock serializes concurrent purchases
         // so read-modify-write of usedCredit cannot lose updates.
@@ -99,7 +109,7 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
         // the user's wallet. Failure rolls the whole transaction back so the
         // paylater record and usedCredit never exist without the wallet credit.
         walletPaymentPort.creditAccount(
-                payLater.getUserId().toString(),
+                walletAccountId.toString(),
                 amount,
                 "IDR",
                 savedTransaction.getExternalId(),
@@ -128,6 +138,10 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
                 return existing.get();
             }
         }
+
+        // LENDING-PAYLATER-IDENTITY-001: see recordPurchase — resolve after
+        // replay check, before locking/saving.
+        UUID walletAccountId = accountGrpcClient.resolveAccountId(userId.toString());
 
         PayLater payLater = payLaterPersistencePort.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalArgumentException("PayLater account not found for user: " + userId));
@@ -160,14 +174,18 @@ public class PayLaterTransactionService implements PayLaterTransactionUseCase {
         // PAYLATER-001: money movement — repayment debits the wallet. Failure
         // rolls back the paylater record and usedCredit.
         walletPaymentPort.collectRepayment(
-                payLater.getId(), userId, amount, "IDR",
+                payLater.getId(), walletAccountId, amount, "IDR",
                 savedTransaction.getExternalId(), "PayLater payment");
 
         log.info("Recorded PayLater payment transaction: {} for user: {}", savedTransaction.getId(), userId);
         return savedTransaction;
     }
 
+    // LENDING-PAYLATER-IDENTITY-001 (history half): without a tx the declared
+    // queries run autocommit, TenantDataSource skips GUC binding, and FORCE
+    // RLS hides the account (400 despite ACTIVE row). Same class as L-765.
     @Override
+    @Transactional(readOnly = true)
     public List<PayLaterTransaction> getTransactionHistory(UUID userId) {
         log.info("Fetching transaction history for user: {}", userId);
 

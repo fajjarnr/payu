@@ -42,17 +42,20 @@ public class LoanManagementService implements LoanManagementUseCase {
     private final RepaymentPaymentPersistencePort repaymentPaymentPersistencePort;
     private final WalletPaymentPort walletPaymentPort;
     private final LoanEventPublisherPort loanEventPublisherPort;
+    private final id.payu.lending.adapter.client.AccountGrpcClient accountGrpcClient;
 
-    public LoanManagementService(LoanPersistencePort loanPersistencePort, 
+    public LoanManagementService(LoanPersistencePort loanPersistencePort,
                                  RepaymentSchedulePersistencePort repaymentSchedulePersistencePort,
                                  RepaymentPaymentPersistencePort repaymentPaymentPersistencePort,
                                  WalletPaymentPort walletPaymentPort,
-                                 LoanEventPublisherPort loanEventPublisherPort) {
+                                 LoanEventPublisherPort loanEventPublisherPort,
+                                 id.payu.lending.adapter.client.AccountGrpcClient accountGrpcClient) {
         this.loanPersistencePort = loanPersistencePort;
         this.repaymentSchedulePersistencePort = repaymentSchedulePersistencePort;
         this.repaymentPaymentPersistencePort = repaymentPaymentPersistencePort;
         this.walletPaymentPort = walletPaymentPort;
         this.loanEventPublisherPort = loanEventPublisherPort;
+        this.accountGrpcClient = accountGrpcClient;
     }
 
     @Override
@@ -122,6 +125,13 @@ public class LoanManagementService implements LoanManagementUseCase {
         if (loan.getUserId() == null) {
             throw new IllegalArgumentException("Loan has no repayment account: " + loan.getId());
         }
+        // LENDING-PAYLATER-IDENTITY-001: wallet-service keys wallets by account
+        // UUID, loans by KC subject. Resolve BEFORE the payment row is saved
+        // and OUTSIDE the wallet try/catch below, so resolution failure rolls
+        // back cleanly for idempotent retry instead of RECONCILIATION_REQUIRED.
+        // Scheduler retries have no SecurityContext and cannot resolve yet —
+        // follow-up: persist accountId snapshot at loan creation.
+        UUID walletAccountId = accountGrpcClient.resolveAccountId(loan.getUserId().toString());
 
         BigDecimal newPaidAmount = totalPaid.add(amount);
         BigDecimal principalApplied = principalApplied(schedule, totalPaid, newPaidAmount);
@@ -146,7 +156,7 @@ public class LoanManagementService implements LoanManagementUseCase {
         final String walletTransactionId;
         try {
             walletTransactionId = walletPaymentPort.collectRepayment(
-                    loan.getId(), loan.getUserId(), amount, DEFAULT_CURRENCY, idempotencyKey,
+                    loan.getId(), walletAccountId, amount, DEFAULT_CURRENCY, idempotencyKey,
                     "Loan repayment: " + loan.getId());
         } catch (RuntimeException ex) {
             payment.setStatus(RepaymentPaymentStatus.RECONCILIATION_REQUIRED);

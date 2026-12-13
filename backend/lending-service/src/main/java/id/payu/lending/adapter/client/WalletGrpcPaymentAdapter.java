@@ -49,14 +49,14 @@ public class WalletGrpcPaymentAdapter implements WalletPaymentPort {
     }
 
     @Override
-    public String collectRepayment(UUID loanId, UUID userId, BigDecimal amount, String currency,
+    public String collectRepayment(UUID loanId, UUID accountId, BigDecimal amount, String currency,
                                    String referenceId, String description) {
         try {
             TransactionResponse response = walletStub
                     .withDeadlineAfter(3, TimeUnit.SECONDS)
                     .repayLoan(LoanRepaymentRequest.newBuilder()
-                            .setWalletId(userId.toString())
-                            .setAccountId(userId.toString())
+                            .setWalletId(accountId.toString())
+                            .setAccountId(accountId.toString())
                             .setAmount(Money.newBuilder()
                                     .setCurrency(currency)
                                     .setAmount(amount.toPlainString())

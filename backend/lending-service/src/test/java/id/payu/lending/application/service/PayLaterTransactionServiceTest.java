@@ -1,5 +1,6 @@
 package id.payu.lending.application.service;
 
+import id.payu.lending.adapter.client.AccountGrpcClient;
 import id.payu.lending.domain.model.PayLater;
 import id.payu.lending.domain.model.PayLaterStatus;
 import id.payu.lending.domain.model.PayLaterTransaction;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -36,13 +38,19 @@ class PayLaterTransactionServiceTest {
     private PayLaterTransactionPersistencePort transactionPersistencePort;
     @Mock
     private WalletPaymentPort walletPaymentPort;
+    @Mock
+    private AccountGrpcClient accountGrpcClient;
 
     private UUID userId;
+    // Wallet-service keys wallets by account UUID, not KC sub (LENDING-PAYLATER-IDENTITY-001).
+    private UUID accountId;
     private PayLater payLater;
 
     @BeforeEach
     void setUp() {
         userId = UUID.randomUUID();
+        accountId = UUID.randomUUID();
+        lenient().when(accountGrpcClient.resolveAccountId(any())).thenReturn(accountId);
         payLater = new PayLater();
         payLater.setId(UUID.randomUUID());
         payLater.setUserId(userId);
@@ -55,7 +63,8 @@ class PayLaterTransactionServiceTest {
     }
 
     private PayLaterTransactionService service() {
-        return new PayLaterTransactionService(payLaterPersistencePort, transactionPersistencePort, walletPaymentPort);
+        return new PayLaterTransactionService(payLaterPersistencePort, transactionPersistencePort, walletPaymentPort,
+                accountGrpcClient);
     }
 
     @Test
@@ -129,6 +138,24 @@ class PayLaterTransactionServiceTest {
         verify(transactionPersistencePort, never()).save(any(PayLaterTransaction.class));
         verify(walletPaymentPort, never()).creditAccount(any(), any(), any(), any(), any());
         verify(payLaterPersistencePort, never()).save(any(PayLater.class));
+        // Replay short-circuits before resolution (account-service down must not break replays).
+        verify(accountGrpcClient, never()).resolveAccountId(any());
+    }
+
+    @Test
+    void recordPurchaseFailsClosedWhenAccountResolutionFails() {
+        when(accountGrpcClient.resolveAccountId(userId.toString()))
+                .thenThrow(new IllegalStateException("no unique account for subject"));
+
+        assertThatThrownBy(() -> service().recordPurchase(
+                userId, "merchant", new BigDecimal("50000"), "test", "ext-key-4"))
+                .isInstanceOf(IllegalStateException.class);
+
+        // Resolution happens before locking/saving: nothing persisted, wallet untouched.
+        verify(payLaterPersistencePort, never()).findByUserIdForUpdate(any());
+        verify(payLaterPersistencePort, never()).save(any(PayLater.class));
+        verify(transactionPersistencePort, never()).save(any(PayLaterTransaction.class));
+        verify(walletPaymentPort, never()).creditAccount(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -145,7 +172,7 @@ class PayLaterTransactionServiceTest {
         service().recordPurchase(userId, "merchant", new BigDecimal("50000"), "test", "ext-key-2");
 
         verify(walletPaymentPort).creditAccount(
-                eq(payLater.getUserId().toString()), eq(new BigDecimal("50000")), eq("IDR"), any(), any());
+                eq(accountId.toString()), eq(new BigDecimal("50000")), eq("IDR"), any(), any());
     }
 
     @Test
@@ -174,12 +201,12 @@ class PayLaterTransactionServiceTest {
                     t.setId(UUID.randomUUID());
                     return t;
                 });
-        when(walletPaymentPort.collectRepayment(any(), eq(userId), any(), any(), any(), any()))
+        when(walletPaymentPort.collectRepayment(any(), eq(accountId), any(), any(), any(), any()))
                 .thenReturn("ledger-2");
 
         service().recordPayment(userId, new BigDecimal("50000"), "ext-pay-1");
 
         verify(walletPaymentPort).collectRepayment(
-                any(), eq(userId), eq(new BigDecimal("50000")), eq("IDR"), any(), any());
+                any(), eq(accountId), eq(new BigDecimal("50000")), eq("IDR"), any(), any());
     }
 }
