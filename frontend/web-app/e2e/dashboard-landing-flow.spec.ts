@@ -17,11 +17,13 @@ test.describe('Dashboard Functional Tests', () => {
     await expect(page.locator('#main-content')).toBeVisible({ timeout: 10000 });
   });
 
-  test('should display balance card or skeleton', async ({ authPage: page }) => {
-    // BalanceCard is lazy-loaded; either the card or its skeleton should be visible
-    const hasBalance = await page.locator('.h-64.rounded-2xl').isVisible().catch(() => false);
-    const hasContent = await page.locator('#main-content').isVisible().catch(() => false);
-    expect(hasBalance || hasContent).toBeTruthy();
+  test('should display loaded balance card', async ({ authPage: page }) => {
+    // The dashboard renders a page-level Skeleton while useBalance loads
+    // (dashboard/page.tsx); the loaded card renders
+    // dashboard.primaryBalance ("Saldo utama", BalanceCard.tsx).
+    // Auto-wait for that label instead of probing a styling class hook
+    // plus a #main-content fallback that passed even if the card broke.
+    await expect(page.getByText('Saldo utama', { exact: true })).toBeVisible({ timeout: 15000 });
   });
 
   // The dashboard home carries no investment CTA section by design
