@@ -43,6 +43,9 @@ class SplitPaymentServiceTest {
     void setUp() {
         service = new SplitPaymentService(persistencePort, walletUseCase, journalUseCase);
         when(persistencePort.saveExecution(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        // Journal entries require NOT NULL balance_after (post-transfer balances).
+        org.mockito.Mockito.lenient().when(walletUseCase.getBalance(anyString()))
+                .thenReturn(java.math.BigDecimal.ZERO);
     }
 
     @Test

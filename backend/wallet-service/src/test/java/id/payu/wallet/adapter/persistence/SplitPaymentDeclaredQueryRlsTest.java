@@ -172,5 +172,13 @@ class SplitPaymentDeclaredQueryRlsTest {
         } finally {
             TenantContext.clear();
         }
+        // Tenant preservation: the swept row must remain visible to its
+        // owning tenant (merge must not null tenant_id).
+        TenantContext.setTenantId("partner-x");
+        try {
+            assertThat(adapter.findExecutionById(PARTNER_EXECUTION)).isPresent();
+        } finally {
+            TenantContext.clear();
+        }
     }
 }

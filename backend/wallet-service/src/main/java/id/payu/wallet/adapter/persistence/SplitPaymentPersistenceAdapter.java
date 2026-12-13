@@ -59,6 +59,9 @@ public class SplitPaymentPersistenceAdapter implements SplitPaymentPersistencePo
         if (entity.getId() != null) {
             executionRepository.findById(entity.getId()).ifPresent(existing -> {
                 entity.setVersion(existing.getVersion());
+                // Domain carries no tenantId: preserve the stored tenant or the
+                // merge would null it and hide the row from its owning tenant.
+                entity.setTenantId(existing.getTenantId());
                 java.util.Map<UUID, Long> legVersions = new java.util.HashMap<>();
                 existing.getLegs().forEach(l -> legVersions.put(l.getId(), l.getVersion()));
                 entity.getLegs().forEach(l -> {

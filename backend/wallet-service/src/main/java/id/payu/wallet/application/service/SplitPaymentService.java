@@ -345,14 +345,23 @@ public class SplitPaymentService implements SplitPaymentUseCase {
                 .createdAt(LocalDateTime.now())
                 .build());
 
-        // Credit each recipient
+        // Credit each recipient. balanceAfter is the running balance after
+        // THIS leg: getBalance returns the final post-transfer balance, so
+        // subtract later legs for the same account (duplicates allowed).
+        java.util.Map<String, BigDecimal> creditTotals = new java.util.HashMap<>();
+        execution.getLegs().forEach(l -> creditTotals.merge(l.getRecipientAccountId(), l.getAmount(), BigDecimal::add));
+        java.util.Map<String, BigDecimal> creditedSoFar = new java.util.HashMap<>();
         for (SplitPaymentLeg leg : execution.getLegs()) {
+            BigDecimal credited = creditedSoFar.merge(leg.getRecipientAccountId(), leg.getAmount(), BigDecimal::add);
+            BigDecimal balanceAfter = walletUseCase.getBalance(leg.getRecipientAccountId())
+                    .subtract(creditTotals.get(leg.getRecipientAccountId()))
+                    .add(credited);
             entries.add(LedgerEntry.builder()
                     .accountId(leg.getRecipientAccountId())
                     .coaCode(COA_USER_WALLETS)
                     .entryType(EntryType.CREDIT)
                     .amount(leg.getAmount())
-                    .balanceAfter(walletUseCase.getBalance(leg.getRecipientAccountId()))
+                    .balanceAfter(balanceAfter)
                     .currency(execution.getCurrency())
                     .referenceType(REFERENCE_TYPE)
                     .referenceId(execution.getId().toString())
@@ -384,14 +393,21 @@ public class SplitPaymentService implements SplitPaymentUseCase {
                 .createdAt(LocalDateTime.now())
                 .build());
 
-        // Reverse: debit each recipient
+        // Reverse: debit each recipient (running balance mirror of createSplitJournal)
+        java.util.Map<String, BigDecimal> debitTotals = new java.util.HashMap<>();
+        execution.getLegs().forEach(l -> debitTotals.merge(l.getRecipientAccountId(), l.getAmount(), BigDecimal::add));
+        java.util.Map<String, BigDecimal> debitedSoFar = new java.util.HashMap<>();
         for (SplitPaymentLeg leg : execution.getLegs()) {
+            BigDecimal debited = debitedSoFar.merge(leg.getRecipientAccountId(), leg.getAmount(), BigDecimal::add);
+            BigDecimal balanceAfter = walletUseCase.getBalance(leg.getRecipientAccountId())
+                    .add(debitTotals.get(leg.getRecipientAccountId()))
+                    .subtract(debited);
             entries.add(LedgerEntry.builder()
                     .accountId(leg.getRecipientAccountId())
                     .coaCode(COA_USER_WALLETS)
                     .entryType(EntryType.DEBIT)
                     .amount(leg.getAmount())
-                    .balanceAfter(walletUseCase.getBalance(leg.getRecipientAccountId()))
+                    .balanceAfter(balanceAfter)
                     .currency(execution.getCurrency())
                     .referenceType(REFERENCE_TYPE)
                     .referenceId(execution.getId().toString())
