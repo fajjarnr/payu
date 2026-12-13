@@ -1434,7 +1434,8 @@ export default function PocketsPage() {
                 </Typography.Text>
                 <Input
                   id="target"
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   placeholder="5000000"
                   value={newPocketTarget}
                   onChange={(e) => setNewPocketTarget(e.target.value)}
@@ -1533,7 +1534,8 @@ export default function PocketsPage() {
                 </Typography.Text>
                 <Input
                   id="amount"
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   placeholder="100000"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
@@ -1602,7 +1604,8 @@ export default function PocketsPage() {
                 </Typography.Text>
                 <Input
                   id="debit-amount"
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   placeholder="100000"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}

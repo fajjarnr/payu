@@ -416,7 +416,8 @@ export default function SplitBillPage() {
                     </label>
                     <Input
                       id="splitbill-amount"
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
                       placeholder="150000"
                       value={newBillAmount}
                       onChange={(e) => setNewBillAmount(e.target.value)}

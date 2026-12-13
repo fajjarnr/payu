@@ -486,8 +486,8 @@ export default function ScheduledTransfersPage() {
             <Space orientation="vertical" size={8} style={{ width: '100%' }}>
               <label htmlFor="scheduled-amount" style={{ fontSize: 14, fontWeight: 500 }}>{t('amountLabel')}</label>
               <Input id="scheduled-amount"
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
                 value={editForm.amount}
                 onChange={(e) => setEditForm((prev) => ({ ...prev, amount: e.target.value }))}
                 placeholder="100000"

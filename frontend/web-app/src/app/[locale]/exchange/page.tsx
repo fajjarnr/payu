@@ -388,9 +388,8 @@ export default function ExchangePage() {
                     >
                       <Input
                         id="exchange-amount"
-                        type="number"
-                        step="any"
-                        min="0"
+                        type="text"
+                        inputMode="decimal"
                         placeholder="0.00"
                         style={{ fontSize: 32, height: 80 }}
                         prefix={

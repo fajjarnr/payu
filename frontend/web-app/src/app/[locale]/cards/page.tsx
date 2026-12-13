@@ -505,7 +505,8 @@ export default function CardsPage() {
                   </Typography.Text>
                   <Input
                     id="card-daily-limit"
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     value={limitForm.dailyLimit}
                     onChange={(e) =>
                       setLimitForm((prev) => ({
@@ -530,7 +531,8 @@ export default function CardsPage() {
                   </Typography.Text>
                   <Input
                     id="card-monthly-limit"
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     value={limitForm.monthlyLimit}
                     onChange={(e) =>
                       setLimitForm((prev) => ({
