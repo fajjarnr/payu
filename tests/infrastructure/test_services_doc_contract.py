@@ -482,6 +482,42 @@ class ServicesDocContractTest(unittest.TestCase):
                 if "kyc-completed" in p.read_text(encoding="utf-8", errors="ignore").lower()]
         self.assertEqual([], hits)
 
+    def test_fx_detail_lists_all_supported_currencies(self):
+        span = self._service_section("#### 11. fx-service", "#### 12.")
+        self.assertIn("JPY", span)
+        self.assertIn("CNY", span)
+        service = next((REPO_ROOT / "backend" / "fx-service" / "src" / "main").rglob("FxRateService.java"))
+        body = service.read_text(encoding="utf-8", errors="ignore")
+        for code in ("IDR", "USD", "EUR", "SGD", "JPY", "GBP", "AUD", "CNY"):
+            self.assertIn(f'"{code}"', body)
+
+    def test_notification_detail_lists_kyc_consumers(self):
+        span = self._service_section("#### 7. notification-service", "#### 8.")
+        self.assertIn("kyc-verified-events", span)
+        self.assertIn("kyc-failed-events", span)
+        consumer = next((REPO_ROOT / "backend" / "notification-service" / "src" / "main").rglob("EventConsumer.java"))
+        body = consumer.read_text(encoding="utf-8", errors="ignore")
+        for channel in ("wallet-events", "transaction-events", "payment-events",
+                        "billing-payment-events", "split-bill-events",
+                        "kyc-verified-events", "kyc-failed-events"):
+            self.assertIn(f'@Incoming("{channel}")', body)
+
+    def test_analytics_detail_lists_all_hypertables(self):
+        span = self._service_section("#### 18. analytics-service", "### External")
+        self.assertIn("fraud scores", span)
+        database = (REPO_ROOT / "backend" / "analytics-service" / "src" / "app" / "database.py").read_text(encoding="utf-8", errors="ignore")
+        for table in ("transaction_analytics", "wallet_balance_history",
+                      "user_activity_analytics", "fraud_scores"):
+            self.assertIn(f"create_hypertable('{table}'", database)
+
+    def test_billing_detail_reflects_full_biller_enum(self):
+        span = self._service_section("#### 6. billing-service", "#### 7.")
+        self.assertIn("23 BillerType", span)
+        enum_body = (REPO_ROOT / "backend" / "billing-service" / "src" / "main"
+                     / "java" / "id" / "payu" / "billing" / "domain" / "model" / "BillerType.java").read_text(encoding="utf-8", errors="ignore")
+        for value in ("PLN", "PDAM", "BPJS", "GOPAY", "INDOVISION", "FIFASTRA"):
+            self.assertIn(value + "(", enum_body)
+
     def test_todos_header_matches_deployed_state(self):
         # The TODOS header is a present-tense sync line (like the
         # SERVICES header): on the current sandbox404 cluster only

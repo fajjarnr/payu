@@ -155,7 +155,7 @@
 
 #### 6. billing-service (Port 8080)
 
-- ✅ Bill Payments for PLN, PDAM, Pulsa, BPJS
+- ✅ Bill Payments incl. PLN, PDAM, Pulsa, BPJS (23 BillerType values incl. ewallet top-up, TV cable, multifinance)
 - ✅ REST API: /api/v1/billers, /api/v1/payments
 - ✅ Wallet Integration for balance debit
 - ✅ Kafka events via Outbox: `payu.billing.subscription-event.v1` (tidak ada producer topik `payu.billing.payment-completed` di billing-service)
@@ -168,7 +168,7 @@
 
 - ✅ Channel routing PUSH→EMAIL→SMS (Email via Quarkus Mailer; provider SMS/Push fail-closed `NONE` secara default — tanpa `SMS_PROVIDER`/`PUSH_PROVIDER` tidak ada delivery; IN_APP dikirim via PushSender)
 - ✅ REST API: /api/v1/notifications
-- ✅ Kafka consumers: wallet-events, transaction-events, payment-events (billing-payment-events `enabled: false`; split-bill adalah deliberate no-op)
+- ✅ Kafka consumers: wallet-events, transaction-events, payment-events, kyc-verified-events, kyc-failed-events (billing-payment-events `enabled: false`; split-bill adalah deliberate no-op)
 - ✅ Quarkus Mailer for emails
 - ✅ Sender Abstraction: EmailSender, SmsSender, PushSender
 - ✅ Unit tests (NotificationServiceTest)
@@ -207,7 +207,7 @@
 
 - ✅ Currency exchange rates & conversion
 - ✅ Rate updates via scheduled tasks (every 15 minutes)
-- ✅ Support for major currencies (IDR, USD, EUR, SGD)
+- ✅ Support for major currencies (IDR, USD, EUR, SGD, JPY, GBP, AUD, CNY)
 - ✅ REST API: `/v1/rates`, `/v1/conversions`
 - ✅ Spring Boot 4.1.0 + PostgreSQL
 
@@ -269,7 +269,7 @@
 
 - ✅ Time-series analytics with TimescaleDB
 - ✅ Kafka Consumer for real-time event consumption
-- ✅ Hypertables: transactions, wallet balances, user activities
+- ✅ Hypertables: transactions, wallet balances, user activities, fraud scores
 - ✅ User Metrics: total transactions, amount, average, account age
 - ✅ Spending Insights: trends, categories, MoM change
 - ✅ Cash Flow Analysis: income vs expenses
