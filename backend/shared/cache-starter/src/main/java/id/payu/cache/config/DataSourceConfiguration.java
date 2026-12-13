@@ -41,6 +41,20 @@ public class DataSourceConfiguration {
     @Bean
     @Primary
     public DataSource primaryDataSource(DataSourceProperties properties) {
+        HikariConfig config = buildPrimaryConfig(properties);
+
+        log.info("Configured primary datasource: url={}, maxPoolSize={}, minIdle={}",
+            config.getJdbcUrl(), config.getMaximumPoolSize(), config.getMinimumIdle());
+
+        return new HikariDataSource(config);
+    }
+
+    /**
+     * Maps primary properties to a {@link HikariConfig} (loop 193 extraction
+     * so the props→pool mapping is unit-testable without a reachable
+     * PostgreSQL; pool initialization stays in {@code new HikariDataSource}).
+     */
+    static HikariConfig buildPrimaryConfig(DataSourceProperties properties) {
         HikariConfig config = new HikariConfig();
 
         config.setJdbcUrl(properties.getPrimary().getUrl());
@@ -66,10 +80,7 @@ public class DataSourceConfiguration {
 
         config.setPoolName("primary-pool");
 
-        log.info("Configured primary datasource: url={}, maxPoolSize={}, minIdle={}",
-            config.getJdbcUrl(), config.getMaximumPoolSize(), config.getMinimumIdle());
-
-        return new HikariDataSource(config);
+        return config;
     }
 
     @Bean
@@ -80,6 +91,19 @@ public class DataSourceConfiguration {
             return null;
         }
 
+        HikariConfig config = buildReadReplicaConfig(properties);
+
+        log.info("Configured read replica datasource: url={}, maxPoolSize={}, minIdle={}",
+            config.getJdbcUrl(), config.getMaximumPoolSize(), config.getMinimumIdle());
+
+        return new HikariDataSource(config);
+    }
+
+    /**
+     * Maps read-replica properties to a {@link HikariConfig} (loop 193
+     * extraction, twin of {@link #buildPrimaryConfig}).
+     */
+    static HikariConfig buildReadReplicaConfig(DataSourceProperties properties) {
         HikariConfig config = new HikariConfig();
 
         config.setJdbcUrl(properties.getReadReplica().getUrl());
@@ -105,9 +129,6 @@ public class DataSourceConfiguration {
 
         config.setPoolName("read-replica-pool");
 
-        log.info("Configured read replica datasource: url={}, maxPoolSize={}, minIdle={}",
-            config.getJdbcUrl(), config.getMaximumPoolSize(), config.getMinimumIdle());
-
-        return new HikariDataSource(config);
+        return config;
     }
 }
