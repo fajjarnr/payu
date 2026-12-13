@@ -107,7 +107,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 | :----------------------------------- | :---------------------------------------------------------------------------------- |
 | `gateway-service` (Quarkus)          | Rate limiting per partner client, routing — essential                               |
 | `partner-service` + SNAP-BI          | Standar BI Indonesia untuk integrasi mitra — arah benar, fix bugs                   |
-| `shared/outbox-starter`              | Exactly-once Kafka delivery — critical untuk financial events                       |
+| `shared/outbox-starter`              | At-least-once Kafka delivery via transactional outbox (duplikat mungkin saat retry; konsumen wajib idempotent) — critical untuk financial events |
 | `shared/saga-starter`                | Distributed transaction compensation — vital untuk escrow TokoBapak                 |
 | `transaction-service` sharding       | Handle concurrent high-volume dari 5 partner (TokoBapak, Nobar, Dolan, Sinau, Maca) — kode ada (`ShardingConfig`/`ShardRouter`/V5) tetapi nonaktif default (`sharding.enabled=false`) |
 | `wallet-service` double-entry ledger | Audit-grade untuk reconciliation + escrow balance tracking                          |
@@ -136,7 +136,7 @@ Yang sudah ada dan relevan untuk payment gateway:
                     SNAP-BI / REST API
                            ▼
               ┌─────────────────────────────┐
-              │  ✅ 3scale (APIcast)       │  ← API Management (5+ partner)
+              │ [future] 3scale (APIcast)   │  ← API Management (5+ partner)
               │  developer portal, analytics │     (IMP-019/020) — see §3scale below
               │  rate plans, API lifecycle   │
               └──────────┬──────────────────┘

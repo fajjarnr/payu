@@ -73,7 +73,7 @@
 | **notification-service**    | Java 25     | Quarkus 3.33.3    | ✅ Complete | Multi-channel notifications, Kafka consumer, tests          |
 | **gateway-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | API routing, rate limiting, circuit breaker, tracing        |
 | **kyc-service**             | Python 3.12 | FastAPI 0.115.0   | ✅ Complete | OCR, liveness, face matching, tests                         |
-| **analytics-service**       | Python 3.12 | FastAPI 0.115.0   | ✅ Complete | TimescaleDB, ML recommendations, tests                      |
+| **analytics-service**       | Python 3.12 | FastAPI 0.115.0   | ✅ Complete | TimescaleDB, rule-based recommendations, tests                      |
 | **bi-fast-simulator**       | Java 25     | Quarkus 3.36.3    | ✅ Complete | BI-FAST API, latency/failure simulation                     |
 | **dukcapil-simulator**      | Java 25     | Quarkus 3.36.3    | ✅ Complete | NIK verification, face matching simulation                  |
 | **qris-simulator**          | Java 25     | Quarkus 3.36.3    | ✅ Complete | QR generation, payment simulation                           |
@@ -91,7 +91,7 @@
 | **va-simulator**            | Java 25     | Quarkus 3.36.3    | ✅ Complete | Virtual Account simulation                                  |
 | **cms-service**             | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Content Management, Banners                                 |
 | **fx-service**              | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Foreign Exchange Rates                                      |
-| **product-catalog-service** | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Banking products & fees catalog                             |
+| **product-catalog-service** | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Banking products catalog (generic parameters, no fee calculation) |
 | **api-portal-service**      | Java 25     | Quarkus 3.33.3    | ✅ Complete | Centralized OpenAPI Docs & Sandbox                          |
 | **statement-service**       | Java 25     | Spring Boot 4.1.0 | ✅ Complete | E-Statement PDF Generation                                  |
 
@@ -133,7 +133,7 @@
 - ✅ Virtual Debit Card: Create, list, freeze/unfreeze
 - ✅ Flyway Migrations (wallet tables, cards, ledger, pockets, escrow, settlement, split payment, outbox, saga, RLS — daftar bertumbuh seiring migrasi baru)
 - ✅ Kafka Events: wallet.created, balance.changed, etc.
-- ✅ Unit tests (WalletServiceTest, ControllerTest, ArchitectureTest)
+- ✅ Unit tests (WalletControllerTest, WalletServiceTransferTest, ArchitectureTest)
 
 #### 4. transaction-service (Port 8080)
 
@@ -206,7 +206,7 @@
 #### 11. fx-service (Port 8080)
 
 - ✅ Currency exchange rates & conversion
-- ✅ Daily rate updates via scheduled tasks
+- ✅ Rate updates via scheduled tasks (every 15 minutes)
 - ✅ Support for major currencies (IDR, USD, EUR, SGD)
 - ✅ REST API: `/v1/rates`, `/v1/conversions`
 - ✅ Spring Boot 4.1.0 + PostgreSQL
@@ -228,7 +228,7 @@
 
 #### 14. product-catalog-service (Port 8080)
 
-- ✅ Banking products & fees catalog
+- ✅ Banking products catalog (no fee calculation — fees hanya sebagai nilai parameter generik)
 - ✅ Product lifecycle management
 - ✅ Dynamic product parameters (admin-editable) — generic parameters map, no fee calculation
 - ✅ Spring Boot 4.1.0

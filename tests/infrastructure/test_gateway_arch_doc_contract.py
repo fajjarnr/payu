@@ -344,6 +344,30 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         for claim in ("BUG-BE-090", "BUG-BE-091", "IMP-005", "LOGIN-004"):
             self.assertIn(claim, row)
 
+    def test_sudah_tepat_outbox_row_states_at_least_once(self):
+        # outbox-starter publishes at-least-once (OutboxPublisher javadoc:
+        # crash after Kafka ack can duplicate on retry; consumers must
+        # stay idempotent). The justification row must not claim
+        # exactly-once delivery.
+        section = self._sudah_tepat_section()
+        row = next((l for l in section.splitlines() if "outbox-starter" in l), None)
+        self.assertIsNotNone(row, "outbox-starter row missing")
+        self.assertNotIn("exactly-once", row.lower())
+        self.assertIn("at-least-once kafka delivery", row.lower())
+        publisher = next((REPO_ROOT / "backend" / "shared" / "outbox-starter"
+                          / "src" / "main").rglob("OutboxPublisher.java"))
+        body = publisher.read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("at-least-once", body)
+        self.assertIn("must remain idempotent", body)
+
+    def test_3scale_diagram_not_marked_deployed(self):
+        # The architecture diagram must not render 3scale as deployed:
+        # the section banner (test_3scale_banner_present) marks it an
+        # undeployed old-cluster snapshot gated on DEPLOY-010.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        self.assertNotIn("✅ 3scale (APIcast)", text)
+        self.assertIn("[future] 3scale (APIcast)", text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -322,6 +322,9 @@ class ServicesDocContractTest(unittest.TestCase):
         # declared in requirements but never imported in src/app.
         span = self._service_section("#### 18. analytics-service", "#### 19.")
         self.assertNotIn("ML Recommendations", span)
+        # Overview row must not keep the stale ML label either (L-722:
+        # fix every copy of the same claim).
+        self.assertNotIn("ml recommendations", SERVICES_MD.read_text(encoding="utf-8").lower())
         self.assertIn("Rule-based", span)
         self.assertIn("requirements.txt", span)
         requirements = (REPO_ROOT / "backend" / "analytics-service"
@@ -352,6 +355,39 @@ class ServicesDocContractTest(unittest.TestCase):
         # vacuously on an emptied block.
         self.assertIn("mvn test", block)
         self.assertIn("--cov=app", block)
+
+    def test_fx_rate_updates_are_not_daily(self):
+        # fx rates refresh on a 15-minute cron (FxRateUpdateScheduler
+        # default and application.yml pin the same expression), not daily.
+        span = self._service_section("#### 11. fx-service", "#### 12.")
+        self.assertNotIn("Daily rate updates", span)
+        self.assertIn("every 15 minutes", span)
+        scheduler = next((REPO_ROOT / "backend" / "fx-service" / "src" / "main").rglob("FxRateUpdateScheduler.java"))
+        self.assertIn("*/15", scheduler.read_text(encoding="utf-8", errors="ignore"))
+        yml = (REPO_ROOT / "backend" / "fx-service" / "src" / "main"
+               / "resources" / "application.yml").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn('update-rates-cron: "0 */15 * * * *"', yml)
+
+    def test_product_catalog_has_no_fees_catalog_claim(self):
+        # Both copies (overview row + detail heading) must drop the
+        # "products & fees catalog" claim: fees exist only as generic
+        # parameter values in seed data, never as calculation.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        self.assertNotIn("products & fees catalog", text)
+        self.assertIn("Banking products catalog", text)
+
+    def test_wallet_detail_names_existing_test_classes(self):
+        # The wallet detail bullet named WalletServiceTest, which does
+        # not exist; the classes that do are WalletControllerTest,
+        # WalletServiceTransferTest, and ArchitectureTest.
+        span = self._service_section("#### 3. wallet-service", "#### 4.")
+        self.assertNotIn("(WalletServiceTest,", span)
+        self.assertIn("WalletControllerTest", span)
+        self.assertIn("WalletServiceTransferTest", span)
+        self.assertIn("ArchitectureTest", span)
+        test_root = REPO_ROOT / "backend" / "wallet-service" / "src" / "test"
+        for name in ("WalletControllerTest.java", "WalletServiceTransferTest.java", "ArchitectureTest.java"):
+            self.assertTrue(next(test_root.rglob(name)).is_file(), name)
 
 
 if __name__ == "__main__":
