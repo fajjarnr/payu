@@ -45,9 +45,7 @@ test.describe('Analytics Page Flow', () => {
   });
 
   test('should display connection status indicator', async ({ authPage: page }) => {
-    const isLive = await page.getByText('Live Update').isVisible().catch(() => false);
-    const isOffline = await page.getByText('Offline').isVisible().catch(() => false);
-    expect(isLive || isOffline).toBeTruthy();
+    await expect(page.getByText(/Live Update|Offline/)).toBeVisible();
   });
 
   // The former AI savings-suggestion section is not rendered by the
