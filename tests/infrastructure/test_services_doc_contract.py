@@ -247,6 +247,39 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("ACCOUNT-007", summary)
         self.assertNotIn("CB-006", summary)
 
+    def test_integration_service_has_no_iso20022_claim(self):
+        # integration-service speaks SWIFT MT / SOAP / OJK formats; no
+        # ISO20022 (pacs/camt) support exists in its source tree.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"iso20022", text, re.IGNORECASE))
+        self.assertIn("Swift MT", text)
+        integration_main = (REPO_ROOT / "backend" / "integration-service"
+                            / "src" / "main")
+        offenders = [str(p.relative_to(REPO_ROOT)) for p in integration_main.rglob("*")
+                     if p.is_file()
+                     and re.search(r"iso20022|pacs\.|camt\.",
+                                   p.read_text(encoding="utf-8", errors="ignore"), re.IGNORECASE)]
+        self.assertEqual([], offenders)
+        message_type = next(integration_main.rglob("MessageType.java"))
+        body = message_type.read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("SWIFT_MT103", body)
+        self.assertIn("SWIFT_MT940", body)
+
+    def test_product_catalog_has_no_dynamic_fee_claim(self):
+        # product-catalog stores generic admin-editable parameters; there is
+        # no fee calculation anywhere in its main source tree.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        self.assertNotIn("Dynamic fee calculation", text)
+        catalog_main = (REPO_ROOT / "backend" / "product-catalog-service"
+                        / "src" / "main")
+        definition = next(catalog_main.rglob("ProductDefinition.java"))
+        self.assertIn("updateParameters",
+                      definition.read_text(encoding="utf-8", errors="ignore"))
+        fee_hits = [str(p.relative_to(REPO_ROOT)) for p in catalog_main.rglob("*.java")
+                    if re.search(r"fee",
+                                 p.read_text(encoding="utf-8", errors="ignore"), re.IGNORECASE)]
+        self.assertEqual([], fee_hits)
+
     def test_commands_block_has_no_phantom_tooling(self):
         # Loop 195: the Test Commands block instructed ./mvnw (no mvnw
         # anywhere in backend/; system mvn is the build) and

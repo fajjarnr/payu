@@ -86,7 +86,7 @@
 | **backoffice-service**      | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Admin, Fraud Ops                                            |
 | **partner-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | SNAP BI Basic                                               |
 | **dispute-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Refund & Dispute Management                                 |
-| **integration-service**     | Java 25     | Spring Boot 4.1.0 | ✅ Complete | External Swift/ISO20022 Adapter                             |
+| **integration-service**     | Java 25     | Spring Boot 4.1.0 | ✅ Complete | External Swift MT / SOAP / OJK Adapter                      |
 | **biller-simulator**        | Java 25     | Quarkus 3.36.3    | ✅ Complete | PLN, PDAM, Telco simulation                                 |
 | **va-simulator**            | Java 25     | Quarkus 3.36.3    | ✅ Complete | Virtual Account simulation                                  |
 | **cms-service**             | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Content Management, Banners                                 |
@@ -221,7 +221,7 @@
 
 #### 13. integration-service (Port 8080)
 
-- ✅ External Swift/ISO20022 Adapter
+- ✅ External Swift MT / SOAP / OJK Adapter
 - ✅ Transaction mapping and validation
 - ✅ External system connectivity management
 - ✅ Spring Boot 4.1.0
@@ -230,7 +230,7 @@
 
 - ✅ Banking products & fees catalog
 - ✅ Product lifecycle management
-- ✅ Dynamic fee calculation rules
+- ✅ Dynamic product parameters (admin-editable) — generic parameters map, no fee calculation
 - ✅ Spring Boot 4.1.0
 
 #### 15. cms-service (Port 8080)
