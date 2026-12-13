@@ -78,9 +78,7 @@ export default function LendingPage() {
       await activatePayLater.mutateAsync({
         userId,
         request: {
-          monthlyIncome: asMoney("5000000"),
-          employmentType: "FULL_TIME",
-          employmentDurationMonths: 12,
+          creditLimit: asMoney("5000000"),
         },
       });
       toast.success("PayLater berhasil diaktifkan");
@@ -94,8 +92,9 @@ export default function LendingPage() {
       // eslint-disable-next-line react-hooks/purity -- externalId generated per user action, not render
       const externalId = `ext-${Date.now()}`;
       await applyLoan.mutateAsync({
+        userId,
         externalId,
-        loanType: "PERSONAL",
+        loanType: "PERSONAL_LOAN",
         principalAmount: asMoney("10000000"),
         tenureMonths: 12,
         purpose: productName,

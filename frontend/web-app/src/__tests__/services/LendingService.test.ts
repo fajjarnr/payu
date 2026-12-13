@@ -42,8 +42,9 @@ describe('LendingService', () => {
       it('should apply for a loan successfully', async () => {
         // BUG-CROSS-053: LoanApplicationRequest now uses externalId, loanType, principalAmount
         const mockRequest: LoanApplicationRequest = {
+          userId: 'user_123',
           externalId: 'user_123',
-          loanType: 'PERSONAL',
+          loanType: 'PERSONAL_LOAN',
           principalAmount: asMoney("10000000"),
           tenureMonths: 12,
           purpose: 'Home renovation',
@@ -75,8 +76,9 @@ describe('LendingService', () => {
 
       it('should apply loan without optional interest rate', async () => {
         const mockRequest: LoanApplicationRequest = {
+          userId: 'user_456',
           externalId: 'user_456',
-          loanType: 'PERSONAL',
+          loanType: 'PERSONAL_LOAN',
           principalAmount: asMoney("5000000"),
           tenureMonths: 6,
           purpose: 'Emergency fund',
@@ -279,9 +281,8 @@ describe('LendingService', () => {
     describe('activatePayLater', () => {
       it('should activate PayLater account', async () => {
         const mockRequest: PayLaterLimitRequest = {
-          monthlyIncome: asMoney("15000000"),
-          employmentType: 'FULL_TIME',
-          employmentDurationMonths: 24,
+          creditLimit: asMoney("5000000"),
+          billingCycleDay: 1,
         };
 
         const mockPayLater: PayLater = {
@@ -303,31 +304,30 @@ describe('LendingService', () => {
         expect(result.availableLimit).toBe('5000000');
       });
 
-      it('should handle different employment types', async () => {
-        const employmentTypes = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'SELF_EMPLOYED'];
+      it('should pass through credit limit and billing cycle variants', async () => {
+        const variants: PayLaterLimitRequest[] = [
+          { creditLimit: asMoney("3000000"), billingCycleDay: 1 },
+          { creditLimit: asMoney("10000000"), billingCycleDay: 15 },
+          { creditLimit: asMoney("5000000") },
+        ];
 
-        for (const empType of employmentTypes) {
-          const mockRequest: PayLaterLimitRequest = {
-            monthlyIncome: asMoney("10000000"),
-            employmentType: empType,
-            employmentDurationMonths: 12,
-          };
-
+        for (const [i, mockRequest] of variants.entries()) {
           const mockPayLater: PayLater = {
-            id: `paylater_${empType}`,
-            userId: `user_${empType}`,
-            creditLimit: asMoney("3000000"),
+            id: `paylater_${i}`,
+            userId: `user_${i}`,
+            creditLimit: mockRequest.creditLimit,
             usedLimit: asMoney("0"),
-            availableLimit: asMoney("3000000"),
+            availableLimit: mockRequest.creditLimit,
             status: 'ACTIVE',
             createdAt: '2024-01-01T10:00:00Z',
           };
 
           vi.mocked(api.post).mockResolvedValue({ data: mockPayLater });
 
-          const result = await service.activatePayLater(`user_${empType}`, mockRequest);
+          const result = await service.activatePayLater(`user_${i}`, mockRequest);
 
           expect(result.status).toBe('ACTIVE');
+          expect(result.creditLimit).toBe(mockRequest.creditLimit);
         }
       });
     });
@@ -561,8 +561,9 @@ describe('LendingService', () => {
   describe('Data transformation', () => {
     it('should correctly calculate loan payment details', async () => {
       const mockRequest: LoanApplicationRequest = {
+        userId: 'user_calc',
         externalId: 'user_calc',
-        loanType: 'PERSONAL',
+        loanType: 'PERSONAL_LOAN',
         principalAmount: asMoney("12000000"),
         tenureMonths: 12,
         purpose: 'Test calculation',
@@ -611,8 +612,9 @@ describe('LendingService', () => {
   describe('Error handling', () => {
     it('should handle loan application errors', async () => {
       const mockRequest: LoanApplicationRequest = {
+        userId: 'user_error',
         externalId: 'user_error',
-        loanType: 'PERSONAL',
+        loanType: 'PERSONAL_LOAN',
         principalAmount: asMoney("1000000"),
         tenureMonths: 12,
         purpose: 'Test error',
@@ -625,15 +627,13 @@ describe('LendingService', () => {
 
     it('should handle PayLater activation errors', async () => {
       const mockRequest: PayLaterLimitRequest = {
-        monthlyIncome: asMoney("5000000"),
-        employmentType: 'PART_TIME',
-        employmentDurationMonths: 6,
+        creditLimit: asMoney("5000000"),
       };
 
-      vi.mocked(api.post).mockRejectedValue(new Error('Insufficient employment duration'));
+      vi.mocked(api.post).mockRejectedValue(new Error('Credit limit below minimum'));
 
       await expect(service.activatePayLater('user_error', mockRequest)).rejects.toThrow(
-        'Insufficient employment duration'
+        'Credit limit below minimum'
       );
     });
 

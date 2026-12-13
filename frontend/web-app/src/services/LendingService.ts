@@ -7,8 +7,11 @@ export type PayLaterStatus = 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
 
 // BUG-CROSS-053: Backend LoanApplicationCommand: externalId, loanType, principalAmount, tenureMonths, purpose
 export interface LoanApplicationRequest {
+  userId: string;
   externalId: string;
-  loanType: 'PERSONAL' | 'BUSINESS' | 'MORTGAGE' | 'AUTO' | 'EDUCATION';
+  // Backend LoanType enum (lending-service domain/model/LoanType.java) —
+  // the former PERSONAL/BUSINESS/... values fail deserialization (400).
+  loanType: 'PERSONAL_LOAN' | 'INSTALMENT_LOAN' | 'MICRO_LOAN';
   principalAmount: Money;
   tenureMonths: number;
   purpose: string;
@@ -74,9 +77,11 @@ export interface CreditScore {
 }
 
 export interface PayLaterLimitRequest {
-  monthlyIncome: Money;
-  employmentType: string;
-  employmentDurationMonths: number;
+  // Backend PayLaterLimitRequest DTO (lending-service): creditLimit is
+  // required (min 500000). Alignment 2026-12-13 — the former
+  // monthlyIncome/employment shape always failed backend validation.
+  creditLimit: Money;
+  billingCycleDay?: number;
 }
 
 export interface PayLaterPurchaseRequest {
