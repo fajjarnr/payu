@@ -265,9 +265,9 @@ NotificationService
 
 | Usage               | Service                               | Catatan                          |
 | ------------------- | ------------------------------------- | -------------------------------- |
-| Velocity check      | `VelocityGuard` (transaction-service) | Redis INCR + EXPIRE              |
+| Velocity check      | `VelocityGuard` (transaction-service) | Redis Lua ZSET sliding window (10m/24h) + daily amount (ADR-0030) |
 | Session cache       | `authStore`                           | Zustand in-memory (no persist)   |
-| API rate limiting   | `gateway-service`                     | Bucket4j                         |
+| API rate limiting   | `gateway-service`                     | Hot Rod sliding-window `RateLimitFilter` (custom; bucket4j hanya disebut komentar konfigurasi) |
 | Scheduled transfers | `ScheduledTransferService`            | DB scheduler (bukan Redis queue) |
 
 #### Gateway Route Gaps

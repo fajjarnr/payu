@@ -17,25 +17,21 @@ import java.time.Instant;
 import java.util.Map;
 
 /**
- * Consolidated rate limiting filter using Redis sorted sets for sliding window.
+ * Consolidated rate limiting filter: distributed sliding window over the
+ * Infinispan Hot Rod cache (IMP-005).
  * <p>
- * This replaces both the old fixed-window RateLimitFilter and the in-memory
- * RateLimitV2Filter with a single, distributed Redis-backed sliding window
- * algorithm (IMP-005).
- * <p>
- * Sliding Window Algorithm:
- * - Uses Redis sorted sets (ZSET) with timestamp as score
- * - Each request adds a member with current timestamp
- * - Window cleanup removes entries older than window start
- * - Count of remaining entries = requests in window
- * - Atomic via Redis pipeline (MULTI/EXEC)
+ * Replaces the old fixed-window RateLimitFilter and the in-memory
+ * RateLimitV2Filter. Each key holds a comma-joined list of epoch-millis
+ * request timestamps in the RemoteCache; recording a request prunes
+ * entries older than the window and CAS-updates the list
+ * (putIfAbsent / replaceWithVersion, bounded retry loop, 2x-window TTL).
  * <p>
  * Features:
- * 1. Distributed across pods (Redis-backed)
+ * 1. Distributed across pods (Infinispan Data Grid via Hot Rod)
  * 2. True sliding window (not fixed window)
  * 3. Per-endpoint category limits from config
  * 4. IP-based + user-based tracking
- * 5. Fail-open strategy if Redis is down
+ * 5. Fail-open strategy if the Data Grid is unavailable
  * 6. Proper Retry-After and rate limit headers
  */
 @Provider
