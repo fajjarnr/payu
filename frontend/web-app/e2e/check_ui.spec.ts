@@ -1,23 +1,20 @@
 import { test, expect } from './fixtures';
 
 test('capture landing page and dashboard', async ({ authPage: page }) => {
+    // Greeting is hidden below the sm breakpoint in DashboardLayout —
+    // pin a desktop viewport so the assertion holds in every project.
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
     await page.screenshot({ path: 'test-results/landing-page.png', fullPage: true });
-    console.warn('Landing page screenshot saved.');
 
     await page.goto('/dashboard');
     await page.waitForLoadState('domcontentloaded');
     await page.screenshot({ path: 'test-results/dashboard-ui.png', fullPage: true });
-    console.warn('Dashboard screenshot saved.');
 
-    const welcomeText = page.getByText(/Selamat Datang|Welcome/);
-
-    if (await welcomeText.isVisible().catch(() => false)) {
-        console.warn('UI Verification: Dashboard is visible.');
-    } else {
-        console.warn('UI Verification: Dashboard NOT visible. Check if login logic changed.');
-    }
+    // Was warn-only (always passed): assert the authenticated dashboard
+    // greeting actually renders (layout greeting "Selamat …, Customer").
+    await expect(page.getByText(/Selamat (pagi|siang|sore|malam)/)).toBeVisible({ timeout: 10000 });
 });
 
 test.describe('UI Check - Basic Page Load', () => {
