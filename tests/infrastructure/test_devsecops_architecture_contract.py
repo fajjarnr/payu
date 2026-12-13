@@ -1699,6 +1699,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             account_env["MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS"]["value"],
         )
         kyc_env = self._deployment_env(deployments, "kyc-service")
+        self.assertNotIn("OIDC_ISSUER", kyc_env)
         self.assertEqual(
             "http://payu-keycloak-service.payu-sso.svc.cluster.local:8080",
             kyc_env["KEYCLOAK_URL"]["value"],

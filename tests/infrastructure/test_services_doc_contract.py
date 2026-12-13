@@ -445,6 +445,21 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("payu.billing.subscription-event.v1",
                       adapter.read_text(encoding="utf-8", errors="ignore"))
 
+    def test_todos_header_matches_deployed_state(self):
+        # The TODOS header is a present-tense sync line (like the
+        # SERVICES header): on the current sandbox404 cluster only
+        # payu-dev is deployed. The OCP 5.0.4 three-env-live snapshot
+        # must be demoted to a dated historical note, and the
+        # PLAT-DRIFT-001 completion row must carry an errata.
+        text = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
+        header = "\n".join(text.splitlines()[:20])
+        self.assertIn("Core Banking MVP", header)
+        self.assertNotIn("payu-sit` + `payu-uat` live", header)
+        self.assertIn("4.22.25", header)
+        self.assertIn("namespace-only", header)
+        plat_drift = next(l for l in text.splitlines() if l.startswith("| PLAT-DRIFT-001"))
+        self.assertIn("Errata 2026-12-13", plat_drift)
+
 
 if __name__ == "__main__":
     unittest.main()
