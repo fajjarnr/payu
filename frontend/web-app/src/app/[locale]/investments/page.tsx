@@ -95,7 +95,7 @@ export default function InvestmentsPage() {
                 {loadingAccount
                   ? '...'
                   : account && !accountError
-                    ? formatCurrency(account.balance, { withDecimals: false })
+                    ? formatCurrency(account.totalBalance, { withDecimals: false })
                     : t('accountUnavailable')}
               </Typography.Title>
               {/* R-06: a failed load gets an error and a retry, not just a dash. */}

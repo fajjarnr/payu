@@ -7,11 +7,15 @@ import type { Money } from '@/lib/currency';
 export interface InvestmentAccount {
   id: string;
   userId: string;
-  accountType: string;
-  balance: Money;
-  currency: string;
+  // Backend /accounts/me shape (numeric balances) — Alignment 2026-12-13:
+  // the former `balance: Money` field never existed in the payload, so the
+  // page rendered Rp 0 for every account.
+  totalBalance: number;
+  availableBalance: number;
+  lockedBalance: number;
   status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
   createdAt: string;
+  updatedAt?: string;
 }
 
 // BUG-CROSS-049: Backend createAccount takes no body — empty POST

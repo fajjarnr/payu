@@ -21,9 +21,9 @@ vi.mock('@/lib/api', () => ({
 const mockAccount: InvestmentAccount = {
   id: 'inv_acc_001',
   userId: 'user_123',
-  accountType: 'PREMIUM',
-  balance: asMoney('50000000'),
-  currency: 'IDR',
+  totalBalance: 50000000,
+  availableBalance: 50000000,
+  lockedBalance: 0,
   status: 'ACTIVE',
   createdAt: '2026-02-18T10:00:00Z',
 };
@@ -76,7 +76,7 @@ describe('InvestmentService', () => {
       const result = await InvestmentService.getAccount();
 
       expect(api.get).toHaveBeenCalledWith('/investments/accounts/me');
-      expect(result.balance).toBe('50000000');
+      expect(result.totalBalance).toBe(50000000);
     });
   });
 

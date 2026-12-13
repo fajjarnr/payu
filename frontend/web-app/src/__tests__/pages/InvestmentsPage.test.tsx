@@ -21,8 +21,18 @@ const accountState = vi.hoisted(() => ({ isLoading: false, isError: false, hasDa
 
 vi.mock('@/hooks', () => ({
   useInvestmentAccount: () => ({
+    // Shape mirrors the real backend /me payload (totalBalance numeric) —
+    // the former `balance: Money` fantasy shape hid a live mapping bug
+    // where the page always rendered Rp 0.
     data: accountState.hasData
-      ? { id: 'acc_1', balance: 50000000, currency: 'IDR', status: 'ACTIVE' }
+      ? {
+          id: 'acc_1',
+          userId: 'user_1',
+          totalBalance: 50000000,
+          availableBalance: 50000000,
+          lockedBalance: 0,
+          status: 'ACTIVE',
+        }
       : undefined,
     isLoading: accountState.isLoading,
     isError: accountState.isError,
