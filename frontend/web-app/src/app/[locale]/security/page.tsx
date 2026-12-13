@@ -52,6 +52,14 @@ export default function SecurityPage() {
 
   const hasBiometric = Array.isArray(biometricRegs) && biometricRegs.length > 0;
 
+  // Env-only issuer, same rule as forgot-password: no hardcoded environment
+  // fallback (would leak one deployment URL into every build). Without the
+  // build-time var the SSO action is not rendered rather than mislinked.
+  const oidcIssuer = process.env.NEXT_PUBLIC_OIDC_ISSUER;
+  const ssoAccountUrl = oidcIssuer
+    ? `${oidcIssuer.replace(/\/$/, "")}/account/#/security/signingin`
+    : null;
+
   const handleBiometricToggle = async (checked: boolean) => {
     if (checked) {
       // FE-SEC-001: guard empty challengeId/credential — fetch challenge and create WebAuthn credential properly
@@ -229,14 +237,16 @@ export default function SecurityPage() {
                     {t("hardwareEncryption")}
                   </Text>
                 </div>
-                <Button
-                  href="https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu/account/#/security/signingin"
-                  target="_blank"
-                  rel="noreferrer"
-                  size="small"
-                >
-                  {t("setupSsoAuthenticator")}
-                </Button>
+                {ssoAccountUrl && (
+                  <Button
+                    href={ssoAccountUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    size="small"
+                  >
+                    {t("setupSsoAuthenticator")}
+                  </Button>
+                )}
               </div>
             </Card>
           </Col>

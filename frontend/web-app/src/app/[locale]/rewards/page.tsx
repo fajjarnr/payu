@@ -139,8 +139,6 @@ export default function RewardsPage() {
     totalEarnings: referralSummary?.totalEarnings ?? 0,
   };
 
-  const referralLink = `https://payu.fajjjar.my.id/onboarding?ref=${referralStats.code}`;
-
   const handleCopyReferralCode = async () => {
     try {
       await navigator.clipboard.writeText(referralStats.code);
@@ -151,6 +149,7 @@ export default function RewardsPage() {
   };
 
   const handleShareReferral = async () => {
+    const referralLink = `${window.location.origin}/onboarding?ref=${referralStats.code}`;
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
         await navigator.share({
