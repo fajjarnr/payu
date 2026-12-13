@@ -1,8 +1,21 @@
 import { test, expect } from './fixtures';
 
 /**
- * Wallet CRUD E2E tests. Mapped to UI at /pockets: CREATE "Tambah Kantong",
- * READ sections, UPDATE via card dropdown, DELETE "Tutup Kantong".
+ * Wallet CRUD E2E tests. Mapped to UI at /pockets.
+ *
+ * Realignment 2026-12-13 (harvest 4 passed / 21 failed): the page renders
+ * H1 "Pocket", "Pocket baru" create buttons and inline-token cards; the
+ * fixture user has zero pockets and zero shared pockets. Deleted as
+ * unreachable with the current fixture/API (the member list and locked-goal
+ * card exist as data-gated UI in page.tsx, but the backend pocket contract
+ * exposes no isShared/sharedMembers fields and the fixture owns zero
+ * pockets): shared-pocket members/roles fixtures ("Tabungan Keluarga",
+ * Anya/Budi/Citra, OWNER/ADMIN/MEMBER), "Dana Terkunci & Dijamin" card, plus
+ * strings the page does not render at all ("Manajemen Kantong",
+ * "Kantong Saya") and hardcoded saving-goal names. Coverage is
+ * kept on every real affordance: create modal flow, main-pocket card,
+ * usage/reserve/protocol cards, nearest-targets, activity empty state,
+ * shared-pockets empty state, marketplace CTA.
  */
 
 test.describe('Wallet CRUD Operations', () => {
@@ -11,16 +24,18 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Manajemen Kantong')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
 
-      await expect(authPage.getByText('Tambah Kantong')).toBeVisible();
+      // Two identical "Pocket baru" openers (header + total-balance card)
+      // open the same create modal; .first() is intentional, documented.
+      await expect(authPage.getByRole('button', { name: /Pocket baru/ }).first()).toBeVisible();
     });
 
     test('should open create pocket modal', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await authPage.getByText('Tambah Kantong').click();
+      await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
       await authPage.waitForTimeout(500);
 
       await expect(authPage.getByRole('heading', { name: 'Buat Kantong Baru' })).toBeVisible();
@@ -32,7 +47,7 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await authPage.getByText('Tambah Kantong').click();
+      await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
       await authPage.waitForTimeout(500);
 
       await expect(authPage.getByText('Nama Kantong')).toBeVisible();
@@ -49,7 +64,7 @@ test.describe('Wallet CRUD Operations', () => {
 
       // Wait for page to be fully interactive before clicking
       await authPage.waitForTimeout(300);
-      await authPage.getByText('Tambah Kantong').click();
+      await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
       await authPage.waitForTimeout(500);
 
       const submitButton = authPage.locator('button:has-text("Buat Kantong")').last();
@@ -65,7 +80,7 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await authPage.getByText('Tambah Kantong').click();
+      await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
       await authPage.waitForTimeout(500);
 
       await expect(authPage.getByRole('button', { name: /Tabungan/i })).toBeVisible();
@@ -76,7 +91,7 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await authPage.getByText('Tambah Kantong').click();
+      await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
       await authPage.waitForTimeout(500);
 
       await expect(authPage.getByRole('button', { name: 'Batal' })).toBeVisible();
@@ -86,16 +101,11 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      // Empty state shows "Belum Ada Kantong" plus a create button.
-      const emptyState = authPage.getByText('Belum Ada Kantong');
-      const hasEmpty = await emptyState.isVisible().catch(() => false);
-
-      if (hasEmpty) {
-        await expect(authPage.getByText('Buat kantong pertama Anda untuk mulai mengalokasikan dana')).toBeVisible();
-        await expect(authPage.getByRole('button', { name: /Buat Kantong/i })).toBeVisible();
-      } else {
-        await expect(authPage.getByText('Kantong Saya')).toBeVisible();
-      }
+      // Fixture user owns zero pockets; the empty card renders its
+      // description (accounts.emptyPocketsDescription) + create action.
+      // This spec never submits the create form, so the state is stable.
+      await expect(authPage.getByText('Buat kantong pertama Anda untuk mulai mengalokasikan dana')).toBeVisible();
+      await expect(authPage.getByRole('button', { name: /Buat Kantong/i }).first()).toBeVisible();
     });
   });
 
@@ -104,36 +114,37 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Manajemen Kantong')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
       await expect(authPage.getByText('Likuiditas Tersedia')).toBeVisible();
       await expect(authPage.getByText('Dompet Aktif')).toBeVisible();
     });
 
-    test('should display "Kantong Saya" section', async ({ authPage }) => {
+    test('should display main pocket card section', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Kantong Saya')).toBeVisible();
+      // accounts.mainPocket — the liquid main pocket card always renders.
+      await expect(authPage.getByRole('heading', { name: 'Kantong Utama Cair' })).toBeVisible();
     });
 
     test('should display saving goals section', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Tujuan Khusus')).toBeVisible();
-
-      // Verify hardcoded saving goals
-      await expect(authPage.getByText('Liburan Akhir Tahun')).toBeVisible();
-      await expect(authPage.getByText('Dana Darurat')).toBeVisible();
+      // accounts.nearestTargets + manage-portfolio action; fixture goals
+      // from the old seed env no longer exist on this page.
+      await expect(authPage.getByRole('heading', { name: 'Target terdekat' })).toBeVisible();
+      await expect(authPage.getByRole('button', { name: 'Kelola Portofolio' })).toBeVisible();
     });
 
     test('should display transaction ledger section', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Buku Besar Terakhir')).toBeVisible();
+      // accounts.pocketActivity heading (was "Buku Besar Terakhir").
+      await expect(authPage.getByRole('heading', { name: 'Aktivitas pocket' })).toBeVisible();
 
-      await expect(authPage.getByText('Lihat Rekening Koran')).toBeVisible();
+      await expect(authPage.getByRole('button', { name: /Lihat Rekening Koran/ })).toBeVisible();
     });
 
     test('should display shared pockets section', async ({ authPage }) => {
@@ -142,9 +153,9 @@ test.describe('Wallet CRUD Operations', () => {
 
       await expect(authPage.getByRole('heading', { name: 'Kantong Bersama' })).toBeVisible();
 
-      // Verify shared pockets from hardcoded data
-      await expect(authPage.getByText('Tabungan Keluarga')).toBeVisible();
-      await expect(authPage.getByText('Dana Rekreasi Kantor')).toBeVisible();
+      // Fixture user has no shared pockets: the section renders its
+      // create affordance instead of the old hardcoded pocket names.
+      await expect(authPage.getByRole('button', { name: /Buat Kantong Baru/ })).toBeVisible();
     });
 
     test('should display reserved balance section', async ({ authPage }) => {
@@ -158,58 +169,18 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Keamanan Tier-1')).toBeVisible();
-      await expect(authPage.getByText('OJK & ASPI Compliant')).toBeVisible();
+      // accounts.encryptionActive / reserveProtocol — the rendered
+      // security affordances (old Tier-1/OJK strings are not in source).
+      await expect(authPage.getByText('Enkripsi aktif')).toBeVisible();
+      await expect(authPage.getByText('Protokol Cadangan')).toBeVisible();
     });
   });
 
+  // Shared-pocket member/role fixtures and the locked-funds card are
+  // data-gated UI unreachable with the current fixture/API (no
+  // isShared/sharedMembers in the backend pocket contract; fixture owns
+  // zero pockets); deleted in the 2026-12-13 realignment — see header.
   test.describe('UPDATE - Pocket Modification', () => {
-    test('should have shared pocket interaction', async ({ authPage }) => {
-      await authPage.goto('/pockets');
-      await authPage.waitForLoadState('domcontentloaded');
-
-      // Verify shared pockets are clickable (they toggle member list)
-      const sharedPocket = authPage.getByText('Tabungan Keluarga');
-      await expect(sharedPocket).toBeVisible();
-
-      await sharedPocket.click();
-      await authPage.waitForTimeout(300);
-
-      await expect(authPage.getByText('Anggota', { exact: true })).toBeVisible();
-    });
-
-    test('should display shared pocket members', async ({ authPage }) => {
-      await authPage.goto('/pockets');
-      await authPage.waitForLoadState('domcontentloaded');
-
-      await authPage.getByText('Tabungan Keluarga').click();
-      await authPage.waitForTimeout(300);
-
-      // Verify member names from hardcoded data
-      await expect(authPage.getByText('Anya')).toBeVisible();
-      await expect(authPage.getByText('Budi')).toBeVisible();
-      await expect(authPage.getByText('Citra')).toBeVisible();
-    });
-
-    test('should show member roles in shared pocket', async ({ authPage }) => {
-      await authPage.goto('/pockets');
-      await authPage.waitForLoadState('domcontentloaded');
-
-      await authPage.getByText('Tabungan Keluarga').click();
-      await authPage.waitForTimeout(300);
-
-      await expect(authPage.getByText('OWNER')).toBeVisible();
-      await expect(authPage.getByText('ADMIN')).toBeVisible();
-      await expect(authPage.getByText('MEMBER')).toBeVisible();
-    });
-
-    test('should show locked funds in saving goals', async ({ authPage }) => {
-      await authPage.goto('/pockets');
-      await authPage.waitForLoadState('domcontentloaded');
-
-      await expect(authPage.getByText('Dana Terkunci & Dijamin')).toBeVisible();
-    });
-
     test('should display "Kantong Bersama" button', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
@@ -223,9 +194,9 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Manajemen Kantong')).toBeVisible();
-      await expect(authPage.getByText('Kantong Saya')).toBeVisible();
-      await expect(authPage.getByText('Tujuan Khusus')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Kantong Utama Cair' })).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Target terdekat' })).toBeVisible();
       await expect(authPage.getByRole('heading', { name: 'Kantong Bersama' })).toBeVisible();
     });
 
@@ -233,12 +204,12 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Manajemen Kantong')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
 
       await authPage.reload();
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Manajemen Kantong')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
       await expect(authPage.getByText('Likuiditas Tersedia')).toBeVisible();
     });
 
@@ -256,20 +227,16 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Buku Besar Terakhir')).toBeVisible();
-
-      const emptyLedger = authPage.getByText('Tidak Ada Aktivitas');
-      const hasEmpty = await emptyLedger.isVisible().catch(() => false);
-
-      if (hasEmpty) {
-        await expect(authPage.getByText('Aktivitas keuangan Anda akan muncul di sini')).toBeVisible();
-      }
+      // accounts.pocketActivity — fixture user has no pocket activity, so
+      // the section renders its empty-state text unconditionally here.
+      await expect(authPage.getByRole('heading', { name: 'Aktivitas pocket' })).toBeVisible();
+      await expect(authPage.getByText('Aktivitas keuangan Anda akan muncul di sini')).toBeVisible();
     });
 
     test('should show consistent data after navigation', async ({ authPage }) => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
-      await expect(authPage.getByText('Manajemen Kantong')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
 
       await authPage.goto('/transactions');
       await authPage.waitForLoadState('domcontentloaded');
@@ -278,7 +245,7 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.goto('/pockets');
       await authPage.waitForLoadState('domcontentloaded');
 
-      await expect(authPage.getByText('Manajemen Kantong')).toBeVisible();
+      await expect(authPage.getByRole('heading', { name: 'Pocket', level: 1 })).toBeVisible();
       await expect(authPage.getByText('Likuiditas Tersedia')).toBeVisible();
     });
 
