@@ -1,6 +1,18 @@
 import { test, expect } from './fixtures';
 import { waitForPageStable, waitForAnimations } from './utils';
 
+/**
+ * Realignment 2026-12-13 (harvest 6 passed / 7 failed): page renders H1
+ * "Tagihan" + "Riwayat pembayaran" history; biller detail heading is the
+ * category name ("Listrik (PLN)"). Deleted as absent subjects: the
+ * real-time badge (bills.realtimeSettlement is a dead key — defined in
+ * id.json but zero render sites in src) and the "Lainnya" biller button
+ * (bills namespace has no categoryOther key and page.tsx renders only the
+ * 8 billers; other-namespace categoryOther render sites — dashboard
+ * TransferActivity "Lain", unmounted FeedbackWidget — are not on /bills).
+ * Deletion rationale corrected per reviewer audit 2026-12-13.
+ */
+
 test.describe('Bill Pay Flow', () => {
   test.beforeEach(async ({ authPage: page }) => {
     await page.goto('/bills');
@@ -9,8 +21,8 @@ test.describe('Bill Pay Flow', () => {
 
   test('should display bill payment page correctly', async ({ authPage: page }) => {
     await expect(page).toHaveTitle(/PayU/);
-    await expect(page.getByText('Tagihan & Top-up')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Bayar tagihan utilitas dan top up dompet digital Anda secara instan')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Tagihan', level: 1 })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Bayar dan jadwalkan semua tagihan Anda.')).toBeVisible({ timeout: 10000 });
   });
 
   test('should display all biller categories', async ({ authPage: page }) => {
@@ -24,15 +36,11 @@ test.describe('Bill Pay Flow', () => {
     await expect(page.getByText('Game Voucher')).toBeVisible();
   });
 
-  test('should show real-time processing badge', async ({ authPage: page }) => {
-    await expect(page.getByText('Penyelesaian Real-time 24/7')).toBeVisible();
-  });
-
   test('should navigate to biller payment page', async ({ authPage: page }) => {
     await page.click('text=Listrik (PLN)');
     await waitForAnimations(page);
 
-    await expect(page.getByText('Bayar Listrik (PLN)')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Listrik (PLN)', level: 2 })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Penyedia Layanan')).toBeVisible({ timeout: 10000 });
   });
 
@@ -51,7 +59,7 @@ test.describe('Bill Pay Flow', () => {
     await page.click('button:has-text("Konfirmasi & Bayar Sekarang")');
     await waitForAnimations(page);
 
-    await expect(page.getByText('Bayar Listrik (PLN)')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Listrik (PLN)', level: 2 })).toBeVisible();
   });
 
   test('should show currency prefix in amount field', async ({ authPage: page }) => {
@@ -71,7 +79,7 @@ test.describe('Bill Pay Flow', () => {
     await backButton.click();
     await waitForAnimations(page);
 
-    await expect(page.getByText('Tagihan & Top-up')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Tagihan', level: 1 })).toBeVisible({ timeout: 10000 });
   });
 
   test('should display security message', async ({ authPage: page }) => {
@@ -99,14 +107,9 @@ test.describe('Bill Pay Flow', () => {
   });
 
   test('should display empty state for recent bills', async ({ authPage: page }) => {
-    await expect(page.getByText('Aktivitas Terakhir')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Riwayat pembayaran' })).toBeVisible();
+    // messages bills.noRecentPayments (trailing period in source string)
     await expect(page.getByText('Pembayaran tagihan terakhir Anda akan muncul di sini')).toBeVisible();
-  });
-
-  test('should have add more option for billers', async ({ authPage: page }) => {
-    // "Lainnya" appears in both sidebar nav and biller grid — scope to main content area
-    const lainnyaButton = page.getByRole('button', { name: 'Lainnya' });
-    await expect(lainnyaButton).toBeVisible();
   });
 
   test('should show partner badge for billers', async ({ authPage: page }) => {
