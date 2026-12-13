@@ -308,14 +308,12 @@ test.describe('UI Check - Visual Elements', () => {
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
 
-    // Footer may not exist on all pages; check for footer or bottom section
-    const footer = page.locator('footer, [role="contentinfo"]').first();
-    const hasFooter = await footer.isVisible().catch(() => false);
-    if (!hasFooter) {
-      await expect(page.locator('body')).toBeVisible();
-    } else {
-      await expect(footer).toBeVisible();
-    }
+    // Landing always renders a <footer> landmark (page.tsx) whose bottom
+    // bar carries landing.footer.copyright. The old if/else passed either
+    // way (body-visible fallback) and never discriminated a missing footer.
+    const footer = page.locator('footer').first();
+    await expect(footer).toBeVisible({ timeout: 15000 });
+    await expect(footer.getByText('2026 PayU. Seluruh hak dilindungi.')).toBeVisible({ timeout: 15000 });
   });
 
   test('should have visible navigation on dashboard with auth', async ({ authPage: page }) => {
