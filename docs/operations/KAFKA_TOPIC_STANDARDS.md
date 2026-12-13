@@ -42,7 +42,7 @@ payu.<domain>.<event-type>.<version>
 | Wallet Service | `wallet` | Balance, reservations, ledger |
 | Transaction Service | `transaction` | Transfers, BI-FAST, QRIS |
 | Lending Service | `lending` | Loans, PayLater, credit scoring |
-| Investment Service | `investment` | Mutual funds, gold, robo-advisory |
+| Investment Service | `investment` | Mutual funds, gold |
 | Billing Service | `billing` | Bill payments (PLN, PDAM) |
 | Notification Service | `notification` | Push, SMS, email, WhatsApp |
 | Promotion Service | `promotion` | Vouchers, campaigns, rewards |
@@ -531,7 +531,6 @@ com.payu.<domain>.<action>.<version>
 | `com.payu.investment.redeem.created.v1` | `payu.investment.redeem.created.v1` | Redemption requested |
 | `com.payu.investment.redeem.executed.v1` | `payu.investment.redeem.executed.v1` | Redemption completed |
 | `com.payu.investment.nav.updated.v1` | `payu.investment.nav.updated.v1` | NAV price updated |
-| `com.payu.investment.portfolio.rebalanced.v1` | `payu.investment.portfolio.rebalanced.v1` | Robo-advisory rebalanced |
 
 #### Billing Domain
 

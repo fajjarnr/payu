@@ -2,7 +2,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: investment-service
-  description: Investment Service. Mutual funds, gold investment, time deposits, and robo-advisory features.
+  description: Investment Service. Mutual funds, gold investment, and time deposits.
   annotations:
     github.com/project-slug: payu/investment-service
     backstage.io/techdocs-ref: dir:.

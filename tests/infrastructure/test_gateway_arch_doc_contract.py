@@ -102,7 +102,24 @@ class GatewayArchSimpContractTest(unittest.TestCase):
             for p in investment_src.rglob("*")
             if p.is_file() and "robo" in p.read_text(encoding="utf-8", errors="ignore").lower()
         ]
+        # Loop 198: the robo-free claim also covers the service's own
+        # descriptive surfaces — container LABEL and catalog-info — which
+        # previously advertised a robo-advisory feature investment never had.
+        for surface in ("Containerfile.runtime", "Containerfile", "catalog-info.yaml",
+                        "README.md", "pom.xml"):
+            path = REPO_ROOT / "backend" / "investment-service" / surface
+            self.assertTrue(path.is_file(), f"descriptive surface missing: {surface}")
+            if "robo" in path.read_text(encoding="utf-8", errors="ignore").lower():
+                offenders.append(str(path.relative_to(REPO_ROOT)))
         self.assertEqual([], offenders, "investment-service must stay robo-free")
+
+        # Loop 198: no Kafka topic may be documented for the phantom
+        # investment robo producer (zero producers/consumers repo-wide).
+        kafka_doc = (REPO_ROOT / "docs" / "operations"
+                     / "KAFKA_TOPIC_STANDARDS.md").read_text(
+                         encoding="utf-8", errors="ignore")
+        self.assertNotIn("portfolio.rebalanced", kafka_doc)
+        self.assertNotIn("Mutual funds, gold, robo-advisory", kafka_doc)
 
 def _gap006_row():
     text = GATEWAY_ARCH.read_text(encoding="utf-8")
