@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- Calendar reserved */
 "use client";
 
 /* eslint-disable no-restricted-syntax -- display percentage uses Number for chart width, not Money arithmetic (ADR-0047 display only) */
@@ -7,7 +6,6 @@ import React from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import {
   CreditCard,
-  Calendar,
   ShieldCheck,
   Wallet,
   ArrowRight,
