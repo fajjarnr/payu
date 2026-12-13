@@ -228,18 +228,18 @@ spec:
   installPlanApproval: Automatic
 
 ---
-# OpenShift Pipelines Operator (Tekton)
-apiVersion: operators.coreos.com/v1alpha1
-kind: Subscription
-metadata:
-  name: openshift-pipelines-operator-rh
-  namespace: openshift-operators
-spec:
-  channel: latest
-  name: openshift-pipelines-operator-rh
-  source: redhat-operators
-  sourceNamespace: openshift-marketplace
-  installPlanApproval: Automatic
+# OpenShift Pipelines Operator (Tekton): intentionally NOT declared here.
+# OCP pre-installs Subscription `openshift-pipelines-operator` in
+# openshift-operators (package openshift-pipelines-operator-rh, channel
+# pipelines-1.18, source redhat-operators-snapshot-pipelines). A second
+# Subscription from redhat-operators/channel=latest (v1.21+) poisons OLM
+# resolution for the whole openshift-operators namespace on OCP 4.22
+# (verified live 2026-12-13). Pinning channel=pipelines-1.18 is not a fix:
+# that channel does not exist in the redhat-operators catalog. Tekton CRDs
+# and cluster Tasks in openshift-pipelines come from the preinstalled
+# operator; see infrastructure/platform/cicd/tekton/pipelines.yaml
+# (TektonConfig). Pinned by
+# test_cluster_operators_does_not_declare_pipelines_subscription.
 
 ---
 # Advanced Cluster Security Operator (RHACS)

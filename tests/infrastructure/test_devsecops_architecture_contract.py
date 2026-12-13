@@ -1605,6 +1605,30 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertEqual({"openshift-logging"}, set(subscriptions))
         self.assertEqual("stable-6.6", subscriptions["openshift-logging"]["spec"]["channel"])
 
+    def test_cluster_operators_does_not_declare_pipelines_subscription(self) -> None:
+        # OCP pre-installs Subscription `openshift-pipelines-operator` (package
+        # openshift-pipelines-operator-rh, channel pipelines-1.18, snapshot
+        # catalog). A repo-declared `-rh` subscription from redhat-operators
+        # with channel `latest` (v1.21+, unsatisfiable on OCP 4.22 whose
+        # preinstalled CSV is v1.18.1) ResolutionFailed-poisons OLM resolution
+        # for the whole openshift-operators namespace (verified live
+        # 2026-12-13: CNPG/datagrid/amq-streams/ESO all failed until the live
+        # sub was deleted). Pinning channel=pipelines-1.18 does not fix it:
+        # that channel does not exist in the redhat-operators catalog.
+        documents = load_documents(
+            REPO_ROOT / "infrastructure/foundation/cluster-operators/subscriptions.yaml"
+        )
+        subscriptions = [d for d in documents if d.get("kind") == "Subscription"]
+        self.assertGreater(len(subscriptions), 5)
+        self.assertNotIn(
+            "openshift-pipelines-operator-rh",
+            {s["metadata"]["name"] for s in subscriptions},
+        )
+        self.assertNotIn(
+            "openshift-pipelines-operator-rh",
+            {s["spec"]["name"] for s in subscriptions},
+        )
+
     def test_logging_bundle_contains_no_placeholder_storage(self) -> None:
         root = REPO_ROOT / "infrastructure/platform/observability/logging"
         kustomization = load_documents(root / "kustomization.yaml")[0]

@@ -64,7 +64,7 @@ Current state differs from older docs:
 | Area | Current source of truth | Notes |
 |:---|:---|:---|
 | Namespaces | `infrastructure/foundation/namespaces/` | Creates `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, and `payu-cicd` |
-| Operators | `infrastructure/foundation/cluster-operators/` | Installs CNPG, Data Grid, AMQ Streams, AMQ Broker, RHBK, 3scale, GitOps, Pipelines, Vault Secrets, Tempo, Compliance |
+| Operators | `infrastructure/foundation/cluster-operators/` | Installs CNPG, Data Grid, AMQ Streams, AMQ Broker, RHBK, 3scale, GitOps, Vault Secrets, Tempo, Compliance. Pipelines is **not** declared there: OCP pre-installs Subscription `openshift-pipelines-operator` (channel `pipelines-1.18`) — see fresh-cluster deviation note below. |
 | Database | `infrastructure/platform/data/base/cnpg-*.yaml` | Base manifest location; always apply via `data/overlays/<env>` |
 | Kafka | `infrastructure/platform/data/base/kafka-amqstreams.yaml` | Base manifest location; always apply via `data/overlays/<env>` |
 | Cache | `infrastructure/platform/data/overlays/<env>/infinispan-standalone.yaml` | Infinispan `payu-cache` standalone StatefulSet in EVERY env (plain Hot Rod 11222, no endpoint auth/TLS; loop 184 — operator CR deleted after in-cluster webhook panic, mTLS is future work gated on operator fix + Vault secrets); cache `payu` (RESP removed — ARCH-007) |
@@ -99,6 +99,7 @@ Current state differs from older docs:
   `keycloak-operator` (`community-operators`, channel `fast`, CRD `k8s.keycloak.org/v2beta1`).
   Subscription ke package yang hilang meracuni resolusi OLM satu namespace — hapus
   subscription rusak itu, jangan biarkan berdampingan dengan operator lain di namespace sama.
+- Subscription `openshift-pipelines-operator-rh` repo (redhat-operators, channel `latest` = v1.21+) **meracuni OLM satu namespace**: di OCP 4.22 CSV preinstalled adalah v1.18.1, jadi resolusi subscription itu `ResolutionFailed` dan *seluruh* subscription di `openshift-operators` (CNPG, datagrid, amq-streams, ESO, dst.) ikut gagal — terbukti live 2026-12-13, pulih ±1 menit setelah subscription live dihapus. Pin channel ke `pipelines-1.18` bukan perbaikan: channel itu tidak ada di katalog `redhat-operators` (hanya ada di katalog snapshot preinstalled). Blok subscription dihapus dari `subscriptions.yaml`; Pipelines datang dari subscription preinstalled `openshift-pipelines-operator` (channel `pipelines-1.18`, source `redhat-operators-snapshot-pipelines`) dan **jangan ditambahkan kembali** — dipin kontrak `test_cluster_operators_does_not_declare_pipelines_subscription`. Re-trigger meninjau ulang: cluster tanpa subscription pipelines preinstalled (TektonConfig takkan reconcile).
 - Channel 3scale `threescale-2.16` tidak ada di katalog OCP 5.0 (hanya `threescale-2.13` /
   `threescale-mas`); subscription akan `ResolutionFailed`. APIManager tetap gated (`DEPLOY-010`).
 - Registry internal: route tidak dibuat oleh install segar ini — jalankan
@@ -287,7 +288,7 @@ Wait for required operators:
 rtk oc get csv -A | rtk rg 'cloudnative|datagrid|amq|3scale|keycloak|gitops|pipelines|vault|tempo|compliance'
 ```
 
-Do not proceed until each required CSV is `Succeeded`.
+Do not proceed until each required CSV is `Succeeded`. (CSV `pipelines` di grep ini adalah CSV preinstalled OCP — step ini tidak membuatnya; subscription-nya sengaja tidak dideklarasikan di `subscriptions.yaml`, lihat catatan deviasi fresh-cluster.)
 
 ### 3. Deploy Data, Kafka, and Cache
 
