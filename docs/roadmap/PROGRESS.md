@@ -1,5 +1,12 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Slice billing fleet RLS selesai + kolom charged_at hilang terverifikasi live (2026-12-13)
+
+- **Slice keempat RLS-DECLARED-QUERY-TX-001 ter-deploy `billing-service:1.18.135`** (dari 1.18.134): jalur NOT_SUPPORTED PaymentService (idempotency pre-check, get-by-reference, reconcile sweep), sweep subscription per-baris TransactionTemplate, dan jalur Kafka processScheduledCharge. Bukti: IT baru 10/10 (8 merah pre-fix) + unit terkait hijau 76 total; pod Ready tanpa restart, readiness UP antar-pod, web `/id` 200.
+- **Bug laten kritis**: `subscription_charges.charged_at` tidak ada di skema live maupun migrasi mana pun padahal entitas/domain/event selalu memakainya — seluruh charging subscription gagal terhadap PG nyata. Migrasi aditif V11 menambah kolom; terverifikasi ada di DB live pasca-deploy. Konsekuensi operasional: backlog subscription partner yang due/past-due/trial-expired akan mulai ter-charge pada sweep pertama pasca-deploy (perilaku yang benar, tetapi lonjakan debit pertama perlu disadari).
+- **Residu infra CNPG**: fase cluster berubah "Waiting for instances active" → "Unable to create required cluster objects" (READY tetap 2, primary database-2, semua service UP) — rejoin database-1 belum tuntas sejak failover slice transaction; akar penyebab instance-manager/volume belum terisolasi. Pantau terpisah dari slice aplikasi.
+- **Tidak ter-deploy**: namespace `payu` (gate bootstrap prod eksternal tetap).
+
 ## Slice transaction fleet RLS selesai + failover CNPG manual (2026-12-13)
 
 - **Slice ketiga RLS-DECLARED-QUERY-TX-001 ter-deploy `transaction-service:1.18.159`** (dari 1.18.158): bacaan referensi/idempotency gRPC, sweep scheduler SYSTEM + tenant per-baris, archival nightly end-to-end, getters split-bill/scheduled readOnly. Empat bug laten archival terangkat dan diperbaiki (L-771). Bukti: IT baru 11/11 + unit terkait 24/24 hijau; pod Ready, readiness UP, web `/id` 200.

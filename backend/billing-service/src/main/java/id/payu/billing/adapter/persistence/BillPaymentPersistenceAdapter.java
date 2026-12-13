@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -36,11 +37,13 @@ public class BillPaymentPersistenceAdapter implements BillPaymentPersistencePort
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<BillPayment> findByReferenceNumber(String referenceNumber) {
         return billPaymentRepository.findByReferenceNumber(referenceNumber).map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<BillPayment> findByIdempotencyKey(String idempotencyKey) {
         return billPaymentRepository.findByIdempotencyKey(idempotencyKey).map(this::toDomain);
     }
@@ -52,6 +55,7 @@ public class BillPaymentPersistenceAdapter implements BillPaymentPersistencePort
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<BillPayment> findReconcilableIn(Collection<PaymentStatus> statuses) {
         return billPaymentRepository.findByStatusInAndEventPublishedFalse(statuses.stream().map(Enum::name).toList())
                 .stream().map(this::toDomain).toList();

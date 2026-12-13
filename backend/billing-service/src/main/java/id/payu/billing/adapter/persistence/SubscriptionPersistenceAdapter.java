@@ -12,6 +12,7 @@ import id.payu.billing.domain.model.SubscriptionPlan;
 import id.payu.billing.domain.port.out.SubscriptionPersistencePort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.BeanUtils;
 
 import java.time.LocalDateTime;
@@ -63,16 +64,19 @@ public class SubscriptionPersistenceAdapter implements SubscriptionPersistencePo
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Subscription> findDueSubscriptions(LocalDateTime cutoff) {
         return subscriptionRepository.findDueSubscriptions(cutoff).stream().map(this::toDomain).toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Subscription> findPastDueSubscriptions() {
         return subscriptionRepository.findPastDueSubscriptions().stream().map(this::toDomain).toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Subscription> findExpiredTrials(LocalDateTime now) {
         return subscriptionRepository.findExpiredTrials(now).stream().map(this::toDomain).toList();
     }

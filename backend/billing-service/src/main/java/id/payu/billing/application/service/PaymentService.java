@@ -1,5 +1,6 @@
 package id.payu.billing.application.service;
 
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.billing.domain.model.BillPayment;
 import id.payu.billing.domain.model.BillerType;
 import id.payu.billing.domain.port.in.PayBillUseCase;
@@ -166,12 +167,42 @@ public class PaymentService implements PayBillUseCase, TopUpUseCase, PaymentQuer
     public void reconcilePayments() {
         // BILL-RECON-001: only scan payments still needing reconciliation — fully
         // published historical rows are terminal and not re-scanned (no full scan).
-        List<BillPayment> inflight = persistencePort.findReconcilableIn(
-                List.of(PaymentStatus.PENDING, PaymentStatus.PROCESSING));
-        List<BillPayment> terminalUnpublished = persistencePort.findReconcilableIn(
-                List.of(PaymentStatus.COMPLETED, PaymentStatus.FAILED));
+        // RLS-DECLARED-QUERY-TX-001: scheduler thread has no request tenant;
+        // SYSTEM-scoped sweep reads see every tenant, then each payment is
+        // reconciled under its owning tenant with per-row isolation (one
+        // poison row must not abort the rest of the sweep every 60s).
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<BillPayment> inflight;
+        List<BillPayment> terminalUnpublished;
+        try {
+            inflight = persistencePort.findReconcilableIn(
+                    List.of(PaymentStatus.PENDING, PaymentStatus.PROCESSING));
+            terminalUnpublished = persistencePort.findReconcilableIn(
+                    List.of(PaymentStatus.COMPLETED, PaymentStatus.FAILED));
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
         java.util.stream.Stream.concat(inflight.stream(), terminalUnpublished.stream())
-                .forEach(this::reconcilePayment);
+                .forEach(payment -> {
+                    TenantContext.setTenantId(payment.getTenantId());
+                    try {
+                        reconcilePayment(payment);
+                    } catch (Exception e) {
+                        log.error("Reconciliation failed for payment {}: {}", payment.getId(), e.getMessage(), e);
+                    } finally {
+                        restoreTenant(previous, previousExplicit);
+                    }
+                });
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
+        }
     }
 
     private BillPayment publishEventIfNeeded(BillPayment payment) {

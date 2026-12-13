@@ -1,5 +1,6 @@
 package id.payu.billing.application.service;
 
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.billing.domain.model.Subscription;
 import id.payu.billing.domain.model.SubscriptionStatus;
 import id.payu.billing.domain.model.SubscriptionCharge;
@@ -21,13 +22,16 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import jakarta.validation.ConstraintViolationException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 
@@ -45,12 +49,22 @@ import java.util.UUID;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class SubscriptionService implements SubscriptionUseCase {
 
     private final SubscriptionPersistencePort persistencePort;
     private final SubscriptionEventPort eventPort;
     private final id.payu.billing.domain.port.out.WalletPort walletPort;
+    private final TransactionTemplate txTemplate;
+
+    public SubscriptionService(SubscriptionPersistencePort persistencePort,
+                               SubscriptionEventPort eventPort,
+                               id.payu.billing.domain.port.out.WalletPort walletPort,
+                               PlatformTransactionManager transactionManager) {
+        this.persistencePort = persistencePort;
+        this.eventPort = eventPort;
+        this.walletPort = walletPort;
+        this.txTemplate = new TransactionTemplate(transactionManager);
+    }
 
     // Plan management
 
@@ -211,28 +225,38 @@ public class SubscriptionService implements SubscriptionUseCase {
     @CircuitBreaker(name = "billing", fallbackMethod = "processDueSubscriptionsFallback")
     @Retry(name = "billing")
     @SchedulerLock(name = "SubscriptionService_processDueSubscriptions", lockAtLeastFor = "PT1S", lockAtMostFor = "PT5M")@Scheduled(fixedDelayString = "${payu.billing.subscription.charge-interval-ms:300000}")
-    @Transactional
     public Integer processDueSubscriptions() {
         LocalDateTime now = LocalDateTime.now();
-        List<Subscription> dueSubscriptions = persistencePort.findDueSubscriptions(now);
-        List<Subscription> pastDue = persistencePort.findPastDueSubscriptions();
+        // RLS-DECLARED-QUERY-TX-001: scheduler thread has no request tenant;
+        // SYSTEM-scoped sweep reads see every tenant, then each row is
+        // charged in its own transaction under its owning tenant. The former
+        // whole-sweep @Transactional bound 'default' and hid partner rows
+        // forever; per-row isolation also stops one bad row aborting the
+        // sweep (wallet debits already made cannot roll back anyway).
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<Subscription> dueSubscriptions;
+        List<Subscription> pastDue;
+        try {
+            dueSubscriptions = persistencePort.findDueSubscriptions(now);
+            pastDue = persistencePort.findPastDueSubscriptions();
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
 
         int processed = 0;
         for (Subscription sub : dueSubscriptions) {
-            processCharge(sub);
-            processed++;
+            if (chargeRowInTx(sub, previous, previousExplicit)) {
+                processed++;
+            }
         }
 
         // Dunning: retry past-due
         for (Subscription sub : pastDue) {
-            if (sub.isDunningExhausted()) {
-                sub.suspend();
-                persistencePort.saveSubscription(sub);
-                log.warn("Subscription suspended after dunning exhaustion: id={}", sub.getId());
-            } else {
-                processCharge(sub);
+            if (chargePastDueRowInTx(sub, previous, previousExplicit)) {
+                processed++;
             }
-            processed++;
         }
 
         if (processed > 0) {
@@ -241,29 +265,91 @@ public class SubscriptionService implements SubscriptionUseCase {
         return processed;
     }
 
+    private boolean chargeRowInTx(Subscription sub, String previous, boolean previousExplicit) {
+        TenantContext.setTenantId(sub.getTenantId());
+        try {
+            txTemplate.executeWithoutResult(status -> processCharge(sub));
+            return true;
+        } catch (Exception e) {
+            log.error("Failed to charge due subscription {}: {}", sub.getId(), e.getMessage(), e);
+            return false;
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
+    }
+
+    private boolean chargePastDueRowInTx(Subscription sub, String previous, boolean previousExplicit) {
+        TenantContext.setTenantId(sub.getTenantId());
+        try {
+            txTemplate.executeWithoutResult(status -> {
+                if (sub.isDunningExhausted()) {
+                    sub.suspend();
+                    persistencePort.saveSubscription(sub);
+                    log.warn("Subscription suspended after dunning exhaustion: id={}", sub.getId());
+                } else {
+                    processCharge(sub);
+                }
+            });
+            return true;
+        } catch (Exception e) {
+            log.error("Failed to process past-due subscription {}: {}", sub.getId(), e.getMessage(), e);
+            return false;
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
+        }
+    }
+
     @Override
     @CircuitBreaker(name = "billing", fallbackMethod = "processExpiredTrialsFallback")
     @Retry(name = "billing")
     @SchedulerLock(name = "SubscriptionService_processExpiredTrials", lockAtLeastFor = "PT1S", lockAtMostFor = "PT10M")@Scheduled(fixedDelayString = "${payu.billing.subscription.trial-check-interval-ms:600000}")
-    @Transactional
     public Integer processExpiredTrials() {
         LocalDateTime now = LocalDateTime.now();
-        List<Subscription> expired = persistencePort.findExpiredTrials(now);
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<Subscription> expired;
+        try {
+            expired = persistencePort.findExpiredTrials(now);
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
 
         int processed = 0;
         for (Subscription sub : expired) {
-            log.info("Trial expired, activating subscription: id={}", sub.getId());
-            sub.setStatus(SubscriptionStatus.ACTIVE);
-            sub.setCurrentPeriodStart(now);
+            TenantContext.setTenantId(sub.getTenantId());
+            try {
+                txTemplate.executeWithoutResult(status -> {
+                    log.info("Trial expired, activating subscription: id={}", sub.getId());
+                    sub.setStatus(SubscriptionStatus.ACTIVE);
+                    sub.setCurrentPeriodStart(now);
 
-            SubscriptionPlan plan = findPlan(sub.getPlanId());
-            LocalDateTime periodEnd = advanceByInterval(now, plan.getBillingInterval());
-            sub.setCurrentPeriodEnd(periodEnd);
-            sub.setNextBillingAt(now); // charge immediately
+                    SubscriptionPlan plan = findPlan(sub.getPlanId());
+                    LocalDateTime periodEnd = advanceByInterval(now, plan.getBillingInterval());
+                    sub.setCurrentPeriodEnd(periodEnd);
+                    sub.setNextBillingAt(now); // charge immediately
 
-            persistencePort.saveSubscription(sub);
-            processCharge(sub);
-            processed++;
+                    // No save here: processCharge persists the subscription
+                    // itself after charging. A pre-save would merge twice
+                    // in this tx and the second merge would carry the stale
+                    // pre-flush version -> deterministic optimistic-lock
+                    // failure (adapter domain copies version pre-flush).
+                    processCharge(sub);
+                });
+                processed++;
+            } catch (Exception e) {
+                log.error("Failed to activate expired trial {}: {}", sub.getId(), e.getMessage(), e);
+            } finally {
+                restoreTenant(previous, previousExplicit);
+            }
         }
 
         if (processed > 0) {
@@ -464,11 +550,29 @@ public class SubscriptionService implements SubscriptionUseCase {
     /**
      * Entry point to charge a subscription from a subscription.due event.
      */
-    @Transactional
     public void processScheduledCharge(UUID subscriptionId) {
         log.info("Processing scheduled charge for subscription: {}", subscriptionId);
-        persistencePort.findSubscriptionById(subscriptionId).ifPresentOrElse(
-            sub -> {
+        // RLS-DECLARED-QUERY-TX-001: Kafka listener thread has no tenant;
+        // SYSTEM-scoped read-by-id, then the charge runs in its own tx under
+        // the owning tenant. Previously the method tx bound 'default':
+        // partner subscriptions were "not found" and the event acked silently.
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        Optional<Subscription> found;
+        try {
+            found = persistencePort.findSubscriptionById(subscriptionId);
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
+        if (found.isEmpty()) {
+            log.warn("Subscription not found for scheduled charge: {}", subscriptionId);
+            return;
+        }
+        Subscription sub = found.get();
+        TenantContext.setTenantId(sub.getTenantId());
+        try {
+            txTemplate.executeWithoutResult(status -> {
                 if (sub.getStatus() == SubscriptionStatus.ACTIVE || sub.getStatus() == SubscriptionStatus.TRIAL) {
                     LocalDateTime dueAt = sub.getNextBillingAt();
                     if (dueAt != null && dueAt.isAfter(LocalDateTime.now())) {
@@ -488,9 +592,10 @@ public class SubscriptionService implements SubscriptionUseCase {
                 } else {
                     log.info("Subscription {} is in status {}, skipping charge", sub.getId(), sub.getStatus());
                 }
-            },
-            () -> log.warn("Subscription not found for scheduled charge: {}", subscriptionId)
-        );
+            });
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
     }
 
     private LocalDateTime advanceByInterval(LocalDateTime from, BillingInterval interval) {
