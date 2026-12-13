@@ -18,9 +18,13 @@
  * frontend typed the single-offer response as a list and crashed on
  * .filter (normalization fix). The APPROVED offer now renders with its
  * apply button — see the offers test below.
- * (2) STILL LIVE: POST /lending/paylater/{sub}/purchase fails 409 "Wallet with id
- * '{sub}' not found" (wallet-service keyed by account UUID, lending by
- * KC sub) — LENDING-PAYLATER-IDENTITY-001; transactions stay empty.
+ * (2) FIXED 2026-12-13 (lending-service:1.18.135): LENDING-PAYLATER-IDENTITY-001
+ * was also two stacked defects — getTransactionHistory ran non-transactionally
+ * so FORCE RLS hid the ACTIVE account (400), and purchase/payment passed the
+ * KC subject to wallet-service which keys wallets by account UUID (409).
+ * History now binds the tenant GUC via readOnly tx; wallet calls resolve
+ * sub -> account UUID via AccountGrpcClient (authenticated intercepted stub,
+ * exactly-one rule). Purchase/payment/history verified live 201/201/200.
  * Usage/minimum labels DO render (amounts asserted format-based below);
  * the due date is never rendered at any limit (dueDate is a dead field
  * in page.tsx). Assertions pin structure, labels and amount FORMATS —
@@ -143,19 +147,21 @@ test.describe('Lending Flow', () => {
     await page.locator('[data-testid="paylater-tab"]').click({ force: true });
     await expect(page.getByText('PayLater Limit')).toBeVisible({ timeout: 15000 });
 
-    // Provisioned PayLater (limit Rp5.000.000, used Rp0): figures render as
-    // formatted Rp amounts — assert labels + format, not the provisioned value.
+    // Provisioned PayLater figures render as formatted Rp amounts — assert
+    // labels + format, not provisioned values (used credit changes as
+    // purchase/payment probes run against the fixture).
     await expect(page.getByText(/Terpakai:/)).toBeVisible();
     await expect(page.getByText('Pembayaran Minimum')).toBeVisible();
     await expect(page.locator('h2').filter({ hasText: /Rp\s*[\d.]+/ }).first()).toBeVisible();
   });
 
-  test('should display empty PayLater transaction history', async ({ authPage: page }) => {
+  test('should display PayLater transaction history with rows', async ({ authPage: page }) => {
     await page.locator('[data-testid="paylater-tab"]').click({ force: true });
     await expect(page.getByText('PayLater Limit')).toBeVisible({ timeout: 15000 });
 
     await expect(page.getByRole('heading', { name: 'Riwayat Transaksi PayLater' })).toBeVisible();
-    await expect(page.locator('[data-testid^="transaction-"]')).toHaveCount(0);
+    // Purchase+payment rows provisioned 2026-12-13 persist in the fixture DB.
+    await expect(page.locator('[data-testid^="transaction-"]').first()).toBeVisible({ timeout: 10000 });
   });
 });
 
