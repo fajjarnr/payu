@@ -31,7 +31,7 @@ Use **Resilience4j** via a shared library (`resilience-starter`) to implement re
 ## Implementation
 
 - All core banking services MUST import `resilience-starter`.
-- Use the custom annotation `@FinancialOperation` which wraps common resilience config.
+- Use the custom annotation `@FinancialOperation` which wraps common resilience config. Amended loop 189: it is a bare marker (all four patterns bound to instance `financial`, no attributes) — per-operation names/fallbacks/tuning use the individual resilience4j annotations directly.
 - Configure via `application.yml` properties `resilience4j.circuitbreaker`.
 
 ### Gateway Circuit Breaker (IMP-003, IMP-067)

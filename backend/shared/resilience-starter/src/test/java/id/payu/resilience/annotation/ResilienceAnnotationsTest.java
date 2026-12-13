@@ -5,7 +5,6 @@ import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.annotation.AliasFor;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
@@ -21,12 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Annotation attributes are unreachable by direct calls, so typed
  * attribute/default reads are the contract surface.
  *
- * <p>Pinned divergence (ticketed RESILIENCE-FINOP-ALIAS-001): FinancialOperation
- * carries NO {@code @AliasFor}, so its own attributes (name, circuitBreaker,
- * fallbackMethod, idempotent, critical, ...) never reach the resilience4j
- * aspects — the meta-annotations' literal {@code name="financial"} always
- * wins. The AliasFor absence is asserted structurally because that absence
- * IS the defect.
+ * <p>RESILIENCE-FINOP-ALIAS-001 resolved (loop 189) by removal, not
+ * {@code @AliasFor}: FinancialOperation declared no attributes at all —
+ * its meta-annotations' literal {@code name="financial"} was always the
+ * whole contract, and no code in the repo applied the annotation. The
+ * decorative attributes were deleted; this pin now asserts the empty
+ * surface so they cannot silently regrow.
  */
 class ResilienceAnnotationsTest {
 
@@ -75,28 +74,12 @@ class ResilienceAnnotationsTest {
     }
 
     @Test
-    void financialOperationOwnAttributesAreDecorativeWithoutAliasFor() throws Exception {
-        // Own defaults exist but nothing aliases them into the meta-annotations.
-        assertThat(FinancialOperation.class.getDeclaredMethod("name").getDefaultValue()).isEqualTo("");
-        assertThat(FinancialOperation.class.getDeclaredMethod("circuitBreaker").getDefaultValue())
-                .isEqualTo("default");
-        assertThat(FinancialOperation.class.getDeclaredMethod("bulkhead").getDefaultValue())
-                .isEqualTo("default");
-        assertThat(FinancialOperation.class.getDeclaredMethod("retry").getDefaultValue())
-                .isEqualTo("default");
-        assertThat(FinancialOperation.class.getDeclaredMethod("timeLimiter").getDefaultValue())
-                .isEqualTo("default");
-        assertThat(FinancialOperation.class.getDeclaredMethod("fallbackMethod").getDefaultValue())
-                .isEqualTo("");
-        assertThat(FinancialOperation.class.getDeclaredMethod("idempotent").getDefaultValue())
-                .isEqualTo(false);
-        assertThat(FinancialOperation.class.getDeclaredMethod("critical").getDefaultValue())
-                .isEqualTo(false);
-
-        for (var method : FinancialOperation.class.getDeclaredMethods()) {
-            assertThat(method.getAnnotation(AliasFor.class))
-                    .as("no @AliasFor on %s (RESILIENCE-FINOP-ALIAS-001)", method.getName())
-                    .isNull();
-        }
+    void financialOperationDeclaresNoAttributes() {
+        // RESILIENCE-FINOP-ALIAS-001 (loop 189): the eight former attributes
+        // (name, circuitBreaker, bulkhead, retry, timeLimiter, fallbackMethod,
+        // idempotent, critical) were decorative — no @AliasFor ever routed them
+        // to the meta-annotations — and had zero callers. Removal is
+        // behavior-identical; this pin keeps the surface empty.
+        assertThat(FinancialOperation.class.getDeclaredMethods()).isEmpty();
     }
 }
