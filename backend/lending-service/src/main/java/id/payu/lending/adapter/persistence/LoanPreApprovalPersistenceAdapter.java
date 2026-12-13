@@ -7,6 +7,7 @@ import id.payu.lending.repository.LoanPreApprovalRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -40,7 +41,12 @@ public class LoanPreApprovalPersistenceAdapter implements LoanPreApprovalPersist
                 .map(this::mapToDomain);
     }
 
+    // LENDING-ACTIVE-PREAPPROVAL-EMPTY-001: the declared @Query repository
+    // method runs in autocommit without a Spring transaction, so
+    // TenantDataSource skips its SET LOCAL app.tenant_id binding and
+    // FORCE RLS hides every row. readOnly tx makes the binding happen.
     @Override
+    @Transactional(readOnly = true)
     public Optional<LoanPreApproval> findActiveByUserId(UUID userId) {
         log.info("Finding active loan pre-approval for user: {}", userId);
         return loanPreApprovalRepository.findActiveByUserId(userId, LocalDate.now())
