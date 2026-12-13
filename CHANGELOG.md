@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Koreksi klaim kesehatan CNPG di header SERVICES.md — 2026-12-13)
+
+- **Header SERVICES.md diperbaiki dari klaim basi**: "CNPG 3/3 healthy" pada hari yang sama dengan degradasi terkonfirmasi (2/3, rejoin instance-1 berputar pada secret yang hilang, ContinuousArchiving gagal pada primary). Headline diturunkan 🟢→🟡 tanpa kata "healthy"; klausul Kafka/AMQ/Keycloak Ready dipertahankan setelah diverifikasi segar sesi ini (operator Ready=True, realm Keycloak HTTP 200). Inventaris service header terverifikasi akurat terhadap Deployment live. Lesson L-782.
+
 ### Fixed (Investigasi varians runtime declared-query selesai — 2026-12-13)
 
 - **Misteri L-770 terpecahkan (docs/investigasi, tanpa perubahan kode)**: account-service mengikat tenant per-query tanpa tx Spring karena pool Hikari-nya `auto-commit=false` di `application-container.yml` (+ assertion `provider_disables_autocommit` sebagai kontrak pasangan); lending/billing/support memakai default autocommit=true sehingga binder melewati binding. Inventaris fleet 8 service berpool=false vs sisanya default. Pinning pool fleet-wide ditolak: write non-transaksional akan di-rollback senyap saat koneksi kembali ke pool — anotasi tx eksplisit tetap idiom aman. Lesson L-778.

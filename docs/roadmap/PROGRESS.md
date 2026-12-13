@@ -1,5 +1,9 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Koreksi drift header SERVICES.md (klaim CNPG healthy) (2026-12-13)
+
+- **Header OpenShift Status SERVICES.md diperbaiki** atas bukti live sesi ini: CNPG 3/3 healthy → terdegradasi 2/3 (instance-1 rejoin pada secret payu-backup-s3 hilang; ContinuousArchiving gagal pada primary database-2), headline 🟢→🟡 tanpa "healthy"; klausul Kafka/AMQ/Keycloak Ready dipertahankan pasca-verifikasi segar (Strimzi/AMQ Ready=True, realm HTTP 200). Inventaris 29 service header terverifikasi cocok dengan Deployment live (32 = 29 + web-app + 2 platform operator). Desain reviewer awalnya BLOCKED atas headline yang tersisa sehat, atribusi archiving ke instance yang salah, dan klausul Ready tanpa bukti — ketiganya diperbaiki. Lesson L-782.
+
 ## Audit scheduling-race IT fleet ditutup — lending inert via profil test (2026-12-13)
 
 - **Proposal mock taskScheduler untuk lending DIBATALKAN oleh desain (bukan race)**: satu-satunya @EnableScheduling lending berprofil `!test` dan outbox starter mati di application-test.yml — scheduling tak pernah aktif di IT lending mana pun, dan tak ada seed RECONCILIATION_REQUIRED. Mock preventif akan jadi churn berpremis palsu. Dengan ini audit scheduling-race fleet lengkap: wallet/billing/transaction/support bermock (terverifikasi hijau), lending inert via profil, fx cron 15-menit dan partner SLA 15-menit di luar jendela race praktis. Lesson L-781.

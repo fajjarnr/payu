@@ -2,7 +2,7 @@
 
 > **Last Updated**: 13 December 2026 (sinkronisasi docs — status live dari PROGRESS)
 > **Total Services**: 29 (24 microservices + 5 simulators) + 1 frontend (web-app)
-> **OpenShift Status**: 🟢 Cluster OCP **4.22.25** (sandbox404): `payu-dev` deployed healthy (32 deployments, direct overlay apply 2026-12-13; CNPG 3/3 healthy, Kafka/AMQ/Keycloak Ready); `payu-sit`/`payu-uat`/`payu-preprod` namespace-only tanpa workload (promosi env ter-gate — lihat `PLAT-ENV-ISOLATION-001` di TODOS); prod belum ter-bootstrap (gate eksternal). Service Mesh STRICT dan ArgoCD Application objects belum diterapkan di dev. Snapshot 2026-08-24 (5 env v1.18.8) adalah cluster lama — riwayatnya di `PROGRESS.md`.
+> **OpenShift Status**: 🟡 Cluster OCP **4.22.25** (sandbox404): `payu-dev` deployed (32 deployments, direct overlay apply 2026-12-13; CNPG terdegradasi 2/3 — instance-1 rejoin berputar pada secret payu-backup-s3 yang hilang; ContinuousArchiving gagal pada primary database-2 (L-779/L-780), Kafka/AMQ/Keycloak Ready — diverifikasi sesi ini via operator Ready + realm 200); `payu-sit`/`payu-uat`/`payu-preprod` namespace-only tanpa workload (promosi env ter-gate — lihat `PLAT-ENV-ISOLATION-001` di TODOS); prod belum ter-bootstrap (gate eksternal). Service Mesh STRICT dan ArgoCD Application objects belum diterapkan di dev. Snapshot 2026-08-24 (5 env v1.18.8) adalah cluster lama — riwayatnya di `PROGRESS.md`.
 >
 > **Sumber kebenaran status kerja**: [`TODOS.md`](./TODOS.md) + [`PROGRESS.md`](./PROGRESS.md) — file ini ringkasan arsitektur; tabel test di bawah snapshot historis 2026-08-11.
 
