@@ -235,16 +235,6 @@ test.describe('KYC Flow - Success State', () => {
     await page.waitForTimeout(1000);
   });
 
-  test('should display success message', async ({ page }) => {
-    try {
-      await expect(page.getByText('Akun Siap Digunakan!')).toBeVisible({ timeout: 5000 });
-    } catch {
-      // Without a backend, staying on the form or redirecting to login are both valid.
-      const isOnForm = await page.getByText('Lengkapi Profil').isVisible().catch(() => false);
-      const isOnLogin = await page.getByText('Selamat Datang Kembali').isVisible().catch(() => false);
-      expect(isOnForm || isOnLogin).toBeTruthy();
-    }
-  });
 
   // Renamed from 'should display all steps as complete'. After the
   // beforeEach submit, three outcomes are valid: step-3 success heading

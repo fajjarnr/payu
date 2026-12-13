@@ -162,10 +162,22 @@ test.describe('Backoffice Customer Operations', () => {
   });
 
   test('should display data or loading state', async ({ authPage: page }) => {
-    const hasData = await page.locator('main').getByText('Buka').first().isVisible().catch(() => false);
-    const isLoading = await page.locator('main').getByText('Memuat data...').isVisible().catch(() => false);
-    const isEmpty = await page.locator('main').getByText('Tidak ada tiket ditemukan').isVisible().catch(() => false);
-    expect(hasData || isLoading || isEmpty).toBeTruthy();
+    // Settlement poll over the three source-verified markers: row action
+    // 'Buka' (customers table), shared loading label common.loading
+    // ("Memuat..." — the old probe searched 'Memuat data...', which
+    // renders nowhere), or table empty text 'Tidak ada tiket ditemukan'
+    // (customers emptyText). Single-shot probes raced the fetch.
+    await expect
+      .poll(
+        async () => {
+          const hasData = await page.locator('main').getByText('Buka').first().isVisible().catch(() => false);
+          const isLoading = await page.locator('main').getByText('Memuat...').isVisible().catch(() => false);
+          const isEmpty = await page.locator('main').getByText('Tidak ada tiket ditemukan').isVisible().catch(() => false);
+          return hasData || isLoading || isEmpty;
+        },
+        { timeout: 15000 },
+      )
+      .toBe(true);
   });
 });
 
