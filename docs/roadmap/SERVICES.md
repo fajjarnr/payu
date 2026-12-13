@@ -48,15 +48,14 @@
 
 | Service | Unit Tests | Integration Tests | Priority |
 |:--------|:-----------|:-----------------|:---------|
-| `outbox-starter` | 🔴 ZERO | 🔴 ZERO | P0 |
-| `saga-starter` | 🔴 ZERO | 🔴 ZERO | P0 |
-| `lending-service` | ⚠️ Unit only | 🔴 ZERO | P0 |
-| `fx-service` | ⚠️ Unit only | 🔴 ZERO | P0 |
-| `cms-service` | ✅ Full (3 new) | 🔴 ZERO | P1 ✅ (READY-001 closed) |
-| `ab-testing-service` | ⚠️ Minimal | 🔴 ZERO | P1 |
-| `statement-service` | 🔴 Minimal | 🔴 ZERO | P1 |
+| `outbox-starter` | ✅ Ada | ✅ Ada | — |
+| `saga-starter` | ✅ Ada | ✅ Ada | — |
+| `lending-service` | ✅ Ada | ✅ Ada | — |
+| `fx-service` | ✅ Ada | ✅ Ada | — |
+| `cms-service` | ✅ Full (3 new) | ✅ Ada | P1 ✅ (READY-001 closed) |
+| `statement-service` | 🔴 Minimal | ✅ Ada | P1 |
 
-> **Errata (2026-12-11, loop 48)**: baris `outbox-starter`/`saga-starter` "ZERO" salah bahkan pada tanggal snapshot — keduanya punya test tree sejak 2026-02-09 (10 dan 12 file test hari ini); jangan tindaklanjuti baris itu. Baris `ab-testing-service` juga salah — modul tersebut tidak ada di repo. Baris lain tidak diverifikasi loop ini.
+> **Errata (2026-12-11, loop 48; diperbarui 2026-12-13, loop 194)**: baris `outbox-starter`/`saga-starter` "ZERO" salah bahkan pada tanggal snapshot — keduanya punya test tree sejak 2026-02-09 (10 dan 18 file test saat loop 194); jangan tindaklanjuti baris itu. Baris `ab-testing-service` juga salah — modul tersebut tidak ada di repo (dihapus dari tabel, loop 194). **Loop 194 memverifikasi seluruh klaim falsifiable tabel ini** (eksistensi modul, sel ZERO, "Unit only") terhadap filesystem dan mengoreksi semua yang salah — termasuk baris `lending-service`/`fx-service`/`cms-service`/`statement-service` yang integration-ZERO-nya keliru. Sel subjektif ("Minimal"/"Full") tidak diubah dan tidak terverifikasi; klaim falsifiable kini dipin kontrak `tests/infrastructure/test_services_doc_contract.py`.
 
 ---
 
