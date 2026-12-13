@@ -62,12 +62,16 @@ public class PartnerService {
      */
     @Transactional(readOnly = true)
     public Optional<PartnerEntity> findByClientIdForAuth(String clientId) {
-        String previous = TenantContext.isSet() ? TenantContext.getTenantId() : null;
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
         TenantContext.setTenantId("SYSTEM");
         try {
             return partnerRepository.findByClientId(clientId);
         } finally {
-            if (previous != null) {
+            // Restore explicitness too (loop 192, mirrors TenantInterceptor):
+            // deriving previous from isSet() collapsed an explicit-"default"
+            // caller to null -> clear() silently dropped explicitness.
+            if (previousExplicit) {
                 TenantContext.setTenantId(previous);
             } else {
                 TenantContext.clear();

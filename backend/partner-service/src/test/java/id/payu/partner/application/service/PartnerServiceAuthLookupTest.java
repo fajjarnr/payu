@@ -64,6 +64,31 @@ class PartnerServiceAuthLookupTest {
         assertEquals("tokobapak", found.get().getTenantId());
         verify(partnerRepository).findByClientId("tokobapak-mvp");
         assertFalse(TenantContext.isSet(), "previous unset tenant must be restored");
+        assertFalse(TenantContext.isExplicitlySet(), "unset previous must not become explicit-default on restore");
+    }
+
+    @Test
+    @DisplayName("auth lookup restores explicit-default tenant as explicit (TENANT-PARTNER-EXPLICIT-RESTORE-001)")
+    void restoresExplicitDefault() {
+        when(partnerRepository.findByClientId("tokobapak-mvp")).thenReturn(Optional.of(partner));
+        TenantContext.setTenantId(TenantContext.DEFAULT_TENANT_ID);
+
+        partnerService.findByClientIdForAuth("tokobapak-mvp");
+
+        assertEquals(TenantContext.DEFAULT_TENANT_ID, TenantContext.getTenantId());
+        assertTrue(TenantContext.isExplicitlySet(), "explicit-default previous must stay explicit after restore");
+    }
+
+    @Test
+    @DisplayName("auth lookup restores explicit-default even when repository throws")
+    void explicitDefaultRestoredOnException() {
+        when(partnerRepository.findByClientId("tokobapak-mvp")).thenThrow(new RuntimeException("db down"));
+        TenantContext.setTenantId(TenantContext.DEFAULT_TENANT_ID);
+
+        assertThrows(RuntimeException.class, () -> partnerService.findByClientIdForAuth("tokobapak-mvp"));
+
+        assertEquals(TenantContext.DEFAULT_TENANT_ID, TenantContext.getTenantId());
+        assertTrue(TenantContext.isExplicitlySet(), "explicit-default previous must stay explicit after exception restore");
     }
 
     @Test
