@@ -19,6 +19,7 @@ only claims a filesystem walk can decide. Counts are not pinned
 either (they rot); only ZERO-vs-nonzero equivalence.
 """
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -340,6 +341,23 @@ class ServicesDocContractTest(unittest.TestCase):
         body = engine.read_text(encoding="utf-8", errors="ignore")
         self.assertIn("> 20", body)
         self.assertIn("> 30", body)
+
+    def test_pact_interaction_count_matches_committed_artifacts(self):
+        # Platform matrix claimed 40 pact interactions; the committed
+        # simulator pact JSONs (the only pact artifacts in-repo) hold 36
+        # (9+7+6+7+7). Partner-service defines 2 more interactions in its
+        # consumer test at test time — generated, not committed — so the
+        # row counts committed artifacts only.
+        pact_files = sorted((REPO_ROOT / "backend" / "simulators").glob(
+            "*/src/test/resources/pacts/*.json"))
+        self.assertEqual(len(pact_files), 5, "expected one pact file per simulator")
+        total = sum(len(json.loads(f.read_text(encoding="utf-8"))["interactions"])
+                    for f in pact_files)
+        self.assertEqual(total, 36, "committed pact interaction count stale")
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines() if "**API Contracts**" in line)
+        self.assertIn(f"{total} interaksi pact ter-commit di 5 simulator", row)
+        self.assertNotIn("40 interaksi", text)
 
     def test_commands_block_has_no_phantom_tooling(self):
         # Loop 195: the Test Commands block instructed ./mvnw (no mvnw

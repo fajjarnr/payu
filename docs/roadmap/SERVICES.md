@@ -40,7 +40,7 @@
 | **Testing** | ⚠️ Partial | Suite unit per-service hijau menurut laporan Fase 2–5 di PROGRESS; Testcontainers butuh Docker di host; pitest nightly report-only, a11y gate aktif di task node |
 | **Container Hardening** | ✅ UBI9 non-root | Semua workload UBI9, UID 1001, drop ALL caps |
 | **Data Governance (UU PDP)** | ⚠️ Partial | Enkripsi at-rest + blind index live; `TenantKeyProvider` seam per-tenant (Fase 4.4); audit archive WORM seam kode-siap (sink belum aktif); klasifikasi menyeluruh belum |
-| **API Contracts** | ✅ Active | Pact verify di pipeline CI (40 interaksi, ADR-0056); OpenAPI agregasi portal + SDK generate (Fase 5) |
+| **API Contracts** | ✅ Active | Pact: 36 interaksi pact ter-commit di 5 simulator (ADR-0056), task pact-verify Tekton ada (gate opt-in, default off); OpenAPI agregasi portal + SDK generate (Fase 5) |
 | **Performance Testing** | ⚠️ Partial | Task k6/zap ada di pipeline per-service; profil beban produksi dan Gatling belum ada |
 > **Catatan**: tabel coverage per-service di bawah adalah snapshot audit 2026-08-11 dan tidak diperbarui per service pada sinkronisasi ini — status terkini ada di `PROGRESS.md` (laporan suite Fase 2–5). Jangan pakai tabel ini sebagai sumber status kini.
 

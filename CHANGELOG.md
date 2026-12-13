@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Koreksi klaim pact SERVICES.md — 2026-12-13)
+
+- **Baris API Contracts kini menyatakan angka dan wiring pact apa adanya**: 36 interaksi pact ter-commit di 5 simulator (bukan 40; dua interaksi consumer partner adalah artefak test-time), dan task pact-verify Tekton ber-gate opt-in default off — bukan verifikasi CI yang selalu jalan. Angka dan kualifikasinya dipin `test_services_doc_contract.py`. Lesson L-790.
+
 ### Fixed (Kelengkapan katalog Backstage — 2026-12-13)
 
 - **Catalog Backstage kini lengkap 24 microservice + errata hitungan COA**: `loan-origination-process` memperoleh `catalog-info.yaml` dan terdaftar di devportal bersama `integration-service` yang sebelumnya tak terdaftar (daftar lokasi eksplisit, bukan glob; apply devportal menyusul token admin). Invariant file = lokasi terdaftar = 24 dipin kontrak, errata IMP-002 recount seed chart-of-accounts (28 kode unik dari 29 baris percobaan; tabrakan kode 1500), dan total usang `SERVICE_CATALOG.md` dikoreksi ke 29 services. Lesson L-789.
