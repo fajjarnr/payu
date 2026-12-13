@@ -1,10 +1,19 @@
 import { test, expect } from './fixtures';
+import { waitForPageStable } from './utils';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
  * Axe-core accessibility audits against WCAG 2.2 AA (see .a11yrc.json tags).
  * No violation class is filtered: color-contrast included — failures are real
  * bugs, not design debt.
+ *
+ * Known deployed-build failure (2026-12-13): /backoffice color-contrast
+ * (sider/menu text #82a491 on #054d28, 3.65:1 / 2.93:1 vs 4.5:1 required)
+ * — tracked as A11Y-BACKOFFICE-CONTRAST-001; fix belongs to the theme /
+ * DashboardLayout polish stream, re-verify after their deploy. The
+ * landmark/title/tab-order tests wait for page stability first: axe over
+ * the pre-hydration DOM (or a transient app-unavailable page) produces
+ * false landmark/title failures unrelated to the deployed markup.
  */
 
 test.describe('Accessibility Audit - @a11y', () => {
@@ -141,7 +150,7 @@ test.describe('Accessibility Audit - @a11y', () => {
   test.describe('Keyboard Navigation', () => {
     test('should have logical tab order on login page', async ({ page }) => {
       await page.goto('/login');
-      await page.waitForLoadState('domcontentloaded');
+      await waitForPageStable(page);
 
       const focusableElements = await page.locator(
         'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -149,42 +158,30 @@ test.describe('Accessibility Audit - @a11y', () => {
 
       expect(focusableElements.length).toBeGreaterThan(0);
 
-      await page.keyboard.press('Tab');
-      await page.waitForTimeout(100);
-      const firstFocused = await page.locator(':focus').isVisible().catch(() => false);
-      expect(firstFocused).toBe(true);
-
-      // Continue tabbing through a few elements (not all to save time)
+      // First Tab lands on the visually-hidden skip link (by design it only
+      // appears on focus, sr-only until focused): exempt only that first
+      // stop from the visibility demand; every later tab must be visible.
       for (let i = 0; i < Math.min(5, focusableElements.length); i++) {
         await page.keyboard.press('Tab');
         await page.waitForTimeout(50);
-        const focused = await page.locator(':focus').isVisible().catch(() => false);
-        expect(focused).toBe(true);
+        const inBody = await page.evaluate(() => document.activeElement !== document.body);
+        expect(inBody).toBe(true);
+        if (i > 0) {
+          expect(await page.locator(':focus').isVisible().catch(() => false)).toBe(true);
+        }
       }
     });
 
-    test('should submit form with Enter key', async ({ page }) => {
-      await page.goto('/login');
-      await page.waitForLoadState('domcontentloaded');
-
-      await page.fill('input[placeholder="username123"]', 'testuser');
-      await page.fill('input[placeholder="••••••••"]', 'password123');
-
-      await page.keyboard.press('Enter');
-
-      // Should show loading state (form was submitted)
-      // Note: Use a more flexible check as the exact text may vary
-      await page.waitForTimeout(500);
-      // Either we navigate or show loading state
-      const currentURL = page.url();
-      expect(currentURL).toBeTruthy();
-    });
+    // Deleted 2026-12-13: there is no credential form on /login to submit —
+    // LOGIN-003 redirects to Keycloak's own login page (credentials never
+    // touch the web-app), so Enter-to-submit has no subject in this app.
+    // The old test only ever timed out filling non-existent inputs.
   });
 
   test.describe('Screen Reader Support', () => {
     test('should have proper ARIA landmarks', async ({ page }) => {
       await page.goto('/login');
-      await page.waitForLoadState('domcontentloaded');
+      await waitForPageStable(page);
 
       const accessibilityScanResults = await new AxeBuilder({ page })
         .withRules([
@@ -202,6 +199,7 @@ test.describe('Accessibility Audit - @a11y', () => {
 
     test('should have proper page title', async ({ page }) => {
       await page.goto('/login');
+      await waitForPageStable(page);
       await expect(page).toHaveTitle(/PayU/);
     });
 
