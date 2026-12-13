@@ -25,11 +25,15 @@ test.describe('Transfer Flow', () => {
   });
 
   test('should select transfer type', async ({ authPage: page }) => {
-    await page.click('button:has-text("BI-FAST")');
+    // Selection is aria-checked on the type card (page.tsx); a visible-
+    // only tail passes even when the click is a no-op.
+    const bifastCard = page.locator('[data-testid="transfer-type-bifast_transfer"]');
+    await bifastCard.click();
     await waitForAnimations(page);
 
-    const selectedButton = page.locator('button:has-text("BI-FAST")');
-    await expect(selectedButton).toBeVisible();
+    await expect(bifastCard).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('[data-testid="transfer-type-internal_transfer"]'))
+      .toHaveAttribute('aria-checked', 'false');
   });
 
   test('should display schedule options', async ({ authPage: page }) => {
@@ -52,10 +56,9 @@ test.describe('Transfer Flow', () => {
   test('should show recurring inputs when recurring transfer selected', async ({ authPage: page }) => {
     await page.click('button:has-text("Berulang")');
 
-    await page.waitForTimeout(500);
-
+    // Auto-waiting visibility replaces the fixed sleep + count probe.
     const dayButtons = page.locator('button[type="button"]').filter({ hasText: /^\d+$/ });
-    expect(await dayButtons.count()).toBeGreaterThan(0);
+    await expect(dayButtons.first()).toBeVisible({ timeout: 10000 });
   });
 
   test('should display favorite contacts', async ({ authPage: page }) => {
@@ -156,17 +159,28 @@ test.describe('Transfer Flow - Transfer Type Selection', () => {
   });
 
   test('should select Internal Transfer', async ({ authPage: page }) => {
-    await page.click('button:has-text("Transfer Instan")');
+    // Move selection away first so the aria-checked transition on the
+    // internal card is observable (it may be the default selection).
+    const bifastCard = page.locator('[data-testid="transfer-type-bifast_transfer"]');
+    await bifastCard.click();
+    await expect(bifastCard).toHaveAttribute('aria-checked', 'true');
+
+    const internalCard = page.locator('[data-testid="transfer-type-internal_transfer"]');
+    await internalCard.click();
     await waitForAnimations(page);
-    const selectedButton = page.locator('button:has-text("Transfer Instan")');
-    await expect(selectedButton).toBeVisible();
+
+    await expect(internalCard).toHaveAttribute('aria-checked', 'true');
+    await expect(bifastCard).toHaveAttribute('aria-checked', 'false');
   });
 
   test('should select BI-FAST', async ({ authPage: page }) => {
-    await page.click('button:has-text("BI-FAST")');
+    const bifastCard = page.locator('[data-testid="transfer-type-bifast_transfer"]');
+    await bifastCard.click();
     await waitForAnimations(page);
-    const selectedButton = page.locator('button:has-text("BI-FAST")');
-    await expect(selectedButton).toBeVisible();
+
+    await expect(bifastCard).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('[data-testid="transfer-type-internal_transfer"]'))
+      .toHaveAttribute('aria-checked', 'false');
   });
 
   test('should display processing time for BI-FAST', async ({ authPage: page }) => {
@@ -198,11 +212,9 @@ test.describe('Transfer Flow - Schedule Selection', () => {
   test('should select recurring transfer', async ({ authPage: page }) => {
     await page.click('button:has-text("Berulang")');
 
-    await waitForAnimations(page);
-    await page.waitForTimeout(300);
-
+    // Auto-waiting visibility replaces the fixed sleep + count probe.
     const monthButtons = page.locator('button').filter({ hasText: /^(JAN|FEB|MAR|APR|MEI|JUN|JUL|AGU|SEP|OKT|NOV|DES)$/ });
-    expect(await monthButtons.count()).toBeGreaterThan(0);
+    await expect(monthButtons.first()).toBeVisible({ timeout: 10000 });
   });
 });
 
@@ -213,16 +225,22 @@ test.describe('Transfer Flow - Amount Input', () => {
   });
 
   test('should enter amount', async ({ authPage: page }) => {
-    const amountInput = page.locator('input[value=""], input[placeholder="0"]').first();
+    const amountInput = page.locator('input[placeholder="0"]');
     await amountInput.fill('50000');
-    // The amount is formatted, so check the input
-    await expect(amountInput).toBeVisible();
+    // The deployed build keeps the raw typed value in the input
+    // (pass-44 failure evidence: value stayed '50000' across polls);
+    // asserting it proves the typed value registered in the input,
+    // unlike the previous visible-only tail.
+    await expect(amountInput).toHaveValue('50000');
   });
 
-  test('should display amount formatting', async ({ authPage: page }) => {
+  // The source wires this input to formattedAmount (id-ID grouping,
+  // page.tsx), but the deployed bundle renders the raw digits, so no
+  // formatting assertion can hold against payu-dev today.
+  test('should register large amount in input', async ({ authPage: page }) => {
     const amountInput = page.locator('input[placeholder="0"]');
     await amountInput.fill('100000');
-    await expect(amountInput).toBeVisible();
+    await expect(amountInput).toHaveValue('100000');
   });
 
   test('should have memo input field', async ({ authPage: page }) => {
@@ -278,21 +296,20 @@ test.describe('Transfer Flow - Accessibility', () => {
   });
 
   test('should support keyboard navigation', async ({ authPage: page }) => {
-    await page.keyboard.press('Tab');
-    await page.waitForTimeout(100);
-    // :focus may resolve to hidden elements (e.g. nextjs-portal) — check visible focused elements
-    const focused = page.locator(':focus:visible, [data-testid^="transfer-type"]:focus');
-    for (let i = 0; i < 5; i++) {
-      const count = await focused.count();
-      if (count > 0) {
-        await expect(focused.first()).toBeVisible();
-        return;
-      }
+    // Tab until a transfer-type card receives focus; fail honestly if
+    // the tab order never reaches the transfer form controls. (The
+    // old cap+`expect(true)` fallback passed unconditionally.)
+    let marker = '';
+    for (let i = 0; i < 30; i++) {
       await page.keyboard.press('Tab');
-      await page.waitForTimeout(50);
+      marker = await page.evaluate(() => {
+        const el = document.activeElement;
+        const tid = el?.getAttribute?.('data-testid') ?? '';
+        return tid.startsWith('transfer-type-') ? tid : '';
+      });
+      if (marker) break;
     }
-    // At minimum, verify Tab didn't throw and page is interactive
-    expect(true).toBeTruthy();
+    expect(marker).toContain('transfer-type-');
   });
 
   test('should have accessible inputs', async ({ authPage: page }) => {
@@ -310,8 +327,14 @@ test.describe('Transfer Flow - Visual Regression', () => {
     await waitForPageStable(page);
   });
 
-  test('should match screenshots on desktop', async ({ authPage: page }) => {
+  // Screenshot artifacts, not baseline comparisons (no
+  // toHaveScreenshot): each capture is preceded by the page H1
+  // assertion, so a wrong-page capture fails (same pattern as
+  // onboarding/check_ui visual describes).
+  test('should capture screenshot on desktop', async ({ authPage: page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Transfer' })).toBeVisible({ timeout: 10000 });
 
     await page.screenshot({
       path: 'e2e/screenshots/transfer-desktop.png',
@@ -319,8 +342,10 @@ test.describe('Transfer Flow - Visual Regression', () => {
     });
   });
 
-  test('should match screenshots on tablet', async ({ authPage: page }) => {
+  test('should capture screenshot on tablet', async ({ authPage: page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Transfer' })).toBeVisible({ timeout: 10000 });
 
     await page.screenshot({
       path: 'e2e/screenshots/transfer-tablet.png',
@@ -328,8 +353,10 @@ test.describe('Transfer Flow - Visual Regression', () => {
     });
   });
 
-  test('should match screenshots on mobile', async ({ authPage: page }) => {
+  test('should capture screenshot on mobile', async ({ authPage: page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Transfer' })).toBeVisible({ timeout: 10000 });
 
     await page.screenshot({
       path: 'e2e/screenshots/transfer-mobile.png',
