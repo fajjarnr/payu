@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Slice support fleet RLS selesai — tiket dapat dibuat dan didaftarkan kembali (2026-12-13)
+
+- **Slice kelima RLS-DECLARED-QUERY-TX-001 ter-deploy `support-service:1.18.75`** (dari 1.18.74): `list()` tiket readOnly tx + kanonikalisasi tenant `create()` ke `TenantContext.getTenantId()` (sebelumnya hardcode `'payu'` melanggar WITH CHECK untuk konteks default). Bukti: IT baru 5/5 + unit hijau; pod Ready tanpa restart, readiness UP antar-pod, web `/id` 200.
+- **Cakupan fleet tuntas untuk service FORCE RLS**: lending, wallet, transaction, billing, support diperbaiki; dispute, account, partner terbukti sehat atau tanpa pemanggil. Tersisa tercatat: limitasi PaymentExpiryScheduler, tiket GRPC-TENANT-PROPAGATION-001, misteri varians runtime declared-query antar-service, dan residu rejoin CNPG database-1. Lesson L-774.
+
 ## Audit dispute fleet RLS — disposisi tanpa perubahan produksi (2026-12-13)
 
 - **Dispute-service diaudit atas RLS-DECLARED-QUERY-TX-001: tidak ada jalur rusak.** Class-level `@Transactional` ketiga service menutup semua declared reads; `pg_advisory_xact_lock` refund berjalan dalam tx nyata; evidence hanya via cascade; tak ada entry point non-transaksional di modul. Tidak ada perubahan kode, tidak ada deploy — commit docs-only. Sisa fleet: support-service (tersangka statis terakhir) plus misteri varians runtime lintas-service. Lesson L-773.

@@ -12,7 +12,7 @@ public class SupportTicketEntity {
     private UUID id;
 
     @Column(name = "tenant_id", nullable = false)
-    private String tenantId = "payu";
+    private String tenantId = "default";
 
     @Column(name = "user_id", nullable = false)
     private String userId;

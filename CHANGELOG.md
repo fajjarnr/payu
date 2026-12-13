@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (RLS support slice + tenant canonicalization — 2026-12-13)
+
+- **Slice support RLS-DECLARED-QUERY-TX-001 selesai, ter-deploy `support-service:1.18.75`**: daftar tiket selalu kosong (`list()` tanpa tx sehingga declared queries autocommit melewati binding GUC), dan pembuatan tiket untuk pemanggil tanpa header tenant gagal INSERT karena `create()` meng-hardcode tenant `'payu'` sementara binder jatuh ke `'default'` (pelanggaran WITH CHECK 42501). Perbaikan: `@Transactional(readOnly=true)` pada `list()`, tenant penulis dari `TenantContext.getTenantId()` kanonik (sumber sama dengan binder di semua cabang), initializer tenant entitas diselaraskan. Bukti: IT baru 5/5 (kedua cabang status, kontrol negatif partner, round-trip konteks default dan `'payu'`) + unit test service hijau; pod 1.18.75 Ready tanpa restart, readiness UP. Lesson L-774.
+
 ### Fixed (Audit dispute fleet RLS — tanpa perubahan produksi — 2026-12-13)
 
 - **Audit dispute-service atas RLS-DECLARED-QUERY-TX-001 selesai tanpa perubahan kode/deploy**: ketiga service class-level `@Transactional` menutup seluruh declared reads pada tabel FORCE RLS (disputes, refunds, dispute_evidence); tidak ada pemanggil non-transaksional, scheduler, listener, atau jalur NOT_SUPPORTED di modul; tabel chargebacks non-RLS; pemetaan kolom entitas bersih terhadap DDL dan profil test `ddl-auto: validate` menangkap kelas bug kolom-fantom. Disposisi tercatat di tiket fleet; pelajaran L-773.
