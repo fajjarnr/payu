@@ -767,7 +767,7 @@ export default function RewardsPage() {
                                   </Typography.Text>
                                   <Typography.Text
                                     strong
-                                    style={{ ...labelStyle, fontSize: 11 }}
+                                    style={{ ...labelStyle }}
                                   >
                                     {t("endsAt", { date: promo.endDate })}
                                   </Typography.Text>
@@ -852,7 +852,7 @@ export default function RewardsPage() {
                                   </Space>
                                   <Typography.Text
                                     strong
-                                    style={{ ...labelStyle, fontSize: 11 }}
+                                    style={{ ...labelStyle }}
                                   >
                                     {cb.date}
                                   </Typography.Text>

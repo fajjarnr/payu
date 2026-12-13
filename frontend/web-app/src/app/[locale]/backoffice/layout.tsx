@@ -423,7 +423,7 @@ export default function BackofficeLayout({
                       padding: "2px 6px",
                       borderRadius: 6,
                       border: "1px solid var(--ant-color-border-secondary)",
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: 600,
                       color: "var(--ant-color-text-secondary)",
                       whiteSpace: "nowrap",

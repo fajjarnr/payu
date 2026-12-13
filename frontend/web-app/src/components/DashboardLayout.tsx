@@ -398,7 +398,7 @@ export default function DashboardLayout({
                         border: `1px solid ${token.colorBorderSecondary}`,
                         borderRadius: 6,
                         padding: "2px 6px",
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 600,
                         color: token.colorTextSecondary,
                         background: token.colorFillQuaternary,

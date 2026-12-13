@@ -107,6 +107,7 @@ p, li { text-wrap: pretty; }
   --destructive: 0 84% 60%;
   --ring: 103 89% 80%;
 
+  color-scheme: dark;
   /* VIP tier colors on the ink surface (#0e0f0c). Measured 4.5:1+. */
   --tier-bronze: #D9A066;
   --tier-silver: #C9CDD3;
@@ -152,6 +153,11 @@ p, li { text-wrap: pretty; }
   }
   html {
     overflow-x: hidden;
+    /* Native controls/scrollbars follow the app theme, not the OS guess. */
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+    /* No pull-to-refresh by design (DESIGN.md gestures): kill the rubber-band. */
+    overscroll-behavior: none;
     /* Focus/scroll targets must clear the sticky shell headers (72px app,
        76px landing); matches the landing sections' scrollMarginTop. */
     scroll-padding-top: 96px;
