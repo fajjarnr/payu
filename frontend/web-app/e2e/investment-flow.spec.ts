@@ -1,3 +1,22 @@
+/**
+ * Investment page E2E against the real backend (customer1 fixture user).
+ *
+ * Prerequisite: the fixture user must own an investment account
+ * (POST /api/v1/investments/accounts) — without one the page renders the
+ * accountLoadError alert instead of the portfolio card. Provisioned
+ * 2026-12-13 via the official API (INVESTMENT-E2E-SEED-001).
+ *
+ * Page reality (src/app/[locale]/investments/page.tsx, "ponytail: minimal
+ * wiring"): the portfolio card shows the real account balance with working
+ * buy-deposit/sell mutations; allocation, performance, holdings and advice
+ * are static empty-state cards (data-testid="investment-*-empty"). The
+ * previous version of this spec asserted a rich seeded dashboard (product
+ * catalog cards, risk slider, allocation chart, LPS badge, portfolio
+ * growth) that the current page does not render in any form — those
+ * subjects were deleted rather than weakened, and every real affordance
+ * below is asserted against its source string (messages/id.json
+ * `investments` keys).
+ */
 import { test, expect } from './fixtures';
 
 test.describe('Investment Flow', () => {
@@ -8,108 +27,68 @@ test.describe('Investment Flow', () => {
 
   test('should display investments page correctly', async ({ authPage: page }) => {
     await expect(page).toHaveTitle(/PayU/);
-    await expect(page.getByText('Manajemen Kekayaan')).toBeVisible();
-    await expect(page.getByText('Tumbuhkan aset Anda dengan produk investasi kelas institusi.')).toBeVisible();
+    // messages investments.title / investments.subtitle
+    await expect(page.getByRole('heading', { name: 'Investasi', level: 1 })).toBeVisible();
+    await expect(page.getByText('Tumbuhkan dana dengan produk yang tepat.')).toBeVisible();
   });
 
-  test('should display portfolio overview', async ({ authPage: page }) => {
-    await expect(page.getByText('Total Portofolio Bersih')).toBeVisible();
-    await expect(page.getByText('Rp 152.800.000')).toBeVisible();
-  });
-
-  test('should display portfolio growth indicator', async ({ authPage: page }) => {
-    await expect(page.getByText(/\+Rp 12,4 Jt \(8\.2%\)/)).toBeVisible();
-    // Growth badge contains an SVG icon (TrendingUp), not literal text
-    // Use .first() because bg-success-light also appears on equity fund icon
-    const growthBadge = page.locator('.bg-success-light').first();
-    await expect(growthBadge).toBeVisible();
-    await expect(growthBadge.locator('svg')).toBeVisible();
-  });
-
-  test('should display LPS guarantee badge', async ({ authPage: page }) => {
-    await expect(page.getByText('Terjamin LPS')).toBeVisible();
-    // ShieldCheck is an SVG icon, verify it renders alongside the text
-    const lpsSection = page.getByText('Terjamin LPS').locator('..');
-    await expect(lpsSection.locator('svg')).toBeVisible();
-  });
-
-  test('should display portfolio allocation chart', async ({ authPage: page }) => {
-    // Scope to portfolio card to avoid strict mode ("Pasar Uang" also in filter)
+  test('should display portfolio overview for the provisioned account', async ({ authPage: page }) => {
     const card = page.locator('[data-testid="portfolio-overview-card"]');
-    await expect(card.getByText('Pasar Uang')).toBeVisible();
-    await expect(card.getByText('Saham')).toBeVisible();
-    await expect(card.getByText('Komoditas')).toBeVisible();
-
-    await expect(card.getByText('45%')).toBeVisible();
-    await expect(card.getByText('30%')).toBeVisible();
-    await expect(card.getByText('25%')).toBeVisible();
-  });
-
-  test('should display risk profile card', async ({ authPage: page }) => {
-    await expect(page.getByText('Profil Risiko')).toBeVisible();
-    await expect(page.getByText('Moderat-Agresif')).toBeVisible();
-    await expect(page.getByText('ROI 15% / Thn')).toBeVisible();
-  });
-
-  test('should have risk profile slider', async ({ authPage: page }) => {
-    await expect(page.getByText('Konservatif')).toBeVisible();
-    // "Agresif" also appears inside "Moderat-Agresif" — use exact match
-    await expect(page.getByText('Agresif', { exact: true })).toBeVisible();
-
-    // Check for progress bar - use a more flexible selector
-    const progressBar = page.locator('.h-2.rounded-full');
-    await expect(progressBar.first()).toBeVisible();
-  });
-
-  test('should display investment products catalog', async ({ authPage: page }) => {
-    await expect(page.getByText('Portofolio').first()).toBeVisible();
-  });
-
-  test('should display all investment product types', async ({ authPage: page }) => {
-    await expect(page.getByText('Suku Bunga Tetap Plus')).toBeVisible();
-    await expect(page.getByText('Equity Growth Fund')).toBeVisible();
-    await expect(page.getByText('Emas Digital (XAU)')).toBeVisible();
-  });
-
-  test('should display product risk levels', async ({ authPage: page }) => {
-    await expect(page.getByText('Risiko Rendah')).toBeVisible();
-    await expect(page.getByText('Risiko Tinggi')).toBeVisible();
-    // "Stabil" also appears in smart advice text — scope to product card
-    await expect(page.locator('[data-testid="investment-product-2"]').getByText('Stabil')).toBeVisible();
-  });
-
-  test('should display product returns', async ({ authPage: page }) => {
-    await expect(page.getByText('5.5% p.a')).toBeVisible();
-    await expect(page.getByText('18.2% p.a')).toBeVisible();
-    await expect(page.getByText('Harga Pasar')).toBeVisible();
-  });
-
-  test('should have filter buttons for product types', async ({ authPage: page }) => {
-    await expect(page.getByRole('button', { name: 'Semua' })).toBeVisible();
-    // "Pasar Uang" also appears in allocation chart — target the button
-    await expect(page.getByRole('button', { name: 'Pasar Uang' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Emas' })).toBeVisible();
+    // messages investments.portfolioValueLabel
+    await expect(card.getByText('Nilai portofolio')).toBeVisible();
+    // Zero-balance account renders its formatted balance as the h2 value.
+    await expect(card.getByRole('heading', { level: 2 })).toContainText('Rp 0');
+    // messages investments.accountSource (rendered only when the account loads)
+    await expect(card.getByText('Saldo berasal dari akun investasi aktif.')).toBeVisible();
   });
 
   test('should have new investment button', async ({ authPage: page }) => {
-    const newInvestButton = page.locator('[data-testid="new-investment-button"]');
+    // messages investments.newInvestment
+    const newInvestButton = page.getByRole('button', { name: 'Investasi baru' });
     await expect(newInvestButton).toBeVisible();
     await expect(newInvestButton).toBeEnabled();
   });
 
-  test('should display smart advice section', async ({ authPage: page }) => {
-    await expect(page.getByText('Target Portofolio Hampir Tercapai.')).toBeVisible({ timeout: 15000 });
+  test('should display buy and sell buttons in the portfolio card', async ({ authPage: page }) => {
+    const card = page.locator('[data-testid="portfolio-overview-card"]');
+    // messages investments.buyProduct (fixed Rp1.000.000 deposit) / sellProduct
+    await expect(card.locator('[data-testid="invest-buy-button"]')).toBeVisible();
+    await expect(card.locator('[data-testid="invest-buy-button"]')).toBeEnabled();
+    await expect(card.getByRole('button', { name: /Tambah investasi/ })).toBeVisible();
+    await expect(card.locator('[data-testid="invest-sell-button"]')).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Jual' })).toBeVisible();
   });
 
-  test('should have optimize portfolio button', async ({ authPage: page }) => {
-    const optimizeButton = page.locator('[data-testid="optimize-portfolio-button"]');
-    await expect(optimizeButton).toBeVisible();
+  test('should display allocation empty state', async ({ authPage: page }) => {
+    const card = page.locator('[data-testid="investment-allocation-empty"]');
+    await expect(card.getByRole('heading', { name: 'Alokasi' })).toBeVisible();
+    // messages investments.allocationUnavailable
+    await expect(card.getByText('Data alokasi belum tersedia.')).toBeVisible();
   });
 
-  test('should display review strategy button in advice section', async ({ authPage: page }) => {
-    const reviewButton = page.locator('[data-testid="review-strategy-button"]');
-    await expect(reviewButton).toBeVisible();
-    await expect(reviewButton).toBeEnabled();
+  test('should display performance empty state', async ({ authPage: page }) => {
+    const card = page.locator('[data-testid="investment-performance-empty"]');
+    await expect(card.getByRole('heading', { name: 'Kinerja portofolio' })).toBeVisible();
+    // messages investments.performanceSubtitle / performanceUnavailable
+    await expect(card.getByText('12 bulan terakhir')).toBeVisible();
+    await expect(card.getByText('Data kinerja belum tersedia.')).toBeVisible();
+  });
+
+  test('should display holdings empty state', async ({ authPage: page }) => {
+    const card = page.locator('[data-testid="investment-products-empty"]');
+    // messages investments.portfolio (card heading) / productsUnavailable
+    await expect(card.getByRole('heading', { name: 'Kepemilikan' })).toBeVisible();
+    await expect(card.getByText('Produk investasi belum tersedia.')).toBeVisible();
+  });
+
+  test('should display advice empty state', async ({ authPage: page }) => {
+    const card = page.locator('[data-testid="investment-advice-empty"]');
+    // messages investments.advice / productsSubtitle / adviceUnavailable
+    await expect(card.getByRole('heading', { name: 'Produk pilihan' })).toBeVisible();
+    await expect(card.getByText('Disesuaikan dengan profil risiko Anda')).toBeVisible();
+    await expect(
+      card.getByText('Rekomendasi akan ditampilkan setelah data profil risiko dan kinerja tersedia.'),
+    ).toBeVisible();
   });
 
   test('should be responsive on mobile viewport', async ({ authPage: page }) => {
@@ -117,8 +96,8 @@ test.describe('Investment Flow', () => {
     await page.goto('/investments');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.getByText('Manajemen Kekayaan')).toBeVisible();
-    await expect(page.getByText('Total Portofolio Bersih')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Investasi', level: 1 })).toBeVisible();
+    await expect(page.locator('[data-testid="portfolio-overview-card"]')).toBeVisible();
 
     await page.screenshot({
       path: 'e2e/screenshots/investments-mobile.png',
@@ -126,197 +105,13 @@ test.describe('Investment Flow', () => {
     });
   });
 
-  test('should display growth indicators with proper styling', async ({ authPage: page }) => {
-    // Use .first() because bg-success-light also appears on equity fund icon
-    const growthBadge = page.locator('.bg-success-light').first();
-    await expect(growthBadge).toBeVisible();
-    // SVG icon is rendered inside — verify it exists (not text)
-    await expect(growthBadge.locator('svg')).toBeVisible();
-  });
+  // Runs last in this describe: it mutates real state (creates a deposit
+  // holding), so it must not precede the zero-balance assertions above.
+  test('should buy a deposit via the new investment button', async ({ authPage: page }) => {
+    await page.getByRole('button', { name: 'Investasi baru' }).click();
 
-  test('should have interactive product cards', async ({ authPage: page }) => {
-    for (let i = 0; i < 3; i++) {
-      const card = page.locator(`[data-testid="investment-product-${i}"]`);
-      await expect(card).toBeVisible();
-    }
-  });
-
-  test('should have add buttons on product cards', async ({ authPage: page }) => {
-    // Use data-testid selectors for buy buttons (Plus icon is SVG, not "+" text)
-    for (let i = 0; i < 3; i++) {
-      const buyBtn = page.locator(`[data-testid="buy-investment-${i}"]`);
-      await expect(buyBtn).toBeVisible();
-    }
-  });
-});
-
-test.describe('Investment Flow - Product Catalog', () => {
-  test.beforeEach(async ({ authPage: page }) => {
-    await page.goto('/investments');
-    await page.waitForLoadState('domcontentloaded');
-  });
-
-  test('should display fixed rate product details', async ({ authPage: page }) => {
-    await expect(page.getByText('Suku Bunga Tetap Plus')).toBeVisible();
-    await expect(page.getByText('5.5% p.a')).toBeVisible();
-    await expect(page.getByText('Risiko Rendah')).toBeVisible();
-  });
-
-  test('should display equity fund details', async ({ authPage: page }) => {
-    await expect(page.getByText('Equity Growth Fund')).toBeVisible();
-    await expect(page.getByText('18.2% p.a')).toBeVisible();
-    await expect(page.getByText('Risiko Tinggi')).toBeVisible();
-  });
-
-  test('should display gold product details', async ({ authPage: page }) => {
-    await expect(page.getByText('Emas Digital (XAU)')).toBeVisible();
-    await expect(page.getByText('Harga Pasar')).toBeVisible();
-    // "Stabil" also in smart advice — scope to product card
-    await expect(page.locator('[data-testid="investment-product-2"]').getByText('Stabil')).toBeVisible();
-  });
-
-  test('should click on product card', async ({ authPage: page }) => {
-    const firstProduct = page.locator('[data-testid="investment-product-0"]');
-    await firstProduct.click();
-
-    await expect(firstProduct).toBeVisible();
-  });
-
-  test('should have product icons', async ({ authPage: page }) => {
-    const icons = page.locator('svg');
-    const iconsCount = await icons.count();
-    expect(iconsCount).toBeGreaterThanOrEqual(3);
-  });
-
-  test('should filter products by type', async ({ authPage: page }) => {
-    await page.click('button:has-text("Pasar Uang")');
-
-    const filterButton = page.locator('button:has-text("Pasar Uang")');
-    await expect(filterButton).toBeVisible();
-  });
-
-  test('should have proper color coding for product types', async ({ authPage: page }) => {
-    const blueIcon = page.locator('.text-blue-500');
-    const greenIcon = page.locator('.text-primary');
-    const amberIcon = page.locator('.text-amber-500');
-
-    const blueCount = await blueIcon.count();
-    const greenCount = await greenIcon.count();
-    const amberCount = await amberIcon.count();
-    expect(blueCount).toBeGreaterThanOrEqual(1);
-    expect(greenCount).toBeGreaterThanOrEqual(1);
-    expect(amberCount).toBeGreaterThanOrEqual(1);
-  });
-});
-
-test.describe('Investment Flow - Buy Mutual Fund', () => {
-  test.beforeEach(async ({ authPage: page }) => {
-    await page.goto('/investments');
-    await page.waitForLoadState('domcontentloaded');
-  });
-
-  test('should click add button on product', async ({ authPage: page }) => {
-    const addButton = page.locator('[data-testid="buy-investment-0"]');
-    await addButton.click();
-
-    await expect(addButton).toBeVisible();
-  });
-
-  test('should have new investment button in header', async ({ authPage: page }) => {
-    const newInvestButton = page.locator('[data-testid="new-investment-button"]');
-    await expect(newInvestButton).toBeEnabled();
-
-    await newInvestButton.click();
-
-    await expect(newInvestButton).toBeVisible();
-  });
-
-  test('should display investment amount in readable format', async ({ authPage: page }) => {
-    const portfolioValue = page.getByText('Rp 152.800.000');
-    await expect(portfolioValue).toBeVisible();
-
-    await expect(portfolioValue).toContainText('Rp');
-  });
-
-  test('should show portfolio growth percentage', async ({ authPage: page }) => {
-    // /8\.2%/ matches both "(8.2%)" and "18.2% p.a" — use more specific regex
-    await expect(page.getByText(/\(8\.2%\)/)).toBeVisible();
-  });
-});
-
-test.describe('Investment Flow - Risk Profile', () => {
-  test.beforeEach(async ({ authPage: page }) => {
-    await page.goto('/investments');
-    await page.waitForLoadState('domcontentloaded');
-  });
-
-  test('should display risk profile card', async ({ authPage: page }) => {
-    await expect(page.getByText('Profil Risiko')).toBeVisible();
-    await expect(page.getByText('Moderat-Agresif')).toBeVisible();
-  });
-
-  test('should display risk score', async ({ authPage: page }) => {
-    // "Grade" doesn't exist on page — check actual risk profile text
-    await expect(page.getByText('Moderat-Agresif')).toBeVisible();
-    await expect(page.getByText('ROI 15% / Thn')).toBeVisible();
-  });
-
-  test('should have risk slider visualization', async ({ authPage: page }) => {
-    const sliderContainer = page.locator('.h-2.rounded-full').first();
-    await expect(sliderContainer).toBeVisible();
-
-    const sliderFill = page.locator('.bg-bank-green.h-full.rounded-full');
-    await expect(sliderFill).toBeVisible();
-  });
-
-  test('should have optimize portfolio button', async ({ authPage: page }) => {
-    const optimizeButton = page.locator('[data-testid="optimize-portfolio-button"]');
-    await expect(optimizeButton).toBeVisible();
-    await expect(optimizeButton).toBeEnabled();
-
-    await optimizeButton.click();
-
-    await expect(optimizeButton).toBeVisible();
-  });
-
-  test('should display risk factors', async ({ authPage: page }) => {
-    await expect(page.getByText('Konservatif')).toBeVisible();
-    // "Agresif" also in "Moderat-Agresif" — use exact match
-    await expect(page.getByText('Agresif', { exact: true })).toBeVisible();
-  });
-});
-
-test.describe('Investment Flow - Smart Advice', () => {
-  test.beforeEach(async ({ authPage: page }) => {
-    await page.goto('/investments');
-    await page.waitForLoadState('domcontentloaded');
-  });
-
-  test('should display smart advice banner', async ({ authPage: page }) => {
-    await expect(page.getByText('Target Portofolio Hampir Tercapai.')).toBeVisible();
-
-    const adviceBanner = page.getByText('Target Portofolio Hampir Tercapai.').locator('..');
-    await expect(adviceBanner).toBeVisible();
-  });
-
-  test('should display advice content', async ({ authPage: page }) => {
-    await expect(page.getByText(/Dana Pensiun/)).toBeVisible();
-    await expect(page.getByText(/14 bulan lebih cepat/)).toBeVisible();
-  });
-
-  test('should have review strategy button', async ({ authPage: page }) => {
-    const reviewButton = page.locator('[data-testid="review-strategy-button"]');
-    await expect(reviewButton).toBeEnabled();
-
-    await reviewButton.click();
-
-    await expect(reviewButton).toBeVisible();
-  });
-
-  test('should have target icon in advice section', async ({ authPage: page }) => {
-    // Check for Target icon with animation - use specific SVG selector
-    const targetIcon = page.locator('svg.lucide-target.animate-pulse');
-    await expect(targetIcon).toBeVisible();
+    // messages investments.buySuccess (antd message via lib/notify)
+    await expect(page.getByText('Pembelian deposit berhasil')).toBeVisible({ timeout: 15000 });
   });
 });
 
@@ -327,9 +122,11 @@ test.describe('Investment Flow - Accessibility', () => {
   });
 
   test('should have proper heading hierarchy', async ({ authPage: page }) => {
-    const h2 = page.locator('h2');
-    await expect(h2.first()).toBeVisible();
-    await expect(h2.first()).toContainText('Manajemen Kekayaan');
+    await expect(page.getByRole('heading', { name: 'Investasi', level: 1 })).toBeVisible();
+    // h2 is the portfolio value inside the overview card; h3s are card titles.
+    await expect(page.locator('[data-testid="portfolio-overview-card"]').getByRole('heading', { level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Alokasi', level: 3 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kinerja portofolio', level: 3 })).toBeVisible();
   });
 
   test('should support keyboard navigation', async ({ authPage: page }) => {
@@ -386,28 +183,5 @@ test.describe('Investment Flow - Visual Regression', () => {
       path: 'e2e/screenshots/investments-mobile.png',
       fullPage: true
     });
-  });
-});
-
-test.describe('Investment Flow - Error Handling', () => {
-  test.beforeEach(async ({ authPage: page }) => {
-    await page.goto('/investments');
-    await page.waitForLoadState('domcontentloaded');
-  });
-
-  test('should handle investment purchase error', async ({ authPage: page }) => {
-    // Click add button (would fail if insufficient balance)
-    const addButton = page.locator('[data-testid="buy-investment-0"]');
-    await addButton.click();
-
-    await expect(addButton).toBeVisible();
-  });
-
-  test('should handle filter error gracefully', async ({ authPage: page }) => {
-    await page.click('button:has-text("Pasar Uang")');
-
-    // Filter should still work even if API fails
-    const filterButton = page.locator('button:has-text("Pasar Uang")');
-    await expect(filterButton).toBeVisible();
   });
 });

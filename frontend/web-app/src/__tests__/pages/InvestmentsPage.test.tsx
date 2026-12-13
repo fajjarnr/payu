@@ -17,11 +17,15 @@ vi.mock('@/stores/authStore', () => ({
   }),
 }));
 
+const accountState = vi.hoisted(() => ({ isLoading: false, isError: false, hasData: true }));
+
 vi.mock('@/hooks', () => ({
   useInvestmentAccount: () => ({
-    data: { id: 'acc_1', balance: 50000000, currency: 'IDR', status: 'ACTIVE' },
-    isLoading: false,
-    isError: false,
+    data: accountState.hasData
+      ? { id: 'acc_1', balance: 50000000, currency: 'IDR', status: 'ACTIVE' }
+      : undefined,
+    isLoading: accountState.isLoading,
+    isError: accountState.isError,
   }),
   useBuyDeposit: () => ({
     mutateAsync: vi.fn(),
@@ -37,6 +41,27 @@ vi.mock('@/hooks', () => ({
 describe('InvestmentsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    accountState.isLoading = false;
+    accountState.isError = false;
+    accountState.hasData = true;
+  });
+
+  it('disables buy actions while the investment account is loading', () => {
+    // Race found by E2E 2026-12-13: an early click saw account===undefined
+    // and fired account creation for an existing user (400 already-exists).
+    accountState.isLoading = true;
+    accountState.hasData = false;
+    renderWithIntl(<InvestmentsPage />);
+    expect(screen.getByRole('button', { name: 'Investasi baru' })).toBeDisabled();
+    expect(screen.getByTestId('invest-buy-button')).toBeDisabled();
+  });
+
+  it('enables buy actions after load settles without an account (first-time create flow)', () => {
+    accountState.hasData = false;
+    accountState.isError = true;
+    renderWithIntl(<InvestmentsPage />);
+    expect(screen.getByRole('button', { name: 'Investasi baru' })).not.toBeDisabled();
+    expect(screen.getByTestId('invest-buy-button')).not.toBeDisabled();
   });
 
   it('should render within DashboardLayout', () => {

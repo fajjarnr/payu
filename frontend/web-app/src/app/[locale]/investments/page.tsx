@@ -61,7 +61,7 @@ export default function InvestmentsPage() {
           <Button
             type="primary"
             onClick={handleBuy}
-            disabled={buyDeposit.isPending || createAccount.isPending}
+            disabled={loadingAccount || buyDeposit.isPending || createAccount.isPending}
           >
             {t('newInvestment')}
           </Button>
@@ -121,7 +121,7 @@ export default function InvestmentsPage() {
                 <Button
                   type="primary"
                   onClick={handleBuy}
-                  disabled={buyDeposit.isPending || createAccount.isPending}
+                  disabled={loadingAccount || buyDeposit.isPending || createAccount.isPending}
                   data-testid="invest-buy-button"
                 >
                   {buyDeposit.isPending
