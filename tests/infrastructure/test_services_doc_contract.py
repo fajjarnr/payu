@@ -194,6 +194,59 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn('"/api/v1/payments"',
                       (web / "PaymentController.java").read_text(encoding="utf-8", errors="ignore"))
 
+    def _testing_infra_span(self):
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        start = text.index("## Testing Infrastructure")
+        return text[start:text.index("## Summary", start)]
+
+    def test_testing_infra_scripts_exist(self):
+        # Characterization: the Test Commands block names real scripts.
+        span = self._testing_infra_span()
+        for script in ("run-all-tests.sh", "test-single-service.sh"):
+            self.assertIn(script, span)
+            self.assertTrue((REPO_ROOT / "scripts" / script).is_file(), script)
+        for e2e in ("backend/kyc-service/tests/e2e/test_kyc_workflow.py",
+                    "backend/analytics-service/tests/e2e/test_analytics_workflow.py"):
+            self.assertTrue((REPO_ROOT / e2e).is_file(), e2e)
+
+    def test_jacoco_command_is_qualified(self):
+        # The blanket `jacoco:report` command only works for services whose
+        # pom binds the report goal; the doc must say so.
+        span = self._testing_infra_span()
+        self.assertIn("jacoco:report", span)
+        self.assertIn("binds", span)
+        backend = REPO_ROOT / "backend"
+        bound = [p.parent.name for p in backend.glob("*/pom.xml")
+                 if "jacoco-maven-plugin" in p.read_text(encoding="utf-8", errors="ignore")
+                 and "<goal>report</goal>" in p.read_text(encoding="utf-8", errors="ignore")]
+        self.assertEqual(13, len(bound), "jacoco report-goal pom set changed; recount the doc qualification")
+
+    def test_known_issues_rows_are_current(self):
+        span = self._testing_infra_span()
+        # Stale affected-services list (backoffice has no Testcontainers,
+        # nine users were omitted) must be gone.
+        self.assertNotIn("billing, notification, partner, backoffice", span)
+        # Both "fix" rows were already applied in code.
+        sec_cfg = (REPO_ROOT / "backend" / "shared" / "security-starter" / "src" / "main"
+                   / "java/id/payu/security/config/SecurityAutoConfiguration.java")
+        self.assertIn('name = "encryption-enabled"',
+                      sec_cfg.read_text(encoding="utf-8", errors="ignore"))
+        self.assertGreaterEqual(span.count("Sudah diterapkan"), 2,
+                                "closed Known Issues rows must be marked applied")
+
+    def test_dated_warning_errata_and_summary_ticket_ids(self):
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        # The dated warning bullet stays (snapshot), but an errata must note
+        # its TODOS pointer no longer resolves.
+        self.assertIn("Errata 2026-12-13", text)
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(
+            encoding="utf-8", errors="ignore")
+        self.assertNotIn("INTEGRATION-CTX", todos)
+        # Summary is undated/current: closed ticket IDs must not be cited.
+        summary = text[text.index("## Summary"):]
+        self.assertNotIn("ACCOUNT-007", summary)
+        self.assertNotIn("CB-006", summary)
+
     def test_commands_block_has_no_phantom_tooling(self):
         # Loop 195: the Test Commands block instructed ./mvnw (no mvnw
         # anywhere in backend/; system mvn is the build) and

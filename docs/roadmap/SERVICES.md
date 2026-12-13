@@ -330,7 +330,7 @@
 # Spring Boot Services
 cd backend/<service> && mvn test                    # Run all tests
 cd backend/<service> && mvn test -Dtest=*Test       # Unit tests only
-cd backend/<service> && mvn test jacoco:report      # With coverage
+cd backend/<service> && mvn test jacoco:report      # With coverage (services whose pom binds the jacoco report goal)
 
 # Quarkus Services  
 cd backend/<service> && mvn test                 # Run all tests
@@ -359,9 +359,9 @@ cd backend/<service> && pytest --cov=app            # With coverage (matches pyp
 
 | Issue                  | Affected Services                          | Fix                             |
 | ---------------------- | ------------------------------------------ | ------------------------------- |
-| Testcontainers Docker  | billing, notification, partner, backoffice | Start Docker daemon             |
-| EncryptionService Bean | All using security-starter                 | Add @ConditionalOnProperty      |
-| Resilience4j 2.x API   | All using resilience-starter               | Update to new builder API       |
+| Testcontainers Docker  | Services with Testcontainers ITs under `src/test` | Start Docker/Podman daemon (perilaku tanpa daemon berbeda per modul — periksa guard IT masing-masing) |
+| EncryptionService Bean | All using security-starter                 | ✅ Sudah diterapkan: `@ConditionalOnProperty` `payu.security.encryption-enabled` (`matchIfMissing=false`) di `SecurityAutoConfiguration` |
+| Resilience4j 2.x API   | All using resilience-starter               | ✅ Sudah diterapkan: Resilience4j 2.4.0 dengan builder `.custom()` terkini (`ResilienceAutoConfiguration`) |
 | Python shared libs     | kyc, analytics                             | Inline or create shared package |
 | Gateway env config     | gateway-service                            | Mock Redis/Keycloak in tests    |
 
@@ -381,12 +381,13 @@ cd backend/<service> && pytest --cov=app            # With coverage (matches pyp
 - ✅ Backoffice Service: 131 (PII encryption, blind index, backfill)
 - ✅ Wallet Service, Billing, Notification, Gateway: green pada run terakhir (lihat CI)
 - ⚠️ Account integration context broken pre-existing (INTEGRATION-CTX di TODOS)
+- **Errata 2026-12-13**: rujukan INTEGRATION-CTX di atas tidak lagi ada sebagai baris terbuka di `TODOS.md` (recount: nol hit) — bullet di atas tetap dibiarkan sebagai snapshot bertanggal; status kerja kini mengikuti `TODOS.md`.
 
 ---
 
 ## Summary
 
-**Status**: 29 backend (24 microservices + 5 simulators) + web-app ✅ IMPLEMENTED; money-flow live di `payu-dev`; production deployment belum (ACCOUNT-007/CB-006).
+**Status**: 29 backend (24 microservices + 5 simulators) + web-app ✅ IMPLEMENTED; money-flow live di `payu-dev`; production deployment belum ter-bootstrap (gate eksternal — selaras header file ini).
 
 - Core Banking P0 security: ACCOUNT-001..004, LOGIN-002/004/005, PROD-047 CLOSED (2026-08-11)
 - SNAP-BI partner gates PARTNER-PROD-001..006 LIVE (sandbox)
