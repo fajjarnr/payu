@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Rewards E2E spec realignment — 2026-12-13)
+
+- **`rewards-flow.spec.ts` diselaraskan ke halaman hadiah saat ini (10/10 hijau)**: panen terhadap `payu-dev` (`--retries=0`) 8 lolos / 2 gagal. H1/subtitle diselaraskan ke literal render (`rewards.title` "Hadiah" + subtitle). Ringkasan referral: assertion di-scope ke kartu Ringkasan Referral dengan `exact: true` — judul `joinedSuccessfully` juga ter-render di kartu statistik kode referral (penyebab timeout `.first()` lama pada elemen tak-aktif) dan deskripsinya memuat frasa judul sebagai substring (penyebab strict-mode di dalam kartu). Terverifikasi 10/10 tiga run (panen ulang + exact-fix + retry default) terhadap chromium `payu-dev`; audit reviewer APPROVE 0.92 dengan nit presisi komentar diadopsi. Spec-only — tanpa perubahan produk, tanpa deploy. Ref: L-751.
+
 ### Fixed (Split-bill E2E spec realignment — 2026-12-13)
 
 - **`split-bill-flow.spec.ts` diselaraskan ke panel buat inline (5/5 hijau)**: panen terhadap `payu-dev` (`--retries=0`) 1 lolos / 4 gagal. Judul ke `splitBill.title` persis ("Split bill" huruf kecil menggagalkan `exact: true` lama) + subtitle render; label statistik "Total" di-scope ke `<strong>` kartu statistik (panel ringkasan punya span "Total" sendiri penyebab strict-mode); conditional list-or-empty yang balapan diganti assertion empty-state kartu "Terakhir" yang di-scope di dalam kartunya (teks `emptyTitle` yang sama juga dirender empty-state global sebagai `<strong>` — scope per tag pada draf pertama diblokir audit karena menyasar cabang yang salah); tes modal ditulis ulang ke panel buat inline yang selalu tampil (`showCreateModal` init true) dengan field/tombol sumber. Terverifikasi 5/5 tiga run terhadap chromium `payu-dev`; audit reviewer memblokir scope locator empty-state, dikoreksi dan re-audit delta APPROVE 0.9. Spec-only — tanpa perubahan produk, tanpa deploy. Ref: L-750.
