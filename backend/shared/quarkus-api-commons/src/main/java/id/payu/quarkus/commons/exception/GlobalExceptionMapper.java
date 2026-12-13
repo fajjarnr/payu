@@ -39,7 +39,7 @@ public class GlobalExceptionMapper implements ExceptionMapper<Throwable> {
     }
 
     private Response handleBusinessException(BusinessException ex) {
-        Response.Status status = determineHttpStatus(ex);
+        int status = determineHttpStatus(ex);
         log.warn("Business exception at {}: {}", getRequestPath(), ex.getMessage());
 
         if (ex instanceof ValidationException validation) {
@@ -101,23 +101,27 @@ public class GlobalExceptionMapper implements ExceptionMapper<Throwable> {
                 .build();
     }
 
-    private Response.Status determineHttpStatus(BusinessException ex) {
-        if (ex instanceof ResourceNotFoundException) return Response.Status.NOT_FOUND;
-        if (ex instanceof ConflictException) return Response.Status.CONFLICT;
-        if (ex instanceof RateLimitExceededException) return Response.Status.fromStatusCode(429);
-        if (ex instanceof ExternalServiceException) return Response.Status.BAD_GATEWAY;
-        if (ex instanceof ValidationException) return Response.Status.BAD_REQUEST;
-        if (ex instanceof InsufficientFundsException) return Response.Status.fromStatusCode(422);
+    // Returns a raw status code, not Response.Status: jakarta's Status enum has
+    // no 422 constant, so fromStatusCode(422) returned null into
+    // Response.status(null) (API-LEGACY-NULLCODE-001, loop 188).
+    private int determineHttpStatus(BusinessException ex) {
+        if (ex instanceof ResourceNotFoundException) return Response.Status.NOT_FOUND.getStatusCode();
+        if (ex instanceof ConflictException) return Response.Status.CONFLICT.getStatusCode();
+        if (ex instanceof RateLimitExceededException) return Response.Status.TOO_MANY_REQUESTS.getStatusCode();
+        if (ex instanceof ExternalServiceException) return Response.Status.BAD_GATEWAY.getStatusCode();
+        if (ex instanceof ValidationException) return Response.Status.BAD_REQUEST.getStatusCode();
+        if (ex instanceof InsufficientFundsException) return 422;
 
         String code = ex.getCode();
-        if (code.contains("_VAL_") || code.contains("VALIDATION")) return Response.Status.BAD_REQUEST;
-        if (code.contains("_BUS_")) return Response.Status.fromStatusCode(422);
-        if (code.contains("_EXT_")) return Response.Status.BAD_GATEWAY;
-        if (code.contains("NOT_FOUND")) return Response.Status.NOT_FOUND;
-        if (code.contains("FORBIDDEN")) return Response.Status.FORBIDDEN;
-        if (code.contains("UNAUTHORIZED")) return Response.Status.UNAUTHORIZED;
+        if (code == null) return Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
+        if (code.contains("_VAL_") || code.contains("VALIDATION")) return Response.Status.BAD_REQUEST.getStatusCode();
+        if (code.contains("_BUS_")) return 422;
+        if (code.contains("_EXT_")) return Response.Status.BAD_GATEWAY.getStatusCode();
+        if (code.contains("NOT_FOUND")) return Response.Status.NOT_FOUND.getStatusCode();
+        if (code.contains("FORBIDDEN")) return Response.Status.FORBIDDEN.getStatusCode();
+        if (code.contains("UNAUTHORIZED")) return Response.Status.UNAUTHORIZED.getStatusCode();
 
-        return Response.Status.INTERNAL_SERVER_ERROR;
+        return Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
     }
 
     private FieldError toFieldError(ConstraintViolation<?> violation) {

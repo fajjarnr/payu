@@ -300,6 +300,12 @@ public class GlobalExceptionHandler {
             return HttpStatus.UNPROCESSABLE_ENTITY;
         }
 
+        // API-LEGACY-NULLCODE-001 (loop 188): plain BusinessException permits a
+        // null code — fall through to 500 instead of NPE (mirrors Rfc9457 twin).
+        if (code == null) {
+            return HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
         // Check error code pattern
         if (code.contains("_VAL_") || code.contains("VALIDATION")) {
             return HttpStatus.BAD_REQUEST;

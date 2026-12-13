@@ -98,6 +98,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void nullCodeBusinessExceptionFallsThroughTo500() {
+        // API-LEGACY-NULLCODE-001 (loop 188): plain BusinessException permits a
+        // null code; the legacy handler must not NPE on the contains chain
+        // (mirrors the Rfc9457 twin's null guard).
+        assertBusinessStatus(new BusinessException(null, "m"), HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @Test
     void illegalArgumentAndStateMapToFixedCodes() {
         ResponseEntity<ApiResponse<Void>> arg = handler.handleIllegalArgumentException(
                 new IllegalArgumentException("bad input"), request);

@@ -25,10 +25,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * violations are java.lang.reflect.Proxy fakes (only the three methods
  * the mapper reads are implemented).
  *
- * <p>Excluded probes (ticketed, see loop-78 docs): null-code BusinessException
- * (unguarded contains chain) and both 422 paths (fromStatusCode(422) has no
- * Status constant and returns null into Response.status) — neither outcome
- * is pinned as contract.
+ * <p>Null-code and both 422 paths were excluded probes at loop 78
+ * (unguarded contains chain; fromStatusCode(422) returns null); both are
+ * pinned as contract since API-LEGACY-NULLCODE-001 (loop 188).
  */
 class GlobalExceptionMapperTest {
 
@@ -74,6 +73,15 @@ class GlobalExceptionMapperTest {
         assertBusiness(new BusinessException("UNAUTHORIZED_USER", "m"), 401);
         assertBusiness(new BusinessException("MISC_001", "m"), 500);
         assertBusiness(new BusinessException("not_found", "m"), 500);
+    }
+
+    @Test
+    void nullCodeAnd422PathsArePinned() {
+        // API-LEGACY-NULLCODE-001 (loop 188): null code falls through to 500
+        // (no NPE); both 422 paths return a real 422 status.
+        assertBusiness(new BusinessException(null, "m"), 500);
+        assertBusiness(new InsufficientFundsException("WALLET_001", "low"), 422);
+        assertBusiness(new BusinessException("TXN_BUS_001", "m"), 422);
     }
 
     @Test
