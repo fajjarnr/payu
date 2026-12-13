@@ -213,10 +213,25 @@ public class SplitPaymentService implements SplitPaymentUseCase {
     @Scheduled(fixedDelayString = "${payu.split-payment.reconcile-delay:60000}")
     @SchedulerLock(name = "SplitPaymentService_reconcile", lockAtMostFor = "PT30S")
     public void reconcile() {
-        persistencePort.findExecutionsByStatusIn(List.of(
-                        SplitExecutionStatus.PROCESSING,
-                        SplitExecutionStatus.RECONCILIATION_REQUIRED))
-                .forEach(this::reconcileExecution);
+        // RLS-DECLARED-QUERY-TX-001: scheduler thread has no request tenant;
+        // the binding would fall back to 'default' and hide partner-tenant
+        // rows. Run the sweep as SYSTEM (sanctioned RLS bypass, same pattern
+        // as PartnerService.findByClientIdForAuth), restoring prior tenant.
+        String previous = id.payu.security.multitenancy.TenantContext.getTenantId();
+        boolean previousExplicit = id.payu.security.multitenancy.TenantContext.isExplicitlySet();
+        id.payu.security.multitenancy.TenantContext.setTenantId("SYSTEM");
+        try {
+            persistencePort.findExecutionsByStatusIn(List.of(
+                            SplitExecutionStatus.PROCESSING,
+                            SplitExecutionStatus.RECONCILIATION_REQUIRED))
+                    .forEach(this::reconcileExecution);
+        } finally {
+            if (previousExplicit) {
+                id.payu.security.multitenancy.TenantContext.setTenantId(previous);
+            } else {
+                id.payu.security.multitenancy.TenantContext.clear();
+            }
+        }
     }
 
     private SplitPaymentExecution reconcileExecution(SplitPaymentExecution execution) {
@@ -314,13 +329,16 @@ public class SplitPaymentService implements SplitPaymentUseCase {
         }
         List<LedgerEntry> entries = new ArrayList<>();
 
-        // Debit payer
+        // Debit payer (no preset id: JournalService persists entries as new;
+        // a preset UUID + null @Version is rejected as detached — see RLS wallet slice fix).
+        // balanceAfter is NOT NULL: journal runs after transfers, so current
+        // wallet balances are the post-transfer balances.
         entries.add(LedgerEntry.builder()
-                .id(UUID.randomUUID())
                 .accountId(execution.getPayerAccountId())
                 .coaCode(COA_USER_WALLETS)
                 .entryType(EntryType.DEBIT)
                 .amount(execution.getTotalAmount())
+                .balanceAfter(walletUseCase.getBalance(execution.getPayerAccountId()))
                 .currency(execution.getCurrency())
                 .referenceType(REFERENCE_TYPE)
                 .referenceId(execution.getId().toString())
@@ -330,11 +348,11 @@ public class SplitPaymentService implements SplitPaymentUseCase {
         // Credit each recipient
         for (SplitPaymentLeg leg : execution.getLegs()) {
             entries.add(LedgerEntry.builder()
-                    .id(UUID.randomUUID())
                     .accountId(leg.getRecipientAccountId())
                     .coaCode(COA_USER_WALLETS)
                     .entryType(EntryType.CREDIT)
                     .amount(leg.getAmount())
+                    .balanceAfter(walletUseCase.getBalance(leg.getRecipientAccountId()))
                     .currency(execution.getCurrency())
                     .referenceType(REFERENCE_TYPE)
                     .referenceId(execution.getId().toString())
@@ -353,13 +371,13 @@ public class SplitPaymentService implements SplitPaymentUseCase {
     private void createReversalJournal(SplitPaymentExecution execution, String reason) {
         List<LedgerEntry> entries = new ArrayList<>();
 
-        // Reverse: credit payer
+        // Reverse: credit payer (no preset id / balanceAfter: see createSplitJournal)
         entries.add(LedgerEntry.builder()
-                .id(UUID.randomUUID())
                 .accountId(execution.getPayerAccountId())
                 .coaCode(COA_USER_WALLETS)
                 .entryType(EntryType.CREDIT)
                 .amount(execution.getTotalAmount())
+                .balanceAfter(walletUseCase.getBalance(execution.getPayerAccountId()))
                 .currency(execution.getCurrency())
                 .referenceType(REFERENCE_TYPE)
                 .referenceId(execution.getId().toString())
@@ -369,11 +387,11 @@ public class SplitPaymentService implements SplitPaymentUseCase {
         // Reverse: debit each recipient
         for (SplitPaymentLeg leg : execution.getLegs()) {
             entries.add(LedgerEntry.builder()
-                    .id(UUID.randomUUID())
                     .accountId(leg.getRecipientAccountId())
                     .coaCode(COA_USER_WALLETS)
                     .entryType(EntryType.DEBIT)
                     .amount(leg.getAmount())
+                    .balanceAfter(walletUseCase.getBalance(leg.getRecipientAccountId()))
                     .currency(execution.getCurrency())
                     .referenceType(REFERENCE_TYPE)
                     .referenceId(execution.getId().toString())

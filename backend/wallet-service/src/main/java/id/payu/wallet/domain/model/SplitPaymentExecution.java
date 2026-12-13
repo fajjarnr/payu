@@ -37,6 +37,10 @@ public class SplitPaymentExecution {
     private LocalDateTime completedAt;
     private LocalDateTime failedAt;
     private String failureReason;
+    // RLS-DECLARED-QUERY-TX-001 wallet slice: carried so adapter merge of a
+    // loaded execution does not present an uninitialized @Version (detached
+    // entity error on reconcile saves). Null only for not-yet-persisted rows.
+    private Long version;
 
     public SplitPaymentExecution() {
         this.legs = new ArrayList<>();
@@ -121,6 +125,8 @@ public class SplitPaymentExecution {
     public void setFailedAt(LocalDateTime failedAt) { this.failedAt = failedAt; }
     public String getFailureReason() { return failureReason; }
     public void setFailureReason(String failureReason) { this.failureReason = failureReason; }
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
 
     public static class SplitPaymentExecutionBuilder {
         private UUID id;
@@ -138,6 +144,7 @@ public class SplitPaymentExecution {
         private LocalDateTime completedAt;
         private LocalDateTime failedAt;
         private String failureReason;
+        private Long version;
 
         SplitPaymentExecutionBuilder() {}
 
@@ -156,6 +163,7 @@ public class SplitPaymentExecution {
         public SplitPaymentExecutionBuilder completedAt(LocalDateTime completedAt) { this.completedAt = completedAt; return this; }
         public SplitPaymentExecutionBuilder failedAt(LocalDateTime failedAt) { this.failedAt = failedAt; return this; }
         public SplitPaymentExecutionBuilder failureReason(String failureReason) { this.failureReason = failureReason; return this; }
+        public SplitPaymentExecutionBuilder version(Long version) { this.version = version; return this; }
 
         public SplitPaymentExecution build() {
             SplitPaymentExecution e = new SplitPaymentExecution();
@@ -174,6 +182,7 @@ public class SplitPaymentExecution {
             e.completedAt = this.completedAt;
             e.failedAt = this.failedAt;
             e.failureReason = this.failureReason;
+            e.version = this.version;
             return e;
         }
     }

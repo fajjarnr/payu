@@ -47,6 +47,8 @@ public class SplitPaymentLegEntity {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
     public SplitPaymentExecutionEntity getExecution() { return execution; }

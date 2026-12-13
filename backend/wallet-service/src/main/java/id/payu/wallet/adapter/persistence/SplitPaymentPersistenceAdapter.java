@@ -52,6 +52,22 @@ public class SplitPaymentPersistenceAdapter implements SplitPaymentPersistencePo
     @Override
     public SplitPaymentExecution saveExecution(SplitPaymentExecution execution) {
         SplitPaymentExecutionEntity entity = toExecutionEntity(execution);
+        // Reconcile saves the same execution repeatedly (once per leg + final);
+        // the detached domain copy's version goes stale after the first save.
+        // Refresh versions from the managed row (EscrowPersistenceAdapter
+        // precedent) so merges never present a stale @Version.
+        if (entity.getId() != null) {
+            executionRepository.findById(entity.getId()).ifPresent(existing -> {
+                entity.setVersion(existing.getVersion());
+                java.util.Map<UUID, Long> legVersions = new java.util.HashMap<>();
+                existing.getLegs().forEach(l -> legVersions.put(l.getId(), l.getVersion()));
+                entity.getLegs().forEach(l -> {
+                    if (legVersions.containsKey(l.getId())) {
+                        l.setVersion(legVersions.get(l.getId()));
+                    }
+                });
+            });
+        }
         SplitPaymentExecutionEntity saved = executionRepository.save(entity);
         return toExecutionDomain(saved);
     }
@@ -61,7 +77,13 @@ public class SplitPaymentPersistenceAdapter implements SplitPaymentPersistencePo
         return executionRepository.findById(executionId).map(this::toExecutionDomain);
     }
 
+    // RLS-DECLARED-QUERY-TX-001 (wallet slice): declared derived reads must
+    // run in a tx or TenantDataSource skips the SET LOCAL tenant binding and
+    // FORCE RLS silently empties the result (idempotency pre-check always
+    // misses; reconcile sweep sees nothing). Adapter-level readOnly tx keeps
+    // the surrounding saga (checkpoint-then-transfer) non-atomic by design.
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Optional<SplitPaymentExecution> findExecutionByIdempotencyKey(String idempotencyKey) {
         return executionRepository.findByIdempotencyKey(idempotencyKey).map(this::toExecutionDomain);
     }
@@ -73,6 +95,7 @@ public class SplitPaymentPersistenceAdapter implements SplitPaymentPersistencePo
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<SplitPaymentExecution> findExecutionsByStatusIn(Collection<SplitExecutionStatus> statuses) {
         List<id.payu.wallet.adapter.persistence.entity.SplitExecutionStatus> entityStatuses = statuses.stream()
                 .map(status -> id.payu.wallet.adapter.persistence.entity.SplitExecutionStatus.valueOf(status.name()))
@@ -152,6 +175,7 @@ public class SplitPaymentPersistenceAdapter implements SplitPaymentPersistencePo
         entity.setCompletedAt(domain.getCompletedAt());
         entity.setFailedAt(domain.getFailedAt());
         entity.setFailureReason(domain.getFailureReason());
+        entity.setVersion(domain.getVersion());
 
         List<SplitPaymentLegEntity> legEntities = new ArrayList<>();
         if (domain.getLegs() != null) {
@@ -165,6 +189,7 @@ public class SplitPaymentPersistenceAdapter implements SplitPaymentPersistencePo
                 le.setStatus(LegStatus.valueOf(leg.getStatus().name()));
                 le.setJournalEntryId(leg.getJournalEntryId());
                 le.setSettledAt(leg.getSettledAt());
+                le.setVersion(leg.getVersion());
                 legEntities.add(le);
             }
         }
@@ -184,6 +209,7 @@ public class SplitPaymentPersistenceAdapter implements SplitPaymentPersistencePo
                         .journalEntryId(le.getJournalEntryId())
                         .settledAt(le.getSettledAt())
                         .createdAt(le.getCreatedAt())
+                        .version(le.getVersion())
                         .build())
                 .collect(Collectors.toList());
 
@@ -199,6 +225,7 @@ public class SplitPaymentPersistenceAdapter implements SplitPaymentPersistencePo
                         .status(id.payu.wallet.domain.model.SplitExecutionStatus.valueOf(entity.getStatus().name()))
                 .description(entity.getDescription())
                 .legs(legs)
+                .version(entity.getVersion())
                 .createdAt(entity.getCreatedAt())
                 .completedAt(entity.getCompletedAt())
                 .failedAt(entity.getFailedAt())

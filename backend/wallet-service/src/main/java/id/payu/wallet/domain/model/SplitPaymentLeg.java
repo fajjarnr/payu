@@ -18,6 +18,8 @@ public class SplitPaymentLeg {
     private UUID journalEntryId;
     private LocalDateTime settledAt;
     private LocalDateTime createdAt;
+    // See SplitPaymentExecution.version — carried for adapter merge safety.
+    private Long version;
 
     public SplitPaymentLeg() {
     }
@@ -58,6 +60,8 @@ public class SplitPaymentLeg {
     public void setSettledAt(LocalDateTime settledAt) { this.settledAt = settledAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
 
     public static class SplitPaymentLegBuilder {
         private UUID id;
@@ -69,6 +73,7 @@ public class SplitPaymentLeg {
         private UUID journalEntryId;
         private LocalDateTime settledAt;
         private LocalDateTime createdAt;
+        private Long version;
 
         SplitPaymentLegBuilder() {}
 
@@ -81,6 +86,7 @@ public class SplitPaymentLeg {
         public SplitPaymentLegBuilder journalEntryId(UUID journalEntryId) { this.journalEntryId = journalEntryId; return this; }
         public SplitPaymentLegBuilder settledAt(LocalDateTime settledAt) { this.settledAt = settledAt; return this; }
         public SplitPaymentLegBuilder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
+        public SplitPaymentLegBuilder version(Long version) { this.version = version; return this; }
 
         public SplitPaymentLeg build() {
             SplitPaymentLeg l = new SplitPaymentLeg();
@@ -93,6 +99,7 @@ public class SplitPaymentLeg {
             l.journalEntryId = this.journalEntryId;
             l.settledAt = this.settledAt;
             l.createdAt = this.createdAt;
+            l.version = this.version;
             return l;
         }
     }
