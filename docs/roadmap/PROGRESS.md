@@ -1,5 +1,9 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Archiving WAL primary aktif TERKONFIRMASI gagal — secret hilang adalah risiko pileup (2026-12-13)
+
+- **Primary database-2 juga gagal mengarsipkan WAL**: 118× "failed to run wal-archive command" + 117× ArchiveWAL error dalam 400 baris log terakhir; kondisi cluster `ContinuousArchiving=False (ContinuousArchivingFailing)` (LastBackupSucceeded tetap True via volume snapshot). Plugin arsip overlay dev memang live dan gagal tanpa secret — WAL primary menumpuk menuju dinding 10Gi yang sama seperti ex-primary -1, kecepatannya ditentukan laju tulis. Perbaikan secret (jalur A, L-779) naik prioritas dari kosmetik rejoin menjadi perlindungan primary; alternatif darurat sesi admin: nonaktifkan plugin secara eksplisit di spec live sampai kredensial tersedia. Lesson L-780.
+
 ## Diagnosis ArchiveWAL CNPG presisi: secret payu-backup-s3 hilang (2026-12-13)
 
 - **Akar penyebab rejoin macet teridentifikasi persis dari log**: `while ensuring all WAL files are archived: rpc error ... while getting secret payu-backup-s3: secrets "payu-backup-s3" not found` — instance -1 wajib mengarsipkan WAL timeline lamanya sebelum rewind, tetapi secret S3 yang dirujuk konfigurasi barman (bucket s3://payu-backups-368694075944/payu-database, overlay dev mengaktifkan kembali plugin yang di base manifest dinonaktifkan sejak 2026-09-11 karena secret+bucket absen) tidak ada di namespace payu-dev (satu-satunya ExternalSecret tersinkron adalah payu-keycloak-client-secrets). Jebakan yang sama persis dengan insiden WAL-pileup 2026-09-11 yang sudah tercatat di manifest cnpg-cluster.yaml.
