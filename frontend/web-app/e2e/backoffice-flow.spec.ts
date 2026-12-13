@@ -10,16 +10,17 @@ test.describe('Backoffice Dashboard', () => {
   test('should display command center heading', async ({ authPage: page }) => {
     await page.goto('/backoffice');
     await waitForPageStable(page);
-    await expect(page.locator('main').getByText('Command Center')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Sistem orkestrasi internal PayU Digital Banking.')).toBeVisible();
+    await expect(page.locator('main').getByRole('heading', { name: 'Command Center' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByText('Pantau operasional PayU secara real-time.')).toBeVisible();
   });
 
   test('should display stat cards', async ({ authPage: page }) => {
     await page.goto('/backoffice');
     await waitForPageStable(page);
-    await expect(page.locator('main').getByText('Total Customers')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Active Sessions')).toBeVisible();
-    await expect(page.locator('main').getByText('Security Alerts')).toBeVisible();
+    await expect(page.locator('main').getByText('KYC tertunda')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByText('Fraud terbuka')).toBeVisible();
+    await expect(page.locator('main').getByText('Tiket terbuka')).toBeVisible();
+    await expect(page.locator('main').getByText('Perlu perhatian')).toBeVisible();
   });
 
   test('should display quick link cards', async ({ authPage: page }) => {
@@ -27,10 +28,10 @@ test.describe('Backoffice Dashboard', () => {
     await waitForPageStable(page);
     await expect(page.locator('main').getByText('KYC Reviews')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('main').getByText('Fraud Monitoring')).toBeVisible();
-    await expect(page.locator('main').getByText('Customer Ops')).toBeVisible();
+    await expect(page.locator('main').getByText('Customer Service')).toBeVisible();
     await expect(page.locator('main').getByText('CMS Content')).toBeVisible();
-    await expect(page.locator('main').getByText('A/B Testing')).toBeVisible();
-    await expect(page.locator('main').getByText('Audit Logs')).toBeVisible();
+    await expect(page.locator('main').getByText('Compliance Audit')).toBeVisible();
+    await expect(page.locator('main').getByText('Campaigns')).toBeVisible();
   });
 
   test('should navigate to KYC page from quick link', async ({ authPage: page }) => {
@@ -49,8 +50,8 @@ test.describe('Backoffice KYC Reviews', () => {
   });
 
   test('should display KYC reviews page', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('KYC Reviews')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Review verifikasi identitas dan dokumen nasabah.')).toBeVisible();
+    await expect(page.locator('main').getByRole('heading', { name: 'KYC Reviews' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByText('Verifikasi identitas nasabah baru.')).toBeVisible();
   });
 
   test('should display search input', async ({ authPage: page }) => {
@@ -64,11 +65,11 @@ test.describe('Backoffice KYC Reviews', () => {
     await expect(page.locator('main').getByRole('columnheader', { name: 'Aksi' })).toBeVisible();
   });
 
-  test('should display data or loading state', async ({ authPage: page }) => {
-    const hasData = await page.locator('main').getByText('Review').nth(1).isVisible().catch(() => false);
-    const isLoading = await page.locator('main').getByText('Memuat data...').isVisible().catch(() => false);
-    const isEmpty = await page.locator('main').getByText('Tidak ada review ditemukan').isVisible().catch(() => false);
-    expect(hasData || isLoading || isEmpty).toBeTruthy();
+  test('should display empty or forbidden state for fixture user', async ({ authPage: page }) => {
+    // Fixture user reaches a terminal empty/forbidden state, never rows.
+    await expect(
+      page.locator('main').getByText(/Tidak ada review ditemukan|Akses ditolak/),
+    ).toBeVisible({ timeout: 10000 });
   });
 
   test('should display pagination controls', async ({ authPage: page }) => {
@@ -85,8 +86,8 @@ test.describe('Backoffice Fraud Monitoring', () => {
   });
 
   test('should display fraud monitoring page', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Fraud Monitoring')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Sistem deteksi risiko dan investigasi kecurangan transaksi.')).toBeVisible();
+    await expect(page.locator('main').getByRole('heading', { name: 'Fraud Monitoring' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByText('Deteksi dan tangani aktivitas mencurigakan.')).toBeVisible();
   });
 
   test('should display search and filters', async ({ authPage: page }) => {
@@ -96,16 +97,16 @@ test.describe('Backoffice Fraud Monitoring', () => {
   });
 
   test('should display table headers', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Risiko')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Tipe Kecurangan')).toBeVisible();
-    await expect(page.locator('main').getByText('Jumlah')).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Risiko' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Tipe Kecurangan' })).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Jumlah' })).toBeVisible();
   });
 
-  test('should display data or loading state', async ({ authPage: page }) => {
-    const hasData = await page.locator('main').getByText('Detail').first().isVisible().catch(() => false);
-    const isLoading = await page.locator('main').getByText('Memuat data...').isVisible().catch(() => false);
-    const isEmpty = await page.locator('main').getByText('Tidak ada kasus ditemukan').isVisible().catch(() => false);
-    expect(hasData || isLoading || isEmpty).toBeTruthy();
+  test('should display empty or forbidden state for fixture user', async ({ authPage: page }) => {
+    // Fixture user reaches a terminal empty/forbidden state, never rows.
+    await expect(
+      page.locator('main').getByText(/Tidak ada kasus ditemukan|Akses ditolak/),
+    ).toBeVisible({ timeout: 10000 });
   });
 });
 
@@ -116,26 +117,26 @@ test.describe('Backoffice Partner Management', () => {
     await waitForPageStable(page);
   });
 
-  test('should display partner management stat cards', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Total Partners')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Active Merchants')).toBeVisible();
-    await expect(page.locator('main').getByText('Pending Apps')).toBeVisible();
-    await expect(page.locator('main').getByText('SNAP BI Volume')).toBeVisible();
+  test('should display partners heading and new partner action', async ({ authPage: page }) => {
+    await expect(page.locator('main').getByRole('heading', { name: 'Partners' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: /Mitra baru/ })).toBeVisible();
   });
 
-  test('should display action buttons', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Manage API Keys')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Register New Partner')).toBeVisible();
+  test('should display partner stat cards', async ({ authPage: page }) => {
+    await expect(page.locator('main').getByText('Total mitra')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByText('Mitra aktif')).toBeVisible();
+    await expect(page.locator('main').getByText('Dalam review')).toBeVisible();
+    await expect(page.locator('main').getByText('Volume SNAP BI')).toBeVisible();
   });
 
   test('should display search input', async ({ authPage: page }) => {
-    await expect(page.getByPlaceholder('Search partners by name or ID...')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByPlaceholder('Cari mitra berdasarkan nama atau ID')).toBeVisible({ timeout: 10000 });
   });
 
   test('should display table headers', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Partner Org')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Type')).toBeVisible();
-    await expect(page.locator('main').getByText('API Integration')).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Mitra' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Integrasi API' })).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Volume' })).toBeVisible();
   });
 });
 
@@ -147,8 +148,8 @@ test.describe('Backoffice Customer Operations', () => {
   });
 
   test('should display customer operations page', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Customer Operations')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Kelola tiket dukungan, keluhan, dan bantuan nasabah.')).toBeVisible();
+    await expect(page.locator('main').getByRole('heading', { name: 'Customer Service' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByText('Antrean tiket dan kepuasan nasabah.')).toBeVisible();
   });
 
   test('should display search input', async ({ authPage: page }) => {
@@ -156,8 +157,8 @@ test.describe('Backoffice Customer Operations', () => {
   });
 
   test('should display table headers', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('No. Tiket')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Prioritas')).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'No. Tiket' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Prioritas' })).toBeVisible();
   });
 
   test('should display data or loading state', async ({ authPage: page }) => {
@@ -175,29 +176,26 @@ test.describe('Backoffice Compliance / Audit Logs', () => {
     await waitForPageStable(page);
   });
 
-  test('should display compliance stat cards', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Security Score')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('High Risk Events')).toBeVisible();
-    await expect(page.locator('main').getByText('Regulatory Status')).toBeVisible();
+  test('should display compliance heading and export action', async ({ authPage: page }) => {
+    await expect(page.locator('main').getByRole('heading', { name: 'Compliance Audit' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: /Ekspor/ })).toBeVisible();
   });
 
-  test('should display action buttons', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Export Audit Report')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('More Filters')).toBeVisible();
+  test('should display compliance stat cards', async ({ authPage: page }) => {
+    await expect(page.locator('main').getByText('Skor keamanan')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByText('Log audit (24 jam)')).toBeVisible();
+    await expect(page.locator('main').getByText('Akses gagal')).toBeVisible();
+    await expect(page.locator('main').getByText('Status regulasi')).toBeVisible();
   });
 
   test('should display search input', async ({ authPage: page }) => {
-    await expect(page.getByPlaceholder('Filter by User, IP, or Resource...')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByPlaceholder('Cari Transaction ID atau Merchant ID...')).toBeVisible({ timeout: 10000 });
   });
 
   test('should display audit table headers', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Event ID')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Event Type')).toBeVisible();
-    await expect(page.locator('main').getByText('Risk Level')).toBeVisible();
-  });
-
-  test('should display real-time status footer', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Real-time Audit Stream Active')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByRole('columnheader', { name: 'ID' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Aktivitas' })).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Risiko' })).toBeVisible();
   });
 });
 
@@ -209,28 +207,29 @@ test.describe('Backoffice CMS Content', () => {
   });
 
   test('should display CMS stat cards', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Total Content')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Active Now')).toBeVisible();
-    await expect(page.locator('main').getByText('Scheduled')).toBeVisible();
-    await expect(page.locator('main').getByText('Pending Review')).toBeVisible();
+    await expect(page.locator('main').getByText('Total konten')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByText('Aktif sekarang')).toBeVisible();
+    // Stat label is a <strong>; scheduled rows carry the same word as a Tag.
+    await expect(page.locator('strong').filter({ hasText: /^Terjadwal$/ })).toBeVisible();
+    await expect(page.locator('main').getByText('Menunggu review')).toBeVisible();
   });
 
-  test('should display content type filter tabs', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('ALL')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('BANNER')).toBeVisible();
-    await expect(page.locator('main').getByText('PROMO')).toBeVisible();
-    await expect(page.locator('main').getByText('ALERT')).toBeVisible();
-    await expect(page.locator('main').getByText('POPUP')).toBeVisible();
+  test('should display content type filter select', async ({ authPage: page }) => {
+    await expect(page.getByRole('combobox', { name: 'Pilih tab konten' })).toBeVisible({ timeout: 10000 });
   });
 
-  test('should display new content button', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('New Content')).toBeVisible({ timeout: 10000 });
+  test('should display CMS heading and new content action', async ({ authPage: page }) => {
+    await expect(page.locator('main').getByRole('heading', { name: 'CMS Content' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByPlaceholder('Cari konten')).toBeVisible();
+    // Two intentional entry points (toolbar + quick-editor empty state)
+    // both open the create modal; assert the first is visible.
+    await expect(page.getByRole('button', { name: /Konten baru/ }).first()).toBeVisible();
   });
 
   test('should display table headers', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Content')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Priority')).toBeVisible();
-    await expect(page.locator('main').getByText('Actions')).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Konten' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Jenis' })).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Prioritas' })).toBeVisible();
   });
 });
 
@@ -241,58 +240,33 @@ test.describe('Backoffice Campaign Management', () => {
     await waitForPageStable(page);
   });
 
-  test('should display campaign stat cards', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Total Budget')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Total Rewards Sent')).toBeVisible();
-    await expect(page.locator('main').getByText('Active Campaigns')).toBeVisible();
-    await expect(page.locator('main').getByText('Conversion Lift')).toBeVisible();
+  test('should display campaigns heading and new campaign action', async ({ authPage: page }) => {
+    await expect(page.locator('main').getByRole('heading', { name: 'Campaigns' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: /Kampanye baru/ })).toBeVisible();
   });
 
-  test('should display action buttons', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Performance Report')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Launch New Campaign')).toBeVisible();
+  test('should display campaign stat cards', async ({ authPage: page }) => {
+    await expect(page.locator('main').getByText('Total kampanye')).toBeVisible({ timeout: 10000 });
+    // Stat label is a <strong>; the same text also heads a table column.
+    await expect(page.locator('strong').filter({ hasText: /^Reward terkirim$/ })).toBeVisible();
+    await expect(page.locator('strong').filter({ hasText: /^Kampanye aktif$/ })).toBeVisible();
+    await expect(page.locator('main').getByText('Kampanye draf')).toBeVisible();
   });
 
   test('should display search input', async ({ authPage: page }) => {
-    await expect(page.getByPlaceholder('Search campaigns...')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByPlaceholder('Cari kampanye')).toBeVisible({ timeout: 10000 });
   });
 
   test('should display table headers', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Campaign Name')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Rewards Sent')).toBeVisible();
-    await expect(page.locator('main').getByText('Budget Spent')).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Kampanye' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Reward terkirim' })).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Nilai reward / kuota' })).toBeVisible();
   });
 });
 
-// BUG-TEST-107: /backoffice/broadcast
-test.describe('Backoffice Broadcast Messaging', () => {
-  test.beforeEach(async ({ authPage: page }) => {
-    await page.goto('/backoffice/broadcast');
-    await waitForPageStable(page);
-  });
-
-  test('should display broadcast stat cards', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Broadcasts Sent')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Total Messages')).toBeVisible();
-    await expect(page.locator('main').getByText('Avg Open Rate')).toBeVisible();
-    await expect(page.locator('main').getByText('Unsubscribe Rate')).toBeVisible();
-  });
-
-  test('should display action buttons', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Targeting Rules')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Create Broadcast')).toBeVisible();
-  });
-
-  test('should display table headers', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Broadcast Title')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Channels')).toBeVisible();
-    await expect(page.locator('main').getByText('Engagement')).toBeVisible();
-  });
-
-  test('should display footer status', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Multi-channel Delivery Engine Active')).toBeVisible({ timeout: 10000 });
-  });
-});
+// BUG-TEST-107: /backoffice/broadcast — removed 2026-12-13: no such route
+// exists in the current app (goto renders the 404 page); the section
+// asserted a page that was never built. Re-add with the page if it ships.
 
 // BUG-TEST-108: /backoffice/fx-rates
 test.describe('Backoffice FX Rates Admin', () => {
@@ -301,31 +275,27 @@ test.describe('Backoffice FX Rates Admin', () => {
     await waitForPageStable(page);
   });
 
-  test('should display FX rates stat cards', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Active Currencies')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Auto-Sync Provider')).toBeVisible();
-    await expect(page.locator('main').getByText('Manual Overrides')).toBeVisible();
-    await expect(page.locator('main').getByText('Market Status')).toBeVisible();
+  test('should display FX rates heading', async ({ authPage: page }) => {
+    await expect(page.locator('main').getByRole('heading', { name: 'FX Rates' })).toBeVisible({ timeout: 10000 });
   });
 
-  test('should display action buttons', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Rate History')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Sync All Rates')).toBeVisible();
+  test('should display FX rates stat cards', async ({ authPage: page }) => {
+    await expect(page.locator('main').getByText('Pasangan aktif')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByText('Penyedia sinkron')).toBeVisible();
+    // Stat label is a <strong>; the subtitle also contains the phrase.
+    await expect(page.locator('strong').filter({ hasText: /^Override manual$/ })).toBeVisible();
+    await expect(page.locator('main').getByText('Status pasar')).toBeVisible();
   });
 
   test('should display search input', async ({ authPage: page }) => {
-    await expect(page.getByPlaceholder('Search currency pairs...')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByPlaceholder('Cari pasangan mata uang')).toBeVisible({ timeout: 10000 });
   });
 
   test('should display table headers', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Currency Pair')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main').getByText('Current Rate')).toBeVisible();
-    await expect(page.locator('main').getByText('Spread (%)')).toBeVisible();
-    await expect(page.locator('main').getByText('Sync Mode')).toBeVisible();
-  });
-
-  test('should display market connector status', async ({ authPage: page }) => {
-    await expect(page.locator('main').getByText('Market Connector Status:')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Mata uang' })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Kurs' })).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Spread (%)' })).toBeVisible();
+    await expect(page.locator('main').getByRole('columnheader', { name: 'Mode sinkron' })).toBeVisible();
   });
 });
 

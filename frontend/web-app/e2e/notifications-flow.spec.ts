@@ -12,8 +12,9 @@ test.describe('Notifications Flow', () => {
   });
 
   test('should display notifications page with heading', async ({ authPage: page }) => {
-    await expect(page.getByText('Kotak Masuk')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Kelola notifikasi, promo, dan peringatan keamanan Anda.')).toBeVisible();
+    // Copy: messages/id.json -> notifications.title / notifications.subtitle
+    await expect(page.getByRole('heading', { name: 'Notifikasi' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Tetap tahu tanpa harus membuka semuanya.')).toBeVisible();
   });
 
   test('should display action buttons', async ({ authPage: page }) => {
