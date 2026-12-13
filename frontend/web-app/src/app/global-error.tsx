@@ -47,7 +47,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               className="font-semibold leading-none"
               style={{
                 fontSize: 'clamp(4rem, 12vw, 7rem)',
-                letterSpacing: '-0.06em',
+                letterSpacing: '-0.04em',
                 color: NEGATIVE,
               }}
             >

@@ -246,7 +246,7 @@ export default async function LandingPage() {
                 maxWidth: "15ch",
                 fontSize: "clamp(46px, 6.4vw, 92px)",
                 lineHeight: 0.96,
-                letterSpacing: "-0.055em",
+                letterSpacing: "-0.04em",
                 fontWeight: 600,
                 textWrap: "balance",
               }}

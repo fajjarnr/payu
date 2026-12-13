@@ -51,7 +51,7 @@ export default function NotFoundPage() {
           style={{
             fontSize: 'clamp(4rem, 12vw, 7rem)',
             fontWeight: 600,
-            letterSpacing: '-0.06em',
+            letterSpacing: '-0.04em',
             lineHeight: 1,
             color: isDark ? DARK_BRAND_HOVER : BRAND_HOVER,
           }}

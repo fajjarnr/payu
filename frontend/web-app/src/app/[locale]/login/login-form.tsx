@@ -64,7 +64,7 @@ function LoginForm() {
             level={1}
             style={{
               fontSize: 32,
-              fontWeight: 700,
+              fontWeight: 600,
               letterSpacing: "-0.025em",
               margin: 0,
             }}
