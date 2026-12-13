@@ -1629,6 +1629,31 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             {s["spec"]["name"] for s in subscriptions},
         )
 
+    def test_payu_dev_root_overlay_wires_auth_service_web_client_secret(self) -> None:
+        # The direct-apply path (root payu-dev overlay) must wire the
+        # web client secret into auth-service exactly like the
+        # per-service overlay does (E2E-CLIENTSECRET-001): without it
+        # webClientSecret resolves empty and Keycloak rejects the
+        # authorization-code exchange with 401 (browser login broken,
+        # proven live 2026-12-13 via web-app/auth-service logs).
+        result = self.render("infrastructure/workloads/overlays/payu-dev")
+        self.assertEqual(0, result.returncode, result.stderr)
+        documents = [d for d in yaml.safe_load_all(result.stdout) if isinstance(d, dict)]
+        auth = next(
+            d for d in documents
+            if d.get("kind") == "Deployment" and d["metadata"]["name"] == "auth-service"
+        )
+        env = {
+            entry["name"]: entry
+            for entry in auth["spec"]["template"]["spec"]["containers"][0].get("env", [])
+        }
+        self.assertIn("PAYU_KEYCLOAK_WEB_CLIENT_ID", env)
+        self.assertEqual("payu-web-app", env["PAYU_KEYCLOAK_WEB_CLIENT_ID"]["value"])
+        self.assertIn("PAYU_KEYCLOAK_WEB_CLIENT_SECRET", env)
+        ref = env["PAYU_KEYCLOAK_WEB_CLIENT_SECRET"]["valueFrom"]["secretKeyRef"]
+        self.assertEqual("payu-keycloak-client-secrets", ref["name"])
+        self.assertEqual("payu-web-client-secret", ref["key"])
+
     def test_logging_bundle_contains_no_placeholder_storage(self) -> None:
         root = REPO_ROOT / "infrastructure/platform/observability/logging"
         kustomization = load_documents(root / "kustomization.yaml")[0]

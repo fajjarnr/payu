@@ -273,6 +273,33 @@ patches:
           metadata:
             annotations:
               payu.io/keycloak-client-secret-revision: "2026-08-04"
+  # E2E-CLIENTSECRET-001 (mirror of overlays/payu-dev/auth-service):
+  # web client secret must also be wired on the root direct-apply path.
+  # Without it payu.keycloak.web-client-secret resolves empty in the
+  # container profile and Keycloak rejects the authorization-code
+  # exchange with 401 (browser login broken; proven live 2026-12-13).
+  # Pinned by test_payu_dev_root_overlay_wires_auth_service_web_client_secret.
+  - target:
+      kind: Deployment
+      name: auth-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: auth-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: PAYU_KEYCLOAK_WEB_CLIENT_ID
+                    value: "payu-web-app"
+                  - name: PAYU_KEYCLOAK_WEB_CLIENT_SECRET
+                    valueFrom:
+                      secretKeyRef:
+                        name: payu-keycloak-client-secrets
+                        key: payu-web-client-secret
   - target:
       kind: Deployment
       name: web-app
