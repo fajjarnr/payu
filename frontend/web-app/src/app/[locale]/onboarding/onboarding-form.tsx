@@ -672,6 +672,7 @@ export default function OnboardingForm() {
                     >
                       <Input
                         id="onboarding-fullname"
+                        autoComplete="name"
                         placeholder={t("step2.fullNamePlaceholder")}
                       />
                     </Form.Item>
@@ -689,6 +690,7 @@ export default function OnboardingForm() {
                       <Input
                         id="onboarding-email"
                         type="email"
+                        autoComplete="email"
                         placeholder={t("step2.emailPlaceholder")}
                       />
                     </Form.Item>
@@ -705,6 +707,7 @@ export default function OnboardingForm() {
                     >
                       <Input
                         id="onboarding-username"
+                        autoComplete="username"
                         placeholder={t("step2.usernamePlaceholder")}
                       />
                     </Form.Item>

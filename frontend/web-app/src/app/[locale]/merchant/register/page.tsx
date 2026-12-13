@@ -128,6 +128,7 @@ export default function MerchantRegisterPage() {
             </label>
             <Input
               id="merchant-name"
+              autoComplete="name"
               value={formData.name}
               onChange={(e) => handleChange('name', e.target.value)}
               placeholder={t('namePlaceholder')}
@@ -145,6 +146,7 @@ export default function MerchantRegisterPage() {
             <Input
               id="merchant-email"
               type="email"
+              autoComplete="email"
               value={formData.email}
               onChange={(e) => handleChange('email', e.target.value)}
               placeholder={t('emailPlaceholder')}
@@ -162,6 +164,7 @@ export default function MerchantRegisterPage() {
             <Input
               id="merchant-phone"
               type="tel"
+              autoComplete="tel"
               value={formData.phone}
               onChange={(e) => handleChange('phone', e.target.value)}
               placeholder={t('phonePlaceholder')}

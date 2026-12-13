@@ -193,6 +193,7 @@ export default function SettingsPage() {
             <Input
               id="settings-email"
               type="email"
+              autoComplete="email"
               value={formData.email}
               onChange={(e) => handleInputChange("email", e.target.value)}
               placeholder={t("emailPlaceholder")}
@@ -207,7 +208,8 @@ export default function SettingsPage() {
             </label>
             <Input
               id="settings-phone"
-              type="text"
+              type="tel"
+              autoComplete="tel"
               value={formData.phoneNumber}
               onChange={(e) =>
                 handleInputChange("phoneNumber", e.target.value)

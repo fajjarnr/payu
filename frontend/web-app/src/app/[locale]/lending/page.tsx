@@ -414,7 +414,6 @@ export default function LendingPage() {
                           <Col xs={24} md={12} lg={8} key={offer.id}>
                             <Card
                               data-testid={`loan-product-${i}`}
-                              hoverable
                               style={{ height: "100%", borderRadius: 24 }}
                             >
                               <Flex justify="space-between" align="center">
