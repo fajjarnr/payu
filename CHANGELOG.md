@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Aturan ArchUnit billing untuk entry point scheduler — 2026-12-13)
+
+- **Suite billing-service hijau kembali**: entry point sweep subscription yang direstrukturisasi tenant-scoped kini beranotasi `@Transactional(NOT_SUPPORTED)` (preseden `PaymentService.reconcilePayments`) sehingga aturan `useCasesShouldBeTransactional` terpenuhi tanpa mengembalikan whole-method transaction yang mengikat tenant salah. Deploy menyusul token admin. Lesson L-792.
+
 ### Fixed (Gate IT isolasi RLS lending — 2026-12-13)
 
 - **`LoanRepaymentRlsIsolationTest` kini memakai gate standar fleet** (`disabledWithoutDocker`) alih-alih env `PAYU_DOCKER_AVAILABLE` yang tidak pernah diset CI sehingga test selalu ter-skip diam-diam di pipeline. Test-only. Lesson L-791.

@@ -23,6 +23,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -225,6 +226,7 @@ public class SubscriptionService implements SubscriptionUseCase {
     @CircuitBreaker(name = "billing", fallbackMethod = "processDueSubscriptionsFallback")
     @Retry(name = "billing")
     @SchedulerLock(name = "SubscriptionService_processDueSubscriptions", lockAtLeastFor = "PT1S", lockAtMostFor = "PT5M")@Scheduled(fixedDelayString = "${payu.billing.subscription.charge-interval-ms:300000}")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Integer processDueSubscriptions() {
         LocalDateTime now = LocalDateTime.now();
         // RLS-DECLARED-QUERY-TX-001: scheduler thread has no request tenant;
@@ -311,7 +313,11 @@ public class SubscriptionService implements SubscriptionUseCase {
     @CircuitBreaker(name = "billing", fallbackMethod = "processExpiredTrialsFallback")
     @Retry(name = "billing")
     @SchedulerLock(name = "SubscriptionService_processExpiredTrials", lockAtLeastFor = "PT1S", lockAtMostFor = "PT10M")@Scheduled(fixedDelayString = "${payu.billing.subscription.trial-check-interval-ms:600000}")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Integer processExpiredTrials() {
+        // RLS-DECLARED-QUERY-TX-001: same shape as processDueSubscriptions —
+        // SYSTEM-scoped snapshot read, then per-row template tx under the
+        // owning tenant (no whole-method tx binding 'default').
         LocalDateTime now = LocalDateTime.now();
         String previous = TenantContext.getTenantId();
         boolean previousExplicit = TenantContext.isExplicitlySet();
@@ -550,6 +556,7 @@ public class SubscriptionService implements SubscriptionUseCase {
     /**
      * Entry point to charge a subscription from a subscription.due event.
      */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void processScheduledCharge(UUID subscriptionId) {
         log.info("Processing scheduled charge for subscription: {}", subscriptionId);
         // RLS-DECLARED-QUERY-TX-001: Kafka listener thread has no tenant;

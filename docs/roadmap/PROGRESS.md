@@ -1,5 +1,9 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Suite billing hijau kembali — entry point sweep ditandai NOT_SUPPORTED (2026-12-13)
+
+- **Aturan ArchUnit `useCasesShouldBeTransactional` merah sejak restrukturisasi Option B billing**: tiga entry point scheduler/listener (`processDueSubscriptions`, `processExpiredTrials`, `processScheduledCharge`) sengaja tanpa `@Transactional` whole-method (binding tenant salah) sehingga suite billing gagal pada aturan itu. Perbaikan mengikuti preseden `PaymentService.reconcilePayments`: `@Transactional(propagation = NOT_SUPPORTED)` pada ketiga metode — semantik tak berubah (template tx per-baris di dalam tetap berjalan), intent entry point kini eksplisit. Suite billing penuh hijau 223 run (1 skipped pra-ada); ArchitectureTest lending hijau sebagai guard. Deploy billing-service menyusul token admin. Lesson L-792.
+
 ## Sweep reconcile lending kini tenant-scoped — baris partner ter-retry scheduler (2026-12-13)
 
 - **Cacat keenam sekelas scheduler ditutup di kode**: `reconcileRepayments()` whole-method `@Transactional` mengikat tenant 'default' sehingga baris RECONCILIATION_REQUIRED partner tak terlihat sweep FORCE RLS. Redesain pola billing Option B: snapshot read SYSTEM via adapter readOnly (domain `RepaymentPayment` kini membawa `tenantId`), per-baris template tx di bawah tenant pemilik dengan catch-continue + restore snapshot awalan; PROCESSING orphans ikut terangkat dan `processRepayment` mendapat recheck idempotency pasca-lock (+validasi payload) sehingga retry konkuren tak bisa menerapkan jumlah dua kali. Bukti: unit loan 23/23 + adapter 3/3 + IT baru 1/1 (sweep campuran partner PROCESSING + partner poison + default; tenant tertangkap di dalam mock wallet; failure_reason poison membuktikan commit template). Deploy `lending-service` menyusul token admin, satu antrean dengan snapshot accountId. Lesson L-787.
