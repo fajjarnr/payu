@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BackofficeService, CustomerCaseStatus } from '@/services';
 import { useParams } from 'next/navigation';
-import { Button, Card, Descriptions, Flex, Input, Select, Space, Spin, Typography } from 'antd';
+import { Button, Card, Descriptions, Flex, Input, Select, Space, Typography } from 'antd';
+import { LoadingState } from '@/components/LoadingState';
 
 export default function CustomerCaseDetailPage() {
  const { id } = useParams() as { id: string };
@@ -30,11 +31,16 @@ export default function CustomerCaseDetailPage() {
  });
 
  if (isLoading) {
-  return <Spin data-testid="loading" />;
+  return <LoadingState variant="spinner" />;
  }
 
  if (!customerCase) {
-  return <Typography.Text data-testid="not-found">Case not found</Typography.Text>;
+  return (
+    <Space orientation="vertical" size={16}>
+      <Typography.Text data-testid="not-found">Kasus tidak ditemukan</Typography.Text>
+      <Button href="/backoffice/customers">Kembali ke daftar</Button>
+    </Space>
+  );
  }
 
  return (

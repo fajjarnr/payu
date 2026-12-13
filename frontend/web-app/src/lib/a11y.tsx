@@ -29,8 +29,8 @@ export function SkipLink({
       <a
         href={href}
         className={`
-        sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50
-        focus:px-4 focus:py-2 payu-skiplink focus:rounded-md
+        sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100]
+        focus:px-4 focus:py-3 payu-skiplink focus:rounded-md
         focus:font-medium focus:shadow-lg focus:outline-none
         transition-all duration-200
         ${className}

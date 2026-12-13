@@ -60,6 +60,7 @@ export default function ExchangePage() {
   const accountId = useAuthStore((state) => state.accountId);
   const t = useTranslations("nav");
   const tx = useTranslations("exchange");
+  const tCommon = useTranslations("common");
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
 
   const [form] = Form.useForm<ExchangeRequest>();
@@ -500,12 +501,14 @@ export default function ExchangePage() {
                         </Space>
                       ) : (
                         <div
+                          role="status"
                           style={{
                             display: "flex",
                             justifyContent: "center",
                             padding: "16px 0",
                           }}
                         >
+                          <span className="sr-only">{tCommon("loading")}</span>
                           <Spin />
                         </div>
                       )}
@@ -747,12 +750,14 @@ export default function ExchangePage() {
 
                 {isLoadingConversions ? (
                   <div
+                    role="status"
                     style={{
                       display: "flex",
                       justifyContent: "center",
                       padding: "32px 0",
                     }}
                   >
+                    <span className="sr-only">{tCommon("loading")}</span>
                     <Spin />
                   </div>
                 ) : conversionsError ? (

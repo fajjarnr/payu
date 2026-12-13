@@ -5,7 +5,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BackofficeService, FraudCaseStatus } from '@/services';
 import { useParams } from 'next/navigation';
 import { useRouter } from '@/lib/navigation';
-import { Button, Card, Descriptions, Flex, Input, Space, Spin, Typography } from 'antd';
+import { Button, Card, Descriptions, Flex, Input, Space, Typography } from 'antd';
+import { LoadingState } from '@/components/LoadingState';
 
 export default function FraudCaseDetailPage() {
  const { id } = useParams() as { id: string };
@@ -29,11 +30,16 @@ export default function FraudCaseDetailPage() {
  });
 
  if (isLoading) {
-  return <Spin data-testid="loading" />;
+  return <LoadingState variant="spinner" />;
  }
 
  if (!fraudCase) {
-  return <Typography.Text data-testid="not-found">Case not found</Typography.Text>;
+  return (
+    <Space orientation="vertical" size={16}>
+      <Typography.Text data-testid="not-found">Kasus tidak ditemukan</Typography.Text>
+      <Button href="/backoffice/fraud">Kembali ke daftar</Button>
+    </Space>
+  );
  }
 
  return (

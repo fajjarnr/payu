@@ -2,6 +2,7 @@ import { Link } from "@/lib/navigation";
 import { getTranslations } from "next-intl/server";
 import { Button, Flex } from "antd";
 import { LandingNav } from "@/components/landing/LandingNav";
+import { SkipLink } from "@/lib/a11y";
 import { ConverterCard } from "@/components/landing/ConverterCard";
 import { LandingIcon, type LandingIconName } from "@/components/landing/LandingIcon";
 import { INK_SURFACE, LIME_ACCENT, ON_LIME } from "@/theme/tokens";
@@ -211,9 +212,10 @@ export default async function LandingPage() {
         }
       `}</style>
 
+      <SkipLink href="#main-content" />
       <LandingNav brand={brandMark} />
 
-      <main style={{ flex: 1 }}>
+      <main id="main-content" style={{ flex: 1 }}>
         {/* Hero: display headline, CTA, trust note, converter. */}
         <section style={{ position: "relative", padding: "clamp(32px, 5vw, 72px) 0 clamp(40px, 5vw, 64px)", overflowX: "clip" }}>
           <div

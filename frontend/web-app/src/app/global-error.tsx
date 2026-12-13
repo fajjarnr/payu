@@ -1,5 +1,8 @@
 'use client';
 
+// Global-error replaces the root layout, so it must pull in the app CSS
+// itself or every utility class below (and .payu-focus-ring) is dead code.
+import '@/app/globals.css';
 import { RefreshCw, Mail, Phone } from '@/components/icons';
 import { BRAND, BODY, CANVAS_SOFT, INK, NEGATIVE, lightTokens } from '@/theme/tokens';
 
