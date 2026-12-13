@@ -221,11 +221,21 @@ export default function SecurityPage() {
                     {t("biometricDesc")}
                   </Text>
                 </div>
-                <Switch
-                  checked={hasBiometric}
-                  onChange={handleBiometricToggle}
-                  aria-label={t("biometricSwitchLabel")}
-                />
+                <label
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    paddingBlock: 11,
+                    marginBlock: -11,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Switch
+                    checked={hasBiometric}
+                    onChange={handleBiometricToggle}
+                    aria-label={t("biometricSwitchLabel")}
+                  />
+                </label>
               </div>
 
               <div style={rowStyle}>

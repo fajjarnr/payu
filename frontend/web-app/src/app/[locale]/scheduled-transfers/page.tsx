@@ -365,14 +365,24 @@ export default function ScheduledTransfersPage() {
                             {formatCurrency(transfer.amount, { locale: bcp47Locale })}
                           </Text>
                           {canToggle && (
-                            <Switch
-                              checked={transfer.status === 'ACTIVE'}
-                              loading={pauseTransfer.isPending || resumeTransfer.isPending}
-                              onChange={(checked) => {
-                                void (checked ? handleResume(transfer) : handlePause(transfer));
+                            <label
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                paddingBlock: 11,
+                                marginBlock: -11,
+                                cursor: 'pointer',
                               }}
-                              aria-label={t('switchAria', { name })}
-                            />
+                            >
+                              <Switch
+                                checked={transfer.status === 'ACTIVE'}
+                                loading={pauseTransfer.isPending || resumeTransfer.isPending}
+                                onChange={(checked) => {
+                                  void (checked ? handleResume(transfer) : handlePause(transfer));
+                                }}
+                                aria-label={t('switchAria', { name })}
+                              />
+                            </label>
                           )}
                           {transfer.status === 'ACTIVE' && (
                             <Button

@@ -726,7 +726,8 @@ export default function BillsPage() {
                 extra={
                   <Link
                     href="/transactions"
-                    style={{ fontSize: 13, fontWeight: 600 }}
+                    className="payu-focus-ring"
+                    style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 13, fontWeight: 600 }}
                   >
                     {t("viewAll")}
                   </Link>
