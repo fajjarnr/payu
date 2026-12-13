@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Audit suite fleet — 24 microservice terverifikasi hijau — 2026-12-13)
+
+- **Perburuan test rusak fleet selesai**: suite unit default seluruh 24 microservice dijalankan — semuanya hijau setelah perbaikan billing pada entri sebelumnya (satu-satunya kegagalan). Sampel simulator bi-fast hijau. Cakupan ini unit default, bukan grup integration. Lesson L-793.
+
 ### Fixed (Aturan ArchUnit billing untuk entry point scheduler — 2026-12-13)
 
 - **Suite billing-service hijau kembali**: entry point sweep subscription yang direstrukturisasi tenant-scoped kini beranotasi `@Transactional(NOT_SUPPORTED)` (preseden `PaymentService.reconcilePayments`) sehingga aturan `useCasesShouldBeTransactional` terpenuhi tanpa mengembalikan whole-method transaction yang mengikat tenant salah. Deploy menyusul token admin. Lesson L-792.
