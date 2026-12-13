@@ -219,6 +219,7 @@ class RepaymentScheduleIntegrationTest {
         UUID accountId = UUID.randomUUID();
         when(accountClient.getUserProfile(userId.toString())).thenReturn(user);
         when(accountClient.getAccountIdsByUserId(userId.toString())).thenReturn(List.of(accountId));
+        when(accountClient.resolveAccountId(userId.toString())).thenReturn(accountId);
 
         id.payu.lending.interfaces.dto.TransactionSummaryResponse summary =
                 new id.payu.lending.interfaces.dto.TransactionSummaryResponse(

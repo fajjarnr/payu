@@ -29,6 +29,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 /**
@@ -57,6 +59,9 @@ class LoanAmortizationCalculationTest {
     @Mock
     private LoanEventPublisherPort loanEventPublisherPort;
 
+    @Mock
+    private id.payu.lending.adapter.client.AccountGrpcClient accountGrpcClient;
+
     @InjectMocks
     private LoanManagementService service;
 
@@ -65,6 +70,7 @@ class LoanAmortizationCalculationTest {
     @BeforeEach
     void setUp() {
         loanId = UUID.randomUUID();
+        lenient().when(accountGrpcClient.resolveAccountId(anyString())).thenReturn(UUID.randomUUID());
     }
 
     private Loan buildLoan(BigDecimal principal, BigDecimal interestRate, int tenureMonths,

@@ -57,6 +57,9 @@ class PayLaterIntegrationTest {
     void setUp() {
         jdbcTemplate.update("DELETE FROM paylater_transactions");
         jdbcTemplate.update("DELETE FROM paylater_accounts");
+        // Wallet calls resolve KC subject -> account UUID (LENDING-PAYLATER-IDENTITY-001).
+        org.mockito.Mockito.when(accountClient.resolveAccountId(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(java.util.UUID.fromString("750e8400-e29b-41d4-a716-446655440001"));
     }
 
     @MockitoBean
