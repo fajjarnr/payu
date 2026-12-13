@@ -117,13 +117,18 @@ export async function proxy(request: NextRequest) {
   const scriptSrc = isDev
     ? `'self' 'unsafe-eval' 'unsafe-inline' 'nonce-${nonce}'`
     : `'self' 'nonce-${nonce}'`;
+  // Runtime WS origin (server-side WS_URL env, wss:// only): the browser
+  // refuses WebSocket connections whose origin is absent from connect-src,
+  // even when the ticket is valid. Operator-controlled env, shape-guarded.
+  const wsOriginRaw = process.env.WS_URL?.replace(/\/$/, "");
+  const wsOrigin = wsOriginRaw?.startsWith("wss://") ? wsOriginRaw : "";
   const csp = [
     `default-src 'self'`,
     `script-src ${scriptSrc}`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' blob: data: https://cdn.payu.fajjjar.my.id https://assets.payu.fajjjar.my.id https://payu.fajjjar.my.id https://images.unsplash.com`,
     `font-src 'self'`,
-    `connect-src 'self' https://cdn.payu.fajjjar.my.id https://assets.payu.fajjjar.my.id https://payu.fajjjar.my.id`,
+    `connect-src 'self' https://cdn.payu.fajjjar.my.id https://assets.payu.fajjjar.my.id https://payu.fajjjar.my.id${wsOrigin ? ` ${wsOrigin}` : ""}`,
     `frame-ancestors 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,

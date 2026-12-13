@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test('merchant register page loads and displays correctly', async ({ page }) => {
   await page.goto('/merchant/register');
@@ -74,7 +74,8 @@ test('merchant register public key field', async ({ page }) => {
   await expect(publicKeyInput).toHaveValue(/test-key/);
 });
 
-test('merchant register back to dashboard link', async ({ page, context }) => {
+test('merchant register back to dashboard link', async ({ authPage }) => {
+  const page = authPage;
   await page.goto('/merchant/register');
   await page.waitForLoadState('domcontentloaded');
 

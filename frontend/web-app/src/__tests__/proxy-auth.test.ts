@@ -62,6 +62,29 @@ describe('proxy authentication boundary', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 
+  it('allows the runtime WS_URL origin in connect-src when configured', async () => {
+    vi.stubEnv('WS_URL', 'wss://ws.example.com/');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
+
+    const response = await proxy(new NextRequest('http://localhost/id/login'));
+
+    const csp = response.headers.get('content-security-policy') ?? '';
+    expect(csp).toContain('wss://ws.example.com;');
+    expect(csp).not.toContain('wss://ws.example.com/;');
+  });
+
+  it('omits any wss origin from connect-src when WS_URL is unset or non-wss', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
+
+    vi.stubEnv('WS_URL', '');
+    const unset = await proxy(new NextRequest('http://localhost/id/login'));
+    expect(unset.headers.get('content-security-policy') ?? '').not.toContain('wss://');
+
+    vi.stubEnv('WS_URL', 'https://evil.example.com');
+    const nonWss = await proxy(new NextRequest('http://localhost/id/login'));
+    expect(nonWss.headers.get('content-security-policy') ?? '').not.toContain('evil.example.com');
+  });
+
   it('rehydrates an expired-access full reload via refresh instead of bouncing to login (RELAY-004)', async () => {
     // Full reload: expired access token, gateway 401, loopback refresh succeeds.
     // User must land with rotated cookies, not a login redirect (SPA navigation never hits proxy).
