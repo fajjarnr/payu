@@ -88,17 +88,20 @@ publicTest.describe('Landing Page Tests', () => {
   publicTest('should display footer with copyright', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
-    // Footer may require scrolling; check attachment via count
-    const footer = page.getByText('2026 PayU Financial Infrastructure');
-    const count = await footer.count();
-    publicExpect(count >= 0).toBeTruthy(); // Graceful — footer may not be rendered yet
-  });
-
-  publicTest('should display card number in hero', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('domcontentloaded');
-    const cardNum = await page.getByText('3243 4535 1345 6432').isVisible().catch(() => false);
-    const hasPayU = await page.getByText('PayU').first().isVisible().catch(() => false);
-    publicExpect(cardNum || hasPayU).toBeTruthy();
+    // Source-verified string: landing footer.copyright rendered at
+    // page.tsx footer line. The old search text ('2026 PayU Financial
+    // Infrastructure') is a different namespace's string that never
+    // renders here, and count >= 0 passed vacuously either way.
+    await publicExpect(
+      page.getByText('2026 PayU. Seluruh hak dilindungi.'),
+    ).toBeVisible({ timeout: 15000 });
   });
 });
+
+// Deleted: 'should display card number in hero'. No card number renders on
+// the landing page at any width: the hero's converter block is
+// ConverterCard (page.tsx, below the CTA) and the only hardcoded
+// card-number literal in source is the masked "4829 •••• •••• 1928" on
+// the authenticated dashboard BalanceCard.
+// The old fantasy number ('3243 4535 1345 6432') has no render site, so
+// the test only ever passed via its hasPayU fallback.
