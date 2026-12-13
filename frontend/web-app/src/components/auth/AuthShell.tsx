@@ -177,7 +177,6 @@ export default function AuthShell({
                   rendered before the form heading in DOM, so it must not
                   be a heading element (A11Y-AUTHSHELL-HEADING-001). */}
               <Text
-                strong
                 style={{
                   display: "block",
                   fontSize: "clamp(1.9rem, 3.4vw, 3rem)",

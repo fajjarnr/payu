@@ -11,21 +11,27 @@ test.describe('Analytics Page Flow', () => {
     await waitForPageStable(page);
   });
 
+  // Copy: messages/id.json -> analytics.title / analytics.subtitle
   test('should display analytics page with heading', async ({ authPage: page }) => {
-    await expect(page.getByText('Intelijen Keuangan')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Wawasan mendalam tentang kebiasaan pengeluaran dan pertumbuhan kekayaan Anda.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Analitik' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Pahami ke mana uang Anda pergi.')).toBeVisible();
   });
 
+  // Stat card labels: analytics.totalExpenses/totalIncome/savingsRatio/
+  // transactionsLabel (exact: 'Pengeluaran' alone is a substring of the
+  // categories heading).
   test('should display income and expense stats', async ({ authPage: page }) => {
-    await expect(page.getByText('Total Pemasukan')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Total Pengeluaran')).toBeVisible();
-    await expect(page.getByText('Tabungan Bulanan')).toBeVisible();
-    await expect(page.getByText('ROI Investasi')).toBeVisible();
+    await expect(page.getByText('Pengeluaran', { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Pemasukan', { exact: true })).toBeVisible();
+    await expect(page.getByText('Rasio tabungan', { exact: true })).toBeVisible();
+    // 'Transaksi' also heads the merchant table column; the stat-card
+    // label is the <strong> element.
+    await expect(page.locator('strong').filter({ hasText: /^Transaksi$/ })).toBeVisible();
   });
 
   test('should display spending trajectory chart section', async ({ authPage: page }) => {
-    await expect(page.getByText('Trajektori Pengeluaran')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Analisis arus kas harian periode ini')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tren pengeluaran' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Rata-rata harian 30 hari terakhir')).toBeVisible();
   });
 
   test('should display chart legends', async ({ authPage: page }) => {
@@ -34,7 +40,7 @@ test.describe('Analytics Page Flow', () => {
   });
 
   test('should display spending breakdown section', async ({ authPage: page }) => {
-    await expect(page.getByText('Rincian Pengeluaran')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Kategori', exact: true })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Total Keluar')).toBeVisible();
   });
 
@@ -44,12 +50,14 @@ test.describe('Analytics Page Flow', () => {
     expect(isLive || isOffline).toBeTruthy();
   });
 
-  test('should display AI savings suggestion', async ({ authPage: page }) => {
-    await expect(page.getByText('Siap untuk menabung otomatis?')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Terapkan Optimasi')).toBeVisible();
+  // The former AI savings-suggestion section is not rendered by the
+  // current analytics page; the insight sentence is its successor.
+  test('should display spending insight', async ({ authPage: page }) => {
+    await expect(page.getByText(/dibanding periode sebelumnya/)).toBeVisible({ timeout: 10000 });
   });
 
-  test('should display date selector', async ({ authPage: page }) => {
-    await expect(page.getByText('Januari 2026')).toBeVisible({ timeout: 10000 });
+  test('should display spending range selector', async ({ authPage: page }) => {
+    await expect(page.getByText('30 hari', { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Minggu', { exact: true })).toBeVisible();
   });
 });

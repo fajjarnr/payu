@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import logger from "@/lib/logger";
 import { issueWsTicket } from "@/lib/ws-ticket";
+import { normalizeWsUrl } from "@/lib/ws-url";
 
 /**
  * BFF WebSocket ticket route (WEB-OS-008).
@@ -48,6 +49,6 @@ export async function POST() {
   const ticket = issueWsTicket(secret, accountId, sub);
   logger.info({ action: "ws-ticket", accountId }, "WebSocket ticket issued");
 
-  const wsUrl = process.env.WS_URL?.replace(/\/$/, "");
+  const wsUrl = normalizeWsUrl(process.env.WS_URL);
   return NextResponse.json({ ticket, accountId, ...(wsUrl ? { wsUrl } : {}) });
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import { locales, defaultLocale } from './i18n/config';
 import { edgeLogger } from './lib/edge-logger';
+import { normalizeWsUrl } from './lib/ws-url';
 
 function safeRandomUUID(): string {
   try {
@@ -120,8 +121,7 @@ export async function proxy(request: NextRequest) {
   // Runtime WS origin (server-side WS_URL env, wss:// only): the browser
   // refuses WebSocket connections whose origin is absent from connect-src,
   // even when the ticket is valid. Operator-controlled env, shape-guarded.
-  const wsOriginRaw = process.env.WS_URL?.replace(/\/$/, "");
-  const wsOrigin = wsOriginRaw?.startsWith("wss://") ? wsOriginRaw : "";
+  const wsOrigin = normalizeWsUrl(process.env.WS_URL) ?? "";
   const csp = [
     `default-src 'self'`,
     `script-src ${scriptSrc}`,

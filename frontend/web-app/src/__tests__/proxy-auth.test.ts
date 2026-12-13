@@ -85,6 +85,36 @@ describe('proxy authentication boundary', () => {
     expect(nonWss.headers.get('content-security-policy') ?? '').not.toContain('evil.example.com');
   });
 
+  it('trims all trailing slashes from WS_URL in connect-src', async () => {
+    vi.stubEnv('WS_URL', 'wss://ws.example.com//');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
+
+    const response = await proxy(new NextRequest('http://localhost/id/login'));
+
+    const csp = response.headers.get('content-security-policy') ?? '';
+    expect(csp).toContain('wss://ws.example.com;');
+    expect(csp).not.toContain('wss://ws.example.com/;');
+  });
+
+  it('omits malformed WS_URL values from connect-src', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
+
+    for (const bad of ['wss://*', 'wss://ws.example.com evil.com', 'wss://ws.example.com/ws']) {
+      vi.stubEnv('WS_URL', bad);
+      const response = await proxy(new NextRequest('http://localhost/id/login'));
+      expect(response.headers.get('content-security-policy') ?? '').not.toContain('wss://');
+    }
+  });
+
+  it('allows an explicit port in the WS_URL origin', async () => {
+    vi.stubEnv('WS_URL', 'wss://ws.example.com:8443//');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
+
+    const response = await proxy(new NextRequest('http://localhost/id/login'));
+
+    expect(response.headers.get('content-security-policy') ?? '').toContain('wss://ws.example.com:8443;');
+  });
+
   it('rehydrates an expired-access full reload via refresh instead of bouncing to login (RELAY-004)', async () => {
     // Full reload: expired access token, gateway 401, loopback refresh succeeds.
     // User must land with rotated cookies, not a login redirect (SPA navigation never hits proxy).
