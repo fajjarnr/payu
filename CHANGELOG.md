@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Verifikasi SDK TypeScript dan gerbang blackbox — 2026-12-13)
+
+- **SDK TypeScript hijau 3/3** (jest setelah npm ci) dan **suite blackbox terverifikasi skip bersih** tanpa gateway lewat gerbang fixture-nya — seluruh permukaan test lokal kini ter-cover. Lesson L-798.
+
 ### Fixed (Verifikasi IT RLS fleet — 2026-12-13)
 
 - **Seluruh 15 kelas IT FORCE RLS terverifikasi hijau** pada run grup integration eksplisit (wallet, billing, lending, support, security-starter, transaction, partner) — nol kegagalan, nol perubahan kode. Lesson L-797.
