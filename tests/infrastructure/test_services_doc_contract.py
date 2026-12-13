@@ -280,6 +280,64 @@ class ServicesDocContractTest(unittest.TestCase):
                                  p.read_text(encoding="utf-8", errors="ignore"), re.IGNORECASE)]
         self.assertEqual([], fee_hits)
 
+    def _service_section(self, heading, next_heading):
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        start = text.index(heading)
+        return text[start:text.index(next_heading, start)]
+
+    def test_compliance_kafka_mechanism_matches_code(self):
+        # compliance carries Kafka client configuration only; no listener or
+        # template use exists in src/main (health proves intent).
+        span = self._service_section("#### 5. compliance-service", "#### 6.")
+        self.assertIn("NOT_CONFIGURED", span)
+        self.assertIn("spring-kafka", span)
+        yml = (REPO_ROOT / "backend" / "compliance-service" / "src" / "main"
+               / "resources" / "application.yml").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("MdcKafkaProducerInterceptor", yml)
+        self.assertIn("MdcKafkaConsumerInterceptor", yml)
+        main = (REPO_ROOT / "backend" / "compliance-service" / "src" / "main" / "java")
+        hits = [str(p.relative_to(REPO_ROOT)) for p in main.rglob("*.java")
+                if re.search(r"KafkaListener|KafkaTemplate|ConsumerRecord",
+                             p.read_text(encoding="utf-8", errors="ignore"))]
+        self.assertEqual([], hits)
+        health = next(main.rglob("HealthController.java"))
+        self.assertIn("NOT_CONFIGURED",
+                      health.read_text(encoding="utf-8", errors="ignore"))
+
+    def test_cms_content_types_match_allowable_values(self):
+        # CMS content types are BANNER/PROMO/ALERT/POPUP; there is no
+        # notification content type.
+        span = self._service_section("#### 15. cms-service", "#### 16.")
+        self.assertNotIn("In-app notification content", span)
+        self.assertIn("ALERT", span)
+        request = next((REPO_ROOT / "backend" / "cms-service" / "src" / "main").rglob("ContentRequest.java"))
+        body = request.read_text(encoding="utf-8", errors="ignore")
+        self.assertIn('allowableValues = {"BANNER", "PROMO", "ALERT", "POPUP"}', body)
+        for content_type in ("BANNER", "PROMO", "ALERT", "POPUP"):
+            self.assertIn(content_type, span)
+            self.assertIn(content_type, body)
+
+    def test_analytics_recommendations_are_rule_based(self):
+        # Recommendations come from threshold rules; ML libraries are
+        # declared in requirements but never imported in src/app.
+        span = self._service_section("#### 18. analytics-service", "#### 19.")
+        self.assertNotIn("ML Recommendations", span)
+        self.assertIn("Rule-based", span)
+        self.assertIn("requirements.txt", span)
+        requirements = (REPO_ROOT / "backend" / "analytics-service"
+                        / "requirements.txt").read_text(encoding="utf-8", errors="ignore")
+        for declared in ("scikit-learn", "pandas", "torch"):
+            self.assertIn(declared, requirements)
+        app = REPO_ROOT / "backend" / "analytics-service" / "src" / "app"
+        imports = [str(p.relative_to(REPO_ROOT)) for p in app.rglob("*.py")
+                   if re.search(r"sklearn|torch|pandas",
+                                p.read_text(encoding="utf-8", errors="ignore"))]
+        self.assertEqual([], imports)
+        engine = next(app.rglob("recommendation_engine.py"))
+        body = engine.read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("> 20", body)
+        self.assertIn("> 30", body)
+
     def test_commands_block_has_no_phantom_tooling(self):
         # Loop 195: the Test Commands block instructed ./mvnw (no mvnw
         # anywhere in backend/; system mvn is the build) and

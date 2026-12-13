@@ -147,7 +147,7 @@
 #### 5. compliance-service (Port 8080)
 
 - ✅ Regulatory Compliance & Audit
-- ✅ Kafka integration
+- ✅ Kafka client configured (`spring-kafka`; producer/consumer MDC interceptors in `application.yml`); no `@KafkaListener`/`KafkaTemplate` use in `src/main/java` — health reports `NOT_CONFIGURED` when no listener containers exist
 - ✅ PostgreSQL database
 - ✅ Spring Boot 4.1.0
 
@@ -237,7 +237,7 @@
 
 - ✅ Content Management for Mobile/Web
 - ✅ Dynamic Banners and Promos
-- ✅ In-app notification content
+- ✅ ALERT/POPUP content types alongside banners and promos (`BANNER`/`PROMO`/`ALERT`/`POPUP`)
 - ✅ Spring Boot 4.1.0
 - ✅ `cms-service:1.18.74` (base pin)
 
@@ -273,7 +273,7 @@
 - ✅ User Metrics: total transactions, amount, average, account age
 - ✅ Spending Insights: trends, categories, MoM change
 - ✅ Cash Flow Analysis: income vs expenses
-- ✅ ML Recommendations: savings, budget alerts, trends
+- ✅ Rule-based recommendations (RecommendationEngine thresholds: savings, budget alerts, trends); sklearn/torch declared in `requirements.txt` but unused in `src/app`
 - ✅ E2E Tests (complete user journey)
 - ✅ Unit Tests (recommendation engine, analytics service)
 - ✅ UBI9 Dockerfile (multi-stage)
