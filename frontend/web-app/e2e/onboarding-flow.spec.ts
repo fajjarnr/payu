@@ -86,21 +86,23 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
 
   test('should display KYC upload page', async ({ page }) => {
     await expect(page).toHaveTitle(/PayU/);
-    await expect(page.getByText('Unggah e-KTP')).toBeVisible();
+    // auth.onboarding.step1.title renders as the step heading; the old
+    // 'Unggah e-KTP' probe string renders nowhere.
+    await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible({ timeout: 15000 });
   });
 
   test('should have KTP upload area', async ({ page }) => {
-    const uploadArea = page.locator('.border-2.border-dashed');
-    await expect(uploadArea).toBeVisible();
+    // Dropzone is a role=button div labelled by step1.clickToUpload;
+    // the old '.border-2.border-dashed' class hook matches nothing.
+    await expect(page.getByRole('button', { name: 'Ambil foto KTP' })).toBeVisible({ timeout: 15000 });
   });
 
-  test('should have camera icon in upload area', async ({ page }) => {
-    const cameraIcon = page.locator('.border-2.border-dashed .text-primary').first();
-    await expect(cameraIcon).toBeVisible();
-  });
+  // Deleted: 'should have camera icon in upload area'. The camera glyph
+  // inside the dropzone is aria-hidden decorative (onboarding-form.tsx);
+  // the dropzone button assertion above covers the control itself.
 
   test('should have upload instruction text', async ({ page }) => {
-    await expect(page.getByText('Klik untuk ambil foto')).toBeVisible();
+    await expect(page.getByText('Ambil foto KTP')).toBeVisible({ timeout: 15000 });
   });
 
   test('should have format instruction text', async ({ page }) => {
@@ -108,15 +110,18 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
   });
 
   test('should have start verification button', async ({ page }) => {
+    // Hydration gate before setInputFiles (money-journey pattern):
+    // otherwise the change event no-ops and Lanjut stays disabled.
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
       name: 'ktp.png',
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    const button = page.locator('button:has-text("Lanjut verifikasi")');
+    const button = page.getByRole('button', { name: /Lanjut verifikasi/ });
     await expect(button).toBeVisible();
-    await expect(button).toBeEnabled();
+    await expect(button).toBeEnabled({ timeout: 15000 });
   });
 
   test('should have back button to login', async ({ page }) => {
@@ -126,12 +131,17 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
 
   test('should navigate to login when clicking back', async ({ page }) => {
     await page.click('a:has-text("Kembali")');
-    await expect(page).toHaveURL(/\/?$/);
+    await expect(page).toHaveURL(/\/login$/);
   });
 
   test('should display branding panel', async ({ page }) => {
-    await expect(page.getByText('Verifikasi Identitas Digital')).toBeVisible();
-    await expect(page.getByText(/Bergabung dengan 2 Juta\+ pengguna/)).toBeVisible();
+    // Brand panel is payu-lg-only (hidden below lg); pin desktop width.
+    // Copy is auth.onboarding.branding.quote/desc — the old probes
+    // ('Verifikasi Identitas Digital', 'Bergabung dengan 2 Juta+
+    // pengguna') render nowhere.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(page.getByRole('heading', { name: 'Rekening dalam lima menit.' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Verifikasi identitas sekali, nikmati seluruh layanan PayU.')).toBeVisible({ timeout: 15000 });
   });
 
   test('should display 3-step progress tracker', async ({ page }) => {
