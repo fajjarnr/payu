@@ -52,11 +52,15 @@ def auth_token():
         "client_secret": TEST_CLIENT_SECRET
     }
 
-    response = requests.post(
-        f"{KEYCLOAK_URL}/realms/payu/protocol/openid-connect/token",
-        data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
-    )
+    try:
+        response = requests.post(
+            f"{KEYCLOAK_URL}/realms/payu/protocol/openid-connect/token",
+            data=payload,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            timeout=5,
+        )
+    except (requests.ConnectionError, requests.Timeout) as exc:
+        pytest.skip(f"Keycloak unreachable at {KEYCLOAK_URL}: {exc}")
     assert response.status_code == 200, f"Token request failed: {response.text}"
 
     data = response.json()

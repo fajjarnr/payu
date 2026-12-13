@@ -19,13 +19,6 @@ SERVICES = {
     "statement": "http://localhost:8015",
 }
 
-# Test credentials (Keycloak-based)
-TEST_CREDENTIALS = {
-    "username": "customer1",
-    "password": "P@ssw0rd123",
-}
-
-
 def pytest_configure(config):
     """Configure pytest markers"""
     config.addinivalue_line(
@@ -46,9 +39,15 @@ def pytest_configure(config):
     )
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="session", autouse=True)
 def check_services_running():
-    """Verify all required services are running"""
+    """Gate the suite on the local stack being up.
+
+    Autouse so fixtureless tests are gated too. Without the stack the
+    suite SKIPS (mirrors tests/e2e_blackbox) instead of failing every
+    test — a missing local stack is an environment condition, not a
+    regression signal.
+    """
     failed_services = []
 
     for service_name, service_url in SERVICES.items():
@@ -63,43 +62,16 @@ def check_services_running():
             failed_services.append(service_name)
 
     if failed_services:
-        pytest.fail(
+        pytest.skip(
             f"Required services not running: {', '.join(failed_services)}\n"
             f"Start services with: podman compose -f infrastructure/local/podman/podman-compose.yml up -d"
         )
 
 
-@pytest.fixture
-def auth_token(check_services_running) -> str:
-    """
-    Get authentication token for tests via Keycloak
-    Caches token for session duration
-    """
-    # Login via Keycloak token endpoint
-    payload = {
-        "grant_type": "password",
-        "client_id": "payu-backend",
-        "username": TEST_CREDENTIALS["username"],
-        "password": TEST_CREDENTIALS["password"]
-    }
-
-    response = requests.post(
-        f"{KEYCLOAK_URL}/realms/payu/protocol/openid-connect/token",
-        data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
-    )
-
-    if response.status_code != 200:
-        pytest.skip(f"Authentication failed: {response.text}")
-
-    data = response.json()
-    return data.get("access_token")
-
-
-@pytest.fixture
-def authenticated_headers(auth_token) -> dict:
-    """Returns headers with authentication token"""
-    return {"Authorization": f"Bearer {auth_token}"}
+# NOTE: the auth_token fixture lives in test_financial_flows.py (local
+# definition shadows any conftest one; password grant was removed by
+# LOGIN-003, so the dead conftest fixtures were deleted with the gating
+# conversion — nothing here referenced them).
 
 
 def pytest_collection_modifyitems(items):
