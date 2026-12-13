@@ -2,22 +2,31 @@ package id.payu.wallet.adapter.messaging;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.wallet.domain.port.in.WalletUseCase;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Map;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class WalletEventConsumer {
 
     private final WalletUseCase walletUseCase;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate txTemplate;
+
+    public WalletEventConsumer(WalletUseCase walletUseCase, ObjectMapper objectMapper,
+                               PlatformTransactionManager transactionManager) {
+        this.walletUseCase = walletUseCase;
+        this.objectMapper = objectMapper;
+        this.txTemplate = new TransactionTemplate(transactionManager);
+    }
 
     @KafkaListener(
             topics = "payu.account.user-created.v1",
@@ -43,7 +52,30 @@ public class WalletEventConsumer {
                 return;
             }
 
-            walletUseCase.createWallet(accountId);
+            // Tenant propagation (GRPC-TENANT-PROPAGATION-001 Defect B):
+            // bind the publisher-stamped tenant for wallet creation;
+            // absent/SYSTEM values fall back to today's unset behavior.
+            Object tenantObj = payload.get("tenantId");
+            String tenantId = tenantObj != null ? tenantObj.toString().trim() : null;
+            if (tenantId != null && !tenantId.isBlank() && !"SYSTEM".equals(tenantId)) {
+                String previous = TenantContext.getTenantId();
+                boolean previousExplicit = TenantContext.isExplicitlySet();
+                TenantContext.setTenantId(tenantId);
+                try {
+                    txTemplate.executeWithoutResult(status -> walletUseCase.createWallet(accountId));
+                } finally {
+                    if (previousExplicit) {
+                        TenantContext.setTenantId(previous);
+                    } else {
+                        TenantContext.clear();
+                    }
+                }
+            } else {
+                if ("SYSTEM".equals(tenantId)) {
+                    log.warn("Ignoring SYSTEM tenantId in user-created payload for accountId: {}", accountId);
+                }
+                walletUseCase.createWallet(accountId);
+            }
             log.info("Processed user.created event for accountId: {}", accountId);
 
         } catch (Exception e) {

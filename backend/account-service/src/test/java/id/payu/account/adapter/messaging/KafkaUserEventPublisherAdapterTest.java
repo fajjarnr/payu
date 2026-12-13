@@ -49,7 +49,7 @@ class KafkaUserEventPublisherAdapterTest {
                 org.mockito.ArgumentMatchers.eq("payu.account.user-created.v1"));
 
         Map<String, Object> payload = payloadCaptor.getValue();
-        assertThat(payload).containsKeys("userId", "externalId", "createdAt");
+        assertThat(payload).containsKeys("userId", "externalId", "createdAt", "tenantId");
         assertThat(payload).doesNotContainKeys("email", "fullName", "phoneNumber", "username", "nik");
         assertThat(payload.get("externalId")).isEqualTo("iam-external-id");
     }

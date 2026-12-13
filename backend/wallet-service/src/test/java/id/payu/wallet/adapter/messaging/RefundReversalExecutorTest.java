@@ -2,6 +2,11 @@ package id.payu.wallet.adapter.messaging;
 
 import id.payu.wallet.domain.model.RefundReversalStatus;
 import id.payu.wallet.domain.port.in.WalletUseCase;
+import id.payu.wallet.domain.port.out.WalletPersistencePort;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
 import id.payu.wallet.adapter.persistence.entity.RefundReversalExecutionEntity;
 import id.payu.wallet.adapter.persistence.repository.RefundReversalExecutionRepository;
 import id.payu.wallet.interfaces.dto.RefundRequestedEvent;
@@ -32,10 +37,43 @@ class RefundReversalExecutorTest {
     private WalletUseCase walletUseCase;
     @Mock
     private RefundEventSignatureVerifier signatureVerifier;
+    @Mock
+    private WalletPersistencePort walletPersistencePort;
+
+    // No-op manager: TransactionTemplate executes callbacks directly
+    // (repositories are mocks here; a Mockito mock returns null tx status).
+    private static final PlatformTransactionManager NOOP_TX_MANAGER = new AbstractPlatformTransactionManager() {
+        @Override
+        protected Object doGetTransaction() {
+            return new Object();
+        }
+
+        @Override
+        protected boolean isExistingTransaction(Object transaction) {
+            return false;
+        }
+
+        @Override
+        protected void doBegin(Object transaction, TransactionDefinition definition) {
+        }
+
+        @Override
+        protected void doCommit(DefaultTransactionStatus status) {
+        }
+
+        @Override
+        protected void doRollback(DefaultTransactionStatus status) {
+        }
+    };
+
+    private RefundReversalExecutor newExecutor() {
+        return new RefundReversalExecutor(executionRepository, walletUseCase, signatureVerifier,
+                walletPersistencePort, NOOP_TX_MANAGER);
+    }
 
     @Test
     void execute_shouldPersistCompletedReversalAfterWalletTransfer() {
-        RefundReversalExecutor executor = new RefundReversalExecutor(executionRepository, walletUseCase, signatureVerifier);
+        RefundReversalExecutor executor = newExecutor();
         when(executionRepository.findByRefundId(REFUND_ID)).thenReturn(Optional.empty());
         when(executionRepository.saveAndFlush(any(RefundReversalExecutionEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -53,7 +91,7 @@ class RefundReversalExecutorTest {
 
     @Test
     void execute_replayAfterCompletion_doesNotReverseMoneyAgain() {
-        RefundReversalExecutor executor = new RefundReversalExecutor(executionRepository, walletUseCase, signatureVerifier);
+        RefundReversalExecutor executor = newExecutor();
         RefundReversalExecutionEntity completed = new RefundReversalExecutionEntity();
         completed.setRefundId(REFUND_ID);
         completed.setTransactionId(TRANSACTION_ID);
@@ -71,7 +109,7 @@ class RefundReversalExecutorTest {
 
     @Test
     void execute_invalidEvent_marksReconciliationRequired() {
-        RefundReversalExecutor executor = new RefundReversalExecutor(executionRepository, walletUseCase, signatureVerifier);
+        RefundReversalExecutor executor = newExecutor();
         when(executionRepository.findByRefundId(REFUND_ID)).thenReturn(Optional.empty());
         when(executionRepository.saveAndFlush(any(RefundReversalExecutionEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -89,7 +127,7 @@ class RefundReversalExecutorTest {
     }
     @Test
     void execute_forgedSignature_marksReconciliationRequiredWithoutMoneyMove() {
-        RefundReversalExecutor executor = new RefundReversalExecutor(executionRepository, walletUseCase, signatureVerifier);
+        RefundReversalExecutor executor = newExecutor();
         when(executionRepository.findByRefundId(REFUND_ID)).thenReturn(Optional.empty());
         when(executionRepository.saveAndFlush(any(RefundReversalExecutionEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));

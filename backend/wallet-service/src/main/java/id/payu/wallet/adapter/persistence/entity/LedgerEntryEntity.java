@@ -1,6 +1,7 @@
 package id.payu.wallet.adapter.persistence.entity;
 
 import jakarta.persistence.*;
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.wallet.domain.model.EntryType;
 import org.springframework.data.domain.Persistable;
 
@@ -60,6 +61,14 @@ public class LedgerEntryEntity implements Persistable<UUID> {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    // Null until stamped at save time: WalletPersistenceAdapter stamps
+    // the caller's tenant, and @PrePersist below is the backstop for
+    // paths that persist without the adapter (journal posting). The DB
+    // column (V4) is NOT NULL DEFAULT 'default', but JPA inserts the
+    // mapped value explicitly — an unstamped null would violate it.
+    @Column(name = "tenant_id", nullable = false)
+    private String tenantId;
     @Version
     private Long version;
 
@@ -97,6 +106,9 @@ public class LedgerEntryEntity implements Persistable<UUID> {
 
     @PrePersist
     protected void onCreate() {
+        if (tenantId == null || tenantId.isBlank()) {
+            tenantId = TenantContext.getTenantId();
+        }
         createdAt = LocalDateTime.now();
         if (referenceId == null && referenceType == null) {
             referenceId = "INTERNAL";
@@ -179,6 +191,14 @@ public class LedgerEntryEntity implements Persistable<UUID> {
 
     public void setBalanceAfter(BigDecimal balanceAfter) {
         this.balanceAfter = balanceAfter;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
     }
 
     public String getReferenceType() {

@@ -120,8 +120,21 @@ public class WalletPersistenceAdapter implements WalletPersistencePort {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<String> findTenantIdByAccountId(String accountId) {
+        return walletRepository.findByAccountId(accountId).map(WalletEntity::getTenantId);
+    }
+
+    @Override
     public LedgerEntry saveLedgerEntry(LedgerEntry entry) {
-        LedgerEntryEntity savedEntity = ledgerEntryRepository.save(ledgerEntryMapper.toEntity(entry));
+        LedgerEntryEntity entity = ledgerEntryMapper.toEntity(entry);
+        // Ledger rows are FORCE-RLS scoped: stamp the caller's tenant
+        // (mirrors wallet save) or partner inserts violate WITH CHECK
+        // against the DB default 'default'.
+        if (entity.getTenantId() == null || entity.getTenantId().isBlank()) {
+            entity.setTenantId(TenantContext.getTenantId());
+        }
+        LedgerEntryEntity savedEntity = ledgerEntryRepository.save(entity);
         return ledgerEntryMapper.toDomain(savedEntity);
     }
 

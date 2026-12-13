@@ -19,6 +19,9 @@ public interface WalletPersistencePort {
     
     Optional<Wallet> findByAccountId(String accountId);
 
+    /** Tenant of the wallet for an account, at entity level (domain Wallet carries no tenant). */
+    Optional<String> findTenantIdByAccountId(String accountId);
+
     /**
      * Find wallet by account ID with pessimistic write lock.
      * Must be called within an active transaction.

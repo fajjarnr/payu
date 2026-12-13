@@ -1,5 +1,6 @@
 package id.payu.account.adapter.messaging;
 
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.account.domain.port.out.UserEventPublisherPort;
 import id.payu.account.interfaces.dto.UserCreatedEvent;
 import id.payu.outbox.service.OutboxService;
@@ -53,10 +54,13 @@ public class KafkaUserEventPublisherAdapter implements UserEventPublisherPort {
     }
 
     private Map<String, Object> buildPayload(UserCreatedEvent event) {
-        return Map.of(
-                "userId", event.userId().toString(),
-                "externalId", event.externalId() != null ? event.externalId() : "",
-                "createdAt", event.createdAt() != null ? event.createdAt().toString() : ""
-        );
+        Map<String, Object> payload = new java.util.HashMap<>();
+        payload.put("userId", event.userId().toString());
+        payload.put("externalId", event.externalId() != null ? event.externalId() : "");
+        payload.put("createdAt", event.createdAt() != null ? event.createdAt().toString() : "");
+        // Tenant propagation (wallet consumer binds it): the caller's
+        // tenant at publish time; 'default' when unset (never null).
+        payload.put("tenantId", TenantContext.getTenantId());
+        return payload;
     }
 }
