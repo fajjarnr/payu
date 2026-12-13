@@ -62,13 +62,16 @@ publicTest.describe('Landing Page Tests', () => {
   });
 
   publicTest('should display navigation bar', async ({ page }) => {
+    // Section links live in .payu-landing-links (display:none below 861px)
+    // and CTAs in .payu-landing-ctas (below 640px) per the LandingNav style
+    // block; pin desktop width rather than weakening the assertion for the
+    // Mobile Chrome project. 'Tentang' from the old probe set is not a
+    // landing nav label (landing.nav has no about key).
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
-    await publicExpect(page.getByText('PayU').first()).toBeVisible({ timeout: 10000 });
-    const hasFitur = await page.getByText('Fitur').isVisible().catch(() => false);
-    const hasTentang = await page.getByText('Tentang').isVisible().catch(() => false);
-    const hasMasuk = await page.getByText('Masuk').isVisible().catch(() => false);
-    publicExpect(hasFitur || hasMasuk || hasTentang).toBeTruthy();
+    await publicExpect(page.getByRole('link', { name: 'Fitur', exact: true })).toBeVisible({ timeout: 15000 });
+    await publicExpect(page.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible({ timeout: 15000 });
   });
 
   publicTest('should display CTA button to onboarding', async ({ page }) => {
