@@ -142,7 +142,8 @@ export default function QuickActions({
             <Link
               href="/transactions"
               data-testid="quick-actions-view-all"
-              style={{ fontSize: 13, fontWeight: 600 }}
+              className="payu-focus-ring"
+              style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 13, fontWeight: 600 }}
             >
               {t("viewAll")}
             </Link>

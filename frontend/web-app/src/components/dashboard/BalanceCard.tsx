@@ -123,7 +123,7 @@ export default function BalanceCard({
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  minHeight: 36,
+                  minHeight: 44,
                   padding: "0 14px",
                   borderRadius: 9999,
                   background: LIME_ACCENT,
@@ -139,7 +139,7 @@ export default function BalanceCard({
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  minHeight: 36,
+                  minHeight: 44,
                   padding: "0 14px",
                   borderRadius: 9999,
                   border: "1px solid rgba(232, 235, 230, 0.35)",
@@ -155,7 +155,7 @@ export default function BalanceCard({
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  minHeight: 36,
+                  minHeight: 44,
                   padding: "0 14px",
                   borderRadius: 9999,
                   border: "1px solid rgba(232, 235, 230, 0.35)",
