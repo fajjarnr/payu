@@ -317,12 +317,19 @@ test.describe('UI Check - Visual Elements', () => {
   });
 
   test('should have visible navigation on dashboard with auth', async ({ authPage: page }) => {
+    // Sidebar navigation is desktop-only (below the lg sider breakpoint
+    // the shell switches to bottom nav + drawer); pin desktop width
+    // rather than weakening the assertion for the Mobile Chrome project.
+    // A bare aside/header/nav first-match passes even if every menu item
+    // broke.
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/dashboard');
     await page.waitForLoadState('domcontentloaded');
 
-    // Dashboard uses <aside> for desktop sidebar navigation and <header> for top bar
-    const nav = page.locator('aside, header, nav').first();
-    await expect(nav).toBeVisible();
+    // .first(): the mobile drawer copy of the same menu can enter the DOM
+    // mid-run and intermittently strict-mode-fail this locator (observed
+    // once without .first()); DOM order puts the sider copy first.
+    await expect(page.getByRole('link', { name: 'Dasbor', exact: true }).first()).toBeVisible({ timeout: 15000 });
   });
 });
 
