@@ -1,240 +1,115 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
-test.describe('Registration Flow', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/onboarding');
-    await page.waitForLoadState('domcontentloaded');
+/**
+ * Registration-flow specific branches (deployed build 1.18.161).
+ *
+ * Realignment 2026-12-13 (harvest 2 passed / 21 failed of 23). This file
+ * was almost entirely a weaker duplicate of the canonical onboarding
+ * coverage — account-crud.spec.ts CREATE block (realigned, probe-proven
+ * fabricated-KTP submit outcome), money-journey.spec.ts REG-VAL-001
+ * (exact "NIK must be exactly 16 digits" assertion), and kyc-flow.spec.ts
+ * (stepper titles/state, branding panel, back affordances, upload
+ * button + format hint, heading hierarchy, keyboard, per-field label
+ * pairing). Deleted per weaker-duplicate taxonomy (skill
+ * e2e-spec-realignment-harvest §5), each strictly weaker or vacuous:
+ * - display page / back-to-home / progress tracker / step navigation /
+ *   all-fields / form labels / KTP upload area / progress update /
+ *   back-in-step-2 / heading hierarchy / keyboard: same steps asserted
+ *   strictly stronger in the canonical specs named above (several also
+ *   cascaded from the stale "Lanjut ke Profil Data" click — the deployed
+ *   button is "Lanjut verifikasi" and disabled until a KTP is set).
+ * - validate NIK length / validate required fields / require all
+ *   fields: `.text-red-500` class probes; REG-VAL-001 asserts the exact
+ *   zod message and account-crud asserts the empty-submit outcome.
+ * - allow valid registration data: enabled-only check, strictly weaker
+ *   than account-crud's full submit outcome.
+ * - security badge: "Kedaulatan Data" is not rendered anywhere at the
+ *   deployed tag (zero hits in src + messages) and the emerald-class
+ *   count assertion was vacuous (`>= 0`).
+ * - button styling: bg-primary class hook — styling assertion, no
+ *   behavior; the antd primary button is covered by role assertions.
+ * - loading state / success screen / Enter-key submit / email-format
+ *   (original body): zero assertions after waits/clicks — vacuous.
+ *   (No canonical pending-state assertion exists in the named specs;
+ *   the identical spinner check remains in onboarding-flow.spec.ts —
+ *   noted in kyc-flow.spec.ts header as well.)
+ *
+ * Kept here are the two validation branches no canonical spec isolates
+ * (exact zod messages from src/types/index.ts: email, username) and the
+ * mobile-panel-hidden branch:
+ *
+ * NOTE: onboarding surfaces were under concurrent polish by another
+ * agent (committed, not yet deployed) — re-harvest after their deploy
+ * if strings drift.
+ */
+
+const fakePng = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+// Canonical step-entry pattern (money-journey REG-VAL-001): gate on the
+// step title set by the client effect before setInputFiles, or the
+// upload silently no-ops and the continue button stays disabled.
+async function goToStep2(page: Page) {
+  await page.goto('/onboarding');
+  await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'ktp.png',
+    mimeType: 'image/png',
+    buffer: fakePng,
   });
+  await page.getByRole('button', { name: /Lanjut verifikasi/ }).click();
+  await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible({ timeout: 10000 });
+}
 
-  test('should display registration page correctly', async ({ page }) => {
-    await expect(page).toHaveTitle(/PayU/);
-    await expect(page.getByText('Verifikasi Identitas Digital')).toBeVisible();
-    await expect(page.getByText('e-KYC Instant Liveness')).toBeVisible();
-  });
+/** Fill step 2 with valid values except the caller-overridden fields. */
+async function fillStep2(
+  page: Page,
+  overrides: { email?: string; username?: string } = {},
+) {
+  await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
+  await page.getByPlaceholder('Sesuai KTP').fill('Test User');
+  await page.getByPlaceholder('nama@email.com').fill(overrides.email ?? 'test@example.com');
+  await page
+    .getByPlaceholder('unik & mudah diingat')
+    .fill(overrides.username ?? 'testuser123');
+  const passwordInputs = page.locator('input[type="password"]');
+  await passwordInputs.nth(0).fill('TestPass123!');
+  await passwordInputs.nth(1).fill('TestPass123!');
+}
 
-  test('should have back button to home', async ({ page }) => {
-    const backButton = page.locator('a[href="/"]').filter({ hasText: 'Kembali' });
-    await expect(backButton).toBeVisible();
-    await backButton.click();
-    await expect(page).toHaveURL(/\//);
-  });
-
-  test('should display security badge', async ({ page }) => {
-    await expect(page.getByText('Kedaulatan Data')).toBeVisible();
-    const emeraldElements = await page.locator('text=emerald').count();
-    expect(emeraldElements).toBeGreaterThanOrEqual(0);
-  });
-
-  test('should display progress tracker with 3 steps', async ({ page }) => {
-    const steps = page.locator('.w-10.h-10.rounded-xl');
-    await expect(steps).toHaveCount(3);
-
-    // Step labels should be visible - use first() for strict mode violations
-    await expect(page.getByText('Identitas').first()).toBeVisible();
-    await expect(page.getByText('Profil').first()).toBeVisible();
-    await expect(page.getByText('Selesai')).toBeVisible();
-  });
-
-  test('should navigate to step 2 when clicking continue button', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await expect(page.getByText('Lengkapi Profil')).toBeVisible();
-    await expect(page.getByPlaceholder(/16 digit/)).toBeVisible();
-  });
-
-  test('should display all form fields in step 2', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await expect(page.getByPlaceholder(/16 digit/)).toBeVisible();
-    await expect(page.getByPlaceholder(/Sesuai KTP/)).toBeVisible();
-    await expect(page.getByPlaceholder(/nama@email.com/)).toBeVisible();
-    await expect(page.getByPlaceholder(/unik & mudah diingat/)).toBeVisible();
-  });
-
-  test('should validate NIK length (must be 16 digits)', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await page.getByPlaceholder(/16 digit/).fill('123');
-    await page.getByPlaceholder(/Sesuai KTP/).fill('Test User');
-    await page.getByPlaceholder(/nama@email.com/).fill('test@example.com');
-    await page.getByPlaceholder(/unik & mudah diingat/).fill('testuser');
-
-    await page.click('button:has-text("Konfirmasi Pendaftaran")');
-
-    await expect(page.locator('.text-red-500')).toBeVisible();
-  });
-
+test.describe('Registration Flow - Field Validation', () => {
   test('should validate email format', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    await goToStep2(page);
+    await fillStep2(page, { email: 'invalidemail' });
 
-    await page.getByPlaceholder(/16 digit/).fill('3201010101010001');
-    await page.getByPlaceholder(/Sesuai KTP/).fill('Test User');
-    await page.getByPlaceholder(/nama@email.com/).fill('invalidemail');
-    await page.getByPlaceholder(/unik & mudah diingat/).fill('testuser');
+    await page.getByRole('button', { name: /Konfirmasi Pendaftaran/ }).click();
 
-    // Blur the email field to trigger validation
-    await page.getByPlaceholder(/nama@email.com/).blur();
-    await page.waitForTimeout(500);
-
-    await page.click('button:has-text("Konfirmasi Pendaftaran")');
-
-    await page.waitForTimeout(1000);
-  });
-
-  test('should validate required fields', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await page.click('button:has-text("Konfirmasi Pendaftaran")');
-
-    // Use first() to avoid strict-mode violations.
-    await expect(page.locator('.text-red-500').first()).toBeVisible();
-  });
-
-  test('should show loading state during registration', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await page.getByPlaceholder(/16 digit/).fill('3201010101010001');
-    await page.getByPlaceholder(/Sesuai KTP/).fill('Test User');
-    await page.getByPlaceholder(/nama@email.com/).fill('test@example.com');
-    await page.getByPlaceholder(/unik & mudah diingat/).fill('testuser123');
-
-    // Click submit - will show loading (may fail due to backend, but we check loading state)
-    await page.click('button:has-text("Konfirmasi Pendaftaran")');
-  });
-
-  test('should have proper form labels', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await expect(page.getByText('Nomor Induk Kependudukan (NIK)')).toBeVisible();
-    await expect(page.getByText('Nama Lengkap')).toBeVisible();
-    await expect(page.getByText('Email')).toBeVisible();
-    await expect(page.getByText('Username')).toBeVisible();
-  });
-
-  test('should have KTP upload area', async ({ page }) => {
-    await expect(page.getByText('Unggah e-KTP')).toBeVisible();
-    await expect(page.getByText('Klik untuk ambil foto')).toBeVisible();
-    await expect(page.getByText('JPG, PNG maks 5MB')).toBeVisible();
-  });
-
-  test('should update progress tracker when moving to step 2', async ({ page }) => {
-    await expect(page.getByText('Identitas').first()).toBeVisible();
-
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await page.waitForTimeout(500);
-
-    await expect(page.getByText('Lengkapi Profil')).toBeVisible();
-  });
-
-  test('should have proper button styling', async ({ page }) => {
-    const continueButton = page.locator('button:has-text("Lanjut ke Profil Data")');
-    await expect(continueButton).toHaveClass(/bg-primary/);
-  });
-
-  test('should be responsive on mobile viewport', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto('/onboarding');
-    await page.waitForLoadState('domcontentloaded');
-
-    // Left panel should be hidden on mobile
-    await expect(page.locator('aside')).not.toBeVisible();
-
-    await expect(page.getByText('Unggah e-KTP')).toBeVisible();
-  });
-
-  test('should show success screen after registration', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await page.getByPlaceholder(/16 digit/).fill('3201010101010001');
-    await page.getByPlaceholder(/Sesuai KTP/).fill('Test User');
-    await page.getByPlaceholder(/nama@email.com/).fill('test@example.com');
-    await page.getByPlaceholder(/unik & mudah diingat/).fill('testuser123');
-
-    // This will likely fail due to backend, but let's check the structure
-    await page.click('button:has-text("Konfirmasi Pendaftaran")');
-
-    await page.waitForTimeout(2000);
-  });
-
-  test('should have back button in step 2', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    const backButton = page.locator('button:has-text("Kembali")');
-    await expect(backButton).toBeVisible();
-
-    await backButton.click();
-
-    await expect(page.getByText('Unggah e-KTP')).toBeVisible();
-  });
-});
-
-test.describe('Registration Flow - Form Validation', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/onboarding');
-    await page.waitForLoadState('domcontentloaded');
-    await page.click('button:has-text("Lanjut ke Profil Data")');
+    // Exact zod message rendered under the field (src/types/index.ts).
+    await expect(page.getByText('Invalid email address')).toBeVisible({ timeout: 10000 });
   });
 
   test('should validate username format', async ({ page }) => {
-    await page.getByPlaceholder(/16 digit/).fill('3201010101010001');
-    await page.getByPlaceholder(/Sesuai KTP/).fill('Test User');
-    await page.getByPlaceholder(/nama@email.com/).fill('test@example.com');
-    await page.getByPlaceholder(/unik & mudah diingat/).fill('ab'); // Too short
+    await goToStep2(page);
+    await fillStep2(page, { username: 'ab' }); // Below the 3-char minimum.
 
-    await page.click('button:has-text("Konfirmasi Pendaftaran")');
+    await page.getByRole('button', { name: /Konfirmasi Pendaftaran/ }).click();
 
-    await expect(page.locator('.text-red-500')).toBeVisible();
-  });
-
-  test('should require all fields to be filled', async ({ page }) => {
-    await page.click('button:has-text("Konfirmasi Pendaftaran")');
-
-    const errors = await page.locator('.text-red-500').count();
-    expect(errors).toBeGreaterThan(0);
-  });
-
-  test('should allow valid registration data', async ({ page }) => {
-    await page.getByPlaceholder(/16 digit/).fill('3201010101010001');
-    await page.getByPlaceholder(/Sesuai KTP/).fill('Test User');
-    await page.getByPlaceholder(/nama@email.com/).fill('test@example.com');
-    await page.getByPlaceholder(/unik & mudah diingat/).fill('testuser123');
-
-    const submitButton = page.locator('button:has-text("Konfirmasi Pendaftaran")');
-    await expect(submitButton).toBeEnabled();
+    await expect(page.getByText('Username must be at least 3 characters')).toBeVisible({ timeout: 10000 });
   });
 });
 
-test.describe('Registration Flow - Accessibility', () => {
-  test.beforeEach(async ({ page }) => {
+test.describe('Registration Flow - Responsive', () => {
+  test('should hide branding panel on mobile viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/onboarding');
-    await page.waitForLoadState('domcontentloaded');
-  });
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
 
-  test('should have proper heading hierarchy', async ({ page }) => {
-    const h1Count = await page.locator('h1').count();
-    expect(h1Count).toBeGreaterThanOrEqual(1);
-  });
-
-  test('should support keyboard navigation', async ({ page }) => {
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-
-    const focused = page.locator(':focus');
-    await expect(focused).toBeVisible();
-  });
-
-  test('should submit form with Enter key', async ({ page }) => {
-    await page.click('button:has-text("Lanjut ke Profil Data")');
-
-    await page.getByPlaceholder(/16 digit/).fill('3201010101010001');
-    await page.getByPlaceholder(/Sesuai KTP/).fill('Test User');
-    await page.getByPlaceholder(/nama@email.com/).fill('test@example.com');
-    await page.getByPlaceholder(/unik & mudah diingat/).fill('testuser123');
-
-    await page.keyboard.press('Enter');
-
-    await page.waitForTimeout(1000);
+    // Panel is lg-only (>=992px): hidden at mobile width, while the
+    // step-1 upload heading remains visible.
+    await expect(page.locator('[aria-label="Branding"]')).not.toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible({ timeout: 10000 });
   });
 });
