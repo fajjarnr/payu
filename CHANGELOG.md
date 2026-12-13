@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Build modul load-test dan performance — 2026-12-13)
+
+- **Modul yatim tests/load-tests dan tests/performance kini terkompilasi**: load-tests lepas dari parent fiktif yang tak ter-resolve menjadi POM standalone; Scala 2.13.14 → 2.13.17 (dukungan JDK 25) di kedua modul; 33 error DSL Gatling sumber diperbaiki (postfixOps, import ChainBuilder, inline jsonPath checks, injection helper Seq, penghapusan helper throttleRps mati, FiniteDuration); duplikat build.gradle performance dihapus. Verifikasi test-compile kedua modul hijau; simulasi tidak dijalankan. Lesson L-800.
+
 ### Fixed (Suite regression dan security Python — 2026-12-13)
 
 - **Regression suite kini skip jujur tanpa stack lokal** (gerbang autouse + wrap ConnectionError pada fixture lokal; fixture conftest mati dihapus) — sebelumnya 23 failed + 12 errors pada run tanpa stack.

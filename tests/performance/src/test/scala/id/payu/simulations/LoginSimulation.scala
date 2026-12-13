@@ -3,6 +3,7 @@ package id.payu.simulations
 import io.gatling.core.Predef._
 import io.gatling.http.Predef._
 import scala.concurrent.duration._
+import scala.language.postfixOps
 
 /**
  * LoginSimulation - Performance test for authentication service

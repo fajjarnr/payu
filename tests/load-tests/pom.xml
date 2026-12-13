@@ -5,14 +5,12 @@
          http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <parent>
-        <groupId>io.payu</groupId>
-        <artifactId>payu</artifactId>
-        <version>1.0.0-SNAPSHOT</version>
-        <relativePath>../../pom.xml</relativePath>
-    </parent>
-
+    <!-- Standalone (no parent): the former io.payu:payu parent never
+         resolved (no such artifact and no root pom), and every version
+         here is explicit — mirrors tests/performance/pom.xml. -->
+    <groupId>id.payu</groupId>
     <artifactId>load-tests</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
     <name>PayU Load Testing</name>
     <description>Performance and load testing with Gatling</description>
 
@@ -51,7 +49,7 @@
         <dependency>
             <groupId>org.scala-lang</groupId>
             <artifactId>scala-library</artifactId>
-            <version>${scala.binary.version}.14</version>
+            <version>${scala.binary.version}.17</version>
         </dependency>
 
         <dependency>
@@ -126,8 +124,8 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <source>21</source>
-                    <target>21</target>
+                    <source>25</source>
+                    <target>25</target>
                 </configuration>
             </plugin>
         </plugins>

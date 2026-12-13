@@ -1,8 +1,10 @@
 package id.payu.simulations
 
 import io.gatling.core.Predef._
+import io.gatling.core.structure.ChainBuilder
 import io.gatling.http.Predef._
 import scala.concurrent.duration._
+import scala.language.postfixOps
 
 /**
  * BaseSimulation - Abstract base class for all PayU performance simulations
@@ -26,10 +28,10 @@ abstract class BaseSimulation extends Simulation {
   // Load test configuration
   val minUsers: Int = Integer.getInteger("minUsers", 10)
   val maxUsers: Int = Integer.getInteger("maxUsers", 1000)
-  val rampUpDuration: Duration = Option(System.getProperty("rampUpDuration"))
+  val rampUpDuration: FiniteDuration = Option(System.getProperty("rampUpDuration"))
     .map(d => FiniteDuration(d.toLong, "seconds"))
     .getOrElse(5 minutes)
-  val sustainedDuration: Duration = Option(System.getProperty("sustainedDuration"))
+  val sustainedDuration: FiniteDuration = Option(System.getProperty("sustainedDuration"))
     .map(d => FiniteDuration(d.toLong, "seconds"))
     .getOrElse(10 minutes)
 
@@ -67,14 +69,9 @@ abstract class BaseSimulation extends Simulation {
   val forbiddenCheck = status.is(403)
   val notFoundCheck = status.is(404)
 
-  // JSON path checks
-  val accessTokenCheck = jsonPath("$.access_token").exists().saveAs("access_token")
-  val refreshTokenCheck = jsonPath("$.refresh_token").exists().saveAs("refresh_token")
-  val userIdCheck = jsonPath("$.user_id").exists().saveAs("user_id")
-  val transactionIdCheck = jsonPath("$.transaction_id").exists().saveAs("transaction_id")
-  val accountNumberCheck = jsonPath("$.account_number").exists()
-  val balanceCheck = jsonPath("$.available_balance").exists().saveAs("available_balance")
-  val statusCheck = jsonPath("$.status").exists()
+  // JSON path checks are inlined at use sites: standalone vals do not
+  // compile in Gatling 3.11 because jsonPath needs the expected HttpCheck
+  // type from .check(...) for the materializer implicit to apply.
 
 
   // Login request
@@ -89,9 +86,9 @@ abstract class BaseSimulation extends Simulation {
            |}""".stripMargin
       )).asJson
       .check(okCheck)
-      .check(accessTokenCheck)
-      .check(refreshTokenCheck)
-      .check(userIdCheck)
+      .check(jsonPath("$.access_token").saveAs("access_token"))
+      .check(jsonPath("$.refresh_token").saveAs("refresh_token"))
+      .check(jsonPath("$.user_id").saveAs("user_id"))
   }
 
   // Query balance request
@@ -101,8 +98,8 @@ abstract class BaseSimulation extends Simulation {
       .headers(authHeaders)
       .queryParam("account_number", accountNumber)
       .check(okCheck)
-      .check(accountNumberCheck)
-      .check(balanceCheck)
+      .check(jsonPath("$.account_number").exists)
+      .check(jsonPath("$.available_balance").saveAs("available_balance"))
   }
 
 
@@ -123,7 +120,7 @@ abstract class BaseSimulation extends Simulation {
 
   def standardRampUp = rampUsersPerSec(minUsers.toDouble) to maxUsers during (rampUpDuration)
   def standardSustainedLoad = constantUsersPerSec(maxUsers) during (sustainedDuration)
-  def standardInjection = inject(standardRampUp, standardSustainedLoad)
+  def standardInjection = Seq(standardRampUp, standardSustainedLoad)
 
 
   val userFeeder = csv("data/users.csv").circular
@@ -151,12 +148,6 @@ abstract class BaseSimulation extends Simulation {
   def shortPause = pause(500.milliseconds, 1.seconds)
   def mediumPause = pause(1, 3)
   def longPause = pause(3, 6)
-
-
-  def throttleRps(targetRps: Double) = throttle(
-    reachRps(targetRps) in (rampUpDuration / 2),
-    holdFor(sustainedDuration)
-  )
 
 
   /**
@@ -189,8 +180,8 @@ abstract class BaseSimulation extends Simulation {
 trait SmokeTestSimulation extends BaseSimulation {
   override val minUsers: Int = 1
   override val maxUsers: Int = 10
-  override val rampUpDuration: Duration = 30.seconds
-  override val sustainedDuration: Duration = 2.minutes
+  override val rampUpDuration: FiniteDuration = 30.seconds
+  override val sustainedDuration: FiniteDuration = 2.minutes
 }
 
 /**
@@ -199,8 +190,8 @@ trait SmokeTestSimulation extends BaseSimulation {
 trait StressTestSimulation extends BaseSimulation {
   override val minUsers: Int = 100
   override val maxUsers: Int = 5000
-  override val rampUpDuration: Duration = 15.minutes
-  override val sustainedDuration: Duration = 30.minutes
+  override val rampUpDuration: FiniteDuration = 15.minutes
+  override val sustainedDuration: FiniteDuration = 30.minutes
 
   override val p95Threshold: Int = 2000 // 2s
   override val p99Threshold: Int = 5000 // 5s
@@ -214,8 +205,8 @@ trait StressTestSimulation extends BaseSimulation {
 trait SoakTestSimulation extends BaseSimulation {
   override val minUsers: Int = 100
   override val maxUsers: Int = 500
-  override val rampUpDuration: Duration = 10.minutes
-  override val sustainedDuration: Duration = 2.hours
+  override val rampUpDuration: FiniteDuration = 10.minutes
+  override val sustainedDuration: FiniteDuration = 2.hours
 
   override val p95Threshold: Int = 1500 // 1.5s
   override val successRateThreshold: Double = 99.5 // 99.5%
@@ -228,7 +219,7 @@ trait SpikeTestSimulation extends BaseSimulation {
   override val minUsers: Int = 50
   override val maxUsers: Int = 5000
 
-  def spikeInjection = inject(
+  def spikeInjection = Seq(
     constantUsersPerSec(minUsers) during (2.minutes),
     rampUsersPerSec(minUsers) to maxUsers during (1.minute),
     constantUsersPerSec(maxUsers) during (5.minutes),

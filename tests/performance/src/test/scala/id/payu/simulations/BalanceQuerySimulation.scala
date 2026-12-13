@@ -3,6 +3,7 @@ package id.payu.simulations
 import io.gatling.core.Predef._
 import io.gatling.http.Predef._
 import scala.concurrent.duration._
+import scala.language.postfixOps
 
 /**
  * BalanceQuerySimulation - Performance test for wallet/balance service
@@ -70,7 +71,7 @@ class BalanceQuerySimulation extends Simulation {
         .queryParam("page", "0")
         .queryParam("size", "10")
         .check(status.is(200))
-        .check(jsonPath("$.content").exists())
+        .check(jsonPath("$.content").exists)
     )
     .pause(1, 3) // Think time between queries
     // Loop: Users repeatedly query balance (simulating real user behavior)
