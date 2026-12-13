@@ -7,6 +7,7 @@ import {
   type PayLater,
   type PayLaterTransaction,
   type CreditScore,
+  type PreApproval,
   type PayLaterLimitRequest,
   type LoanStatus,
   type PayLaterStatus,
@@ -29,6 +30,41 @@ describe('LendingService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     service = LendingService.getInstance();
+  });
+
+  describe('getActivePreApprovals', () => {
+    const activeOffer: PreApproval = {
+      id: 'pa-1',
+      userId: 'user-1',
+      maxAmount: asMoney('50000000'),
+      interestRate: asMoney('0.12'),
+      maxTenureMonths: 12,
+      status: 'APPROVED',
+      validUntil: '2027-01-12',
+      createdAt: '2026-12-13T13:30:14Z',
+    };
+
+    it('wraps the backend single-object response into an array', async () => {
+      // Backend contract: GET .../active returns ONE ApiResponse<LoanPreApproval>
+      // (envelope unwrapped by the api interceptor), not a list. The lending
+      // page calls .filter on this result — normalization must yield an array.
+      vi.mocked(api.get).mockResolvedValueOnce({ data: activeOffer } as never);
+
+      const result = await service.getActivePreApprovals('user-1');
+
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('pa-1');
+    });
+
+    it('passes through an array response unchanged', async () => {
+      vi.mocked(api.get).mockResolvedValueOnce({ data: [activeOffer] } as never);
+
+      const result = await service.getActivePreApprovals('user-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].status).toBe('APPROVED');
+    });
   });
 
   it('should be a singleton', () => {

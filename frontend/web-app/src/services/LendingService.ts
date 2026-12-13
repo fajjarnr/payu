@@ -215,7 +215,12 @@ export class LendingService {
   /** GET /lending/pre-approval/user/{userId}/active — Get active pre-approvals */
   async getActivePreApprovals(userId: string): Promise<PreApproval[]> {
     const response = await api.get<PreApproval[]>(`/lending/pre-approval/user/${userId}/active`);
-    return response.data;
+    // Backend contract is a SINGLE active offer (ApiResponse<LoanPreApproval>,
+    // envelope unwrapped by the api interceptor), while callers consume a
+    // list. Normalize: object -> [object], array passthrough, nullish -> [].
+    const data = response.data as PreApproval | PreApproval[] | null | undefined;
+    if (Array.isArray(data)) return data;
+    return data ? [data] : [];
   }
 }
 
