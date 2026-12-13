@@ -27,7 +27,7 @@ Comprehensive end-to-end tests verifying CRUD (Create, Read, Update, Delete) ope
 - `account-crud.spec.ts` - Old tests (need selector updates)
 - `wallet-crud.spec.ts` - Specific wallet tests
 - `transaction-crud.spec.ts` - Specific transaction tests
-- `user-profile-crud.spec.ts` - Profile specific tests
+- `user-profile-crud.spec.ts` - Profile specific tests (DELETED 2026-12-13: weaker duplicate of settings-flow/account-crud/kyc-flow canonicals — see LESSONS L-763)
 
 ## Backend CRUD Support Matrix
 
