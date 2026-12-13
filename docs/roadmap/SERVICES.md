@@ -1,8 +1,8 @@
 # PayU Backend Services Status
 
-> **Last Updated**: 10 December 2026 (sinkronisasi docs — status live dari PROGRESS)
+> **Last Updated**: 13 December 2026 (sinkronisasi docs — status live dari PROGRESS)
 > **Total Services**: 29 (24 microservices + 5 simulators) + 1 frontend (web-app)
-> **OpenShift Status**: 🟢 Cluster OCP **5.0.4** (`payu`): `payu-dev` (32 deployment) serta `payu-sit` + `payu-uat` (33 deployment/env) **live** — CNPG 3/3 healthy + WAL archiving, Kafka Ready, Keycloak per-env, Service Mesh Sail (STRICT dev/uat, PERMISSIVE sit), Argo CD per-service Synced. `payu-preprod` baru namespace (bootstrap pending); prod belum ter-bootstrap (gate eksternal). Snapshot 2026-08-24 (5 env v1.18.8) adalah cluster lama — riwayatnya di `PROGRESS.md`.
+> **OpenShift Status**: 🟢 Cluster OCP **4.22.25** (sandbox404): `payu-dev` deployed healthy (32 deployments, direct overlay apply 2026-12-13; CNPG 3/3 healthy, Kafka/AMQ/Keycloak Ready); `payu-sit`/`payu-uat`/`payu-preprod` namespace-only tanpa workload (promosi env ter-gate — lihat `PLAT-ENV-ISOLATION-001` di TODOS); prod belum ter-bootstrap (gate eksternal). Service Mesh STRICT dan ArgoCD Application objects belum diterapkan di dev. Snapshot 2026-08-24 (5 env v1.18.8) adalah cluster lama — riwayatnya di `PROGRESS.md`.
 >
 > **Sumber kebenaran status kerja**: [`TODOS.md`](./TODOS.md) + [`PROGRESS.md`](./PROGRESS.md) — file ini ringkasan arsitektur; tabel test di bawah snapshot historis 2026-08-11.
 
@@ -70,7 +70,7 @@
 | **wallet-service**          | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Hexagonal architecture, ledger, virtual cards, Kafka events |
 | **transaction-service**     | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Hexagonal architecture, BI-FAST integration, Kafka events   |
 | **billing-service**         | Java 25     | Spring Boot 4.1.0 | ✅ Complete | Bill payments, wallet integration, Kafka events, tests      |
-| **notification-service**    | Java 25     | Quarkus 3.33.3    | ✅ Complete | Multi-channel notifications, Kafka consumer, tests          |
+| **notification-service**    | Java 25     | Quarkus 3.33.3    | ✅ Complete | Notification channels (SMS/Push fail-closed NONE), Kafka consumer, tests |
 | **gateway-service**         | Java 25     | Quarkus 3.33.3    | ✅ Complete | API routing, rate limiting, circuit breaker, tracing        |
 | **kyc-service**             | Python 3.12 | FastAPI 0.115.0   | ✅ Complete | OCR, liveness, face matching, tests                         |
 | **analytics-service**       | Python 3.12 | FastAPI 0.115.0   | ✅ Complete | TimescaleDB, rule-based recommendations, tests                      |
@@ -158,7 +158,7 @@
 - ✅ Bill Payments for PLN, PDAM, Pulsa, BPJS
 - ✅ REST API: /api/v1/billers, /api/v1/payments
 - ✅ Wallet Integration for balance debit
-- ✅ Kafka Events for payment notifications
+- ✅ Kafka events via Outbox: `payu.billing.subscription-event.v1` (tidak ada producer topik `payu.billing.payment-completed` di billing-service)
 - ✅ Spring Data JPA
 - ✅ Unit tests (PaymentServiceTest)
 - ✅ Architecture Tests
@@ -166,9 +166,9 @@
 
 #### 7. notification-service (Port 8080)
 
-- ✅ Multi-channel: Email, SMS, Push, In-App
-- ✅ REST API: /notifications
-- ✅ Kafka Consumer for wallet, transaction, payment events
+- ✅ Channel routing PUSH→EMAIL→SMS (Email via Quarkus Mailer; provider SMS/Push fail-closed `NONE` secara default — tanpa `SMS_PROVIDER`/`PUSH_PROVIDER` tidak ada delivery; IN_APP dikirim via PushSender)
+- ✅ REST API: /api/v1/notifications
+- ✅ Kafka consumers: wallet-events, transaction-events, payment-events (billing-payment-events `enabled: false`; split-bill adalah deliberate no-op)
 - ✅ Quarkus Mailer for emails
 - ✅ Sender Abstraction: EmailSender, SmsSender, PushSender
 - ✅ Unit tests (NotificationServiceTest)

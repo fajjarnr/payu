@@ -389,6 +389,62 @@ class ServicesDocContractTest(unittest.TestCase):
         for name in ("WalletControllerTest.java", "WalletServiceTransferTest.java", "ArchitectureTest.java"):
             self.assertTrue(next(test_root.rglob(name)).is_file(), name)
 
+    def test_header_cluster_status_matches_deployed_state(self):
+        # Header status is a present-tense sync line, not a dated
+        # snapshot: it must describe the cluster that actually exists
+        # (OCP 4.22.25 sandbox404, payu-dev deployed, sit/uat/preprod
+        # namespace-only, prod not bootstrapped).
+        header = "\n".join(SERVICES_MD.read_text(encoding="utf-8").splitlines()[:8])
+        self.assertNotIn("5.0.4", header)
+        self.assertNotIn("33 deployment/env", header)
+        self.assertNotIn("Argo CD per-service Synced", header)
+        self.assertIn("4.22.25", header)
+        self.assertIn("payu-dev", header)
+        self.assertIn("namespace-only", header)
+        self.assertIn("belum ter-bootstrap", header)
+        self.assertIn("belum diterapkan", header)
+
+    def test_notification_detail_matches_code(self):
+        # SMS/Push providers default fail-closed (NONE); the REST path
+        # is /api/v1/notifications; billing-payment-events is disabled
+        # and split-bill handling is a deliberate no-op.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        self.assertNotIn("Multi-channel", text)
+        span = self._service_section("#### 7. notification-service", "#### 8.")
+        self.assertIn("/api/v1/notifications", span)
+        self.assertIn("fail-closed", span)
+        yml = (REPO_ROOT / "backend" / "notification-service" / "src" / "main"
+               / "resources" / "application.yml").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("SMS_PROVIDER:NONE", yml)
+        self.assertIn("PUSH_PROVIDER:NONE", yml)
+        self.assertRegex(yml, r"billing-payment-events:[\s\S]{0,400}?enabled: false")
+        resource = next((REPO_ROOT / "backend" / "notification-service" / "src" / "main").rglob("NotificationResource.java"))
+        self.assertIn('@Path("/api/v1/notifications")',
+                      resource.read_text(encoding="utf-8", errors="ignore"))
+        for channel in ("wallet-events:", "transaction-events:", "payment-events:"):
+            self.assertIn(channel, yml)
+        service = next((REPO_ROOT / "backend" / "notification-service" / "src" / "main").rglob("NotificationService.java"))
+        service_body = service.read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("case PUSH, IN_APP -> pushSender.send", service_body)
+        self.assertIn("List.of(NotificationChannel.PUSH, NotificationChannel.EMAIL, NotificationChannel.SMS)",
+                      service_body)
+        consumer = next((REPO_ROOT / "backend" / "notification-service" / "src" / "main").rglob("EventConsumer.java"))
+        self.assertIn("deliberate no-op", consumer.read_text(encoding="utf-8", errors="ignore"))
+
+    def test_billing_detail_has_no_payment_notification_claim(self):
+        # Billing publishes only subscription events via Outbox; there
+        # is no payu.billing.payment-completed producer in billing.
+        span = self._service_section("#### 6. billing-service", "#### 7.")
+        self.assertNotIn("Kafka Events for payment notifications", span)
+        self.assertIn("payu.billing.subscription-event.v1", span)
+        main = REPO_ROOT / "backend" / "billing-service" / "src" / "main" / "java"
+        hits = [str(p.relative_to(REPO_ROOT)) for p in main.rglob("*.java")
+                if "payment-completed" in p.read_text(encoding="utf-8", errors="ignore")]
+        self.assertEqual([], hits)
+        adapter = next(main.rglob("SubscriptionEventAdapter.java"))
+        self.assertIn("payu.billing.subscription-event.v1",
+                      adapter.read_text(encoding="utf-8", errors="ignore"))
+
 
 if __name__ == "__main__":
     unittest.main()
