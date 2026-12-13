@@ -220,7 +220,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 ### Phase 6: Developer Hub & Platform Maturity ✅ COMPLETED
 
 - [x] ~~Implement IMP-021 — Deploy Red Hat Developer Hub~~ ✅ Mar 02 — RHDH manifests in `infrastructure/platform/devportal/backstage/`
-- [x] ~~Implement IMP-022 — `catalog-info.yaml` untuk 23 services~~ ✅ Mar 22
+- [x] ~~Implement IMP-022 — `catalog-info.yaml` untuk 23 services~~ ✅ Mar 22 **Errata/koreksi 2026-12-13**: klaim hitungan Mar 22 adalah snapshot tanggal tersebut; `loan-origination-process` (microservice ke-24) tidak memiliki catalog-info sampai koreksi ini — kini 24 file terdaftar eksplisit di `infrastructure/platform/devportal/backstage/app-config.yaml` (termasuk `integration-service` yang filenya ada tetapi belum terdaftar), dipin kontrak `tests/infrastructure/test_gateway_arch_doc_contract.py` (`test_phase6_artifacts_exist`: jumlah file = jumlah lokasi terdaftar = 24).
 - [x] ~~Implement IMP-023 — OpenAPI coverage 80%+~~ ✅ Mar 01 — Annotations on gateway, account, partner, transaction, wallet
 - [x] ~~Implement IMP-024 — Backstage software template~~ ✅ Mar 01 — `.agents/resources/templates/payu-microservice-template/`
 - [x] ~~Implement IMP-025 — TechDocs integration~~ ✅ Mar 01 — `mkdocs.yml` with Material theme
@@ -230,7 +230,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 - [x] ~~Evaluate IMP-019 — Adopt 3scale/Kong~~ ✅ Mar 02 — ADR-0014, 3scale + Kong infrastructure manifests
 - [x] ~~Implement IMP-016 — Persistent API analytics~~ ✅ Feb 28 — Redis-backed analytics with 90d retention
 - [x] ~~Implement IMP-017 — Rate plan per partner~~ ✅ Feb 28 — Per-endpoint overrides in gateway
-- [x] ~~Implement IMP-002 — Chart of Accounts~~ ✅ Feb 26 — 18 PSAK-based categories, 22 seed accounts
+- [x] ~~Implement IMP-002 — Chart of Accounts~~ ✅ Feb 26 — 18 PSAK-based categories, 22 seed accounts **Errata 2026-12-13**: recount tuple-level atas INSERT `chart_of_accounts` di V8+V106+V115 = 29 baris percobaan, 28 kode unik (kode `1500` tabrakan: V106 `LOAN_RECEIVABLE` vs V115 `CLEARING_SUSPENSE` dengan `ON CONFLICT DO NOTHING` sehingga baris V115 tidak pernah mendarat); kategori unik non-NULL = 24 percobaan / 23 efektif (first-wins per urutan migrasi). Angka klaim tanggal-selesai tepat untuk V8 saja (22 akun); asal-usul angka "18 kategori" tidak tereproduksi dari recount non-NULL V8 (17) dan dibiarkan sebagai klaim historis. Hitungan kini dipin `test_imp002_coa_seed_counts` di kontrak yang sama.
 - [x] ~~Implement IMP-012 — GL engine ringan~~ ✅ Feb 26 — Balance sheet, income statement, daily settlement endpoints
 
 ---

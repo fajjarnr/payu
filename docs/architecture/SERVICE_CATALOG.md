@@ -6,13 +6,13 @@
 
 | Category | Services | Count |
 |----------|----------|-------|
-| **Core Banking** | account, auth, transaction, wallet, investment, lending, fx, statement, dispute, compliance | 10 |
+| **Core Banking** | account, auth, transaction, wallet, investment, lending, loan-origination-process, fx, statement, dispute, compliance | 11 |
 | **Operations** | billing, notification, backoffice, support | 4 |
 | **Platform** | gateway, api-portal, cms, partner, promotion, product-catalog, integration | 7 |
 | **Support** | analytics, kyc (Python) | 2 |
 | **Simulators** | bi-fast, biller, dukcapil, qris, va | 5 |
 
-**Total: 28 services (23 microservices + 5 simulators)**
+**Total: 29 services (24 microservices + 5 simulators)**
 
 > **Port Standard**: All services expose port **8080** inside containers. Refer to `infrastructure/local/podman/podman-compose.yml` for host mappings.
 
@@ -115,6 +115,18 @@
 | **Responsibilities** | Loans, PayLater, Credit scoring integration |
 | **Owner** | Financial Products Team |
 | **Documentation** | [README.md](../../backend/lending-service/README.md) |
+
+---
+
+### loan-origination-process
+
+| Attribute | Value |
+|-----------|-------|
+| **Technology** | Java 25, Spring Boot 4.1 |
+| **Database** | PostgreSQL (payu_loan_origination) |
+| **Port** | 8080 (container) |
+| **Responsibilities** | Loan application submission (POST /api/v1/loan-origination), status tracking by application id, manual approve step (POST /{id}/approve) — manual state machine, BPMN deferred |
+| **Owner** | Financial Products Team |
 
 ---
 

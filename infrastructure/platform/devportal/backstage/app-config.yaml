@@ -153,3 +153,13 @@ catalog:
       target: https://github.com/payu-org/payu/blob/main/backend/analytics-service/catalog-info.yaml
       rules:
         - allow: [Component, API]
+
+    # Loan Origination + Integration (registered with catalog completeness pin)
+    - type: url
+      target: https://github.com/payu-org/payu/blob/main/backend/loan-origination-process/catalog-info.yaml
+      rules:
+        - allow: [Component, API]
+    - type: url
+      target: https://github.com/payu-org/payu/blob/main/backend/integration-service/catalog-info.yaml
+      rules:
+        - allow: [Component, API]

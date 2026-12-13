@@ -1,0 +1,30 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: loan-origination-process
+  description: Loan origination multi-step approval — manual state machine (BPMN deferred).
+  annotations:
+    github.com/project-slug: payu/loan-origination-process
+    backstage.io/techdocs-ref: dir:.
+    backstage.io/kubernetes-label-selector: app=loan-origination-process
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+  tags:
+    - java
+    - spring-boot
+    - postgresql
+    - loan-origination
+    - lending
+spec:
+  type: service
+  lifecycle: production
+  owner: team-backend
+  system: payu-core-banking
+  dependsOn:
+    - component:postgresql
+    - component:kafka
+    - component:redis
+    - component:lending-service
+    - component:keycloak
+  providesApis:
+    - loan-origination-api

@@ -241,7 +241,23 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "devportal"
                          / "backstage").is_dir(), "IMP-021 devportal dir missing")
         catalogs = list((REPO_ROOT / "backend").glob("*/catalog-info.yaml"))
-        self.assertEqual(len(catalogs), 23, "IMP-022 catalog-info count stale")
+        # Catalog completeness: every backend microservice (24, incl.
+        # loan-origination-process — the last holdout, added with this pin)
+        # carries a catalog-info.yaml, and the devportal app-config
+        # registers each one by explicit URL (no glob discovery there).
+        self.assertEqual(len(catalogs), 24, "IMP-022 catalog-info count stale")
+        import yaml
+        app_config = (REPO_ROOT / "infrastructure" / "platform" / "devportal"
+                      / "backstage" / "app-config.yaml").read_text(encoding="utf-8")
+        targets = [loc["target"] for loc in
+                   yaml.safe_load(app_config)["catalog"]["locations"]]
+        names = [re.search(r"backend/([a-z0-9-]+)/catalog-info\.yaml$", t).group(1)
+                 for t in targets]
+        self.assertEqual(len(names), len(set(names)),
+                         "duplicate devportal location registration")
+        self.assertEqual(
+            set(names), {p.parent.name for p in catalogs},
+            "devportal locations must register every catalog-info.yaml")
         for svc in ("gateway-service", "account-service", "partner-service",
                     "transaction-service", "wallet-service"):
             main = REPO_ROOT / "backend" / svc / "src" / "main"
@@ -254,6 +270,110 @@ class GatewayArchDriftContractTest(unittest.TestCase):
             "IMP-024 template missing")
         mkdocs = (REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8", errors="ignore")
         self.assertIn("material", mkdocs, "IMP-025 mkdocs material theme missing")
+
+    def test_imp002_coa_seed_counts(self):
+        # IMP-002 errata recount (GATEWAY_ARCH Phase 7): distinct codes and
+        # category values over the chart_of_accounts seed INSERTs in
+        # V8+V106+V115, tuple-parsed (fields: id, code, name, description,
+        # account_type, category, ...). Code 1500 collides (V106
+        # LOAN_RECEIVABLE vs V115 CLEARING_SUSPENSE, ON CONFLICT DO NOTHING:
+        # 29 attempted rows -> 28 codes; categories 24 attempted -> 23
+        # effective, first-wins by migration order). Future COA seed
+        # migrations must extend the file list AND the GATEWAY_ARCH errata.
+        mig = REPO_ROOT / "backend" / "wallet-service" / "src" / "main" / "resources" / "db" / "migration"
+        files = [
+            mig / "V8__create_journal_entries_and_chart_of_accounts.sql",
+            mig / "V106__add_loan_receivable_coa.sql",
+            mig / "V115__init_clearing_accounts.sql",
+        ]
+
+        def tuples(sql):
+            out = []
+            for m in re.finditer(r"INSERT INTO chart_of_accounts\s*\(([^)]*)\)\s*VALUES(.*?);", sql, re.S):
+                cols = [c.strip() for c in m.group(1).split(",")]
+                # Strip -- line comments (outside quotes) first: section
+                # headers like "-- ASSETS (1xxx)" contain parentheses the
+                # tuple scanner would otherwise take for row starts.
+                raw = m.group(2)
+                body_chars, inq, i = [], False, 0
+                while i < len(raw):
+                    c = raw[i]
+                    if c == "'":
+                        inq = not inq
+                        body_chars.append(c)
+                    elif not inq and raw[i:i + 2] == "--":
+                        while i < len(raw) and raw[i] != "\n":
+                            i += 1
+                        continue
+                    else:
+                        body_chars.append(c)
+                    i += 1
+                body = "".join(body_chars)
+                # ON CONFLICT (code) is not a row tuple — cut it.
+                body = re.split(r"\sON\s+CONFLICT\b", body, flags=re.I)[0]
+                i = 0
+                while i < len(body):
+                    if body[i] == "(":
+                        depth = 0
+                        inq = False
+                        j = i
+                        while j < len(body):
+                            c = body[j]
+                            if c == "'":
+                                inq = not inq
+                            elif not inq and c == "(":
+                                depth += 1
+                            elif not inq and c == ")":
+                                depth -= 1
+                                if depth == 0:
+                                    break
+                            j += 1
+                        out.append((cols, body[i + 1:j]))
+                        i = j + 1
+                    else:
+                        i += 1
+            return out
+
+        def fields(t):
+            parts, cur, inq = [], "", False
+            i = 0
+            while i < len(t):
+                c = t[i]
+                if c == "'":
+                    if inq and i + 1 < len(t) and t[i + 1] == "'":
+                        cur += "''"
+                        i += 2
+                        continue
+                    inq = not inq
+                    cur += c
+                elif c == "," and not inq:
+                    parts.append(cur.strip())
+                    cur = ""
+                else:
+                    cur += c
+                i += 1
+            parts.append(cur.strip())
+            return parts
+
+        codes, cats, seen, eff_cats = [], [], set(), set()
+        for f in files:
+            for cols, t in tuples(f.read_text(encoding="utf-8")):
+                p = fields(t)
+                self.assertEqual(len(p), len(cols), f"malformed COA tuple in {f.name}")
+                code = p[cols.index("code")].strip("'")
+                raw_cat = p[cols.index("category")]
+                cat = None if raw_cat.upper() == "NULL" else raw_cat.strip("'")
+                codes.append(code)
+                if cat:
+                    cats.append(cat)
+                if code not in seen:
+                    seen.add(code)
+                    if cat:
+                        eff_cats.add(cat)
+        self.assertEqual(len(codes), 29, "IMP-002 attempted COA rows stale")
+        self.assertEqual(len(set(codes)), 28, "IMP-002 distinct COA codes stale")
+        self.assertEqual(len(set(cats)), 24, "IMP-002 attempted COA categories stale")
+        self.assertEqual(len(eff_cats), 23, "IMP-002 effective COA categories stale")
 
     def test_webhook_and_sharding_rows_qualified(self):
         text = GATEWAY_ARCH.read_text(encoding="utf-8")
