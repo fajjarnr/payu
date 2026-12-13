@@ -74,15 +74,15 @@ publicTest.describe('Landing Page Tests', () => {
   publicTest('should display CTA button to onboarding', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
-    const cta = page.getByText('Buka Rekening');
-    const isVisible = await cta.isVisible().catch(() => false);
-    if (isVisible) {
-      await cta.click();
-      await publicExpect(page).toHaveURL(/.*\/onboarding/);
-    } else {
-      // Landing page may be scrolled, hero CTA not in viewport
-      publicExpect(true).toBeTruthy();
-    }
+    // Hero CTA ("Buka rekening gratis", landing hero.cta in page.tsx) is
+    // rendered at every viewport. The nav twin ("Buka rekening", no
+    // "gratis") never matches this regex and is additionally hidden below
+    // 640px. getByText('Buka Rekening') multi-matched hero+nav+bottom CTA,
+    // threw strict-mode, and the catch made this test pass vacuously.
+    const cta = page.getByRole('link', { name: /buka rekening gratis/i }).first();
+    await publicExpect(cta).toBeVisible({ timeout: 15000 });
+    await cta.click();
+    await publicExpect(page).toHaveURL(/.*\/onboarding/);
   });
 
   publicTest('should display footer with copyright', async ({ page }) => {
