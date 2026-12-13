@@ -236,7 +236,6 @@ payu:
       default-topic: payu.transactions
   saga:
     enabled: true
-    persistent: true
     compensation-enabled: true
     monitoring-enabled: true
     events-enabled: true

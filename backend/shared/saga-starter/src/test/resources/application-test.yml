@@ -27,7 +27,6 @@ spring:
 payu:
   saga:
     enabled: true
-    persistent: true
     compensation-enabled: true
     default-timeout: PT5M
     default-step-timeout: PT30S

@@ -25,7 +25,8 @@ import static org.mockito.Mockito.verify;
  * Characterization of {@link SagaAutoConfiguration} internals (loop 67):
  * {@code SagaCleanupService} runtime gate + threshold computation,
  * {@code SagaConfigurationValidator} fail-fast rules (boundaries pinned),
- * {@code SagaProperties} defaults, and the bean-condition reflection
+ * {@code SagaProperties} defaults (minus the removed decorative
+ * {@code persistent} knob, loop 190), and the bean-condition reflection
  * contract. Direct instantiation is deliberate — the auto-configuration
  * carries component/JPA scanning that a context runner would drag in;
  * {@code SagaEventPublisher} is already covered by
@@ -41,7 +42,13 @@ class SagaAutoConfigurationInternalsTest {
     void propertiesDefaultsArePinned() {
         SagaProperties props = new SagaProperties();
         assertThat(props.isEnabled()).isTrue();
-        assertThat(props.isPersistent()).isTrue();
+        // SAGA-PERSISTENT-PROPERTY-UNREAD-001 (loop 190): `persistent` was
+        // declared and pinned here but read by no production code — saga
+        // persistence is unconditional (@EntityScan/@EnableJpaRepositories on
+        // SagaAutoConfiguration). Field removed; pin keeps it from regrowing
+        // as another decorative knob.
+        assertThatCode(() -> SagaProperties.class.getDeclaredField("persistent"))
+                .isInstanceOf(NoSuchFieldException.class);
         assertThat(props.isCompensationEnabled()).isTrue();
         assertThat(props.getDefaultTimeout()).isEqualTo(Duration.ofMinutes(5));
         assertThat(props.getDefaultStepTimeout()).isEqualTo(Duration.ofSeconds(30));

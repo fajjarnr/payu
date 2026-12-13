@@ -7,6 +7,12 @@ import java.time.Duration;
 
 /**
  * Configuration properties for saga pattern support.
+ * <p>
+ * Saga persistence is unconditional ({@code @EntityScan}/
+ * {@code @EnableJpaRepositories} on {@code SagaAutoConfiguration}); there is
+ * deliberately no {@code persistent} toggle — a former unread property was
+ * removed in loop 190 (SAGA-PERSISTENT-PROPERTY-UNREAD-001). Consumers that
+ * need non-persistent/in-memory sagas must not depend on saga-starter.
  */
 @Data
 @ConfigurationProperties(prefix = "payu.saga")
@@ -16,11 +22,6 @@ public class SagaProperties {
      * Enable saga pattern support.
      */
     private boolean enabled = true;
-
-    /**
-     * Enable saga persistence to database.
-     */
-    private boolean persistent = true;
 
     /**
      * Enable automatic compensation on failure.
