@@ -121,7 +121,7 @@ images:
     newTag: "1.18.74"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/lending-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/lending-service
-    newTag: "1.18.135"
+    newTag: "1.18.136"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/loan-origination-process
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/loan-origination-process
     newTag: "1.18.76"
