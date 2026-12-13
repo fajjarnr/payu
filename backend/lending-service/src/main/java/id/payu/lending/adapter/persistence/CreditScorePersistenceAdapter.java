@@ -25,7 +25,13 @@ public class CreditScorePersistenceAdapter implements CreditScorePersistencePort
         return toDomain(saved);
     }
 
+    // RLS-DECLARED-QUERY-TX-001: declared derived query without a tx runs
+    // autocommit, TenantDataSource skips GUC binding, FORCE RLS empties the
+    // result. Adapter-level readOnly tx (same shape as the pre-approval fix)
+    // covers both service callers without wrapping checkPreApproval's
+    // remote-call flow in a read-write transaction.
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Optional<CreditScore> findByUserId(UUID userId) {
         return creditScoreRepository.findByUserId(userId).map(this::toDomain);
     }

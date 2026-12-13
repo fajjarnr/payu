@@ -87,6 +87,9 @@ public class LoanManagementService implements LoanManagementUseCase {
     }
 
     @Override
+    // RLS-DECLARED-QUERY-TX-001: derived query without a tx runs autocommit
+    // and FORCE RLS empties the result.
+    @Transactional(readOnly = true)
     public List<RepaymentSchedule> getRepaymentScheduleByLoanId(UUID loanId) {
         return repaymentSchedulePersistencePort.findByLoanId(loanId);
     }

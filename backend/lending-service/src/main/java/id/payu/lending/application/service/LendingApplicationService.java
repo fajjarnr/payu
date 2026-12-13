@@ -206,7 +206,10 @@ public class LendingApplicationService implements ApplyLoanUseCase, GetLoanUseCa
         return payLaterPersistenceAdapter.save(payLater);
     }
 
+    // RLS-DECLARED-QUERY-TX-001: without a tx the derived query runs
+    // autocommit and FORCE RLS hides the account (live 404 despite ACTIVE row).
     @Override
+    @Transactional(readOnly = true)
     public Optional<id.payu.lending.domain.model.PayLater> getPayLaterByUserId(UUID userId) {
         return payLaterPersistenceAdapter.findByUserId(userId);
     }
