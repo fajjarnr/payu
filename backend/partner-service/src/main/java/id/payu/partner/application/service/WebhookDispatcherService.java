@@ -1,5 +1,6 @@
 package id.payu.partner.application.service;
 
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.partner.adapter.persistence.repository.WebhookAttemptRepository;
 import id.payu.partner.adapter.persistence.repository.WebhookDeliveryRepository;
 import id.payu.partner.adapter.persistence.repository.WebhookSubscriptionRepository;
@@ -13,7 +14,9 @@ import org.springframework.scheduling.annotation.Async;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -53,18 +56,20 @@ public class WebhookDispatcherService {
     private final WebhookUrlValidatorService webhookUrlValidator;
     private final HttpClient httpClient;
     private final java.util.List<id.payu.api.common.webhook.WebhookHandler> webhookHandlers;
+    private final TransactionTemplate txTemplate;
 
     @Autowired
     public WebhookDispatcherService(WebhookSubscriptionRepository subscriptionRepository,
                                     WebhookDeliveryRepository deliveryRepository,
                                     WebhookAttemptRepository attemptRepository,
                                     WebhookUrlValidatorService webhookUrlValidator,
-                                    org.springframework.beans.factory.ObjectProvider<java.util.List<id.payu.api.common.webhook.WebhookHandler>> webhookHandlersProvider) {
+                                    org.springframework.beans.factory.ObjectProvider<java.util.List<id.payu.api.common.webhook.WebhookHandler>> webhookHandlersProvider,
+                                    PlatformTransactionManager transactionManager) {
         this(subscriptionRepository, deliveryRepository, attemptRepository, HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build(), webhookUrlValidator,
-                webhookHandlersProvider.getIfAvailable(java.util.Collections::emptyList));
+                webhookHandlersProvider.getIfAvailable(java.util.Collections::emptyList), transactionManager);
     }
 
     // Visible for testing
@@ -73,13 +78,15 @@ public class WebhookDispatcherService {
                              WebhookAttemptRepository attemptRepository,
                              HttpClient httpClient,
                              WebhookUrlValidatorService webhookUrlValidator,
-                             java.util.List<id.payu.api.common.webhook.WebhookHandler> webhookHandlers) {
+                             java.util.List<id.payu.api.common.webhook.WebhookHandler> webhookHandlers,
+                             PlatformTransactionManager transactionManager) {
         this.subscriptionRepository = subscriptionRepository;
         this.deliveryRepository = deliveryRepository;
         this.attemptRepository = attemptRepository;
         this.webhookUrlValidator = webhookUrlValidator;
         this.httpClient = httpClient;
         this.webhookHandlers = webhookHandlers != null ? webhookHandlers : java.util.List.of();
+        this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
     /**
@@ -106,9 +113,6 @@ public class WebhookDispatcherService {
      */
     @Async
     public void dispatch(String eventType, String eventId, Map<String, Object> payload) {
-        List<WebhookSubscriptionEntity> subscriptions =
-                subscriptionRepository.findActiveByEventType(eventType);
-
         Map<String, Object> envelope = buildEnvelope(eventId, eventType, payload);
         String payloadJson = toJson(envelope);
 
@@ -135,23 +139,78 @@ public class WebhookDispatcherService {
             }
         }
 
-        for (WebhookSubscriptionEntity subscription : subscriptions) {
-            if (!subscription.matchesEvent(eventType)) continue;
+        // RLS-DECLARED-QUERY-TX-001: this @Async thread carries no tenant.
+        // Snapshot subscription refs (id + tenantId) in one SYSTEM-scoped
+        // read tx, then deliver per subscription under its owning tenant.
+        // Previously findActiveByEventType ran unbound on the async thread
+        // and FORCE RLS returned empty for every tenant — external
+        // webhooks were never dispatched.
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<SubscriptionRef> refs;
+        try {
+            refs = txTemplate.execute(status -> subscriptionRepository.findActiveByEventType(eventType).stream()
+                    .map(s -> new SubscriptionRef(s.getId(), s.getTenantId()))
+                    .toList());
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
 
-            // MVP-006: idempotency — skip if this event was already dispatched to this subscription.
-            // Outbox is at-least-once (a re-consumed event can re-enter dispatch), so a duplicate
-            // dispatch must not create a second delivery row nor re-send the webhook.
-            // Backed by unique index uq_webhook_delivery_event (V16).
-            if (deliveryRepository.existsByEventIdAndSubscription_Id(eventId, subscription.getId())) {
-                log.info("Idempotent skip: event {} already delivered to subscription {}", eventId, subscription.getId());
-                continue;
+        for (SubscriptionRef ref : refs) {
+            TenantContext.setTenantId(ref.tenantId());
+            try {
+                DeliveryHolder holder = txTemplate.execute(status -> {
+                    WebhookSubscriptionEntity subscription = subscriptionRepository.findById(ref.id()).orElse(null);
+                    if (subscription == null || !subscription.matchesEvent(eventType)) {
+                        return null;
+                    }
+                    // MVP-006: idempotency — skip if this event was already dispatched
+                    // to this subscription. Outbox is at-least-once (a re-consumed event
+                    // can re-enter dispatch), so a duplicate dispatch must not create a
+                    // second delivery row nor re-send the webhook.
+                    // Backed by unique index uq_webhook_delivery_event (V16).
+                    if (deliveryRepository.existsByEventIdAndSubscription_Id(eventId, subscription.getId())) {
+                        log.info("Idempotent skip: event {} already delivered to subscription {}",
+                                eventId, subscription.getId());
+                        return null;
+                    }
+                    WebhookDeliveryEntity delivery = new WebhookDeliveryEntity(
+                            subscription, eventId, eventType, payloadJson);
+                    delivery = deliveryRepository.save(delivery);
+                    prepareDelivery(delivery);
+                    return new DeliveryHolder(delivery, subscription);
+                });
+                if (holder == null) {
+                    continue;
+                }
+                // HTTP outside any tx (tenant still set on this thread);
+                // terminal state persists in a fresh template tx.
+                sendWebhook(holder.delivery(), holder.subscription());
+                finalizeOrRequeue(holder.delivery());
+            } catch (Exception e) {
+                log.error("Failed dispatch to subscription {} for event {}: {}",
+                        ref.id(), eventId, e.getMessage(), e);
+            } finally {
+                restoreTenant(previous, previousExplicit);
             }
+        }
+    }
 
-            WebhookDeliveryEntity delivery = new WebhookDeliveryEntity(
-                    subscription, eventId, eventType, payloadJson);
-            delivery = deliveryRepository.save(delivery);
+    private record SubscriptionRef(Long id, String tenantId) {
+    }
 
-            attemptDelivery(delivery, subscription);
+    private record DeliveryRef(Long deliveryId, Long subscriptionId, String tenantId) {
+    }
+
+    private record DeliveryHolder(WebhookDeliveryEntity delivery, WebhookSubscriptionEntity subscription) {
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
         }
     }
 
@@ -160,28 +219,62 @@ public class WebhookDispatcherService {
      * Scheduled every 30 seconds.
      */
     @SchedulerLock(name = "WebhookDispatcherService_retryFailedDeliveries", lockAtLeastFor = "PT1S", lockAtMostFor = "PT1M")@Scheduled(fixedDelay = 30000)
-    @Transactional
     public void retryFailedDeliveries() {
+        // RLS-DECLARED-QUERY-TX-001: deliveries themselves carry no
+        // tenant_id (no RLS), but delivery.getSubscription() lazy-loads
+        // FORCE-RLS webhook_subscriptions — under the old whole-method tx
+        // bound to 'default' that load failed for partner rows and the
+        // unguarded loop aborted the whole batch every 30s. Now: SYSTEM
+        // snapshot of delivery/subscription refs, then per-delivery
+        // tenant template tx (reload by id, prepare, HTTP outside, finalize).
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<DeliveryRef> retryable;
         try {
-            List<WebhookDeliveryEntity> retryable =
-                    deliveryRepository.findRetryableDeliveries(LocalDateTime.now());
+            retryable = txTemplate.execute(status -> deliveryRepository.findRetryableDeliveries(LocalDateTime.now())
+                    .stream()
+                    .map(d -> {
+                        WebhookSubscriptionEntity s = d.getSubscription();
+                        return new DeliveryRef(d.getId(), s.getId(), s.getTenantId());
+                    })
+                    .toList());
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
 
-            if (retryable.isEmpty()) return;
+        if (retryable.isEmpty()) return;
 
-            log.info("Retrying {} failed webhook deliveries", retryable.size());
+        log.info("Retrying {} failed webhook deliveries", retryable.size());
 
-            for (WebhookDeliveryEntity delivery : retryable) {
-                WebhookSubscriptionEntity subscription = delivery.getSubscription();
-                if (!subscription.isActive()) {
-                    delivery.setStatus(Status.EXHAUSTED);
-                    delivery.setErrorMessage("Subscription deactivated");
-                    deliveryRepository.save(delivery);
+        for (DeliveryRef ref : retryable) {
+            TenantContext.setTenantId(ref.tenantId());
+            try {
+                DeliveryHolder holder = txTemplate.execute(status -> {
+                    WebhookDeliveryEntity delivery = deliveryRepository.findById(ref.deliveryId()).orElse(null);
+                    if (delivery == null) {
+                        return null;
+                    }
+                    WebhookSubscriptionEntity subscription = delivery.getSubscription();
+                    if (!subscription.isActive()) {
+                        delivery.setStatus(Status.EXHAUSTED);
+                        delivery.setErrorMessage("Subscription deactivated");
+                        deliveryRepository.save(delivery);
+                        return null;
+                    }
+                    prepareDelivery(delivery);
+                    return new DeliveryHolder(delivery, subscription);
+                });
+                if (holder == null) {
                     continue;
                 }
-                attemptDelivery(delivery, subscription);
+                sendWebhook(holder.delivery(), holder.subscription());
+                finalizeOrRequeue(holder.delivery());
+            } catch (Exception e) {
+                log.error("Failed to retry delivery {}: {}", ref.deliveryId(), e.getMessage(), e);
+            } finally {
+                restoreTenant(previous, previousExplicit);
             }
-        } catch (Exception e) {
-            log.error("Unexpected error occurred during webhook retry scheduled task", e);
         }
     }
 
@@ -207,9 +300,22 @@ public class WebhookDispatcherService {
      * Attempt to deliver a webhook payload to the partner endpoint.
      */
     void attemptDelivery(WebhookDeliveryEntity delivery, WebhookSubscriptionEntity subscription) {
+        prepareDelivery(delivery);
+        sendWebhook(delivery, subscription);
+        finalizeDelivery(delivery);
+    }
+
+    private void prepareDelivery(WebhookDeliveryEntity delivery) {
         delivery.markDelivering();
         persistState(delivery);
+    }
 
+    /**
+     * HTTP leg only: validates, sends, and mutates the in-memory delivery
+     * outcome. No database calls — callers run this OUTSIDE any tx so a
+     * pooled connection is never held across the network call.
+     */
+    private void sendWebhook(WebhookDeliveryEntity delivery, WebhookSubscriptionEntity subscription) {
         try {
             // PARTNER-PROD-003: re-validate the resolved endpoint before every
             // attempt so a URL that was public at create time but rebinds to an
@@ -267,8 +373,33 @@ public class WebhookDispatcherService {
                     delivery.getAttemptCount(), delivery.getMaxAttempts());
         }
 
+    }
+
+    private void finalizeDelivery(WebhookDeliveryEntity delivery) {
         recordAttempt(delivery);
         persistState(delivery);
+    }
+
+    /**
+     * Finalize in its own tx; on failure requeue the row DELIVERING -> FAILED
+     * so the retry sweep picks it up again. Without this, a finalize rollback
+     * strands the delivery in DELIVERING forever: findRetryableDeliveries
+     * selects only FAILED and replayDelivery no-ops while DELIVERING.
+     */
+    private void finalizeOrRequeue(WebhookDeliveryEntity delivery) {
+        try {
+            txTemplate.executeWithoutResult(status -> finalizeDelivery(delivery));
+        } catch (Exception finalizeError) {
+            log.error("Failed to finalize delivery {}; requeueing for retry",
+                    delivery.getId(), finalizeError);
+            txTemplate.executeWithoutResult(status -> deliveryRepository.findById(delivery.getId()).ifPresent(current -> {
+                if (current.getStatus() == Status.DELIVERING) {
+                    current.markFailed(current.getResponseCode(), current.getResponseBody(),
+                            "Finalize failed: " + finalizeError.getMessage());
+                    deliveryRepository.save(current);
+                }
+            }));
+        }
     }
 
     /**

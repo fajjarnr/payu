@@ -1,5 +1,9 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Dispatch webhook partner diperbaiki di kode — antrean deploy admin bertambah satu (2026-12-13)
+
+- **Cacat tenant kelima sekelas scheduler ditemukan di webhook partner**: dispatch @Async tanpa tx/konteks membuat lookup subscription FORCE RLS selalu kosong — webhook eksternal tak pernah terkirim untuk tenant mana pun (handler internal tetap jalan). Retry sweep gagal total lewat lazy-load subscription partner (tabel deliveries sendiri tanpa RLS — cleanup terverifikasi sudah bekerja dan tak disentuh). Perbaikan: snapshot SYSTEM + reload per-baris dalam template tx tenant pemilik, HTTP di luar tx, requeue finalize (delta audit: baris DELIVERING tanpa recovery akan hilang permanen). Bukti: IT baru 2/2 (non-superuser, capture tenant dalam mock HTTP) + unit 26/26. Deploy `partner-service:1.18.131` menyusul token admin showroom — antrean admin kini: deploy 1.18.161 + 1.18.131, secret payu-backup-s3. Lesson L-784.
+
 ## Listener batch disbursement diperbaiki di kode — ikut antrean deploy 1.18.161 (2026-12-13)
 
 - **Cacat tenant keempat sekelas scheduler ditemukan di satu-satunya Kafka listener transaction-service**: `processBatchItems` dalam satu tx utuh di thread listener mengikat 'default' — batch partner tak pernah terproses (throw "not found" berulang). Perbaikan mengikuti pola billing processScheduledCharge dengan tiga koreksi spesifik (NOT_SUPPORTED melawan tx kelas, snapshot ID item di dalam tx baca SYSTEM karena items LAZY, template per-item dengan catch di luar). IT baru 3/3 (termasuk capture tenant di dalam mock) + unit 4/4 hijau; audit delta menyetujui. Deploy menyusul bersama PaymentExpiry pada 1.18.161 begitu token admin pulih. Lesson L-783.

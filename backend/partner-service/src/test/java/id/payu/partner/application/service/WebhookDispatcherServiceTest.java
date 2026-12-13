@@ -19,6 +19,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.LocalDateTime;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
 import java.util.List;
 import java.util.Map;
 
@@ -46,11 +50,38 @@ class WebhookDispatcherServiceTest {
     private PartnerEntity partner;
     private WebhookSubscriptionEntity subscription;
 
+    // No-op manager: TransactionTemplate executes callbacks directly
+    // (repositories are mocks here; a Mockito mock returns null tx status).
+    private static final PlatformTransactionManager NOOP_TX_MANAGER = new AbstractPlatformTransactionManager() {
+        @Override
+        protected Object doGetTransaction() {
+            return new Object();
+        }
+
+        @Override
+        protected boolean isExistingTransaction(Object transaction) {
+            return false;
+        }
+
+        @Override
+        protected void doBegin(Object transaction, TransactionDefinition definition) {
+        }
+
+        @Override
+        protected void doCommit(DefaultTransactionStatus status) {
+        }
+
+        @Override
+        protected void doRollback(DefaultTransactionStatus status) {
+        }
+    };
+
     @BeforeEach
     void setUp() {
         webhookHandler = org.mockito.Mockito.mock(id.payu.api.common.webhook.WebhookHandler.class);
         dispatcher = new WebhookDispatcherService(subscriptionRepository, deliveryRepository,
-                attemptRepository, httpClient, new WebhookUrlValidatorService(), java.util.List.of(webhookHandler));
+                attemptRepository, httpClient, new WebhookUrlValidatorService(), java.util.List.of(webhookHandler),
+                NOOP_TX_MANAGER);
 
         partner = new PartnerEntity();
         partner.setId(1L);
@@ -66,6 +97,9 @@ class WebhookDispatcherServiceTest {
         );
         subscription.setId(10L);
         subscription.setMaxRetries(3);
+        // dispatch reloads the subscription by id inside its per-subscription tx
+        lenient().when(subscriptionRepository.findById(10L))
+                .thenReturn(java.util.Optional.of(subscription));
     }
 
     @Nested
@@ -362,6 +396,7 @@ class WebhookDispatcherServiceTest {
 
             when(deliveryRepository.findRetryableDeliveries(any(LocalDateTime.class)))
                     .thenReturn(List.of(failedDelivery));
+            when(deliveryRepository.findById(500L)).thenReturn(java.util.Optional.of(failedDelivery));
             when(deliveryRepository.save(any(WebhookDeliveryEntity.class)))
                     .thenAnswer(inv -> inv.getArgument(0));
 
@@ -395,6 +430,7 @@ class WebhookDispatcherServiceTest {
 
             when(deliveryRepository.findRetryableDeliveries(any(LocalDateTime.class)))
                     .thenReturn(List.of(failedDelivery));
+            when(deliveryRepository.findById(600L)).thenReturn(java.util.Optional.of(failedDelivery));
             when(deliveryRepository.save(any(WebhookDeliveryEntity.class)))
                     .thenAnswer(inv -> inv.getArgument(0));
 

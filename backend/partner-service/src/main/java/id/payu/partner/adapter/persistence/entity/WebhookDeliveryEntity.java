@@ -147,6 +147,9 @@ public class WebhookDeliveryEntity {
      */
     public void markDelivering() {
         this.status = Status.DELIVERING;
+        // Stamp attempt start so a DELIVERING row stranded by process death
+        // between prepare and finalize can be aged by a future stale sweep.
+        this.lastAttemptAt = LocalDateTime.now();
     }
 
     public boolean canRetry() {

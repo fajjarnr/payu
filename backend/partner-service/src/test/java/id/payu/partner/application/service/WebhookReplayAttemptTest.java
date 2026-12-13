@@ -19,6 +19,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
 import java.util.List;
 import java.util.Map;
 
@@ -40,10 +44,36 @@ class WebhookReplayAttemptTest {
     private WebhookDispatcherService dispatcher;
     private WebhookSubscriptionEntity subscription;
 
+    // No-op manager: TransactionTemplate executes callbacks directly
+    // (repositories are mocks here; a Mockito mock returns null tx status).
+    private static final PlatformTransactionManager NOOP_TX_MANAGER = new AbstractPlatformTransactionManager() {
+        @Override
+        protected Object doGetTransaction() {
+            return new Object();
+        }
+
+        @Override
+        protected boolean isExistingTransaction(Object transaction) {
+            return false;
+        }
+
+        @Override
+        protected void doBegin(Object transaction, TransactionDefinition definition) {
+        }
+
+        @Override
+        protected void doCommit(DefaultTransactionStatus status) {
+        }
+
+        @Override
+        protected void doRollback(DefaultTransactionStatus status) {
+        }
+    };
+
     @BeforeEach
     void setUp() {
         dispatcher = new WebhookDispatcherService(subscriptionRepository, deliveryRepository,
-                attemptRepository, httpClient, new WebhookUrlValidatorService(), List.of());
+                attemptRepository, httpClient, new WebhookUrlValidatorService(), List.of(), NOOP_TX_MANAGER);
 
         PartnerEntity partner = new PartnerEntity();
         partner.setId(1L);
@@ -53,6 +83,9 @@ class WebhookReplayAttemptTest {
 
         subscription = new WebhookSubscriptionEntity(partner, "https://8.8.8.8/webhooks",
                 "payment.completed", "whsec_test_secret_123");
+        // dispatch reloads the subscription by id inside its per-subscription tx
+        org.mockito.Mockito.lenient().when(subscriptionRepository.findById(10L))
+                .thenReturn(java.util.Optional.of(subscription));
         subscription.setId(10L);
         subscription.setMaxRetries(3);
     }
