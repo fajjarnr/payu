@@ -44,7 +44,7 @@ import {
   formatCurrency,
 } from "@/lib/currency";
 import { useAuthStore } from "@/stores/authStore";
-import { LIME_ACCENT, ON_PRIMARY, SAGE_ON_INK } from "@/theme/tokens";
+import { INK_SURFACE, LIME_ACCENT, ON_PRIMARY, SAGE_ON_INK } from "@/theme/tokens";
 import type {
   LoyaltyBalanceResponse,
   Cashback,
@@ -634,8 +634,7 @@ export default function RewardsPage() {
                               <Typography.Text
                                 style={{
                                   fontSize: 14,
-                                  color: SAGE_ON_INK,
-                                  opacity: 0.72,
+                                  color: `color-mix(in srgb, ${SAGE_ON_INK} 72%, ${INK_SURFACE})`,
                                 }}
                               >
                                 {t("credited")}
@@ -660,8 +659,7 @@ export default function RewardsPage() {
                               <Typography.Text
                                 style={{
                                   fontSize: 14,
-                                  color: SAGE_ON_INK,
-                                  opacity: 0.72,
+                                  color: `color-mix(in srgb, ${SAGE_ON_INK} 72%, ${INK_SURFACE})`,
                                 }}
                               >
                                 {t("pending")}
@@ -683,8 +681,7 @@ export default function RewardsPage() {
                               <Typography.Text
                                 style={{
                                   fontSize: 14,
-                                  color: SAGE_ON_INK,
-                                  opacity: 0.72,
+                                  color: `color-mix(in srgb, ${SAGE_ON_INK} 72%, ${INK_SURFACE})`,
                                 }}
                               >
                                 {t("expired")}
