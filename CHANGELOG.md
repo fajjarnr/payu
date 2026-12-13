@@ -11,6 +11,11 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Suite regression dan security Python — 2026-12-13)
+
+- **Regression suite kini skip jujur tanpa stack lokal** (gerbang autouse + wrap ConnectionError pada fixture lokal; fixture conftest mati dihapus) — sebelumnya 23 failed + 12 errors pada run tanpa stack.
+- **Suite security diperbaiki dari rot path dan ekspektasi usang**: konstanta path PENTEST_REPORT ke docs/security/, heading `#### Finding #`, compose ke podman lokal, JWT RS256 dan password-policy dibaca dari application.yaml auth, CORS ter-scope per-baris, dependency scanning ke pipeline Tekton, TLS ke cert-manager. Akibatnya 27 passed + 16 skipped, 0 failed. Lesson L-799.
+
 ### Fixed (Verifikasi SDK TypeScript dan gerbang blackbox — 2026-12-13)
 
 - **SDK TypeScript hijau 3/3** (jest setelah npm ci) dan **suite blackbox terverifikasi skip bersih** tanpa gateway lewat gerbang fixture-nya — seluruh permukaan test lokal kini ter-cover. Lesson L-798.
