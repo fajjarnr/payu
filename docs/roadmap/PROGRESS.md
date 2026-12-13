@@ -1,5 +1,9 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Audit scheduling-race IT fleet ditutup — lending inert via profil test (2026-12-13)
+
+- **Proposal mock taskScheduler untuk lending DIBATALKAN oleh desain (bukan race)**: satu-satunya @EnableScheduling lending berprofil `!test` dan outbox starter mati di application-test.yml — scheduling tak pernah aktif di IT lending mana pun, dan tak ada seed RECONCILIATION_REQUIRED. Mock preventif akan jadi churn berpremis palsu. Dengan ini audit scheduling-race fleet lengkap: wallet/billing/transaction/support bermock (terverifikasi hijau), lending inert via profil, fx cron 15-menit dan partner SLA 15-menit di luar jendela race praktis. Lesson L-781.
+
 ## Archiving WAL primary aktif TERKONFIRMASI gagal — secret hilang adalah risiko pileup (2026-12-13)
 
 - **Primary database-2 juga gagal mengarsipkan WAL**: 118× "failed to run wal-archive command" + 117× ArchiveWAL error dalam 400 baris log terakhir; kondisi cluster `ContinuousArchiving=False (ContinuousArchivingFailing)` (LastBackupSucceeded tetap True via volume snapshot). Plugin arsip overlay dev memang live dan gagal tanpa secret — WAL primary menumpuk menuju dinding 10Gi yang sama seperti ex-primary -1, kecepatannya ditentukan laju tulis. Perbaikan secret (jalur A, L-779) naik prioritas dari kosmetik rejoin menjadi perlindungan primary; alternatif darurat sesi admin: nonaktifkan plugin secara eksplisit di spec live sampai kredensial tersedia. Lesson L-780.
