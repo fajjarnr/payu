@@ -8,13 +8,12 @@ test.describe('Transfer Flow', () => {
   });
 
   test('should display transfer page correctly', async ({ authPage: page }) => {
-    // Title is "Transfer Instan" from layout.tsx metadata, not "PayU"
     await expect(page).toHaveTitle(/Transfer/);
-    // "Transfer Instan" is a Typography.Title level={1} (an <h1>), not an <h2>
+    // Page H1/subtitle literals in transfer/page.tsx header block.
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Transfer Instan' }),
+      page.getByRole('heading', { level: 1, name: 'Transfer' }),
     ).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Kirim dana secara aman dalam hitungan detik')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Kirim uang ke bank mana pun di Indonesia, tanpa antre.')).toBeVisible({ timeout: 10000 });
   });
 
   test('should display all transfer types', async ({ authPage: page }) => {
@@ -61,9 +60,11 @@ test.describe('Transfer Flow', () => {
 
   test('should display favorite contacts', async ({ authPage: page }) => {
     // Favorites are the account-service beneficiary list, not mock data: the
-    // section and its "add contact" affordance are always rendered, the saved
-    // contacts themselves depend on what the account has stored.
-    await expect(page.getByText('Penerima Favorit')).toBeVisible();
+    // saved-recipients section toggle and its "add contact" affordance are
+    // always rendered; the saved contacts themselves depend on stored data
+    // (the E2E Recipient beneficiary provisioned for money-journey renders
+    // as its own contact button inside the section).
+    await expect(page.getByRole('button', { name: /Penerima tersimpan/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Tambah penerima' })).toBeVisible();
   });
 
@@ -79,7 +80,9 @@ test.describe('Transfer Flow', () => {
       await page.locator('[data-testid="add-beneficiary-button"]').click();
       await page.getByLabel('Nama Penerima (opsional)', { exact: true }).fill(nickname);
       await page.getByLabel('Nomor Rekening', { exact: true }).fill(accountNumber);
-      await page.getByRole('button', { name: 'Simpan' }).click();
+      // Two "Simpan" buttons exist on the page (modal primary + page-level);
+      // scope to the add-beneficiary dialog to avoid strict-mode violation.
+      await page.locator('[role="dialog"]').getByRole('button', { name: 'Simpan', exact: true }).click();
     }
     await expect(contact).toBeVisible({ timeout: 15000 });
     await contact.click();
@@ -118,8 +121,11 @@ test.describe('Transfer Flow', () => {
   });
 
   test('should display review button', async ({ authPage: page }) => {
-    const reviewButton = page.getByText('Tinjau Ringkasan Transfer');
+    // Continue button label is "Lanjutkan" (data-testid retained from the
+    // review-step naming; money-journey drives the same testid).
+    const reviewButton = page.getByTestId('review-transfer-button');
     await expect(reviewButton).toBeVisible();
+    await expect(reviewButton).toContainText('Lanjutkan');
   });
 
   test('should be responsive on mobile viewport', async ({ authPage: page }) => {
@@ -127,9 +133,8 @@ test.describe('Transfer Flow', () => {
     await page.goto('/transfer');
     await waitForPageStable(page);
 
-    // "Transfer Instan" is the page <h1>; the transfer-type button carries the same label
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Transfer Instan' }),
+      page.getByRole('heading', { level: 1, name: 'Transfer' }),
     ).toBeVisible();
     await expect(page.getByPlaceholder('Masukkan ID Akun atau Nomor Rekening')).toBeVisible();
 
@@ -233,7 +238,8 @@ test.describe('Transfer Flow - Favorite Contacts', () => {
   });
 
   test('should display favorite contacts header', async ({ authPage: page }) => {
-    await expect(page.getByText('Penerima Favorit')).toBeVisible();
+    // Section affordance is the "Penerima tersimpan" toggle button.
+    await expect(page.getByRole('button', { name: /Penerima tersimpan/ })).toBeVisible();
   });
 
   test('should display add contact button', async ({ authPage: page }) => {
@@ -264,11 +270,11 @@ test.describe('Transfer Flow - Accessibility', () => {
   });
 
   test('should have proper heading hierarchy', async ({ authPage: page }) => {
-    // The page heading is a Typography.Title level={1}; the only <h2> lives in the
-    // post-transfer success view, which is not mounted on load.
+    // H1 is the page title; the form section carries an <h2> "Detail transfer".
     const h1 = page.getByRole('heading', { level: 1 });
     await expect(h1).toBeVisible({ timeout: 10000 });
-    await expect(h1).toContainText('Transfer Instan', { timeout: 5000 });
+    await expect(h1).toContainText('Transfer', { timeout: 5000 });
+    await expect(page.getByRole('heading', { level: 2, name: 'Detail transfer' })).toBeVisible();
   });
 
   test('should support keyboard navigation', async ({ authPage: page }) => {
