@@ -1,6 +1,14 @@
 /**
  * E2E Tests: Scheduled Transfers (/scheduled-transfers)
  * Covers BUG-TEST-094
+ *
+ * Realignment 2026-12-13 (harvest 1 passed / 4 failed): rendered strings
+ * come from the scheduledTransfers messages block — title "Transfer
+ * terjadwal" (lowercase j), subtitle "Otomatiskan pembayaran rutin Anda.",
+ * header action "Jadwal baru" (Link to /transfer), stat labels
+ * Terjadwal bulan ini / Berhasil / Menunggu. The old Total Transfer /
+ * Aktif / Dijeda / Selesai stat keys remain in messages but are not
+ * rendered by the current stat cards.
  */
 import { test, expect } from './fixtures';
 import { waitForPageStable } from './utils';
@@ -12,29 +20,33 @@ test.describe('Scheduled Transfers Flow', () => {
   });
 
   test('should display scheduled transfers page with heading', async ({ authPage: page }) => {
-    await expect(page.getByRole('heading', { name: 'Transfer Terjadwal', exact: true })).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Kelola dan pantau transfer berulang Anda.')).toBeVisible();
+    // scheduledTransfers.title (lowercase "jadwal") / subtitle
+    await expect(page.getByRole('heading', { name: 'Transfer terjadwal', exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Otomatiskan pembayaran rutin Anda.')).toBeVisible();
   });
 
   test('should display stats cards', async ({ authPage: page }) => {
-    await expect(page.getByText('Total Transfer')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Aktif')).toBeVisible();
-    await expect(page.getByText('Dijeda')).toBeVisible();
-    await expect(page.getByText('Selesai')).toBeVisible();
+    // scheduledTransfers.statScheduledThisMonth / statSucceeded / statWaiting
+    await expect(page.getByText('Terjadwal bulan ini')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Berhasil')).toBeVisible();
+    await expect(page.getByText('Menunggu')).toBeVisible();
   });
 
   test('should display new transfer button', async ({ authPage: page }) => {
-    await expect(page.getByText('Transfer Baru')).toBeVisible({ timeout: 10000 });
+    // scheduledTransfers.newSchedule (header action, Link to /transfer)
+    await expect(page.getByRole('button', { name: /Jadwal baru/ })).toBeVisible({ timeout: 10000 });
   });
 
-  test('should show transfer list or empty state', async ({ authPage: page }) => {
-    const hasList = await page.getByText('Daftar Transfer Terjadwal').isVisible().catch(() => false);
-    const hasEmpty = await page.getByText('Belum ada transfer terjadwal').isVisible().catch(() => false);
-    expect(hasList || hasEmpty).toBeTruthy();
+  test('should show empty state when no scheduled transfers', async ({ authPage: page }) => {
+    // Fixture user has no scheduled transfers: the active-schedule card
+    // renders its heading + empty state deterministically (no conditional).
+    await expect(page.getByRole('heading', { name: 'Jadwal aktif' })).toBeVisible();
+    await expect(page.getByText('Belum ada transfer terjadwal')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Buat Transfer Terjadwal' })).toBeVisible();
   });
 
   test('should navigate to transfer page on new transfer click', async ({ authPage: page }) => {
-    await page.getByText('Transfer Baru').click();
+    await page.getByRole('button', { name: /Jadwal baru/ }).click();
     await expect(page).toHaveURL(/.*\/transfer/);
   });
 });
