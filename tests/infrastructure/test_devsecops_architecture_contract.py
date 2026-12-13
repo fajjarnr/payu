@@ -1683,6 +1683,10 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         ref = entry["valueFrom"]["secretKeyRef"]
         self.assertEqual("dev-env-secrets", ref["name"])
         self.assertEqual("WS_TICKET_SECRET", ref["key"])
+        self.assertEqual(
+            "wss://analytics-ws.apps.payu.ocp.fajjjar.my.id",
+            env["WS_URL"]["value"],
+        )
 
     def test_payu_dev_root_overlay_wires_account_health_and_kyc_keycloak_url(
         self,

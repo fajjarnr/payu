@@ -56,6 +56,7 @@ export function useAnalyticsWebSocket(accountId: string | undefined) {
   const [ticketState, setTicketState] = useState<{
     accountId: string;
     ticketParam: string;
+    wsUrl?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -64,10 +65,10 @@ export function useAnalyticsWebSocket(accountId: string | undefined) {
     fetch('/api/ws-ticket', { method: 'POST' })
       .then((res) => {
         if (!res.ok) throw new Error(`ws-ticket ${res.status}`);
-        return res.json() as Promise<{ ticket: string }>;
+        return res.json() as Promise<{ ticket: string; wsUrl?: string }>;
       })
       .then((body) => {
-        if (!cancelled) setTicketState({ accountId, ticketParam: `?ticket=${encodeURIComponent(body.ticket)}` });
+        if (!cancelled) setTicketState({ accountId, ticketParam: `?ticket=${encodeURIComponent(body.ticket)}`, wsUrl: body.wsUrl });
       })
       .catch(() => {
         if (!cancelled) setTicketState(null);
@@ -78,6 +79,7 @@ export function useAnalyticsWebSocket(accountId: string | undefined) {
   }, [accountId]);
 
   const ticketParam = ticketState && accountId && ticketState.accountId === accountId ? ticketState.ticketParam : null;
+  const ticketWsUrl = ticketState && accountId && ticketState.accountId === accountId ? ticketState.wsUrl : undefined;
 
   const handleUpdate = (message: { event_type?: string; data?: AnalyticsData }) => {
     // Server contract = DashboardEvent dump (WALLET_BALANCE_CHANGED).
@@ -89,7 +91,9 @@ export function useAnalyticsWebSocket(accountId: string | undefined) {
   const handleOpen = () => setIsConnected(true);
   const handleClose = () => setIsConnected(false);
 
-  const wsBaseUrl = process.env.NEXT_PUBLIC_WS_URL || (typeof window !== 'undefined' ? `wss://${window.location.host}` : 'wss://localhost');
+  // Runtime WS_URL from the ticket response wins over the build-time
+  // NEXT_PUBLIC_WS_URL (frozen into the client bundle at build).
+  const wsBaseUrl = ticketWsUrl || process.env.NEXT_PUBLIC_WS_URL || (typeof window !== 'undefined' ? `wss://${window.location.host}` : 'wss://localhost');
 
   useWebSocket(ticketParam ? `${wsBaseUrl}/ws/analytics/${accountId || ''}${ticketParam}` : '', {
     onMessage: handleUpdate,

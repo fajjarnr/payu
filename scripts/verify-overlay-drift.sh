@@ -184,7 +184,7 @@ for d in yaml.safe_load_all(sys.stdin):
       case ",$want," in *",$n,"*) continue;; esac
       case "$deploy:$n" in
         analytics-service:KEYCLOAK_URL) continue;; # ref-vs-literal, same resolved value
-        *:MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS|*:PAYU_KEYCLOAK_WEB_CLIENT_ID|*:PAYU_KEYCLOAK_WEB_CLIENT_SECRET|*:OIDC_ISSUER|*:WS_TICKET_SECRET|*:SERVICES_ANALYTICS_URL|*:NEXT_PUBLIC_WS_URL) continue;;
+        *:MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS|*:PAYU_KEYCLOAK_WEB_CLIENT_ID|*:PAYU_KEYCLOAK_WEB_CLIENT_SECRET|*:OIDC_ISSUER|*:WS_TICKET_SECRET|*:SERVICES_ANALYTICS_URL) continue;;
       esac
       flag "parity $deploy per-service-only env (stripped by root apply): $n"
     done

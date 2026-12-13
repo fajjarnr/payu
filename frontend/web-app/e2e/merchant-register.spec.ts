@@ -4,7 +4,10 @@ test('merchant register page loads and displays correctly', async ({ page }) => 
   await page.goto('/merchant/register');
   await page.waitForLoadState('domcontentloaded');
 
-  await expect(page.getByRole('heading', { name: 'Daftar Merchant Baru' })).toBeVisible();
+  // Brand copy is plain text (not a heading) after the AuthShell demotion;
+  // the form heading is the page's heading element.
+  await expect(page.getByText('Daftar Merchant Baru')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Data usaha Anda' })).toBeVisible();
   await expect(page.getByText('Bergabunglah dengan ekosistem pembayaran PayU dan terima pembayaran instan dari jutaan pengguna.')).toBeVisible();
 });
 

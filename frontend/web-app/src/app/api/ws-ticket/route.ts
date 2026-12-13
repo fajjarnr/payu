@@ -11,7 +11,9 @@ import { issueWsTicket } from "@/lib/ws-ticket";
  * the WebSocket handshake. The ticket is signed with WS_TICKET_SECRET and
  * verified by analytics-service (same secret via env).
  *
- * POST /api/ws-ticket -> { ticket, accountId } | 401 | 500 (misconfigured)
+ * POST /api/ws-ticket -> { ticket, accountId, wsUrl? } | 401 | 500 (misconfigured)
+ * wsUrl is the server-side runtime WS base (WS_URL env, trailing slash
+ * trimmed), returned only when configured so older clients can fall back.
  */
 export async function POST() {
   const cookieStore = await cookies();
@@ -46,5 +48,6 @@ export async function POST() {
   const ticket = issueWsTicket(secret, accountId, sub);
   logger.info({ action: "ws-ticket", accountId }, "WebSocket ticket issued");
 
-  return NextResponse.json({ ticket, accountId });
+  const wsUrl = process.env.WS_URL?.replace(/\/$/, "");
+  return NextResponse.json({ ticket, accountId, ...(wsUrl ? { wsUrl } : {}) });
 }

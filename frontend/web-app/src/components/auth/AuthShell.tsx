@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { BRAND_PANEL_BG, BRAND_PANEL_FG, LIME_ACCENT } from "@/theme/tokens";
 import { SkipLink } from "@/lib/a11y";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 export interface AuthShellProps {
   /** Brand-panel headline (per-screen copy). */
@@ -173,9 +173,13 @@ export default function AuthShell({
             </div>
 
             <div style={{ position: "relative", zIndex: 1, maxWidth: "30ch" }}>
-              <Title
-                level={2}
+              {/* Brand copy is marketing text, not document structure:
+                  rendered before the form heading in DOM, so it must not
+                  be a heading element (A11Y-AUTHSHELL-HEADING-001). */}
+              <Text
+                strong
                 style={{
+                  display: "block",
                   fontSize: "clamp(1.9rem, 3.4vw, 3rem)",
                   fontWeight: 700,
                   letterSpacing: "-0.04em",
@@ -185,7 +189,7 @@ export default function AuthShell({
                 }}
               >
                 {title}
-              </Title>
+              </Text>
               <Text
                 style={{
                   display: "block",

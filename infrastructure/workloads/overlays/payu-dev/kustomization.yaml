@@ -151,7 +151,7 @@ images:
     newTag: "1.18.133"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/web-app
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/web-app
-    newTag: "1.18.153"
+    newTag: "1.18.154"
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/bi-fast-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu-dev/bi-fast-simulator
     newTag: "1.18.74"
@@ -303,7 +303,10 @@ patches:
   # WEB-OS-008 (mirror of overlays/payu-dev/web-app): without this env the
   # BFF /api/ws-ticket route returns 500 TICKET_SECRET_MISSING on the root
   # direct-apply path (analytics live-update dead; REST fallback only).
-  # Pinned by test_payu_dev_root_overlay_wires_webapp_ws_ticket_secret.
+  # WS_URL is the server-side runtime base the ticket response carries to
+  # the client (NEXT_PUBLIC_WS_URL is frozen at build and cannot be
+  # repointed per environment). Pinned by
+  # test_payu_dev_root_overlay_wires_webapp_ws_ticket_secret.
   - target:
       kind: Deployment
       name: web-app
@@ -318,6 +321,8 @@ patches:
             containers:
               - name: app
                 env:
+                  - name: WS_URL
+                    value: "wss://analytics-ws.apps.payu.ocp.fajjjar.my.id"
                   - name: WS_TICKET_SECRET
                     valueFrom:
                       secretKeyRef:

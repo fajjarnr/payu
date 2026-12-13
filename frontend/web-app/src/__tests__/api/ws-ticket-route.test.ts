@@ -102,6 +102,38 @@ describe("POST /api/ws-ticket", () => {
     expect(payload?.sub).toBe("sub-1");
   });
 
+  it("includes wsUrl from WS_URL env when configured", async () => {
+    vi.stubEnv("WS_URL", "wss://ws.example.com");
+    getCookies.mockResolvedValue({
+      get: () => ({ value: accessTokenWith({ sub: "sub-1", account_id: ACCOUNT }) }),
+    });
+    const res = await POST();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.wsUrl).toBe("wss://ws.example.com");
+  });
+
+  it("trims a trailing slash from WS_URL", async () => {
+    vi.stubEnv("WS_URL", "wss://ws.example.com/");
+    getCookies.mockResolvedValue({
+      get: () => ({ value: accessTokenWith({ sub: "sub-1", account_id: ACCOUNT }) }),
+    });
+    const res = await POST();
+    const body = await res.json();
+    expect(body.wsUrl).toBe("wss://ws.example.com");
+  });
+
+  it("omits wsUrl when WS_URL is unset", async () => {
+    vi.stubEnv("WS_URL", "");
+    getCookies.mockResolvedValue({
+      get: () => ({ value: accessTokenWith({ sub: "sub-1", account_id: ACCOUNT }) }),
+    });
+    const res = await POST();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).not.toHaveProperty("wsUrl");
+  });
+
   it("falls back to account-<sub> when the claim is missing", async () => {
     getCookies.mockResolvedValue({
       get: () => ({ value: accessTokenWith({ sub: "sub-9" }) }),

@@ -257,6 +257,30 @@ describe('useAnalyticsWebSocket hook', () => {
     }
   });
 
+  it('should prefer wsUrl from the ticket response over NEXT_PUBLIC_WS_URL', async () => {
+    const originalWsUrl = process.env.NEXT_PUBLIC_WS_URL;
+    process.env.NEXT_PUBLIC_WS_URL = 'wss://custom.example.com';
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ ticket: 'tk-1', accountId: 'test-account-id', wsUrl: 'wss://ticket.example.com' }),
+    })) as unknown as typeof fetch);
+
+    mockUseWebSocket.mockReturnValue({});
+
+    renderHook(() => useAnalyticsWebSocket('test-account-id'), { wrapper });
+
+    await waitFor(() => expect(mockUseWebSocket).toHaveBeenCalledWith(
+      'wss://ticket.example.com/ws/analytics/test-account-id?ticket=tk-1',
+      expect.any(Object)
+    ));
+
+    if (originalWsUrl === undefined) {
+      delete process.env.NEXT_PUBLIC_WS_URL;
+    } else {
+      process.env.NEXT_PUBLIC_WS_URL = originalWsUrl;
+    }
+  });
+
   it('should clean up WebSocket on unmount', () => {
     const { unmount } = renderHook(() => useAnalyticsWebSocket('test-account-id'), {
       wrapper

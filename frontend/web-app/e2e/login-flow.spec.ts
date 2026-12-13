@@ -19,13 +19,11 @@ test.describe('Login Flow', () => {
     // Branding column is xs={0} (hidden) on mobile viewports by design.
     test.skip(testInfo.project.name === 'Mobile Chrome', 'branding panel is desktop-only');
     // The branding column is an AntD <Col> (a plain div) with no landmark role and
-    // no aria-label — target the heading it renders instead of a CSS selector.
-    // Copy: messages/id.json -> auth.loginBrandQuote; AuthShell renders
-    // the brand title as an h2 above the form h1.
-    const brandingTitle = page.getByRole('heading', {
-      level: 2,
-      name: /Uang Anda, tumbuh dengan tenang/,
-    });
+    // no aria-label — target the brand copy text itself instead of a CSS selector.
+    // Copy: messages/id.json -> auth.loginBrandQuote. Brand copy is
+    // decorative marketing text, not a heading (A11Y-AUTHSHELL-HEADING-001):
+    // AuthShell renders it as plain text before the form heading.
+    const brandingTitle = page.getByText(/Uang Anda, tumbuh dengan tenang/);
     await expect(brandingTitle).toBeVisible();
   });
 
@@ -148,10 +146,10 @@ test.describe('Login Flow - Accessibility', () => {
     await page.goto('/login');
     await page.waitForLoadState('domcontentloaded');
 
-    // The form Title level={1} (auth.welcomeBack) is the only h1 and is
-    // visible at every viewport; the AuthShell brand title is an h2 in
-    // the column hidden on mobile. (DOM order puts that h2 before the
-    // h1 — a known a11y ordering issue, tracked outside this spec.)
+    // The form Title level={1} (auth.welcomeBack) is the page's only
+    // heading at every viewport; the AuthShell brand copy is plain text
+    // (demoted from h2 so it no longer precedes the h1 in DOM order).
+    await expect(page.getByRole('heading')).toHaveCount(1);
     const h1 = page.getByRole('heading', { level: 1 });
     await expect(h1).toBeVisible();
     await expect(h1).toContainText('Masuk ke PayU');
