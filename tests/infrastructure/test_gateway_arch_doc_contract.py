@@ -207,6 +207,82 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         ):
             self.assertTrue((REPO_ROOT / host_class).is_file(), host_class)
 
+    def test_gap002_errata_counts_match_filesystem(self):
+        # Loop 199: GAP-002's dated "23 microservices" completion claim is
+        # kept; the appended errata must match a recount under its stated
+        # rule (substring `tenantId` in >=1 .java file under src/main, per
+        # top-level backend service dir excluding shared/simulators).
+        row = next((l for l in GATEWAY_ARCH.read_text(encoding="utf-8").splitlines()
+                    if l.startswith("|") and "GAP-002" in l), None)
+        self.assertIsNotNone(row, "GAP-002 row missing")
+        self.assertIn("Errata 2026-12-13 (loop 199)", row)
+        errata = row.split("Errata 2026-12-13 (loop 199)", 1)[1]
+        m = re.search(r"= (\d+) dari (\d+) microservice", errata)
+        self.assertIsNotNone(m, "GAP-002 errata counts missing")
+
+        backend = REPO_ROOT / "backend"
+        services = [d for d in backend.iterdir() if d.is_dir()
+                    and d.name not in ("shared", "simulators")
+                    and not d.name.startswith(".")]
+        hits = 0
+        for svc in services:
+            main = svc / "src" / "main"
+            if main.is_dir() and any(
+                    "tenantId" in p.read_text(encoding="utf-8", errors="ignore")
+                    for p in main.rglob("*.java")):
+                hits += 1
+        self.assertEqual(hits, int(m.group(1)), "errata tenantId service count stale")
+        self.assertEqual(len(services), int(m.group(2)), "errata denominator stale")
+
+    def test_phase6_artifacts_exist(self):
+        # Loop 199 characterization: Phase 6 checklist artifacts (IMP-021..025)
+        # verified present; IMP-023's "80%+" is not filesystem-decidable and
+        # stays unpinned — only annotation presence per named service.
+        self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "devportal"
+                         / "backstage").is_dir(), "IMP-021 devportal dir missing")
+        catalogs = list((REPO_ROOT / "backend").glob("*/catalog-info.yaml"))
+        self.assertEqual(len(catalogs), 23, "IMP-022 catalog-info count stale")
+        for svc in ("gateway-service", "account-service", "partner-service",
+                    "transaction-service", "wallet-service"):
+            main = REPO_ROOT / "backend" / svc / "src" / "main"
+            found = any("@Operation" in p.read_text(encoding="utf-8", errors="ignore")
+                        for p in main.rglob("*.java"))
+            self.assertTrue(found, f"IMP-023: {svc} has no @Operation in src/main")
+        self.assertTrue(
+            (REPO_ROOT / ".agents" / "resources" / "templates"
+             / "payu-microservice-template" / "template.yaml").is_file(),
+            "IMP-024 template missing")
+        mkdocs = (REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("material", mkdocs, "IMP-025 mkdocs material theme missing")
+
+    def test_webhook_and_sharding_rows_qualified(self):
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        start = text.index("Arsitektur yang Sudah Tepat")
+        section = text[start:text.index("Target Integration Architecture", start)]
+        webhook_row = next((l for l in section.splitlines() if "WebhookProcessor" in l), None)
+        sharding_row = next((l for l in section.splitlines() if "sharding" in l.lower()), None)
+        self.assertIsNotNone(webhook_row, "WebhookProcessor row missing")
+        self.assertIsNotNone(sharding_row, "sharding row missing")
+        self.assertIn("WebhookDispatcherService", webhook_row)
+        self.assertIn("enabled=false", sharding_row)
+        for cls in ("backend/partner-service/src/main/java/id/payu/partner/application/service/WebhookDispatcherService.java",
+                    "backend/partner-service/src/main/java/id/payu/partner/adapter/messaging/FinancialEventConsumer.java",
+                    "backend/transaction-service/src/main/java/id/payu/transaction/config/ShardingConfig.java",
+                    "backend/transaction-service/src/main/java/id/payu/transaction/service/ShardRouter.java",
+                    "backend/transaction-service/src/main/resources/db/migration/V5__sharding_init.sql"):
+            self.assertTrue((REPO_ROOT / cls).is_file(), cls)
+        yml = (REPO_ROOT / "backend" / "transaction-service" / "src" / "main"
+               / "resources" / "application.yml").read_text(encoding="utf-8", errors="ignore")
+        self.assertRegex(yml, r"sharding:\s*\n\s*enabled: false")
+
+    def test_3scale_banner_present(self):
+        # Loop 199 characterization: the \u00a73scale section must keep its
+        # old-cluster snapshot banner (undeployed on OCP 5.0.4, DEPLOY-010).
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        self.assertIn("snapshot cluster lama", text)
+        self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "api-management"
+                         / "3scale" / "payu-capabilities.yaml").is_file())
+
     def test_ratelimit_row_no_longer_present_tense_bug(self):
         text = GATEWAY_ARCH.read_text(encoding="utf-8")
         start = text.index("Arsitektur yang Sudah Tepat")
