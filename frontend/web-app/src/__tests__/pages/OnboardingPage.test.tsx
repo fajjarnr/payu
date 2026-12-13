@@ -58,7 +58,9 @@ describe('OnboardingPage', () => {
 
   it('should render the onboarding page', () => {
     render(<OnboardingPage />);
-    expect(screen.getByText('PayU')).toBeInTheDocument();
+    // Desktop brand panel and the below-lg lockup both carry the wordmark;
+    // CSS hides one per viewport, so jsdom sees both.
+    expect(screen.getAllByText('PayU').length).toBeGreaterThanOrEqual(1);
   });
 
   it('should render first step - identity upload', () => {

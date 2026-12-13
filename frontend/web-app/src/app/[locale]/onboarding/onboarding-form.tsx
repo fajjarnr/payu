@@ -369,6 +369,70 @@ export default function OnboardingForm() {
         aria-labelledby="onboarding-title"
       >
         <div style={{ width: "100%", maxWidth: 420 }}>
+          {/* Mobile brand lockup (hidden at lg): the brand panel carries the
+              wordmark on desktop; below lg this row keeps the same identity
+              and home link on the light surface. */}
+          <Row>
+            <Col xs={24} lg={0} style={{ marginBottom: 24 }}>
+              <Link
+                href="/"
+                className="payu-focus-ring"
+                aria-label="PayU"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: 44,
+                  gap: 12,
+                  color: token.colorText,
+                  textDecoration: "none",
+                }}
+              >
+                <span
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 12,
+                    background: LIME_ACCENT,
+                    color: BRAND_BG,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                  aria-hidden="true"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" style={{ width: 24, height: 24 }}>
+                    <path
+                      d="M5.5 6v6a6.5 6.5 0 0 0 13 0V6"
+                      stroke="currentColor"
+                      strokeWidth={2.6}
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M12 2.5c2.6.7 4.3 2.3 4.8 4.7-2.4.4-4.1-.9-4.8-4.7Z"
+                      fill="currentColor"
+                      opacity={0.85}
+                    />
+                    </svg>
+                  </span>
+                  <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
+                    <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.04em" }}>
+                      PayU
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: token.colorTextDescription,
+                      }}
+                    >
+                      {tAuth("brandTagline")}
+                    </span>
+                  </span>
+              </Link>
+            </Col>
+          </Row>
+
           {/* Mobile back link (hidden at lg) */}
           <Row>
             <Col xs={24} lg={0} style={{ marginBottom: 16 }}>
@@ -538,8 +602,7 @@ export default function OnboardingForm() {
               </Button>
               {!ktpFile && (
                 <Text
-                  type="danger"
-                  role="alert"
+                  type="secondary"
                   style={{
                     display: "flex",
                     alignItems: "center",

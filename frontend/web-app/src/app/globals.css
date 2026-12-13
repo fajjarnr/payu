@@ -134,6 +134,22 @@ p, li { text-wrap: pretty; }
   * {
     touch-action: manipulation;
   }
+  /* R-39: every enabled interactive control advertises pointer affordance,
+     set once here; disabled controls report not-allowed. antd's own layer
+     still wins for antd controls, so this covers native elements. */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
   html {
     overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
