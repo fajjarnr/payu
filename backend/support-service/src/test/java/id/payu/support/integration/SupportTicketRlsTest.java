@@ -89,6 +89,11 @@ class SupportTicketRlsTest {
     @MockitoBean
     private SupportTicketEventPublisherPort publisherPort;
 
+    // Hygiene (support app has no @EnableScheduling; the outbox starter
+    // polls on a scheduler): keep background threads off this context.
+    @MockitoBean(name = "taskScheduler")
+    private org.springframework.scheduling.TaskScheduler taskScheduler;
+
     @Autowired
     private SupportTicketService ticketService;
 

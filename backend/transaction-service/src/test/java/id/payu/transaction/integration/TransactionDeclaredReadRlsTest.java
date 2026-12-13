@@ -21,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -94,6 +95,11 @@ class TransactionDeclaredReadRlsTest {
         registry.add("spring.datasource.primary.hikari.password", () -> APP_PASSWORD);
         registry.add("spring.datasource.primary.hikari.driver-class-name", () -> "org.postgresql.Driver");
     }
+
+    // spring.task.scheduling.enabled=false does NOT stop @EnableScheduling:
+    // keep background sweeps off the seeded rows (wallet IT precedent).
+    @MockitoBean(name = "taskScheduler")
+    private org.springframework.scheduling.TaskScheduler taskScheduler;
 
     @Autowired
     private TransactionPersistenceAdapter transactionAdapter;
