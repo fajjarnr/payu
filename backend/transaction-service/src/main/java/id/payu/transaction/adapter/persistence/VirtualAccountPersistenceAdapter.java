@@ -44,6 +44,7 @@ public class VirtualAccountPersistenceAdapter implements VirtualAccountPersisten
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<VirtualAccountEntity> findExpiredPendingVAs(Instant now) {
         return virtualAccountRepository.findExpiredPendingVAs(now);
     }

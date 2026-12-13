@@ -169,6 +169,7 @@ public class TransactionPersistenceAdapter implements TransactionPersistencePort
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TransactionEntity> findExpiredPendingTransactions(Instant now) {
         if (shardingConfig.isEnabled()) {
             log.debug("Finding expired pending transactions as of {}", now);

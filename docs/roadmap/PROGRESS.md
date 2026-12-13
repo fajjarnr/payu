@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## PaymentExpiry redesign selesai di kode — deploy tertunda token admin; WAL CNPG diperbaiki (2026-12-13)
+
+- **PaymentExpiryScheduler Option B selesai + terverifikasi, BELUM ter-deploy**: IT baru 2/2 + unit 3/3 hijau, audit delta APPROVE 0.9. Deploy `transaction-service:1.18.161` BLOCKED: token oc admin/jay sandbox404 kedaluwarsa (Unauthorized di tengah sesi; tak ada `~/ocp/auth/kubeadmin-password` di host) — langkah berikutnya login ulang showroom lalu build+push via route registry + rollout + readiness probe. Kode dikomit apa adanya dengan status ini (L-777).
+- **Residu CNPG database-1 terdiagnosis dan diperbaiki di lapis volume**: PVC WAL payu-database-1 penuh 100% (12M bebas dari 10Gi) sementara data 2% — instance-manager menolak start PG lewat guard low-disk sejak failover. PVC diekspansi langsung ke 20Gi (tak ada field WAL di CRD versi ini) + restart pod menyelesaikan resize filesystem; rejoin berjalan (fase "Waiting for instances to become active", READY 2/3, PVC terverifikasi tetap 20Gi). Pantau sampai READY 3/3 dan fase Ready.
+
 ## Propagasi tenant gRPC wave-2 selesai — tiket GRPC-TENANT-PROPAGATION-001 ditutup (2026-12-13)
 
 - **Rebuild fleet grpc-starter tuntas**: account:1.18.141, billing:1.18.136, fx:1.18.137, investment:1.18.135, lending:1.18.137, promotion:1.18.134, statement:1.18.135 ter-deploy Ready tanpa restart (readiness UP antar-pod, web `/id` 200). Migrasi stub mentah lending+statement ke interceptedStub; GrpcRetryInterceptor mengecualikan SERVER_STREAMING; client melewatkan token kedaluwarsa. Bukti: grpc-starter 53/53, WalletGrpcPaymentAdapterTest 9/9.

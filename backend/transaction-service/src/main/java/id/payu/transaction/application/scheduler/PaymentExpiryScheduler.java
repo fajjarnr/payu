@@ -1,5 +1,6 @@
 package id.payu.transaction.application.scheduler;
 
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.transaction.adapter.persistence.entity.TransactionEntity;
 import id.payu.transaction.adapter.persistence.entity.VirtualAccountEntity;
 import id.payu.transaction.domain.port.out.TransactionPersistencePort;
@@ -10,7 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -34,17 +36,20 @@ public class PaymentExpiryScheduler {
     private final OutboxService outboxService;
     private final WalletServicePort walletServicePort;
     private final java.time.Clock clock;
+    private final TransactionTemplate txTemplate;
 
     public PaymentExpiryScheduler(TransactionPersistencePort transactionPersistencePort,
                                    VirtualAccountPersistencePort virtualAccountPersistencePort,
                                    OutboxService outboxService,
                                    WalletServicePort walletServicePort,
-                                   java.time.Clock clock) {
+                                   java.time.Clock clock,
+                                   PlatformTransactionManager transactionManager) {
         this.transactionPersistencePort = transactionPersistencePort;
         this.virtualAccountPersistencePort = virtualAccountPersistencePort;
         this.outboxService = outboxService;
         this.walletServicePort = walletServicePort;
         this.clock = clock;
+        this.txTemplate = new TransactionTemplate(transactionManager);
     }
 
     private static final String PAYMENT_EXPIRED_TOPIC = "payu.transaction.payment-expired.v1";
@@ -56,23 +61,59 @@ public class PaymentExpiryScheduler {
      */
     @SchedulerLock(name = "PaymentExpiryScheduler_expirePendingTransactions", lockAtLeastFor = "PT1S", lockAtMostFor = "PT5M")
     @Scheduled(fixedRate = 300000) // every 5 minutes
-    @Transactional
     public void expirePendingTransactions() {
-        List<TransactionEntity> expired = transactionPersistencePort.findExpiredPendingTransactions(Instant.now(clock));
-        if (!expired.isEmpty()) {
-            expired.forEach(tx -> {
-                tx.setStatus(TransactionStatus.CANCELLED);
-                tx.setFailureReason("Payment expired");
-                tx.setUpdatedAt(Instant.now(clock));
+        // RLS tx-boundary redesign (Option B, billing precedent): the former
+        // whole-method @Transactional bound tenant 'default', so partner
+        // rows were invisible forever (and a SYSTEM span inside that tx is
+        // unsafe: GUC binds once per connection, listener rejects entities
+        // under explicit SYSTEM). Now: SYSTEM-scoped sweep read, then each
+        // row cancelled in its own template tx under its owning tenant.
+        // Wallet release and outbox publish inside the row tx behave as
+        // before per row (both legs already catch internally); the row
+        // save and its outbox event still commit atomically per row.
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<TransactionEntity> expired;
+        try {
+            expired = transactionPersistencePort.findExpiredPendingTransactions(Instant.now(clock));
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
+        int cancelled = 0;
+        for (TransactionEntity tx : expired) {
+            TenantContext.setTenantId(tx.getTenantId());
+            try {
+                txTemplate.executeWithoutResult(status -> {
+                    tx.setStatus(TransactionStatus.CANCELLED);
+                    tx.setFailureReason("Payment expired");
+                    tx.setUpdatedAt(Instant.now(clock));
 
-                // Release reserved balance if any
-                releaseReservedBalance(tx);
+                    // Release reserved balance if any
+                    releaseReservedBalance(tx);
 
-                // Publish Kafka event
-                publishPaymentExpiredEvent(tx);
-            });
-            transactionPersistencePort.saveAll(expired);
-            log.info("Auto-cancelled {} expired transactions", expired.size());
+                    // Publish Kafka event (joins this row's tx)
+                    publishPaymentExpiredEvent(tx);
+
+                    transactionPersistencePort.save(tx);
+                });
+                cancelled++;
+            } catch (Exception e) {
+                log.error("Failed to expire transaction {}: {}", tx.getId(), e.getMessage(), e);
+            } finally {
+                restoreTenant(previous, previousExplicit);
+            }
+        }
+        if (cancelled > 0) {
+            log.info("Auto-cancelled {} expired transactions", cancelled);
+        }
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
         }
     }
 
@@ -85,14 +126,34 @@ public class PaymentExpiryScheduler {
      */
     @SchedulerLock(name = "PaymentExpiryScheduler_expireVirtualAccounts", lockAtLeastFor = "PT1S", lockAtMostFor = "PT5M")
     @Scheduled(fixedRate = 300000) // every 5 minutes
-    @Transactional
     public void expireVirtualAccounts() {
-        List<VirtualAccountEntity> expired = virtualAccountPersistencePort.findExpiredPendingVAs(Instant.now(clock));
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<VirtualAccountEntity> expired;
+        try {
+            expired = virtualAccountPersistencePort.findExpiredPendingVAs(Instant.now(clock));
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
         int transitioned = 0;
         for (VirtualAccountEntity va : expired) {
-            if (virtualAccountPersistencePort.markExpiredIfPending(va.getId()) > 0) {
-                transitioned++;
-                publishVaExpiredEvent(va);
+            TenantContext.setTenantId(va.getTenantId());
+            try {
+                boolean[] transitionedRow = {false};
+                txTemplate.executeWithoutResult(status -> {
+                    if (virtualAccountPersistencePort.markExpiredIfPending(va.getId()) > 0) {
+                        transitionedRow[0] = true;
+                        publishVaExpiredEvent(va);
+                    }
+                });
+                if (transitionedRow[0]) {
+                    transitioned++;
+                }
+            } catch (Exception e) {
+                log.error("Failed to expire virtual account {}: {}", va.getId(), e.getMessage(), e);
+            } finally {
+                restoreTenant(previous, previousExplicit);
             }
         }
         if (transitioned > 0) {

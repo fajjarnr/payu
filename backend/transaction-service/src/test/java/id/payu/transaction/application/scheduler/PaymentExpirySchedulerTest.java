@@ -13,6 +13,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -52,11 +56,37 @@ class PaymentExpirySchedulerTest {
 
     private PaymentExpiryScheduler scheduler;
 
+    // No-op manager: TransactionTemplate executes callbacks directly
+    // (ports are mocks here; a Mockito mock manager returns null status).
+    private static final PlatformTransactionManager NOOP_TX_MANAGER = new AbstractPlatformTransactionManager() {
+        @Override
+        protected Object doGetTransaction() {
+            return new Object();
+        }
+
+        @Override
+        protected boolean isExistingTransaction(Object transaction) {
+            return false;
+        }
+
+        @Override
+        protected void doBegin(Object transaction, TransactionDefinition definition) {
+        }
+
+        @Override
+        protected void doCommit(DefaultTransactionStatus status) {
+        }
+
+        @Override
+        protected void doRollback(DefaultTransactionStatus status) {
+        }
+    };
+
     @BeforeEach
     void setUp() {
         scheduler = new PaymentExpiryScheduler(
                 transactionPersistencePort, virtualAccountPersistencePort, outboxService,
-                walletServicePort, Clock.fixed(Instant.now(), ZoneOffset.UTC));
+                walletServicePort, Clock.fixed(Instant.now(), ZoneOffset.UTC), NOOP_TX_MANAGER);
     }
 
     private static VirtualAccountEntity expiredPendingVa() {
