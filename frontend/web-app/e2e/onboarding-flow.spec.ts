@@ -6,34 +6,12 @@ test.describe('Onboarding Flow - Complete Journey', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('should complete full onboarding journey', async ({ page }) => {
-    // KYC Upload - use Indonesian translations (locale=id)
-    await expect(page.getByText('Unggah e-KTP')).toBeVisible();
-    await expect(page.getByText('Foto KTP asli Anda untuk validasi data otomatis')).toBeVisible();
-
-    const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-    await page.locator('input[type="file"]').setInputFiles({
-      name: 'ktp.png',
-      mimeType: 'image/png',
-      buffer: fakePng,
-    });
-    await page.click('button:has-text("Lanjut verifikasi")');
-
-    await expect(page.getByText('Lengkapi Profil')).toBeVisible();
-    await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible();
-
-    await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
-    await page.getByPlaceholder('Sesuai KTP').fill('John Doe');
-    await page.getByPlaceholder('nama@email.com').fill('john.doe@example.com');
-    await page.getByPlaceholder('unik & mudah diingat').fill('johndoe123');
-    await page.getByPlaceholder('Min. 8 karakter').fill('Password123!');
-    await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
-
-    await page.click('button:has-text("Konfirmasi Pendaftaran")');
-
-    // Wait for response - will likely fail due to backend but check for any UI change
-    await page.waitForTimeout(2000);
-  });
+  // Deleted: 'should complete full onboarding journey'. It was the
+  // stale ancestor of the test below — same upload/fill/submit flow,
+  // but with dead probe strings ('Unggah e-KTP', 'Lengkapi Profil')
+  // and a vacuous waitForTimeout tail. The rewritten journey test
+  // covers the identical path with hydration gates, unique data, and
+  // a discriminating outcome assertion.
 
   // Renamed from 'should show progress through all steps'. Step labels
   // are auth.onboarding.steps.* ("Verifikasi" — the old 'Identitas'
@@ -43,10 +21,14 @@ test.describe('Onboarding Flow - Complete Journey', () => {
   // reachable outcome is the registrationFailed toast, not a success
   // screen (see Step 3 deletion note below).
   test('should progress to step 2 and surface registration failure', async ({ page }) => {
+    // Hydration budget: under full-run load the deployed page's
+    // hydration can exceed the default 15s gate (pass-41/42 runs), so
+    // the test timeout and gate are raised together.
+    test.setTimeout(180000);
     // Hydration gate (money-journey REG-VAL-001 pattern): setInputFiles
-    // before React attaches onChange silently no-ops and Lanjut stays
-    // disabled. The step title set by the client effect proves hydration.
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
+    // before React attaches onChange silently no-ops and the CTA stays
+    // disabled. The title set by the client effect proves hydration.
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 120000 });
 
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
@@ -191,10 +173,13 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
 
 test.describe('Onboarding Flow - Step 2: Profile Form', () => {
   test.beforeEach(async ({ page }) => {
+    // Hydration under full-run load can exceed default budgets on
+    // throttled emulation (pass-41/42): raise test timeout + gate.
+    test.setTimeout(180000);
     await page.goto('/onboarding');
     await page.waitForLoadState('domcontentloaded');
     // Hydration gate before setInputFiles (money-journey pattern).
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 120000 });
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
       name: 'ktp.png',
@@ -385,8 +370,11 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
 
 test.describe('Onboarding Flow - Error Handling', () => {
   test.beforeEach(async ({ page }) => {
+    test.setTimeout(180000);
     await page.goto('/onboarding');
     await page.waitForLoadState('domcontentloaded');
+    // Hydration gate before setInputFiles (money-journey pattern).
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 120000 });
   });
 
   test('should handle registration error gracefully', async ({ page }) => {
@@ -397,8 +385,11 @@ test.describe('Onboarding Flow - Error Handling', () => {
       buffer: fakePng,
     });
     await page.click('button:has-text("Lanjut verifikasi")');
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
 
-    // Use data that might cause error (existing username)
+    // Fabricated identity data is deterministically rejected by the
+    // deployed backend; the form must surface the failure toast and
+    // stay on step 2 (never advance or blank).
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
     await page.getByPlaceholder('nama@email.com').fill('test@example.com');
@@ -407,7 +398,8 @@ test.describe('Onboarding Flow - Error Handling', () => {
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
 
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
-    await page.waitForTimeout(2000);
+    await expect(page.getByText('Pendaftaran gagal')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible();
   });
 
   test('should handle network error gracefully', async ({ page }) => {
@@ -418,6 +410,7 @@ test.describe('Onboarding Flow - Error Handling', () => {
       buffer: fakePng,
     });
     await page.click('button:has-text("Lanjut verifikasi")');
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
@@ -426,10 +419,14 @@ test.describe('Onboarding Flow - Error Handling', () => {
     await page.getByPlaceholder('Min. 8 karakter').fill('Password123!');
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
 
-    // Submit (might fail in test environment)
+    // Genuine transport failure: abort the register request in flight.
+    // The mutation onError path must surface the failure toast and
+    // retain the filled step-2 form.
+    await page.route('**/accounts/register', (route) => route.abort());
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    await page.waitForTimeout(1000);
+    await expect(page.getByText('Pendaftaran gagal')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible();
   });
 
   test('should show inline validation errors', async ({ page }) => {
@@ -440,39 +437,53 @@ test.describe('Onboarding Flow - Error Handling', () => {
       buffer: fakePng,
     });
     await page.click('button:has-text("Lanjut verifikasi")');
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
 
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    const errorElements = page.locator('.text-red-500');
-    const errorElementsCount = await errorElements.count();
-    expect(errorElementsCount).toBeGreaterThanOrEqual(1);
+    // antd validation errors render .ant-form-item-explain-error
+    // (the old '.text-red-500' hook matches nothing).
+    await expect(page.locator('.ant-form-item-explain-error').first()).toBeVisible({ timeout: 15000 });
   });
 });
 
 test.describe('Onboarding Flow - Accessibility', () => {
   test.beforeEach(async ({ page }) => {
+    test.setTimeout(180000);
     await page.goto('/onboarding');
     await page.waitForLoadState('domcontentloaded');
+    // Hydration gate before any setInputFiles below (money-journey pattern).
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 120000 });
   });
 
   test('should have proper heading hierarchy', async ({ page }) => {
-    const h2 = page.locator('h2');
-    await expect(h2).toBeVisible();
-    await expect(h2).toContainText('Unggah e-KTP');
+    // Rendered hierarchy on step 1: h1 page title, h3 step title
+    // (the old h2 'Unggah e-KTP' probe renders nowhere).
+    await expect(page.getByRole('heading', { name: 'Buka rekening', level: 1 })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Foto KTP', level: 3 })).toBeVisible({ timeout: 15000 });
   });
 
   test('should support keyboard navigation', async ({ page }) => {
-    // Tab order depends on viewport; tab until the main CTA is focused.
-    for (let i = 0; i < 5; i++) {
+    // Upload first: the CTA is disabled (and thus absent from the tab
+    // order) until a file is selected — probe-verified tab sequence
+    // cycles skip-link/logo/dropzone/login without ever reaching it.
+    // Then tab until the enabled CTA receives focus; fail honestly if
+    // unreachable (the old >=1-focused fallback passed for any
+    // focusable element, e.g. the skip link alone).
+    const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'ktp.png',
+      mimeType: 'image/png',
+      buffer: fakePng,
+    });
+    await expect(page.getByRole('button', { name: 'Lanjut verifikasi' })).toBeEnabled({ timeout: 15000 });
+    let focusedText = '';
+    for (let i = 0; i < 15; i++) {
       await page.keyboard.press('Tab');
-      const focusedText = await page.locator(':focus').textContent().catch(() => '');
-      if (focusedText && focusedText.includes('Lanjut verifikasi')) {
-        expect(focusedText).toContain('Lanjut verifikasi');
-        return;
-      }
+      focusedText = await page.locator(':focus').textContent().catch(() => '');
+      if (focusedText && focusedText.includes('Lanjut verifikasi')) break;
     }
-    const anyFocused = await page.locator(':focus').count();
-    expect(anyFocused).toBeGreaterThanOrEqual(1);
+    expect(focusedText).toContain('Lanjut verifikasi');
   });
 
   test('should submit form with Enter key', async ({ page }) => {
@@ -483,6 +494,7 @@ test.describe('Onboarding Flow - Accessibility', () => {
       buffer: fakePng,
     });
     await page.click('button:has-text("Lanjut verifikasi")');
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
@@ -491,9 +503,13 @@ test.describe('Onboarding Flow - Accessibility', () => {
     await page.getByPlaceholder('Min. 8 karakter').fill('Password123!');
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
 
+    // Implicit submission: Enter inside a form input fires onFinish.
+    // Fabricated data reaches the deployed rejection path, so the
+    // failure toast proves the Enter key submitted the form.
+    await page.getByPlaceholder('Masukkan ulang kata sandi').focus();
     await page.keyboard.press('Enter');
 
-    await page.waitForTimeout(500);
+    await expect(page.getByText('Pendaftaran gagal')).toBeVisible({ timeout: 15000 });
   });
 
   test('should have accessible form labels', async ({ page }) => {
@@ -504,14 +520,22 @@ test.describe('Onboarding Flow - Accessibility', () => {
       buffer: fakePng,
     });
     await page.click('button:has-text("Lanjut verifikasi")');
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
 
     const labels = page.locator('label');
-    await expect(labels).toHaveCount(6);
+    // antd renders each Form.Item label twice in the DOM (probe-
+    // verified: 12 <label> nodes for the 6 step-2 fields).
+    await expect(labels).toHaveCount(12);
+    await expect(labels.first()).toContainText('Nomor Induk Kependudukan (NIK)');
+    // Association proof: the label resolves to its control by name.
+    await expect(page.getByLabel('Nomor Induk Kependudukan (NIK)')).toBeVisible({ timeout: 15000 });
   });
 
   test('should have accessible buttons', async ({ page }) => {
-    const buttons = page.locator('button');
-    await expect(buttons.first()).toBeVisible();
+    // Role+name lookup proves the CTA carries an accessible name
+    // (a bare 'some button exists' probe cannot regress-detect
+    // a missing label).
+    await expect(page.getByRole('button', { name: 'Lanjut verifikasi' })).toBeVisible({ timeout: 15000 });
   });
 });
 
@@ -521,8 +545,14 @@ test.describe('Onboarding Flow - Visual Regression', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
+  // Screenshots here are render artifacts, not baseline comparisons
+  // (no toHaveScreenshot): each test first asserts the expected step
+  // heading is rendered at that viewport, so a wrong-step capture
+  // fails instead of silently snapshotting whatever is on screen.
   test('should match screenshots on desktop - Step 1', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
+
+    await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible({ timeout: 15000 });
 
     await page.screenshot({
       path: 'e2e/screenshots/onboarding-step1-desktop.png',
@@ -533,6 +563,8 @@ test.describe('Onboarding Flow - Visual Regression', () => {
   test('should match screenshots on tablet - Step 1', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
 
+    await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible({ timeout: 15000 });
+
     await page.screenshot({
       path: 'e2e/screenshots/onboarding-step1-tablet.png',
       fullPage: true
@@ -540,14 +572,27 @@ test.describe('Onboarding Flow - Visual Regression', () => {
   });
 
   test('should match screenshots on desktop - Step 2', async ({ page }) => {
+    // 1920px hydration under Mobile Chrome CPU-throttled emulation
+    // legitimately exceeds the default 60s test budget (pass-41/42:
+    // title gate alone consumed it). Budget explicitly, gate inside it.
+    test.setTimeout(180000);
     await page.setViewportSize({ width: 1920, height: 1080 });
+    // Title gate BEFORE upload (hydration proof): setInputFiles
+    // before React attaches onChange is lost, so an enabled-only
+    // gate after upload can never pass on that race (pass-42 fix).
+    // Residual >90s hydration spikes are absorbed by the config
+    // retry (playwright.config.ts retries: 1 local / 2 CI).
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 90000 });
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
       name: 'ktp.png',
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut verifikasi")');
+    const continueButton = page.getByRole('button', { name: 'Lanjut verifikasi' });
+    await expect(continueButton).toBeEnabled({ timeout: 30000 });
+    await continueButton.click();
+    await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible({ timeout: 15000 });
 
     await page.screenshot({
       path: 'e2e/screenshots/onboarding-step2-desktop.png',
@@ -556,19 +601,23 @@ test.describe('Onboarding Flow - Visual Regression', () => {
   });
 
   test('should match screenshots on desktop - Step 2 rejection', async ({ page }) => {
+    // Same 1920px hydration budget as the Step 2 desktop screenshot
+    // test above: explicit per-test timeout, gate inside it.
+    test.setTimeout(180000);
     await page.setViewportSize({ width: 1920, height: 1080 });
-    // Hydration gate before setInputFiles (money-journey pattern);
-    // 30s here — the 1920px screenshot page hydrates slower under load.
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 30000 });
 
-
+    // Title gate before upload + enabled-CTA gate after (see the
+    // Step 2 desktop screenshot test above for the ordering rationale).
+    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 90000 });
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
       name: 'ktp.png',
       mimeType: 'image/png',
       buffer: fakePng,
     });
-    await page.click('button:has-text("Lanjut verifikasi")');
+    const continueButton = page.getByRole('button', { name: 'Lanjut verifikasi' });
+    await expect(continueButton).toBeEnabled({ timeout: 30000 });
+    await continueButton.click();
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
@@ -596,17 +645,29 @@ test.describe('Onboarding Flow - Security Features', () => {
   });
 
   test('should display security features in branding panel', async ({ page }) => {
-    await expect(page.getByText('e-KYC Instant Liveness')).toBeVisible();
-    await expect(page.getByText('Kedaulatan Data')).toBeVisible();
+    // Brand panel is payu-lg-only; pin desktop width. Copy is
+    // auth.onboarding.branding.features — the old probes
+    // ('e-KYC Instant Liveness', 'Kedaulatan Data') render nowhere.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(page.getByText('Enkripsi end-to-end & biometrik')).toBeVisible({ timeout: 15000 });
+    // exact: the page subtitle 'Gratis, tanpa biaya admin bulanan.'
+    // contains this string as a substring (strict-mode ambiguity).
+    await expect(page.getByText('Tanpa biaya admin bulanan', { exact: true })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Terdaftar dan diawasi OJK')).toBeVisible({ timeout: 15000 });
   });
 
   test('should have security icons', async ({ page }) => {
-    const securityIcons = page.locator('aside svg');
-    await expect(securityIcons.first()).toBeVisible();
+    // Feature icons are lucide svgs inside the lg-only brand panel
+    // (no <aside> exists in the form; the old 'aside svg' hook
+    // matched nothing).
+    await page.setViewportSize({ width: 1280, height: 720 });
+    // Scope to a feature row so the assertion fails if the feature
+    // icon is removed (a panel-wide first() would match the logo).
+    const featureRow = page.locator('.payu-lg-only').filter({ hasText: 'Enkripsi end-to-end & biometrik' });
+    await expect(featureRow.locator('svg').first()).toBeVisible({ timeout: 15000 });
   });
 
-  test('should have system version badge', async ({ page }) => {
-    await expect(page.getByText('Sistem Operasional')).toBeVisible();
-    await expect(page.getByText('v2.4.0')).toBeVisible();
-  });
+  // Deleted: 'should have system version badge'. Both probe strings
+  // ('Sistem Operasional', 'v2.4.0') have zero hits in src/ and
+  // messages — no such badge renders (same evidence as pass 39).
 });
