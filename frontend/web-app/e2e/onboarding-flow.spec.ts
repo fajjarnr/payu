@@ -480,7 +480,7 @@ test.describe('Onboarding Flow - Accessibility', () => {
     let focusedText = '';
     for (let i = 0; i < 15; i++) {
       await page.keyboard.press('Tab');
-      focusedText = await page.locator(':focus').textContent().catch(() => '');
+      focusedText = (await page.locator(':focus').textContent().catch(() => '')) ?? '';
       if (focusedText && focusedText.includes('Lanjut verifikasi')) break;
     }
     expect(focusedText).toContain('Lanjut verifikasi');
