@@ -1,7 +1,6 @@
 package id.payu.lending.integration;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -16,10 +15,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * ADR-0033 / V13: loan_repayment_payments tenant isolation.
  * Requires Docker (Testcontainers) — on hosts without Docker this class is
- * skipped via the env gate and the live psql proof in PROGRESS substitutes.
+ * skipped via disabledWithoutDocker (the fleet-standard gate used by the
+ * sibling RLS ITs; the previous PAYU_DOCKER_AVAILABLE env gate was set
+ * nowhere in CI, so this test silently never ran there).
  */
-@Testcontainers
-@EnabledIfEnvironmentVariable(named = "PAYU_DOCKER_AVAILABLE", matches = "true")
+@Testcontainers(disabledWithoutDocker = true)
 class LoanRepaymentRlsIsolationTest {
 
     @Container
