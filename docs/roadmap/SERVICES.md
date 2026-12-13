@@ -112,7 +112,7 @@
 - ✅ Tenant dari JWT claim; Hibernate tenant filter di-enforce (ACCOUNT-003)
 - ✅ Kafka events via outbox (user-created, user-updated, kyc-completed)
 - ✅ Hexagonal Architecture
-- ✅ Unit tests 128 (OnboardingControllerTest, BeneficiaryControllerAuthorizationTest, BudgetOwnershipTest, TenantFilterTest, RequestDtoMaskingTest, ArchitectureTest)
+- ✅ Unit tests (OnboardingControllerTest, BeneficiaryControllerAuthorizationTest, BudgetOwnershipTest, TenantFilterTest, RequestDtoMaskingTest, ArchitectureTest)
 
 #### 2. auth-service (Port 8080)
 
@@ -123,7 +123,7 @@
 - ✅ Logout revoke via Keycloak end_session + refresh replay ditolak (LOGIN-002)
 - ✅ OAuth2 Resource Server
 - ⚠️ Password grant masih dipakai (LOGIN-003 PKCE/MFA open)
-- ✅ Unit tests 82
+- ✅ Unit tests
 
 #### 3. wallet-service (Port 8080)
 
@@ -142,7 +142,7 @@
 - ✅ Integration with wallet-service for balance operations
 - ✅ Resilience4j Circuit Breaker
 - ✅ Kafka Events: transactions.initiated, validated, completed, failed
-- ✅ Unit tests 142
+- ✅ Unit tests
 
 #### 5. compliance-service (Port 8080)
 
@@ -156,7 +156,7 @@
 #### 6. billing-service (Port 8080)
 
 - ✅ Bill Payments for PLN, PDAM, Pulsa, BPJS
-- ✅ REST API: /billers, /payments
+- ✅ REST API: /api/v1/billers, /api/v1/payments
 - ✅ Wallet Integration for balance debit
 - ✅ Kafka Events for payment notifications
 - ✅ Spring Data JPA
@@ -215,8 +215,8 @@
 
 - ✅ PDF e-Statement generation
 - ✅ Integration with wallet and transaction services
-- ✅ Storage integration with RustFS (S3 compatible)
-- ✅ Async generation via Kafka events
+- ✅ Storage integration with S3-compatible storage (RustFS via local endpoint override)
+- ✅ Async generation via `@Async` (REST-triggered)
 - ✅ REST API: `/api/v1/statements`
 
 #### 13. integration-service (Port 8080)

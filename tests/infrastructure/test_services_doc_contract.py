@@ -144,6 +144,56 @@ class ServicesDocContractTest(unittest.TestCase):
             checked += 1
         self.assertGreaterEqual(checked, 8, "quarkus overview rows vanished; pin is vacuous")
 
+    def _service_details_span(self):
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        start = text.index("## Service Details")
+        return text[start:text.index("## Testing Infrastructure", start)]
+
+    def test_service_details_have_no_rotting_unit_counts(self):
+        # Loop 200: Service Details bullets carried exact unit-test counts
+        # (128/82/142) that no longer match the tree and rot by construction.
+        # Numbers are dropped (wallet/billing bullets already count-free);
+        # only ZERO-vs-nonzero of each test tree is pinned.
+        span = self._service_details_span()
+        self.assertIsNone(re.search(r"Unit tests \d+", span),
+                          "Service Details still carries a rotting unit-test count")
+        self.assertGreaterEqual(span.count("Unit tests"), 3,
+                                "unit-test bullets vanished; pin is vacuous")
+        for svc in ("account-service", "auth-service", "transaction-service"):
+            test_dir = REPO_ROOT / "backend" / svc / "src" / "test"
+            self.assertTrue(test_dir.is_dir() and list(test_dir.rglob("*.java")),
+                            f"{svc}: test tree premise changed")
+
+    def test_statement_mechanism_matches_code(self):
+        # Loop 200: statement generation is @Async REST-triggered with
+        # S3-compatible storage — not Kafka-driven.
+        span = self._service_details_span()
+        self.assertNotIn("via Kafka", span)
+        stmt = REPO_ROOT / "backend" / "statement-service" / "src" / "main"
+        self.assertTrue((stmt / "java/id/payu/statement/adapter/storage"
+                         / "S3StorageAdapter.java").is_file())
+        service = (stmt / "java/id/payu/statement/application/service"
+                   / "StatementService.java").read_text(encoding="utf-8", errors="ignore")
+        self.assertRegex(service, r"(?m)^\s*@Async\s*$")
+        self.assertIn("`@Async`", span)
+        self.assertIn("S3-compatible", span)
+        listeners = [p for p in stmt.rglob("*.java")
+                     if "@KafkaListener" in p.read_text(encoding="utf-8", errors="ignore")]
+        self.assertEqual([], listeners, "statement-service gained a Kafka listener; doc must revisit")
+
+    def test_billing_paths_are_full_mappings(self):
+        # Loop 200: billing bullet listed bare paths; controllers map
+        # /api/v1/billers and /api/v1/payments.
+        span = self._service_details_span()
+        self.assertIn("/api/v1/billers", span)
+        self.assertIn("/api/v1/payments", span)
+        web = (REPO_ROOT / "backend" / "billing-service" / "src" / "main"
+               / "java/id/payu/billing/adapter/web")
+        self.assertIn('"/api/v1/billers"',
+                      (web / "BillerController.java").read_text(encoding="utf-8", errors="ignore"))
+        self.assertIn('"/api/v1/payments"',
+                      (web / "PaymentController.java").read_text(encoding="utf-8", errors="ignore"))
+
     def test_commands_block_has_no_phantom_tooling(self):
         # Loop 195: the Test Commands block instructed ./mvnw (no mvnw
         # anywhere in backend/; system mvn is the build) and
