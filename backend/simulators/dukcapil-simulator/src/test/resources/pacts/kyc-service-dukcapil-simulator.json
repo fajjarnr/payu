@@ -110,7 +110,8 @@
         "method": "POST",
         "path": "/api/v1/match-photo",
         "headers": {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "X-Simulate": "success"
         },
         "body": {
           "nik": "3201234567890001",
@@ -127,6 +128,10 @@
         "body": {
           "responseCode": "00",
           "matched": true
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Simulate": "success"
         }
       }
     },

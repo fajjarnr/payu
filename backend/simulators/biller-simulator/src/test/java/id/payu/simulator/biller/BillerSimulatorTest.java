@@ -43,12 +43,17 @@ class BillerSimulatorTest {
 
     @Test
     void paySettlesOutstanding() {
+        // Settles PDAM-009876543210 (seeded outstanding 89000) — NOT the
+        // PDAM-001234567890 account PactVerificationTest pays against:
+        // both classes share one H2 database, and draining the pact
+        // account here made pactPaySuccess fail insufficient-funds (51)
+        // whenever this class ran first.
         given()
             .contentType(ContentType.JSON)
             .body(Map.of(
                 "billerCode", "PDAM",
-                "customerNumber", "PDAM-001234567890",
-                "amount", 125000,
+                "customerNumber", "PDAM-009876543210",
+                "amount", 89000,
                 "referenceNumber", "REF-001"))
             .when()
             .post("/api/v1/biller/pay")

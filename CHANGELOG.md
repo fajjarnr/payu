@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Pact simulator biller dan dukcapil — 2026-12-13)
+
+- **Dua suite pact simulator hijau kembali**: biller — test settlement kini membayar akun PDAM disjoint agar tak menguras akun yang dipakai pact test pada database H2 bersama (penyebab insufficientBill urutan-kelas); dukcapil — mode simulasi `success` kini mem-bypass random liveness 95% yang hardcoded (flake pactMatchSuccess), test dan artefak JSON pact disinkronkan. Python services terverifikasi unit hijau sesi ini (analytics 186, KYC 157) dengan caveat wheel tak-terpin di Python 3.14 host. Lesson L-794.
+
 ### Fixed (Audit suite fleet — 24 microservice terverifikasi hijau — 2026-12-13)
 
 - **Perburuan test rusak fleet selesai**: suite unit default seluruh 24 microservice dijalankan — semuanya hijau setelah perbaikan billing pada entri sebelumnya (satu-satunya kegagalan). Sampel simulator bi-fast hijau. Cakupan ini unit default, bukan grup integration. Lesson L-793.

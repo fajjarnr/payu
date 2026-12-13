@@ -121,7 +121,7 @@ public class DukcapilService {
         }
 
         // Simulate liveness detection
-        boolean livenessDetected = simulateLivenessCheck(request.livenessCheck());
+        boolean livenessDetected = simulateLivenessCheck(request.livenessCheck(), mode);
         if (request.livenessCheck() && !livenessDetected) {
             logVerification(requestId, request.nik(),
                 VerificationType.FACE_MATCHING,
@@ -222,8 +222,11 @@ public class DukcapilService {
         return random.nextInt(100) < config.failureRate();
     }
 
-    private boolean simulateLivenessCheck(Boolean enabled) {
+    private boolean simulateLivenessCheck(Boolean enabled, String mode) {
         if (enabled == null || !enabled) return true;
+        // Explicit success simulation bypasses the random draw, mirroring
+        // the shouldSimulateFailure gate above; mode is pre-normalized.
+        if ("success".equals(mode)) return true;
         // 95% success rate for liveness
         return random.nextInt(100) < 95;
     }
