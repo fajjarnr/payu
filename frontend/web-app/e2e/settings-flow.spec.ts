@@ -1,3 +1,20 @@
+/**
+ * Settings E2E against payu-dev (customer1 fixture user).
+ *
+ * Page reality (settings/page.tsx, deployed build): PageHeader
+ * "Pengaturan" + three antd tabs (Profil / Penerima / E-Statement) —
+ * the profile tab is an identity row (antd Avatar initials, premium
+ * member line) over Nama/Email/Telepon inputs, a disabled masked-NIK
+ * field with eKYC hint, and Batal/Simpan profil/Hapus Sesi actions.
+ * There is NO preferences section, NO switch controls, NO sidebar menu
+ * and NO account-ID/status card in source; the corresponding
+ * settings.pref keys, the non-tab menu keys (generalProfile, billingPlan,
+ * privacySecurity, advanced) and accountId/status keys are unrendered
+ * (verified by grep vs page.tsx). Tests for those subjects were
+ * deleted in the 2026-12-13 realignment (harvest 25 passed / 37 failed).
+ * Profile edit tests only fill local form state (never submit), so
+ * they leave no backend trace.
+ */
 import { test, expect } from './fixtures';
 import { waitForPageStable, waitForAnimations } from './utils';
 
@@ -9,35 +26,31 @@ test.describe('Settings Flow', () => {
 
   test('should display settings page correctly', async ({ authPage: page }) => {
     await expect(page).toHaveTitle(/Pengaturan|PayU/);
-    await expect(page.getByText('Ekosistem Akun')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Kelola profil pribadi, preferensi sistem, dan tata kelola akun.')).toBeVisible({ timeout: 10000 });
+    // settings.header.title / settings.header.subtitle
+    await expect(page.getByRole('heading', { name: 'Pengaturan', level: 1 })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Kelola profil, preferensi, dan privasi.')).toBeVisible({ timeout: 10000 });
   });
 
   test('should display user profile card', async ({ authPage: page }) => {
-    await expect(page.getByText('E2E Test User')).toBeVisible();
-    await expect(page.getByText('Premium Member')).toBeVisible();
+    // Identity row renders settings.premiumMember with the contact email;
+    // the display name is fixture KC data — assert the tier line, not the name.
+    await expect(page.getByText(/Premium Member/)).toBeVisible();
   });
 
-  test('should display account ID', async ({ authPage: page }) => {
-    await expect(page.getByText('ID Akun')).toBeVisible();
-    await expect(page.getByText('e2e-user-001')).toBeVisible();
-  });
-
-  test('should display account status', async ({ authPage: page }) => {
-    await expect(page.getByText('Status', { exact: true })).toBeVisible({ timeout: 10000 });
+  test('should display NIK field with eKYC hint', async ({ authPage: page }) => {
+    await expect(page.getByLabel(/NIK/)).toBeDisabled();
     await expect(page.getByText('eKYC Terverifikasi')).toBeVisible({ timeout: 10000 });
   });
 
-  test('should display settings menu items', async ({ authPage: page }) => {
-    await expect(page.getByText('Profil Umum')).toBeVisible();
-    await expect(page.getByText('Tagihan & Paket')).toBeVisible();
-    await expect(page.getByText('Privasi & Keamanan')).toBeVisible();
-    await expect(page.getByText('Pengaturan Lanjut')).toBeVisible();
+  test('should display settings tabs', async ({ authPage: page }) => {
+    // settings.menu.profile / beneficiaries / eStatement tab labels
+    await expect(page.getByRole('tab', { name: 'Profil' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Penerima' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'E-Statement' })).toBeVisible();
   });
 
-  test('should have Profil Umum menu active by default', async ({ authPage: page }) => {
-    const activeMenu = page.locator('button').filter({ hasText: 'Profil Umum' }).first();
-    await expect(activeMenu).toHaveClass(/bg-primary/);
+  test('should have Profil tab active by default', async ({ authPage: page }) => {
+    await expect(page.getByRole('tab', { name: 'Profil' })).toHaveAttribute('aria-selected', 'true');
   });
 
   test('should display profile credential fields', async ({ authPage: page }) => {
@@ -45,25 +58,6 @@ test.describe('Settings Flow', () => {
     await expect(page.getByText('Nama Lengkap (Sesuai KTP)')).toBeVisible();
     await expect(page.getByText('Email Kontak')).toBeVisible();
     await expect(page.getByText('Protokol Telepon')).toBeVisible();
-  });
-
-  test('should display system preferences section', async ({ authPage: page }) => {
-    await expect(page.getByRole('heading', { name: 'Preferensi Sistem' })).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should display notification preference', async ({ authPage: page }) => {
-    await expect(page.getByText('Notifikasi Push')).toBeVisible();
-    await expect(page.getByText('Peringatan transaksi & status real-time')).toBeVisible();
-  });
-
-  test('should display dark mode preference', async ({ authPage: page }) => {
-    await expect(page.getByText('Grafis Mode Gelap')).toBeVisible();
-    await expect(page.getByText('Antarmuka visual kontras tinggi')).toBeVisible();
-  });
-
-  test('should display marketing insights preference', async ({ authPage: page }) => {
-    await expect(page.getByText('Wawasan Pemasaran')).toBeVisible();
-    await expect(page.getByText('Pembaruan promosi, berita, dan hadiah')).toBeVisible();
   });
 
   test('should have sync profile button', async ({ authPage: page }) => {
@@ -79,34 +73,13 @@ test.describe('Settings Flow', () => {
     await expect(deleteButton).toBeEnabled();
   });
 
-  test('should display toggle switches for preferences', async ({ authPage: page }) => {
-    const toggles = page.locator('main button[role="switch"]');
-    const toggleCount = await toggles.count();
-    expect(toggleCount).toBeGreaterThanOrEqual(2);
-  });
-
-  test('should have active toggle for push notifications', async ({ authPage: page }) => {
-    const toggle = page.locator('main button[role="switch"]').first();
-    await expect(toggle).toBeVisible();
-  });
-
-  test('should have toggle for dark mode', async ({ authPage: page }) => {
-    const toggles = page.locator('main button[role="switch"]');
-    await expect(toggles.nth(1)).toBeVisible();
-  });
-
-  test('should have toggle for marketing insights', async ({ authPage: page }) => {
-    const toggles = page.locator('main button[role="switch"]');
-    await expect(toggles.nth(2)).toBeVisible();
-  });
-
   test('should be responsive on mobile viewport', async ({ authPage: page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/settings');
     await waitForPageStable(page);
 
-    await expect(page.getByText('Ekosistem Akun')).toBeVisible();
-    await expect(page.getByText('E2E Test User')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pengaturan', level: 1 })).toBeVisible();
+    await expect(page.getByText(/Premium Member/)).toBeVisible();
 
     await page.screenshot({
       path: 'e2e/screenshots/settings-mobile.png',
@@ -121,21 +94,10 @@ test.describe('Settings Flow', () => {
   });
 
   test('should have user avatar', async ({ authPage: page }) => {
-    const avatar = page.locator('.w-24.h-24.bg-primary.rounded-2xl');
-    await expect(avatar).toBeVisible();
-    await expect(avatar).toContainText('E');
-  });
-
-  test('should have premium member badge', async ({ authPage: page }) => {
-    const badge = page.locator('.bg-success-light');
-    await expect(badge).toBeVisible();
-    await expect(badge).toContainText('Premium Member');
-  });
-
-  test('should have decorative background elements', async ({ authPage: page }) => {
-    const decorElements = page.locator('[class*="blur-3xl"][class*="rounded-full"]');
-    const decorCount = await decorElements.count();
-    expect(decorCount).toBeGreaterThanOrEqual(1);
+    // antd Avatar renders initials from the display name (fixture data) —
+    // assert the avatar element, not its letters.
+    // Scope to main: the header profile-menu trigger is also an avatar.
+    await expect(page.locator('main .ant-avatar')).toBeVisible();
   });
 });
 
@@ -197,118 +159,34 @@ test.describe('Settings Flow - Profile Update', () => {
     const inputCount = await inputs.count();
     expect(inputCount).toBeGreaterThanOrEqual(3);
 
-    await expect(inputs.first()).toHaveClass(/border/);
+    // antd inputs carry no Tailwind border class — assert visibility only.
+    await expect(inputs.first()).toBeVisible();
   });
 });
 
-test.describe('Settings Flow - Preferences', () => {
+test.describe('Settings Flow - Tabs Navigation', () => {
   test.beforeEach(async ({ authPage: page }) => {
     await page.goto('/settings');
     await waitForPageStable(page);
   });
 
-  test('should toggle push notification preference', async ({ authPage: page }) => {
-    const toggle = page.locator('main button[role="switch"]').first();
-
-    await expect(toggle).toBeVisible();
-
-    await toggle.click();
+  test('should switch to Penerima tab', async ({ authPage: page }) => {
+    await page.getByRole('tab', { name: 'Penerima' }).click();
     await waitForAnimations(page);
 
-    await expect(toggle).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Penerima' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Profil' })).toHaveAttribute('aria-selected', 'false');
+    // Panel content, not just tab state (BeneficiaryManager testid).
+    await expect(page.getByTestId('beneficiary-manager')).toBeVisible();
   });
 
-  test('should toggle dark mode preference', async ({ authPage: page }) => {
-    const toggle = page.locator('main button[role="switch"]').nth(1);
-
-    await expect(toggle).toBeVisible();
-
-    await toggle.click();
+  test('should switch to E-Statement tab', async ({ authPage: page }) => {
+    await page.getByRole('tab', { name: 'E-Statement' }).click();
     await waitForAnimations(page);
 
-    await expect(toggle).toBeVisible();
-  });
-
-  test('should toggle marketing insights preference', async ({ authPage: page }) => {
-    const toggle = page.locator('main button[role="switch"]').nth(2);
-
-    await expect(toggle).toBeVisible();
-
-    await toggle.click();
-    await waitForAnimations(page);
-
-    await expect(toggle).toBeVisible();
-  });
-
-  test('should have smooth toggle animations', async ({ authPage: page }) => {
-    const toggle = page.locator('main button[role="switch"]').first();
-
-    await expect(toggle).toBeVisible();
-  });
-
-  test('should have toggle handle with animation', async ({ authPage: page }) => {
-    const toggle = page.locator('main button[role="switch"]').first();
-
-    await expect(toggle).toBeVisible();
-  });
-
-  test('should have proper preference descriptions', async ({ authPage: page }) => {
-    await expect(page.getByText('Peringatan transaksi & status real-time')).toBeVisible();
-    await expect(page.getByText('Antarmuka visual kontras tinggi')).toBeVisible();
-    await expect(page.getByText('Pembaruan promosi, berita, dan hadiah')).toBeVisible();
-  });
-});
-
-test.describe('Settings Flow - Menu Navigation', () => {
-  test.beforeEach(async ({ authPage: page }) => {
-    await page.goto('/settings');
-    await waitForPageStable(page);
-  });
-
-  test('should have clickable menu items', async ({ authPage: page }) => {
-    const menuItems = page.locator('button').filter({ hasText: /Profil Umum|Tagihan & Paket|Privasi & Keamanan|Pengaturan Lanjut/ });
-    await expect(menuItems).toHaveCount(4);
-  });
-
-  test('should switch to Tagihan & Paket menu', async ({ authPage: page }) => {
-    await page.click('button:has-text("Tagihan & Paket")');
-    await waitForAnimations(page);
-
-    const menuButton = page.locator('button').filter({ hasText: 'Tagihan & Paket' });
-    await expect(menuButton).toBeVisible();
-  });
-
-  test('should switch to Privasi & Keamanan menu', async ({ authPage: page }) => {
-    await page.click('button:has-text("Privasi & Keamanan")');
-    await waitForAnimations(page);
-
-    const menuButton = page.locator('button').filter({ hasText: 'Privasi & Keamanan' });
-    await expect(menuButton).toBeVisible();
-  });
-
-  test('should switch to Pengaturan Lanjut menu', async ({ authPage: page }) => {
-    await page.click('button:has-text("Pengaturan Lanjut")');
-    await waitForAnimations(page);
-
-    const menuButton = page.locator('button').filter({ hasText: 'Pengaturan Lanjut' });
-    await expect(menuButton).toBeVisible();
-  });
-
-  test('should have menu icons', async ({ authPage: page }) => {
-    const icons = page.locator('svg');
-    await expect(icons.first()).toBeVisible();
-  });
-
-  test('should have chevron icon on active menu', async ({ authPage: page }) => {
-    // Profil Umum should have chevron + menu icon (2 SVGs)
-    const svgs = page.locator('button').filter({ hasText: 'Profil Umum' }).locator('svg');
-    await expect(svgs.first()).toBeVisible();
-  });
-
-  test('should not have chevron on inactive menus', async ({ authPage: page }) => {
-    // Tagihan & Paket should not have chevron (initially)
-    const menuButton = page.locator('button').filter({ hasText: 'Tagihan & Paket' });
-    await expect(menuButton).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'E-Statement' })).toHaveAttribute('aria-selected', 'true');
+    // exact: Generator/Riwayat E-Statement h2s also substring-match.
+    await expect(page.getByRole('heading', { name: 'E-Statement', level: 2, exact: true })).toBeVisible();
   });
 });
 
@@ -332,7 +210,9 @@ test.describe('Settings Flow - Account Management', () => {
 
   test('should have sync profile button with proper styling', async ({ authPage: page }) => {
     const syncButton = page.locator('button:has-text("Simpan profil")');
-    await expect(syncButton).toHaveClass(/bg-primary/);
+    // Primary antd button — assert state, not a Tailwind bg utility class.
+    await expect(syncButton).toBeVisible();
+    await expect(syncButton).toBeEnabled();
   });
 
   test('should have proper button layout', async ({ authPage: page }) => {
@@ -348,9 +228,9 @@ test.describe('Settings Flow - Accessibility', () => {
   });
 
   test('should have proper heading hierarchy', async ({ authPage: page }) => {
-    const h2 = page.locator('h2').first();
-    await expect(h2).toBeVisible({ timeout: 10000 });
-    await expect(h2).toContainText('Ekosistem Akun', { timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'Pengaturan', level: 1 })).toBeVisible({ timeout: 10000 });
+    // Profile tab carries no h2; the tablist is the landmarks-level structure.
+    await expect(page.getByRole('tablist')).toBeVisible();
   });
 
   test('should support keyboard navigation', async ({ authPage: page }) => {
@@ -368,14 +248,8 @@ test.describe('Settings Flow - Accessibility', () => {
     await expect(labels.first()).toBeVisible();
   });
 
-  test('should have accessible toggle switches', async ({ authPage: page }) => {
-    const toggles = page.locator('main button[role="switch"]');
-    await expect(toggles.first()).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should have accessible menu items', async ({ authPage: page }) => {
-    const menuItems = page.locator('button').filter({ hasText: /Profil Umum|Tagihan & Paket|Privasi & Keamanan|Pengaturan Lanjut/ });
-    await expect(menuItems).toHaveCount(4);
+  test('should have accessible tabs', async ({ authPage: page }) => {
+    await expect(page.getByRole('tab')).toHaveCount(3);
   });
 });
 
@@ -454,18 +328,6 @@ test.describe('Settings Flow - Interactive Elements', () => {
   test.beforeEach(async ({ authPage: page }) => {
     await page.goto('/settings');
     await waitForPageStable(page);
-  });
-
-  test('should have hover effects on menu items', async ({ authPage: page }) => {
-    const menuItem = page.locator('button').filter({ hasText: 'Tagihan & Paket' });
-
-    await expect(menuItem).toBeVisible();
-  });
-
-  test('should have hover effects on toggles', async ({ authPage: page }) => {
-    const toggle = page.locator('main button[role="switch"]').first();
-
-    await expect(toggle).toBeVisible();
   });
 
   test('should have smooth transitions on inputs', async ({ authPage: page }) => {
