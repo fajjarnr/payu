@@ -181,7 +181,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 ### Phase 1: Foundation ✅ COMPLETED
 
 - [x] ~~Fix BUG-BE-001 — Gateway JWT validation~~ ✅ Fixed with `nimbus-jose-jwt`
-- [x] ~~Fix BUG-BE-002 — Auth in-memory state → Redis~~ ✅ Fully moved to Redis
+- [x] ~~Fix BUG-BE-002 — Auth in-memory state → Redis~~ ✅ Fully moved to Redis **Errata 2026-12-17**: tidak absolut — `StepUpController`/`BiometricController` memakai Redis TTL 180s (`stepup:challenge:`/`bio:challenge:`) dengan fallback in-memory (`InMemoryFallback`/`InMemory` `ConcurrentHashMap`) saat Redis gagal; `BiometricController.REGISTRATIONS` (WebAuthn) tetap in-memory-only; replay jti DPoP memakai `DistributedCache` (Hot Rod/cache-starter, bean opsional) dengan fallback `ConcurrentHashMap` `fallbackJti` di `DPoPProofValidator`
 - [x] ~~Fix BUG-BE-035 — Partner token store → Redis~~ ✅ Fixed
 - [x] ~~Implement GAP-002 — Multi-tenancy (data isolation per partner)~~ ✅ Feb 26 — `TenantFilter`, `@TenantAware`, `TenantEntityListener` in `security-starter`
 - [x] ~~Implement GAP-006 — Idempotency key support~~ ✅ Feb 26 — Hot Rod Data Grid-backed `X-Idempotency-Key` in gateway `IdempotencyFilter`, 24h TTL

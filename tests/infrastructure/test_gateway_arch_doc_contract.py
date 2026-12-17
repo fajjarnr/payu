@@ -534,6 +534,32 @@ class GatewayArchDriftContractTest(unittest.TestCase):
                         all_impls.append(f.name)
         self.assertEqual(["HotRodApiAnalyticsRepository.java"], all_impls)
 
+    def test_bug_be_002_row_matches_auth_state_sources(self):
+        # "Fully moved to Redis" is qualified by errata: Redis TTL 180s
+        # challenge stores have in-memory fallbacks, WebAuthn REGISTRATIONS
+        # is in-memory-only, and DPoP jti uses Hot Rod DistributedCache with
+        # a ConcurrentHashMap fallback (not Redis).
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if "BUG-BE-002" in l)
+        self.assertIn("Errata 2026-12-17", row)
+        self.assertIn("tidak absolut", row)
+        for token in ("stepup:challenge:", "bio:challenge:", "REGISTRATIONS",
+                      "in-memory-only", "DistributedCache", "Hot Rod", "fallbackJti"):
+            self.assertIn(token, row)
+        auth_main = REPO_ROOT / "backend" / "auth-service" / "src" / "main" / "java"
+        stepup = next(auth_main.rglob("StepUpController.java")).read_text(encoding="utf-8", errors="ignore")
+        for token in ("StringRedisTemplate", "stepup:challenge:", "Duration.ofSeconds(180)", "InMemoryFallback"):
+            self.assertIn(token, stepup)
+        biometric = next(auth_main.rglob("BiometricController.java")).read_text(encoding="utf-8", errors="ignore")
+        for token in ("StringRedisTemplate", "bio:challenge:", "Duration.ofSeconds(180)", "InMemory", "REGISTRATIONS", "ConcurrentHashMap"):
+            self.assertIn(token, biometric)
+        reg_lines = [l for l in biometric.splitlines() if "REGISTRATIONS" in l]
+        self.assertTrue(any("ConcurrentHashMap" in l for l in reg_lines))
+        self.assertFalse(any("redis" in l.lower() for l in reg_lines))
+        dpop = next(auth_main.rglob("DPoPProofValidator.java")).read_text(encoding="utf-8", errors="ignore")
+        for token in ("DistributedCache", "fallbackJti", "ConcurrentHashMap"):
+            self.assertIn(token, dpop)
+
 
 if __name__ == "__main__":
     unittest.main()

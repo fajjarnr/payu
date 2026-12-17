@@ -388,8 +388,8 @@ cd backend/<service> && pytest --cov=app            # With coverage (matches pyp
 
 ## Summary
 
-**Status**: 29 backend (24 microservices + 5 simulators) + web-app ✅ IMPLEMENTED; money-flow live di `payu-dev`; production deployment belum ter-bootstrap (gate eksternal — selaras header file ini).
+**Status**: 29 backend (24 microservices + 5 simulators) + web-app ✅ IMPLEMENTED; deployment terakhir yang tercatat adalah snapshot sandbox404 (2026-12-13, payu-dev 32 deployment); cluster sandbox147 (OCP 4.18.59) belum ter-bootstrap — nol namespace payu-* sehingga belum ada money flow live di cluster ini; production deployment belum ter-bootstrap (gate eksternal — selaras header file ini).
 
 - Core Banking P0 security: ACCOUNT-001..004, LOGIN-002/004/005, PROD-047 CLOSED (2026-08-11)
-- SNAP-BI partner gates PARTNER-PROD-001..006 LIVE (sandbox)
+- SNAP-BI partner gates PARTNER-PROD-001..006 telah selesai di sandbox (snapshot sandbox404 2026-12-13; tidak live di cluster sandbox147 yang belum ter-bootstrap)
 - **Lihat [`TODOS.md`](./TODOS.md)** untuk backlog aktif & gate — jangan gunakan bagian file ini sebagai sumber status kerja.

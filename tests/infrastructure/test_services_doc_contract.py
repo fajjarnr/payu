@@ -614,6 +614,23 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("belum ter-bootstrap", section)
         self.assertIn("nol namespace payu-*", section)
 
+    def test_summary_matches_cluster_reality(self):
+        # Summary is undated/current: it must not claim money flow is live
+        # on payu-dev while sandbox147 has zero payu-* namespaces.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        self.assertIn("## Summary", text)
+        header = "\n".join(text.splitlines()[:10])
+        self.assertIn("sandbox147", header)
+        self.assertIn("belum ter-bootstrap", header)
+        self.assertIn("nol namespace", header)
+        summary = text[text.index("## Summary"):]
+        self.assertNotIn("money-flow live di `payu-dev`", summary)
+        self.assertNotIn("LIVE (sandbox)", summary)
+        self.assertIn("sandbox404", summary)
+        self.assertIn("sandbox147", summary)
+        self.assertIn("belum ter-bootstrap", summary)
+        self.assertIn("nol namespace", summary)
+
 
 if __name__ == "__main__":
     unittest.main()
