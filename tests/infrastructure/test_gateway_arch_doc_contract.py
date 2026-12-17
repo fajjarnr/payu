@@ -812,6 +812,76 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         self.assertIn("this.status = DisputeStatus.REJECTED", reject_body)
         self.assertNotIn("DisputeStatus.ESCALATED", reject_body)
 
+    def test_gap011_split_payment_execution_matches_source(self):
+        # GAP-011 claims atomic execution + largest-remainder rounding:
+        # actual flow is non-transactional checkpoint-then-transfer saga with
+        # reconcile sweep, and percentage remainder goes to last recipient.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if l.startswith("| ~~GAP-011~~ |"))
+        self.assertIn(
+            "**COMPLETED Feb 26**: Multi-merchant split payment in `wallet-service` "
+            "with percentage/fixed/mixed types, largest-remainder rounding, atomic "
+            "execution, full reversal support.",
+            row,
+        )
+        self.assertIn("Errata 2026-12-17", row)
+        errata = row.split("Errata 2026-12-17", 1)[1]
+        for token in ("bukan atomik", "checkpoint", "reconcileExecution",
+                      "RECONCILIATION_REQUIRED", "reconcile()", "non-atomic by design",
+                      "computePercentageSplit", "recipient terakhir", "reverseExecution"):
+            self.assertIn(token, errata)
+        wallet_main = REPO_ROOT / "backend" / "wallet-service" / "src" / "main" / "java"
+        service = next(wallet_main.rglob("SplitPaymentService.java")).read_text(encoding="utf-8", errors="ignore")
+
+        def method_body(src, signature):
+            m = re.search(signature + r"\s*\([^)]*\)\s*\{", src)
+            self.assertIsNotNone(m, signature)
+            i = m.end()
+            depth = 1
+            while depth and i < len(src):
+                if src[i] == "{":
+                    depth += 1
+                elif src[i] == "}":
+                    depth -= 1
+                i += 1
+            return src[m.end():i - 1]
+
+        lines = service.splitlines()
+        for marker in ("public SplitPaymentExecution executeSplit(",
+                       "private SplitPaymentExecution doExecuteSplit(",
+                       "private SplitPaymentExecution reconcileExecution("):
+            idx = next(i for i, l in enumerate(lines) if marker in l)
+            self.assertNotIn("@Transactional", "\n".join(lines[max(0, idx - 3):idx]), marker)
+        do_exec = method_body(service, r"private SplitPaymentExecution doExecuteSplit")
+        self.assertIn("persistencePort.saveExecution(execution);", do_exec)
+        self.assertIn("reconcileExecution(execution)", do_exec)
+        self.assertLess(do_exec.index("persistencePort.saveExecution(execution);"),
+                        do_exec.index("reconcileExecution(execution)"))
+        reconcile = method_body(service, r"private SplitPaymentExecution reconcileExecution")
+        self.assertIn("walletUseCase.transfer(", reconcile)
+        self.assertIn("leg.markCredited", reconcile)
+        self.assertIn("execution.reconciliationRequired", reconcile)
+        self.assertIn("persistencePort.saveExecution(execution);", reconcile)
+        self.assertLess(reconcile.index("leg.markCredited"),
+                        reconcile.index("persistencePort.saveExecution(execution);"))
+        self.assertRegex(reconcile, r"execution\.reconciliationRequired\([^;]*\);\s*return persistencePort\.saveExecution\(execution\);")
+        sweep = method_body(service, r"public void reconcile")
+        self.assertIn("SplitExecutionStatus.PROCESSING", sweep)
+        self.assertIn("SplitExecutionStatus.RECONCILIATION_REQUIRED", sweep)
+        reverse = method_body(service, r"public SplitPaymentExecution reverseExecution")
+        for token in ("execution.reverse();", "walletUseCase.reserveBalance(",
+                      "walletUseCase.commitReservation(", "leg.markReversed();",
+                      "walletUseCase.credit(", "createReversalJournal(execution, reason);"):
+            self.assertIn(token, reverse)
+        adapter = next(wallet_main.rglob("SplitPaymentPersistenceAdapter.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("non-atomic by design", adapter)
+        rule = next(wallet_main.rglob("SplitPaymentRule.java")).read_text(encoding="utf-8", errors="ignore")
+        pct = method_body(rule, r"private void computePercentageSplit")
+        self.assertIn("if (i == sorted.size() - 1)", pct)
+        self.assertIn("amt = total.subtract(allocated);", pct)
+        amounts = method_body(rule, r"public List<SplitLegAmount> computeAmounts")
+        self.assertIn("legs.set(0, new SplitLegAmount(first.recipient, first.amount.add(remaining)));", amounts)
+
     def test_gap010_fx_settlement_row_matches_source(self):
         # GAP-010 claims partner currency preference + auto-conversion at
         # settlement: actual 15m rate validity exists, but wallet FX conversion
