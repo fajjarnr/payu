@@ -757,6 +757,61 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         self.assertNotIn("alert", sched_body.lower())
         self.assertNotIn("notify", sched_body.lower())
 
+    def test_gap009_dispute_refund_states_match_source(self):
+        # GAP-009 historical sentence omits RefundStatus.CANCELLED and
+        # DisputeStatus.REJECTED; Dispute.reject() guard actually allows
+        # OPEN/INVESTIGATING/ESCALATED and blocks RESOLVED/REJECTED.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if l.startswith("| ~~GAP-009~~ |"))
+        self.assertIn(
+            "**COMPLETED Feb 28**: New `dispute-service` with full refund "
+            "(PENDING→PROCESSING→COMPLETED/FAILED) and dispute "
+            "(OPEN→INVESTIGATING→RESOLVED/ESCALATED) lifecycle.",
+            row,
+        )
+        self.assertIn("Errata 2026-12-17", row)
+        errata = row.split("Errata 2026-12-17", 1)[1]
+        for token in ("CANCELLED", "PENDING", "REJECTED", "ESCALATED",
+                      "Dispute.reject()", "OPEN", "INVESTIGATING", "RESOLVED"):
+            self.assertIn(token, errata)
+        dispute_java = REPO_ROOT / "backend" / "dispute-service" / "src" / "main" / "java"
+
+        def enum_constants(src):
+            body = src[src.index("{") + 1:src.index("}", src.index("{"))]
+            body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+            body = re.sub(r"//.*", "", body)
+            return set(re.findall(r"\b[A-Z][A-Z_]*\b", body))
+
+        refund_status = next(dispute_java.rglob("RefundStatus.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertEqual({"PENDING", "PROCESSING", "COMPLETED", "FAILED", "CANCELLED"},
+                         enum_constants(refund_status))
+        dispute_status = next(dispute_java.rglob("DisputeStatus.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertEqual({"OPEN", "INVESTIGATING", "RESOLVED", "REJECTED", "ESCALATED"},
+                         enum_constants(dispute_status))
+
+        def method_body(src, signature):
+            m = re.search(signature + r"\s*\([^)]*\)\s*\{", src)
+            self.assertIsNotNone(m)
+            i = m.end()
+            depth = 1
+            while depth and i < len(src):
+                if src[i] == "{":
+                    depth += 1
+                elif src[i] == "}":
+                    depth -= 1
+                i += 1
+            return src[m.end():i - 1]
+
+        refund = next(dispute_java.rglob("Refund.java")).read_text(encoding="utf-8", errors="ignore")
+        cancel_body = method_body(refund, r"public void cancel")
+        self.assertIn("status != RefundStatus.PENDING", cancel_body)
+        self.assertIn("this.status = RefundStatus.CANCELLED", cancel_body)
+        dispute = next(dispute_java.rglob("Dispute.java")).read_text(encoding="utf-8", errors="ignore")
+        reject_body = method_body(dispute, r"public void reject")
+        self.assertIn("status == DisputeStatus.RESOLVED || status == DisputeStatus.REJECTED", reject_body)
+        self.assertIn("this.status = DisputeStatus.REJECTED", reject_body)
+        self.assertNotIn("DisputeStatus.ESCALATED", reject_body)
+
 
 if __name__ == "__main__":
     unittest.main()
