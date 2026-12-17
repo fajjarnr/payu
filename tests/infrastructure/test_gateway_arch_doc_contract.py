@@ -652,6 +652,37 @@ class GatewayArchDriftContractTest(unittest.TestCase):
                     self.assertNotIn("rate_card", body, f)
                     self.assertNotIn("ratecard", body, f)
 
+    def test_gap008_subscription_event_types_match_source(self):
+        # Historical GAP-008 row listed renewed/cancelled/payment_failed;
+        # actual SubscriptionEvent constants are created/charge.succeeded/
+        # charge.failed/subscription.due on two topics.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if l.startswith("| ~~GAP-008~~ |"))
+        self.assertIn(
+            "**COMPLETED Feb 28**: Subscription event webhooks dengan `SubscriptionEventAdapter`, "
+            "event types: `subscription.created`, `subscription.renewed`, `subscription.cancelled`, "
+            "`subscription.payment_failed`.",
+            row,
+        )
+        self.assertIn("Errata 2026-12-17", row)
+        for token in ("subscription.created", "charge.succeeded", "charge.failed",
+                      "subscription.due", "payu.billing.subscription-event.v1",
+                      "payu.billing.subscription-due.v1"):
+            self.assertIn(token, row)
+        billing_main = REPO_ROOT / "backend" / "billing-service" / "src" / "main"
+        event = next(billing_main.rglob("SubscriptionEvent.java")).read_text(encoding="utf-8", errors="ignore")
+        for const in ("subscription.created", "charge.succeeded", "charge.failed", "subscription.due"):
+            self.assertIn(f'"{const}"', event)
+        adapter = next(billing_main.rglob("SubscriptionEventAdapter.java")).read_text(encoding="utf-8", errors="ignore")
+        for token in ("payu.billing.subscription-event.v1", "payu.billing.subscription-due.v1",
+                      "CHARGE_SUCCEEDED", "CHARGE_FAILED", "SUBSCRIPTION_DUE"):
+            self.assertIn(token, adapter)
+        billing_texts = [f.read_text(encoding="utf-8", errors="ignore")
+                         for f in billing_main.rglob("*.java")]
+        self.assertTrue(billing_texts)
+        for old in ("subscription.renewed", "subscription.cancelled", "subscription.payment_failed"):
+            self.assertFalse(any(old in t for t in billing_texts), old)
+
 
 if __name__ == "__main__":
     unittest.main()
