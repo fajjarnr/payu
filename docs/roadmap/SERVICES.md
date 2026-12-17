@@ -133,7 +133,7 @@
 - ✅ Balance Management: get, reserve, commit, release, credit
 - ✅ Virtual Debit Card: Create, list, freeze/unfreeze
 - ✅ Flyway Migrations (wallet tables, cards, ledger, pockets, escrow, settlement, split payment, outbox, saga, RLS — daftar bertumbuh seiring migrasi baru)
-- ✅ Kafka Events: wallet.created, balance.changed, etc.
+- ✅ Kafka Events via outbox (CloudEvents): `id.payu.wallet.created`, `id.payu.wallet.balance-changed`, `id.payu.wallet.balance-reserved`, `id.payu.wallet.reservation-committed`, `id.payu.wallet.reservation-released`, `id.payu.escrow.held`, `id.payu.escrow.released`, `id.payu.escrow.settled`, `id.payu.escrow.refunded`, `id.payu.escrow.expired` pada topic `payu.wallet.created.v1`, `payu.wallet.balance-changed.v1`, `payu.wallet.balance-reserved.v1`, `payu.wallet.reservation-committed.v1`, `payu.wallet.reservation-released.v1`, `payu.wallet.escrow-held.v1`, `payu.wallet.escrow-released.v1`, `payu.wallet.escrow-settled.v1`, `payu.wallet.escrow-refunded.v1`, `payu.wallet.escrow-expired.v1`
 - ✅ Unit tests (WalletControllerTest, WalletServiceTransferTest, ArchitectureTest)
 
 #### 4. transaction-service (Port 8080)

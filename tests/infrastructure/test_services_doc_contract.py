@@ -633,6 +633,34 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertRegex(profile, r"oidc:[\s\S]{0,120}?enabled: false")
         self.assertRegex(profile, r"authorization:[\s\S]{0,120}?enabled: false")
 
+    def test_wallet_detail_kafka_event_names_match_publisher(self):
+        span = self._service_section("#### 3. wallet-service", "#### 4.")
+        bullets = [l for l in span.splitlines() if l.startswith("- ✅ Kafka Events")]
+        self.assertEqual(1, len(bullets))
+        bullet = bullets[0]
+        self.assertNotIn("wallet.created, balance.changed", bullet)
+        pairs = [
+            ("id.payu.wallet.created", "payu.wallet.created.v1"),
+            ("id.payu.wallet.balance-changed", "payu.wallet.balance-changed.v1"),
+            ("id.payu.wallet.balance-reserved", "payu.wallet.balance-reserved.v1"),
+            ("id.payu.wallet.reservation-committed", "payu.wallet.reservation-committed.v1"),
+            ("id.payu.wallet.reservation-released", "payu.wallet.reservation-released.v1"),
+            ("id.payu.escrow.held", "payu.wallet.escrow-held.v1"),
+            ("id.payu.escrow.released", "payu.wallet.escrow-released.v1"),
+            ("id.payu.escrow.settled", "payu.wallet.escrow-settled.v1"),
+            ("id.payu.escrow.refunded", "payu.wallet.escrow-refunded.v1"),
+            ("id.payu.escrow.expired", "payu.wallet.escrow-expired.v1"),
+        ]
+        for ev, topic in pairs:
+            self.assertIn(ev, bullet)
+            self.assertIn(topic, bullet)
+        pub = (REPO_ROOT / "backend" / "wallet-service" / "src" / "main" / "java"
+               / "id" / "payu" / "wallet" / "adapter" / "messaging"
+               / "WalletEventPublisherAdapter.java").read_text(encoding="utf-8", errors="ignore")
+        for ev, topic in pairs:
+            self.assertIn(f'.type("{ev}")', pub, ev)
+            self.assertIn(f'"{topic}"', pub, topic)
+
     def test_transaction_detail_kafka_event_names_match_publisher(self):
         span = self._service_section("#### 4. transaction-service", "#### 5.")
         bullets = [l for l in span.splitlines() if "Kafka Events" in l]
