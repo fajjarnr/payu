@@ -364,7 +364,7 @@ cd backend/<service> && pytest --cov=app            # With coverage (matches pyp
 | EncryptionService Bean | All using security-starter                 | ✅ Sudah diterapkan: `@ConditionalOnProperty` `payu.security.encryption-enabled` (`matchIfMissing=false`) di `SecurityAutoConfiguration` |
 | Resilience4j 2.x API   | All using resilience-starter               | ✅ Sudah diterapkan: Resilience4j 2.4.0 dengan builder `.custom()` terkini (`ResilienceAutoConfiguration`) |
 | Python shared libs     | kyc, analytics                             | Inline or create shared package |
-| Gateway env config     | gateway-service                            | Mock Redis/Keycloak in tests    |
+| Gateway env config     | gateway-service                            | Unit test mem-mock `HotRodCacheClient`; integration test memakai WireMock downstream; test profile (`application-test.yaml`) menonaktifkan OIDC/authorization |
 
 ### E2E Tests
 

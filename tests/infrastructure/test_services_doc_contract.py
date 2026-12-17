@@ -614,6 +614,25 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("belum ter-bootstrap", section)
         self.assertIn("nol namespace payu-*", section)
 
+    def test_gateway_test_env_row_matches_test_sources(self):
+        # Gateway tests mock HotRodCacheClient (unit) and use WireMock
+        # downstream (integration); test profile disables OIDC/authz.
+        span = self._testing_infra_span()
+        rows = [l for l in span.splitlines() if l.startswith("| Gateway env config")]
+        self.assertEqual(1, len(rows), "Gateway env config row missing or duplicated")
+        row = rows[0]
+        self.assertNotIn("Mock Redis/Keycloak", row)
+        for token in ("HotRodCacheClient", "WireMock", "application-test.yaml", "OIDC", "authorization"):
+            self.assertIn(token, row)
+        test_root = REPO_ROOT / "backend" / "gateway-service" / "src" / "test"
+        idem = next(test_root.rglob("IdempotencyFilterUnitTest.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("HotRodCacheClient", idem)
+        integ = next(test_root.rglob("GatewayIntegrationTest.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("WireMockServer", integ)
+        profile = (test_root / "resources" / "application-test.yaml").read_text(encoding="utf-8", errors="ignore")
+        self.assertRegex(profile, r"oidc:[\s\S]{0,120}?enabled: false")
+        self.assertRegex(profile, r"authorization:[\s\S]{0,120}?enabled: false")
+
     def test_summary_matches_cluster_reality(self):
         # Summary is undated/current: it must not claim money flow is live
         # on payu-dev while sandbox147 has zero payu-* namespaces.
