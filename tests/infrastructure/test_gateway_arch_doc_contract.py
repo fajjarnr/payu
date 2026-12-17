@@ -812,6 +812,51 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         self.assertIn("this.status = DisputeStatus.REJECTED", reject_body)
         self.assertNotIn("DisputeStatus.ESCALATED", reject_body)
 
+    def test_gap010_fx_settlement_row_matches_source(self):
+        # GAP-010 claims partner currency preference + auto-conversion at
+        # settlement: actual 15m rate validity exists, but wallet FX conversion
+        # is only in PocketService and SettlementService uses batch currency
+        # ("IDR") with no FX conversion; partner has no preferred currency.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if l.startswith("| ~~GAP-010~~ |"))
+        self.assertIn(
+            "**COMPLETED Feb 28**: FX rate locking 15m window, partner currency "
+            "preference, auto-conversion at settlement time.",
+            row,
+        )
+        self.assertIn("Errata 2026-12-17", row)
+        errata = row.split("Errata 2026-12-17", 1)[1]
+        for token in ("RATE_VALIDITY_MINUTES", "FxRateProviderAdapter",
+                      "PocketService.getTotalBalanceInCurrency",
+                      "SettlementService.processDailySettlement", "IDR",
+                      "preferredCurrency", "tidak ada"):
+            self.assertIn(token, errata)
+        fx_main = REPO_ROOT / "backend" / "fx-service" / "src" / "main"
+        fx_service = next(fx_main.rglob("FxRateService.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("RATE_VALIDITY_MINUTES = 15", fx_service)
+        self.assertIn("public FxConversion convertCurrency", fx_service)
+        fx_yml = (fx_main / "resources" / "application.yml").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("max-age: ${FX_PROVIDER_MAX_AGE:5m}", fx_yml)
+        wallet_main = REPO_ROOT / "backend" / "wallet-service" / "src" / "main" / "java"
+        adapter = next(wallet_main.rglob("FxRateProviderAdapter.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("plusMinutes(15)", adapter)
+        pocket = next(wallet_main.rglob("PocketService.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("getTotalBalanceInCurrency", pocket)
+        self.assertIn("fxRateProviderPort.getCurrentRate", pocket)
+        call_sites = [f.name for f in wallet_main.rglob("*.java")
+                      if ".getCurrentRate(" in f.read_text(encoding="utf-8", errors="ignore")]
+        self.assertEqual(["PocketService.java"], call_sites)
+        settlement = next(wallet_main.rglob("SettlementService.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn('createSettlementBatch(partnerId, settlementDate, "IDR")', settlement)
+        for forbidden in ("FxRateProvider", "getCurrentRate", "exchangeRate"):
+            self.assertNotIn(forbidden, settlement)
+        partner_java = list((REPO_ROOT / "backend" / "partner-service" / "src" / "main").rglob("*.java"))
+        self.assertTrue(partner_java)
+        for f in partner_java:
+            src = f.read_text(encoding="utf-8", errors="ignore")
+            for forbidden in ("preferredCurrency", "defaultCurrency", "currencyPreference"):
+                self.assertNotIn(forbidden, src, f)
+
 
 if __name__ == "__main__":
     unittest.main()
