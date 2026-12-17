@@ -27,7 +27,7 @@ different environment.
 |:---|:---|
 | Scope | Infrastructure bootstrap, platform services, workload deployment, verification, rollback |
 | Target platform | Red Hat OpenShift 4.22+ / 5.0.4 (kontrak target runbook) |
-| Current cluster (audit 2026-12-17) | OCP 4.18.59 (sandbox147, upgrading to 4.19.58), Kubernetes v1.31.14, 9 Ready nodes (3 control-plane + 6 workers); belum ter-bootstrap — nol namespace `payu-*`, hanya operator dasar OCP + cert-manager |
+| Current cluster (audit 2026-12-17) | OCP 4.19.58 (sandbox147, upgrade 4.18.59 → 4.19.58 selesai 2026-12-17), Kubernetes v1.32.13, 8 Ready nodes (3 control-plane + 5 workers), MCP master 3/3 + worker 5/5 updated; belum ter-bootstrap — nol namespace `payu-*` |
 | Last full bootstrap evidence (historical) | OCP 5.0.4, Kubernetes v1.36.6, 6 Ready nodes (3 control-plane + 3 workers); `payu-dev` bootstrap penuh live (32/32 deployment Ready) — 2026-12-09 |
 | Last verified date | 2026-12-17 |
 | Primary namespaces | `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, and `payu-cicd` |

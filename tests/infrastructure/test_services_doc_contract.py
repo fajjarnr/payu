@@ -410,14 +410,17 @@ class ServicesDocContractTest(unittest.TestCase):
     def test_header_cluster_status_matches_deployed_state(self):
         # Header status is a present-tense sync line, not a dated
         # snapshot: it must describe the cluster that actually exists
-        # (OCP 4.18.59 sandbox147, unbootstrapped, no payu namespaces).
+        # (OCP 4.19.58 sandbox147 after upgrade, unbootstrapped, no payu
+        # namespaces, 8 Ready nodes).
         header = "\n".join(SERVICES_MD.read_text(encoding="utf-8").splitlines()[:8])
         self.assertNotIn("4.22.25", header)
         self.assertNotIn("5.0.4", header)
         self.assertNotIn("33 deployment/env", header)
         self.assertNotIn("Argo CD per-service Synced", header)
-        self.assertIn("4.18.59", header)
+        self.assertIn("4.19.58", header)
+        self.assertIn("upgrade", header)
         self.assertIn("sandbox147", header)
+        self.assertIn("8 node Ready", header)
         self.assertIn("belum ter-bootstrap", header)
         self.assertIn("nol namespace", header)
         self.assertIn("belum diterapkan", header)
@@ -582,22 +585,25 @@ class ServicesDocContractTest(unittest.TestCase):
     def test_todos_header_matches_deployed_state(self):
         # The TODOS header is a present-tense sync line (like the
         # SERVICES header): on the current sandbox147 cluster no payu
-        # namespace exists yet (OCP 4.18.59, unbootstrapped). Older
-        # cluster snapshots must stay demoted to dated historical notes,
-        # and the PLAT-DRIFT-001 completion row must carry errata.
+        # namespace exists yet (OCP 4.19.58 after upgrade, unbootstrapped,
+        # 8 Ready nodes). Older cluster snapshots must stay demoted to
+        # dated historical notes, and PLAT-DRIFT-001 must carry errata.
         text = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
         header = "\n".join(text.splitlines()[:20])
         self.assertIn("Core Banking MVP", header)
         self.assertNotIn("payu-sit` + `payu-uat` live", header)
         self.assertNotIn("4.22.25", header)
         self.assertNotIn("OCP 5.0.4", header)
-        self.assertIn("4.18.59", header)
+        self.assertIn("4.19.58", header)
+        self.assertIn("upgrade", header)
         self.assertIn("sandbox147", header)
+        self.assertIn("8 node Ready", header)
         self.assertIn("belum ter-bootstrap", header)
         self.assertIn("nol namespace", header)
         plat_drift = next(l for l in text.splitlines() if l.startswith("| PLAT-DRIFT-001"))
         self.assertIn("Errata 2026-12-13", plat_drift)
         self.assertIn("Errata 2026-12-17", plat_drift)
+        self.assertIn("upgrade selesai", plat_drift)
 
     def test_readiness_matrix_runtime_claims_scoped(self):
         # The matrix has present-tense live claims; a dated note must

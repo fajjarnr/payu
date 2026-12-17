@@ -2,7 +2,7 @@
 
 > **Last Updated**: 17 December 2026 (sinkronisasi docs — status live cluster sandbox147)
 > **Total Services**: 29 (24 microservices + 5 simulators) + 1 frontend (web-app)
-> **OpenShift Status**: 🟡 Cluster OCP **4.18.59** (sandbox147, upgrade ke 4.19.58 berjalan saat audit): **belum ter-bootstrap** — nol namespace `payu-*` (payu-dev/sit/uat/preprod/payu belum ada) dan nol workload PayU; hanya operator dasar OCP + cert-manager (GitOps/Pipelines/Serverless/ServiceMesh v2) `Succeeded`; 9 node Ready (3 control-plane + 6 worker). Service Mesh STRICT dan ArgoCD Application objects belum diterapkan. Snapshot sandbox404 (2026-12-13: payu-dev 32 deployment, sit/uat/preprod namespace-only) dan snapshot 5-env (2026-08-24) adalah cluster lama — riwayatnya di `PROGRESS.md`.
+> **OpenShift Status**: 🟡 Cluster OCP **4.19.58** (sandbox147, upgrade 4.18.59 → 4.19.58 selesai 2026-12-17): **belum ter-bootstrap** — nol namespace `payu-*` (payu-dev/sit/uat/preprod/payu belum ada) dan nol workload PayU; 8 node Ready (3 control-plane + 5 worker), MCP master 3/3 + worker 5/5 updated. Service Mesh STRICT dan ArgoCD Application objects belum diterapkan. Snapshot sandbox404 (2026-12-13: payu-dev 32 deployment, sit/uat/preprod namespace-only) dan snapshot 5-env (2026-08-24) adalah cluster lama — riwayatnya di `PROGRESS.md`.
 >
 > **Sumber kebenaran status kerja**: [`TODOS.md`](./TODOS.md) + [`PROGRESS.md`](./PROGRESS.md) — file ini ringkasan arsitektur; tabel test di bawah snapshot historis 2026-08-11.
 
@@ -42,7 +42,7 @@
 | **Data Governance (UU PDP)** | ⚠️ Partial | Enkripsi at-rest + blind index live; `TenantKeyProvider` seam per-tenant (Fase 4.4); audit archive WORM seam kode-siap (sink belum aktif); klasifikasi menyeluruh belum |
 | **API Contracts** | ✅ Active | Pact: 36 interaksi pact ter-commit di 5 simulator (ADR-0056), task pact-verify Tekton ada (gate opt-in, default off); OpenAPI agregasi portal + SDK generate (Fase 5) |
 | **Performance Testing** | ⚠️ Partial | Task k6/zap ada di pipeline per-service; modul Gatling `tests/performance` (pom + 5 simulasi konkret + `BaseSimulation`) ada dan terkompilasi historis (bukti L-800, 2026-12-13); profil beban produksi belum tervalidasi |
-> **Catatan status runtime (2026-12-17)**: klaim live/postur runtime pada matriks di atas (event architecture, security/mTLS/Wazuh, container hardening, data governance) adalah snapshot cluster sandbox404 (2026-12-13) dan/atau kapabilitas kode; cluster sandbox147 (OCP 4.18.59) belum ter-bootstrap dengan nol namespace payu-*.
+> **Catatan status runtime (2026-12-17)**: klaim live/postur runtime pada matriks di atas (event architecture, security/mTLS/Wazuh, container hardening, data governance) adalah snapshot cluster sandbox404 (2026-12-13) dan/atau kapabilitas kode; cluster sandbox147 (OCP 4.19.58) belum ter-bootstrap dengan nol namespace payu-*.
 > **Catatan**: tabel coverage per-service di bawah adalah snapshot audit 2026-08-11 dan tidak diperbarui per service pada sinkronisasi ini — status terkini ada di `PROGRESS.md` (laporan suite Fase 2–5). Jangan pakai tabel ini sebagai sumber status kini.
 
 **Services Requiring Immediate Test Coverage:**
@@ -388,7 +388,7 @@ cd backend/<service> && pytest --cov=app            # With coverage (matches pyp
 
 ## Summary
 
-**Status**: 29 backend (24 microservices + 5 simulators) + web-app ✅ IMPLEMENTED; deployment terakhir yang tercatat adalah snapshot sandbox404 (2026-12-13, payu-dev 32 deployment); cluster sandbox147 (OCP 4.18.59) belum ter-bootstrap — nol namespace payu-* sehingga belum ada money flow live di cluster ini; production deployment belum ter-bootstrap (gate eksternal — selaras header file ini).
+**Status**: 29 backend (24 microservices + 5 simulators) + web-app ✅ IMPLEMENTED; deployment terakhir yang tercatat adalah snapshot sandbox404 (2026-12-13, payu-dev 32 deployment); cluster sandbox147 (OCP 4.19.58) belum ter-bootstrap — nol namespace payu-* sehingga belum ada money flow live di cluster ini; production deployment belum ter-bootstrap (gate eksternal — selaras header file ini).
 
 - Core Banking P0 security: ACCOUNT-001..004, LOGIN-002/004/005, PROD-047 CLOSED (2026-08-11)
 - SNAP-BI partner gates PARTNER-PROD-001..006 telah selesai di sandbox (snapshot sandbox404 2026-12-13; tidak live di cluster sandbox147 yang belum ter-bootstrap)
