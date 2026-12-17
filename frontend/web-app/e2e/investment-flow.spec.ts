@@ -151,6 +151,7 @@ test.describe('Investment Flow - Accessibility', () => {
   });
 
   test('should support keyboard navigation', async ({ authPage: page }) => {
+    await expect(page.getByRole('heading', { name: 'Investasi', level: 1 })).toBeVisible();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');

@@ -26,8 +26,8 @@ test.describe('Account CRUD Operations', () => {
       await page.waitForLoadState('domcontentloaded');
       // Hydration gate (see money-journey REG-VAL-001): setInputFiles before
       // React attaches onChange silently no-ops and the continue button
-      // stays disabled. The step title is set by the client effect.
-      await expect(page).toHaveTitle(/Verifikasi/, { timeout: 15000 });
+      // stays disabled. The onboarding client effect sets the marker on mount.
+      await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 15000 });
     });
 
     test('should reject registration with unverifiable KTP data', async ({ page }) => {
@@ -199,7 +199,7 @@ test.describe('Account CRUD Operations', () => {
       await authPage.waitForLoadState('domcontentloaded');
 
       await expect(authPage.getByRole('heading', { name: 'Perlindungan akun' })).toBeVisible();
-      await expect(authPage.getByRole('button', { name: /Atur Autentikator/ })).toBeVisible();
+      await expect(authPage.getByRole('link', { name: /Atur Autentikator/ })).toBeVisible();
     });
 
     test('should display biometric MFA switch and SSO authenticator action', async ({ authPage }) => {
@@ -211,7 +211,7 @@ test.describe('Account CRUD Operations', () => {
       await expect(authPage.getByRole('heading', { name: 'Keamanan', level: 1 })).toBeVisible();
       await expect(authPage.getByText('MFA Biometrik')).toBeVisible();
       await expect(authPage.getByRole('switch', { name: 'Status Keamanan Biometrik' })).toBeVisible();
-      await expect(authPage.getByRole('button', { name: /Atur Autentikator/ })).toBeVisible();
+      await expect(authPage.getByRole('link', { name: /Atur Autentikator/ })).toBeVisible();
     });
   });
 

@@ -33,8 +33,8 @@ test.describe('Scheduled Transfers Flow', () => {
   });
 
   test('should display new transfer button', async ({ authPage: page }) => {
-    // scheduledTransfers.newSchedule (header action, Link to /transfer)
-    await expect(page.getByRole('button', { name: /Jadwal baru/ })).toBeVisible({ timeout: 10000 });
+    // scheduledTransfers.newSchedule (header action, Button href -> link to /transfer)
+    await expect(page.getByRole('link', { name: /Jadwal baru/ })).toBeVisible({ timeout: 10000 });
   });
 
   test('should show empty state when no scheduled transfers', async ({ authPage: page }) => {
@@ -42,11 +42,11 @@ test.describe('Scheduled Transfers Flow', () => {
     // renders its heading + empty state deterministically (no conditional).
     await expect(page.getByRole('heading', { name: 'Jadwal aktif' })).toBeVisible();
     await expect(page.getByText('Belum ada transfer terjadwal')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Buat Transfer Terjadwal' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Buat Transfer Terjadwal' })).toBeVisible();
   });
 
   test('should navigate to transfer page on new transfer click', async ({ authPage: page }) => {
-    await page.getByRole('button', { name: /Jadwal baru/ }).click();
+    await page.getByRole('link', { name: /Jadwal baru/ }).click();
     await expect(page).toHaveURL(/.*\/transfer/);
   });
 });

@@ -28,7 +28,7 @@ test.describe('Onboarding Flow - Complete Journey', () => {
     // Hydration gate (money-journey REG-VAL-001 pattern): setInputFiles
     // before React attaches onChange silently no-ops and the CTA stays
     // disabled. The title set by the client effect proves hydration.
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 120000 });
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 120000 });
 
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
@@ -94,7 +94,7 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
   test('should have start verification button', async ({ page }) => {
     // Hydration gate before setInputFiles (money-journey pattern):
     // otherwise the change event no-ops and Lanjut stays disabled.
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 15000 });
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
       name: 'ktp.png',
@@ -179,7 +179,7 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
     await page.goto('/onboarding');
     await page.waitForLoadState('domcontentloaded');
     // Hydration gate before setInputFiles (money-journey pattern).
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 120000 });
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 120000 });
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
       name: 'ktp.png',
@@ -374,7 +374,7 @@ test.describe('Onboarding Flow - Error Handling', () => {
     await page.goto('/onboarding');
     await page.waitForLoadState('domcontentloaded');
     // Hydration gate before setInputFiles (money-journey pattern).
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 120000 });
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 120000 });
   });
 
   test('should handle registration error gracefully', async ({ page }) => {
@@ -453,7 +453,7 @@ test.describe('Onboarding Flow - Accessibility', () => {
     await page.goto('/onboarding');
     await page.waitForLoadState('domcontentloaded');
     // Hydration gate before any setInputFiles below (money-journey pattern).
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 120000 });
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 120000 });
   });
 
   test('should have proper heading hierarchy', async ({ page }) => {
@@ -582,7 +582,7 @@ test.describe('Onboarding Flow - Visual Regression', () => {
     // gate after upload can never pass on that race (pass-42 fix).
     // Residual >90s hydration spikes are absorbed by the config
     // retry (playwright.config.ts retries: 1 local / 2 CI).
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 90000 });
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 90000 });
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
       name: 'ktp.png',
@@ -608,7 +608,7 @@ test.describe('Onboarding Flow - Visual Regression', () => {
 
     // Title gate before upload + enabled-CTA gate after (see the
     // Step 2 desktop screenshot test above for the ordering rationale).
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 90000 });
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 90000 });
     const fakePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await page.locator('input[type="file"]').setInputFiles({
       name: 'ktp.png',

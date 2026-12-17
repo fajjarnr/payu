@@ -47,7 +47,7 @@ const fakePng = Buffer.from(
 // React attaches onChange silently no-ops and the continue button
 // stays disabled. The document title is set by the client step effect.
 async function uploadKtpAndContinue(page: Page) {
-  await expect(page).toHaveTitle(/Verifikasi/, { timeout: 15000 });
+  await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 15000 });
   await page.locator('input[type="file"]').setInputFiles({
     name: 'ktp.png',
     mimeType: 'image/png',
@@ -64,7 +64,7 @@ test.describe('KYC Onboarding Flow', () => {
   });
 
   test('should display KYC verification page correctly', async ({ page }) => {
-    await expect(page).toHaveTitle(/Verifikasi/);
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 15000 });
     // Deployed step 1 (messages id.json auth.onboarding): H1 + Foto KTP card.
     await expect(page.getByRole('heading', { name: 'Buka rekening', level: 1 })).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible({ timeout: 10000 });

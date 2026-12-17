@@ -49,6 +49,7 @@ function LoginForm() {
 
   useEffect(() => {
     document.title = `${t("loginButton")} | PayU Digital Banking`;
+    document.documentElement.dataset.hydrated = "login";
   }, [t]);
 
   return (

@@ -30,6 +30,7 @@ import { notify as toast } from "@/lib/notify";
 import { AuthService } from "@/services/AuthService";
 import { formatCurrency } from "@/lib/currency";
 import { DANGER_PANEL_BG } from "@/theme/tokens";
+import { useRuntimeOidcIssuer } from "@/hooks/useRuntimeOidcIssuer";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -52,10 +53,9 @@ export default function SecurityPage() {
 
   const hasBiometric = Array.isArray(biometricRegs) && biometricRegs.length > 0;
 
-  // Env-only issuer, same rule as forgot-password: no hardcoded environment
-  // fallback (would leak one deployment URL into every build). Without the
-  // build-time var the SSO action is not rendered rather than mislinked.
-  const oidcIssuer = process.env.NEXT_PUBLIC_OIDC_ISSUER;
+  // Runtime issuer (deployment OIDC_ISSUER via public config) with
+  // NEXT_PUBLIC_OIDC_ISSUER override; never a hardcoded environment URL.
+  const oidcIssuer = useRuntimeOidcIssuer();
   const ssoAccountUrl = oidcIssuer
     ? `${oidcIssuer.replace(/\/$/, "")}/account/#/security/signingin`
     : null;

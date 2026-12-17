@@ -19,13 +19,10 @@ async function performRealLogin(page: Page, username = E2E_USERNAME, password = 
   const oidcButton = page.getByRole('button', { name: /Masuk|Sign in|Log in/i });
   await expect(oidcButton).toBeVisible({ timeout: 10000 });
   // The sign-in button's onClick is a React handler, so a click that lands before
-  // hydration does nothing (the page stays on /login). The login form sets
-  // document.title from a client effect, so the title is the hydration signal.
-  // 30s (pass-43 evidence): full sequential runs against the deployed
-  // env intermittently exceed 15s hydration on this gate across specs;
-  // healthy logins complete in a few seconds, so the wider budget only
-  // absorbs spikes (config retry covers the residual).
-  await expect(page).toHaveTitle(/PayU Digital Banking$/, { timeout: 30000 });
+  // hydration does nothing (the page stays on /login). The login client effect
+  // marks <html data-hydrated="login"> once mounted; wait for that marker rather
+  // than document.title (Next.js streamed metadata can overwrite a client title).
+  await expect(page.locator('html[data-hydrated="login"]')).toHaveCount(1, { timeout: 30000 });
   await oidcButton.click();
   // The redirect chain login -> BFF /api/auth/authorize -> Keycloak authorize must
   // complete before the URL changes. Wait for the navigation to commit rather than

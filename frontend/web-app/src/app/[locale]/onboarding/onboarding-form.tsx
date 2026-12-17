@@ -142,6 +142,7 @@ export default function OnboardingForm() {
       t("steps.complete"),
     ];
     document.title = `${stepTitles[step - 1]} | PayU Digital Banking`;
+    document.documentElement.dataset.hydrated = "onboarding";
   }, [step, t]);
 
   const labelStyle: React.CSSProperties = {

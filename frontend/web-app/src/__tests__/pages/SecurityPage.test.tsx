@@ -67,4 +67,27 @@ describe("SecurityPage", () => {
     renderWithIntl(<SecurityPage />);
     expect(screen.getByText("Protokol Panic.")).toBeInTheDocument();
   });
+
+  it("should render the SSO action from runtime public config", async () => {
+    const previous = process.env.NEXT_PUBLIC_OIDC_ISSUER;
+    delete process.env.NEXT_PUBLIC_OIDC_ISSUER;
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({ oidcIssuer: "https://sso-dev.example.test/realms/payu" }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    try {
+      renderWithIntl(<SecurityPage />);
+      const link = await screen.findByRole("link", { name: /Atur Autentikator/ });
+      expect(link).toHaveAttribute(
+        "href",
+        "https://sso-dev.example.test/realms/payu/account/#/security/signingin",
+      );
+    } finally {
+      fetchMock.mockRestore();
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_OIDC_ISSUER;
+      else process.env.NEXT_PUBLIC_OIDC_ISSUER = previous;
+    }
+  });
 });

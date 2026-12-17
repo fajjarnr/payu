@@ -7,6 +7,7 @@ import { Button, Input, Space, Steps, Typography } from "antd";
 import { ArrowLeft, ArrowRight } from "@/components/icons";
 import { notify as toast } from "@/lib/notify";
 import AuthShell from "@/components/auth/AuthShell";
+import { useRuntimeOidcIssuer } from "@/hooks/useRuntimeOidcIssuer";
 
 const { Title, Text } = Typography;
 
@@ -15,6 +16,7 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
+  const oidcIssuer = useRuntimeOidcIssuer();
 
   // Password reset lives in the identity provider; the BFF has no
   // /api/auth/forgot-password route. Keycloak's own reset-credentials screen
@@ -31,9 +33,9 @@ export default function ForgotPasswordPage() {
     setFieldError(err);
     setConfigError(null);
     if (err) return;
-    // Env-only: no hardcoded issuer fallback (a fixed default would leak one
-    // environment URL into every build). Missing env = config error, not redirect.
-    const issuer = process.env.NEXT_PUBLIC_OIDC_ISSUER;
+    // Runtime issuer (deployment OIDC_ISSUER via public config) with
+    // NEXT_PUBLIC_OIDC_ISSUER override; missing config = error, not redirect.
+    const issuer = oidcIssuer;
     if (!issuer) {
       const msg = t("issuerMissing");
       setConfigError(msg);

@@ -102,9 +102,8 @@ test.describe('PayU E2E — full money journey (real)', () => {
     await page.waitForLoadState('domcontentloaded');
     // The file input is display:none; hydration must attach React's onChange
     // before setInputFiles or the upload silently no-ops (button stays
-    // disabled). Gate on the STEP title ("Verifikasi | ...") set by the
-    // onboarding client effect — /PayU/ alone matches the SSR shell title.
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
+    // disabled). Gate on the hydration marker set by the onboarding client effect.
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 15000 });
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
       'base64',

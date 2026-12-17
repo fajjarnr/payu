@@ -54,7 +54,7 @@ const fakePng = Buffer.from(
 // upload silently no-ops and the continue button stays disabled.
 async function goToStep2(page: Page) {
   await page.goto('/onboarding');
-  await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
+  await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 15000 });
   await page.locator('input[type="file"]').setInputFiles({
     name: 'ktp.png',
     mimeType: 'image/png',
@@ -105,7 +105,7 @@ test.describe('Registration Flow - Responsive', () => {
   test('should hide branding panel on mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/onboarding');
-    await expect(page).toHaveTitle(/Verifikasi \| PayU/, { timeout: 15000 });
+    await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 15000 });
 
     // Panel is lg-only (>=992px): hidden at mobile width, while the
     // step-1 upload heading remains visible.

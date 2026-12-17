@@ -90,7 +90,7 @@ test.describe('Lending Flow', () => {
 
   test('should display available loan limit', async ({ authPage: page }) => {
     await expect(page.getByRole('heading', { name: 'Limit tersedia' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 3 })).toContainText(/Rp\s*[\d.]+/);
+    await expect(page.getByRole('heading', { level: 3 }).first()).toContainText(/Rp\s*[\d.]+/);
   });
 
   test('should display approved offer with apply button', async ({ authPage: page }) => {
