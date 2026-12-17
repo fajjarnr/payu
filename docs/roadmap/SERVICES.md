@@ -1,8 +1,8 @@
 # PayU Backend Services Status
 
-> **Last Updated**: 13 December 2026 (sinkronisasi docs — status live dari PROGRESS)
+> **Last Updated**: 17 December 2026 (sinkronisasi docs — status live cluster sandbox147)
 > **Total Services**: 29 (24 microservices + 5 simulators) + 1 frontend (web-app)
-> **OpenShift Status**: 🟡 Cluster OCP **4.22.25** (sandbox404): `payu-dev` deployed (32 deployments, direct overlay apply 2026-12-13; CNPG terdegradasi 2/3 — instance-1 rejoin berputar pada secret payu-backup-s3 yang hilang; ContinuousArchiving gagal pada primary database-2 (L-779/L-780), Kafka/AMQ/Keycloak Ready — diverifikasi sesi ini via operator Ready + realm 200); `payu-sit`/`payu-uat`/`payu-preprod` namespace-only tanpa workload (promosi env ter-gate — lihat `PLAT-ENV-ISOLATION-001` di TODOS); prod belum ter-bootstrap (gate eksternal). Service Mesh STRICT dan ArgoCD Application objects belum diterapkan di dev. Snapshot 2026-08-24 (5 env v1.18.8) adalah cluster lama — riwayatnya di `PROGRESS.md`.
+> **OpenShift Status**: 🟡 Cluster OCP **4.18.59** (sandbox147, upgrade ke 4.19.58 berjalan saat audit): **belum ter-bootstrap** — nol namespace `payu-*` (payu-dev/sit/uat/preprod/payu belum ada) dan nol workload PayU; hanya operator dasar OCP + cert-manager (GitOps/Pipelines/Serverless/ServiceMesh v2) `Succeeded`; 9 node Ready (3 control-plane + 6 worker). Service Mesh STRICT dan ArgoCD Application objects belum diterapkan. Snapshot sandbox404 (2026-12-13: payu-dev 32 deployment, sit/uat/preprod namespace-only) dan snapshot 5-env (2026-08-24) adalah cluster lama — riwayatnya di `PROGRESS.md`.
 >
 > **Sumber kebenaran status kerja**: [`TODOS.md`](./TODOS.md) + [`PROGRESS.md`](./PROGRESS.md) — file ini ringkasan arsitektur; tabel test di bawah snapshot historis 2026-08-11.
 
@@ -168,7 +168,7 @@
 
 - ✅ Channel routing PUSH→EMAIL→SMS (Email via Quarkus Mailer; provider SMS/Push fail-closed `NONE` secara default — tanpa `SMS_PROVIDER`/`PUSH_PROVIDER` tidak ada delivery; IN_APP dikirim via PushSender)
 - ✅ REST API: /api/v1/notifications
-- ✅ Kafka consumers: wallet-events, transaction-events, payment-events, kyc-verified-events, kyc-failed-events (billing-payment-events `enabled: false`; split-bill adalah deliberate no-op)
+- ✅ Kafka consumers: wallet-events, transaction-events, payment-events, kyc-verified-events, kyc-failed-events, split-bill-events (billing-payment-events `enabled: false`; split-bill mengirim IN_APP untuk `recipientUserId` hasil resolusi producer, event tanpa recipient di-ignore — SPLITBILL-NOTIFY-WIREUP-001)
 - ✅ Quarkus Mailer for emails
 - ✅ Sender Abstraction: EmailSender, SmsSender, PushSender
 - ✅ Unit tests (NotificationServiceTest)

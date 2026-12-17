@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BIN_DIR="$HOME/.local/bin"
 mkdir -p "$BIN_DIR"
-export PATH="$BIN_DIR:$HOME/.sdkman/candidates/java/current/bin:$HOME/.sdkman/candidates/maven/current/bin:$PATH"
+export PATH="$BIN_DIR:$HOME/.local/node/bin:$HOME/.opencode/bin:$HOME/.sdkman/candidates/java/current/bin:$HOME/.sdkman/candidates/maven/current/bin:$PATH"
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; NC='\033[0m'
 
@@ -27,8 +27,8 @@ command_exists() { command -v "$1" >/dev/null 2>&1; }
 ensure_jq() {
   if command_exists jq; then return 0; fi
   echo -e "${YELLOW}jq belum ada — coba install via apt/brew...${NC}"
-  if command_exists apt-get; then sudo apt-get update -qq && sudo apt-get install -y -qq jq 2>/dev/null || true
-  elif command_exists dnf; then sudo dnf install -y -q jq 2>/dev/null || true
+  if command_exists apt-get && sudo -n true 2>/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq jq 2>/dev/null || true
+  elif command_exists dnf && sudo -n true 2>/dev/null; then sudo dnf install -y -q jq 2>/dev/null || true
   elif command_exists brew; then brew install jq 2>/dev/null || true
   fi
   # fallback: download static binary via gh release if still missing
@@ -97,63 +97,85 @@ install_dev() {
     echo -e "${GREEN}opencode sudah ada: $(opencode --version 2>/dev/null | head -1)${NC}"
   fi
 
-  # SDKMAN installer refuses to run without unzip + zip (minimal Ubuntu images lack them)
-  if ! command_exists unzip || ! command_exists zip; then
-    echo -e "${YELLOW}installing unzip/zip (SDKMAN prerequisite)...${NC}"
-    if command_exists apt-get; then
-      sudo apt-get update -qq && sudo apt-get install -y -qq zip unzip 2>/dev/null || true
-    elif command_exists dnf; then
-      sudo dnf install -y -q zip unzip 2>/dev/null || true
-    elif command_exists brew; then
-      brew install zip unzip 2>/dev/null || true
-    fi
+  # Java 25 (backend/pom.xml) + Maven: bootstrap SDKMAN only when missing.
+  # Hosts without sudo/unzip often already ship java/mvn — don't abort the run.
+  if ! command_exists java || ! command_exists mvn; then
     if ! command_exists unzip || ! command_exists zip; then
-      echo -e "${RED}skip SDKMAN: unzip/zip masih tidak tersedia${NC}"
-      return 1
+      echo -e "${YELLOW}installing unzip/zip (SDKMAN prerequisite)...${NC}"
+      if command_exists apt-get && sudo -n true 2>/dev/null; then
+        sudo apt-get update -qq && sudo apt-get install -y -qq zip unzip 2>/dev/null || true
+      elif command_exists dnf && sudo -n true 2>/dev/null; then
+        sudo dnf install -y -q zip unzip 2>/dev/null || true
+      elif command_exists brew; then
+        brew install zip unzip 2>/dev/null || true
+      fi
     fi
-  fi
-
-  # SDKMAN + Java 25 (backend/pom.xml:23) + Maven
-  if [ ! -d "$HOME/.sdkman" ]; then
-    curl -fsSL "https://get.sdkman.io" | bash
-  fi
-  # shellcheck disable=SC1091
-  # sdkman internals need nounset off
-  set +u
-  # shellcheck disable=SC1091
-  [ -s "$HOME/.sdkman/bin/sdkman-init.sh" ] && source "$HOME/.sdkman/bin/sdkman-init.sh"
-  if [ -d "$HOME/.sdkman/candidates/java/25-tem" ]; then
-    sdk default java 25-tem 2>/dev/null || sdk use java 25-tem 2>/dev/null || true
-  elif sdk current java 2>/dev/null | grep -q "25-tem"; then
-    echo -e "${GREEN}java 25-tem sudah aktif${NC}"
+    if command_exists unzip && command_exists zip; then
+      if [ ! -d "$HOME/.sdkman" ]; then
+        curl -fsSL "https://get.sdkman.io" | bash
+      fi
+      # shellcheck disable=SC1091
+      # sdkman internals need nounset off
+      set +u
+      # shellcheck disable=SC1091
+      [ -s "$HOME/.sdkman/bin/sdkman-init.sh" ] && source "$HOME/.sdkman/bin/sdkman-init.sh"
+      if [ -d "$HOME/.sdkman/candidates/java/25-tem" ]; then
+        sdk default java 25-tem 2>/dev/null || sdk use java 25-tem 2>/dev/null || true
+      elif sdk current java 2>/dev/null | grep -q "25-tem"; then
+        echo -e "${GREEN}java 25-tem sudah aktif${NC}"
+      else
+        sdk install java 25-tem 2>/dev/null || true
+        sdk default java 25-tem 2>/dev/null || sdk use java 25-tem 2>/dev/null || true
+      fi
+      if ! command_exists mvn; then sdk install maven 2>/dev/null || true; fi
+      set -u
+    else
+      echo -e "${YELLOW}skip SDKMAN: unzip/zip tidak tersedia dan java/mvn masih belum ada${NC}"
+    fi
   else
-    sdk install java 25-tem 2>/dev/null || true
-    sdk default java 25-tem 2>/dev/null || sdk use java 25-tem 2>/dev/null || true
+    echo -e "${GREEN}java/maven sudah ada: $(java -version 2>&1 | head -1) | $(mvn -v 2>/dev/null | head -1)${NC}"
   fi
-  if ! command_exists mvn; then sdk install maven 2>/dev/null || true; else echo -e "${GREEN}maven sudah ada: $(mvn -v 2>/dev/null | head -1)${NC}"; fi
-  set -u
+  if command_exists mvn; then echo -e "${GREEN}maven sudah ada: $(mvn -v 2>/dev/null | head -1)${NC}"; fi
 
-  # Node.js 24 via nvm (frontend/web-app engines >=24)
-  if [ ! -d "$HOME/.nvm" ]; then
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+  # Node.js 24+ (frontend/web-app engines >=24) via nvm, with direct tarball fallback
+  node_major=0
+  if command_exists node; then node_major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0); fi
+  if [ "${node_major:-0}" -lt 24 ] 2>/dev/null; then
+    if [ ! -d "$HOME/.nvm" ]; then
+      curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash || true
+    fi
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    # shellcheck disable=SC1091
+    # nvm.sh also needs nounset off
+    set +u
+    # shellcheck disable=SC1091
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+    set -u
+    set +u
+    if command -v nvm >/dev/null 2>&1; then
+      nvm install 24 2>/dev/null || true
+      nvm alias default 24 >/dev/null 2>&1 || true
+      nvm use 24 2>/dev/null || true
+    fi
+    set -u
+    node_major=0
+    if command_exists node; then node_major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0); fi
   fi
-  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-  # shellcheck disable=SC1091
-  # nvm.sh also needs nounset off
-  set +u
-  # shellcheck disable=SC1091
-  [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-  set -u
-  # nvm is a shell function, must run with nounset off to avoid unbound vars in nvm internals
-  set +u
-  if command -v nvm >/dev/null 2>&1; then
-    nvm install 24 2>/dev/null || true
-    nvm alias default 24 >/dev/null 2>&1 || true
-    nvm use 24 2>/dev/null || true
+  if [ "${node_major:-0}" -lt 24 ] 2>/dev/null; then
+    echo -e "${YELLOW}installing Node.js LTS tarball (nvm unavailable)...${NC}"
+    NODE_DIST_ARCH="x64"; [ "$ARCH" = "arm64" ] && NODE_DIST_ARCH="arm64"
+    NODE_VER=$(curl -fsSL https://nodejs.org/dist/index.json 2>/dev/null | jq -r '[.[] | select(.lts != false)][0].version' 2>/dev/null || echo "v24.11.1")
+    if [ -n "${NODE_VER:-}" ] && [ "$NODE_VER" != "null" ] && curl -fsSL "https://nodejs.org/dist/${NODE_VER}/node-${NODE_VER}-linux-${NODE_DIST_ARCH}.tar.xz" -o /tmp/node.tar.xz 2>/dev/null; then
+      rm -rf "$HOME/.local/node" && mkdir -p "$HOME/.local/node"
+      tar -xJf /tmp/node.tar.xz -C "$HOME/.local/node" --strip-components=1 2>/dev/null || true
+      ln -sf "$HOME/.local/node/bin/node" "$BIN_DIR/node" 2>/dev/null || true
+      ln -sf "$HOME/.local/node/bin/npm" "$BIN_DIR/npm" 2>/dev/null || true
+      ln -sf "$HOME/.local/node/bin/npx" "$BIN_DIR/npx" 2>/dev/null || true
+      rm -f /tmp/node.tar.xz 2>/dev/null || true
+    fi
   else
-    echo -e "${YELLOW}skip node: nvm tidak tersedia setelah install${NC}"
+    echo -e "${GREEN}node sudah ada: $(node -v 2>/dev/null)${NC}"
   fi
-  set -u
   command_exists node && node -v || true
   command_exists npm && npm -v || true
 
@@ -188,9 +210,9 @@ install_infra() {
 
   if ! command_exists podman; then
     echo -e "${YELLOW}installing podman...${NC}"
-    if command_exists apt-get; then
+    if command_exists apt-get && sudo -n true 2>/dev/null; then
       sudo apt-get update -qq && sudo apt-get install -y -qq podman podman-compose 2>/dev/null || sudo apt-get install -y podman 2>/dev/null || true
-    elif command_exists dnf; then
+    elif command_exists dnf && sudo -n true 2>/dev/null; then
       sudo dnf install -y -q podman podman-compose 2>/dev/null || sudo dnf install -y -q podman 2>/dev/null || true
     elif command_exists brew; then
       brew install podman podman-compose 2>/dev/null || brew install podman 2>/dev/null || true
@@ -245,9 +267,9 @@ EOF
   # jadi hanya install via package manager. Jangan pakai gh_release_bin fallback.
   if ! command_exists skopeo; then
     echo -e "${YELLOW}installing skopeo...${NC}"
-    if command_exists apt-get; then
+    if command_exists apt-get && sudo -n true 2>/dev/null; then
       sudo apt-get install -y -qq skopeo 2>/dev/null || true
-    elif command_exists dnf; then
+    elif command_exists dnf && sudo -n true 2>/dev/null; then
       sudo dnf install -y -q skopeo 2>/dev/null || true
     elif command_exists brew; then
       brew install skopeo 2>/dev/null || true

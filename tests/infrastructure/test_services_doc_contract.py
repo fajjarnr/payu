@@ -410,22 +410,22 @@ class ServicesDocContractTest(unittest.TestCase):
     def test_header_cluster_status_matches_deployed_state(self):
         # Header status is a present-tense sync line, not a dated
         # snapshot: it must describe the cluster that actually exists
-        # (OCP 4.22.25 sandbox404, payu-dev deployed, sit/uat/preprod
-        # namespace-only, prod not bootstrapped).
+        # (OCP 4.18.59 sandbox147, unbootstrapped, no payu namespaces).
         header = "\n".join(SERVICES_MD.read_text(encoding="utf-8").splitlines()[:8])
+        self.assertNotIn("4.22.25", header)
         self.assertNotIn("5.0.4", header)
         self.assertNotIn("33 deployment/env", header)
         self.assertNotIn("Argo CD per-service Synced", header)
-        self.assertIn("4.22.25", header)
-        self.assertIn("payu-dev", header)
-        self.assertIn("namespace-only", header)
+        self.assertIn("4.18.59", header)
+        self.assertIn("sandbox147", header)
         self.assertIn("belum ter-bootstrap", header)
+        self.assertIn("nol namespace", header)
         self.assertIn("belum diterapkan", header)
 
     def test_notification_detail_matches_code(self):
         # SMS/Push providers default fail-closed (NONE); the REST path
         # is /api/v1/notifications; billing-payment-events is disabled
-        # and split-bill handling is a deliberate no-op.
+        # and split-bill events send IN_APP to the resolved recipient.
         text = SERVICES_MD.read_text(encoding="utf-8")
         self.assertNotIn("Multi-channel", text)
         span = self._service_section("#### 7. notification-service", "#### 8.")
@@ -446,8 +446,14 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("case PUSH, IN_APP -> pushSender.send", service_body)
         self.assertIn("List.of(NotificationChannel.PUSH, NotificationChannel.EMAIL, NotificationChannel.SMS)",
                       service_body)
+        self.assertIn("split-bill-events", span)
+        self.assertIn("IN_APP", span)
         consumer = next((REPO_ROOT / "backend" / "notification-service" / "src" / "main").rglob("EventConsumer.java"))
-        self.assertIn("deliberate no-op", consumer.read_text(encoding="utf-8", errors="ignore"))
+        consumer_body = consumer.read_text(encoding="utf-8", errors="ignore")
+        self.assertNotIn("deliberate no-op", consumer_body)
+        self.assertIn('@Incoming("split-bill-events")', consumer_body)
+        self.assertIn("recipientUserId", consumer_body)
+        self.assertIn("split-bill-", consumer_body)
 
     def test_billing_detail_has_no_payment_notification_claim(self):
         # Billing publishes only subscription events via Outbox; there
@@ -555,18 +561,23 @@ class ServicesDocContractTest(unittest.TestCase):
 
     def test_todos_header_matches_deployed_state(self):
         # The TODOS header is a present-tense sync line (like the
-        # SERVICES header): on the current sandbox404 cluster only
-        # payu-dev is deployed. The OCP 5.0.4 three-env-live snapshot
-        # must be demoted to a dated historical note, and the
-        # PLAT-DRIFT-001 completion row must carry an errata.
+        # SERVICES header): on the current sandbox147 cluster no payu
+        # namespace exists yet (OCP 4.18.59, unbootstrapped). Older
+        # cluster snapshots must stay demoted to dated historical notes,
+        # and the PLAT-DRIFT-001 completion row must carry errata.
         text = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
         header = "\n".join(text.splitlines()[:20])
         self.assertIn("Core Banking MVP", header)
         self.assertNotIn("payu-sit` + `payu-uat` live", header)
-        self.assertIn("4.22.25", header)
-        self.assertIn("namespace-only", header)
+        self.assertNotIn("4.22.25", header)
+        self.assertNotIn("OCP 5.0.4", header)
+        self.assertIn("4.18.59", header)
+        self.assertIn("sandbox147", header)
+        self.assertIn("belum ter-bootstrap", header)
+        self.assertIn("nol namespace", header)
         plat_drift = next(l for l in text.splitlines() if l.startswith("| PLAT-DRIFT-001"))
         self.assertIn("Errata 2026-12-13", plat_drift)
+        self.assertIn("Errata 2026-12-17", plat_drift)
 
 
 if __name__ == "__main__":

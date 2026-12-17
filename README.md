@@ -212,15 +212,15 @@ payu/
 
 | Tool | Version | Check |
 |:---|:---|:---|
-| **Java** | 21+ LTS (GraalVM CE or Temurin) | `java -version` |
+| **Java** | 25 (see `backend/pom.xml`) | `java -version` |
 | **Maven** | 3.9+ | `mvn -version` |
-| **Node.js** | 22+ LTS | `node -v` |
+| **Node.js** | 24+ LTS (see `frontend/web-app/package.json` engines) | `node -v` |
 | **Python** | 3.12+ | `python3 --version` |
 | **Podman** | Latest (rootless) | `podman --version` |
 | **Git** | Latest | `git --version` |
 
-> **Auto-install**: Run `./scripts/setup/setup.sh` to install all dependencies (supports Ubuntu, Fedora, macOS).
-> **Verify**: Run `./scripts/setup/setup.sh --check` to verify installed versions.
+> **Auto-install**: Run `./scripts/tools.sh` (dev + infra CLI) or `./scripts/setup/setup.sh` (supports Ubuntu, Fedora, macOS).
+> **Verify**: Run `./scripts/tools.sh --check` to verify installed versions.
 
 ## 🚀 Getting Started
 

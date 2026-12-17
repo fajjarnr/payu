@@ -180,21 +180,7 @@ await expect(page.getByTestId('balance-card')).toBeVisible();
 await expect(page.getByTestId('primary-balance-card')).toContainText('Rp');
 ```
 
-### Cypress Examples
-
-```typescript
-// Login
-cy.getByTestId('username-input').type('testuser');
-cy.getByTestId('password-input').type('password123');
-cy.getByTestId('login-submit-button').click();
-
-// Transfer
-cy.getByTestId('transfer-type-bifast_transfer').click();
-cy.getByTestId('recipient-account-input').type('acc-any123');
-cy.getByTestId('amount-input').type('50000');
-cy.getByTestId('review-transfer-button').click();
-cy.getByTestId('confirm-transfer-button').click();
-```
+> Web E2E memakai Playwright (lihat amendment ADR-0013 dan `frontend/web-app/playwright.config.ts`); Cypress tidak dipakai di repo ini.
 
 ### Testing Library Examples
 
