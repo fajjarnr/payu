@@ -410,17 +410,19 @@ class ServicesDocContractTest(unittest.TestCase):
     def test_header_cluster_status_matches_deployed_state(self):
         # Header status is a present-tense sync line, not a dated
         # snapshot: it must describe the cluster that actually exists
-        # (OCP 4.19.58 sandbox147 after upgrade, partial bootstrap, 8 Ready
-        # nodes, no PayU workloads yet).
+        # (OCP 4.20.49 sandbox147 control plane, MCP worker updating,
+        # partial bootstrap, 8 nodes Ready with 1 worker SchedulingDisabled,
+        # no PayU workloads in prod envs yet).
         header = "\n".join(SERVICES_MD.read_text(encoding="utf-8").splitlines()[:8])
         self.assertNotIn("4.22.25", header)
         self.assertNotIn("5.0.4", header)
         self.assertNotIn("33 deployment/env", header)
         self.assertNotIn("Argo CD per-service Synced", header)
-        self.assertIn("4.19.58", header)
+        self.assertIn("4.20.49", header)
         self.assertIn("upgrade", header)
         self.assertIn("sandbox147", header)
         self.assertIn("8 node Ready", header)
+        self.assertIn("1 worker SchedulingDisabled", header)
         self.assertIn("bootstrap parsial", header)
         self.assertIn("belum ada workload PayU", header)
         self.assertIn("belum diterapkan", header)
@@ -585,8 +587,9 @@ class ServicesDocContractTest(unittest.TestCase):
     def test_todos_header_matches_deployed_state(self):
         # The TODOS header is a present-tense sync line (like the
         # SERVICES header): on the current sandbox147 cluster only partial
-        # bootstrap exists (OCP 4.19.58 after upgrade, namespaces/operators/
-        # data-messaging present, no PayU workloads yet, 8 Ready nodes).
+        # bootstrap exists (OCP 4.20.49 control plane, MCP worker updating,
+        # namespaces/operators/data-messaging present, 8 nodes Ready with
+        # 1 worker SchedulingDisabled, no PayU workloads in prod envs yet).
         # Older cluster snapshots must stay demoted to dated historical
         # notes, and PLAT-DRIFT-001 must carry errata.
         text = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
@@ -595,10 +598,11 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("payu-sit` + `payu-uat` live", header)
         self.assertNotIn("4.22.25", header)
         self.assertNotIn("OCP 5.0.4", header)
-        self.assertIn("4.19.58", header)
+        self.assertIn("4.20.49", header)
         self.assertIn("upgrade", header)
         self.assertIn("sandbox147", header)
         self.assertIn("8 node Ready", header)
+        self.assertIn("1 worker SchedulingDisabled", header)
         self.assertIn("bootstrap parsial", header)
         self.assertIn("belum ada workload PayU", header)
         plat_drift = next(l for l in text.splitlines() if l.startswith("| PLAT-DRIFT-001"))

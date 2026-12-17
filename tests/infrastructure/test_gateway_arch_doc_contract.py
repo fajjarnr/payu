@@ -405,7 +405,7 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         section_head = text[start:text.index("The 3scale stack lives", start)]
         self.assertNotIn("Status di OCP 5.0.4", section_head)
         self.assertIn("sandbox147", section_head)
-        self.assertIn("4.19.58", section_head)
+        self.assertIn("4.20.49", section_head)
         self.assertIn("upgrade selesai", section_head)
         self.assertIn("bootstrap parsial", section_head)
         self.assertIn("snapshot cluster lama", section_head)
