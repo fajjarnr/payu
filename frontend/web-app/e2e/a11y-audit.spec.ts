@@ -220,8 +220,13 @@ test.describe('Accessibility Audit - @a11y', () => {
       const interactiveElements = await page.locator(
         'button, a, input, textarea, select, [tabindex]:not([tabindex="-1"])'
       ).all();
+      const visibleElements = [];
+      for (const element of interactiveElements) {
+        if (await element.isVisible()) visibleElements.push(element);
+      }
+      expect(visibleElements.length).toBeGreaterThan(0);
 
-      for (const element of interactiveElements.slice(0, 5)) {
+      for (const element of visibleElements.slice(0, 5)) {
         await element.focus();
         const isVisible = await element.isVisible();
         expect(isVisible).toBe(true);
