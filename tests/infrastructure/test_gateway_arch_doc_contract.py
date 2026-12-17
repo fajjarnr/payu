@@ -683,6 +683,80 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         for old in ("subscription.renewed", "subscription.cancelled", "subscription.payment_failed"):
             self.assertFalse(any(old in t for t in billing_texts), old)
 
+    def test_gap003_settlement_row_matches_source(self):
+        # GAP-003 claimed OVERRIDDEN state + alert; actual manualOverride goes
+        # FAILED->COMPLETED with OVERRIDE prefix, OVERRIDDEN is never assigned,
+        # and discrepancy handling only logs WARN + fails the batch.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if l.startswith("| ~~GAP-003~~ |"))
+        self.assertIn(
+            "**COMPLETED Feb 28**: Settlement batch job dengan state machine "
+            "(PENDING→PROCESSING→COMPLETED/FAILED/OVERRIDDEN), reconciliation report, "
+            "discrepancy detection + alert.",
+            row,
+        )
+        self.assertIn("Errata 2026-12-17", row)
+        errata = row.split("Errata 2026-12-17", 1)[1]
+        for token in ("manualOverride", "FAILED", "COMPLETED", "OVERRIDE: ",
+                      "OVERRIDDEN", "job terjadwal hanya", "tidak ada wiring alert/notifikasi"):
+            self.assertIn(token, errata)
+        wallet_main = REPO_ROOT / "backend" / "wallet-service" / "src" / "main" / "java"
+        batch = next(wallet_main.rglob("SettlementBatch.java")).read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("public void manualOverride", batch)
+        m = re.search(r"manualOverride\s*\([^)]*\)\s*\{", batch)
+        self.assertIsNotNone(m)
+        i = m.end()
+        depth = 1
+        while depth and i < len(batch):
+            if batch[i] == "{":
+                depth += 1
+            elif batch[i] == "}":
+                depth -= 1
+            i += 1
+        body = batch[m.end():i - 1]
+        self.assertIn("SettlementStatus.FAILED", body)
+        self.assertIn("this.status = SettlementStatus.COMPLETED", body)
+        self.assertIn('"OVERRIDE: "', body)
+        self.assertNotIn("SettlementStatus.OVERRIDDEN", body)
+        domain_status = (wallet_main / "id" / "payu" / "wallet" / "domain" / "model" / "SettlementStatus.java").read_text(encoding="utf-8", errors="ignore")
+        entity_status = (wallet_main / "id" / "payu" / "wallet" / "adapter" / "persistence" / "entity" / "SettlementStatus.java").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("OVERRIDDEN", domain_status)
+        self.assertIn("OVERRIDDEN", entity_status)
+        for f in wallet_main.rglob("*.java"):
+            src = f.read_text(encoding="utf-8", errors="ignore")
+            self.assertIsNone(
+                re.search(r"(?:status\s*=\s*|\.status\s*\(\s*|setStatus\s*\(\s*)SettlementStatus\.OVERRIDDEN\b", src),
+                f,
+            )
+        settlement_files = [
+            next(wallet_main.rglob("SettlementBatch.java")),
+            next(wallet_main.rglob("SettlementService.java")),
+            next(wallet_main.rglob("SettlementController.java")),
+            next(wallet_main.rglob("Discrepancy.java")),
+        ]
+        for f in settlement_files:
+            low = f.read_text(encoding="utf-8", errors="ignore").lower()
+            self.assertNotIn("alert", low, f)
+            self.assertNotIn("notify", low, f)
+        service = next(wallet_main.rglob("SettlementService.java")).read_text(encoding="utf-8", errors="ignore")
+        for token in ("generateReconciliationReport", "detectDiscrepancies", "batch.addDiscrepancy"):
+            self.assertIn(token, service)
+        m2 = re.search(r"public void scheduledDailySettlement\s*\([^)]*\)\s*\{", service)
+        self.assertIsNotNone(m2)
+        j = m2.end()
+        depth = 1
+        while depth and j < len(service):
+            if service[j] == "{":
+                depth += 1
+            elif service[j] == "}":
+                depth -= 1
+            j += 1
+        sched_body = service[m2.end():j - 1]
+        self.assertIn("log.warn", sched_body)
+        self.assertIn('failSettlement(batch.getId(), "Discrepancies detected during reconciliation")', sched_body)
+        self.assertNotIn("alert", sched_body.lower())
+        self.assertNotIn("notify", sched_body.lower())
+
 
 if __name__ == "__main__":
     unittest.main()
