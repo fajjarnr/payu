@@ -216,6 +216,19 @@ patches:
       kind: HorizontalPodAutoscaler
       metadata:
         name: dev-hpa
+  # Single-replica dev: minAvailable=1 PDBs can never permit voluntary eviction
+  # and deadlock MCO node drains during upgrades.
+  - target:
+      group: policy
+      version: v1
+      kind: PodDisruptionBudget
+      name: .*-pdb
+    patch: |-
+      $patch: delete
+      apiVersion: policy/v1
+      kind: PodDisruptionBudget
+      metadata:
+        name: dev-pdb
   # Development still consumes the shared Keycloak instance in payu-sso.
   - target:
       kind: ConfigMap

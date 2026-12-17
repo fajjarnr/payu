@@ -41,6 +41,26 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         result = self.render("infrastructure/platform/observability")
         self.assertEqual(0, result.returncode, result.stderr)
 
+    def test_payu_dev_overlay_renders_no_pod_disruption_budgets(self) -> None:
+        base = self.render("infrastructure/workloads/base")
+        self.assertEqual(0, base.returncode, base.stderr)
+        self.assertIn(
+            "transaction-service-pdb",
+            {
+                document["metadata"]["name"]
+                for document in load_documents_from_text(base.stdout)
+                if document.get("kind") == "PodDisruptionBudget"
+            },
+        )
+        result = self.render("infrastructure/workloads/overlays/payu-dev")
+        self.assertEqual(0, result.returncode, result.stderr)
+        pdbs = [
+            document["metadata"]["name"]
+            for document in load_documents_from_text(result.stdout)
+            if document.get("kind") == "PodDisruptionBudget"
+        ]
+        self.assertEqual([], pdbs, f"single-replica dev must not render PDBs: {pdbs}")
+
     def test_auth_login_client_allows_direct_access_grants(self) -> None:
         identity = load_documents(
             REPO_ROOT / "infrastructure/platform/identity/overlays/common/rhbk-keycloak.yaml"
