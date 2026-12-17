@@ -507,6 +507,33 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         self.assertNotIn("✅ 3scale (APIcast)", text)
         self.assertIn("[future] 3scale (APIcast)", text)
 
+    def test_imp016_analytics_row_matches_repository(self):
+        # IMP-016 claims Hot Rod-backed analytics with 90d retention, not
+        # Redis: only concrete repository is HotRodApiAnalyticsRepository
+        # (Redis/TimescaleDB javadoc is future-only design).
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if "Implement IMP-016" in l)
+        self.assertNotIn("Redis-backed", row)
+        self.assertIn("Hot Rod", row)
+        self.assertIn("HotRodApiAnalyticsRepository", row)
+        self.assertIn("future-only", row)
+        impl = next((REPO_ROOT / "backend" / "gateway-service" / "src" / "main")
+                    .rglob("HotRodApiAnalyticsRepository.java"))
+        body = impl.read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("implements ApiAnalyticsRepository", body)
+        self.assertIn("HotRodCacheClient", body)
+        retention = re.search(r"DETAILED_RETENTION_DAYS\s*=\s*(\d+)", body)
+        self.assertIsNotNone(retention)
+        self.assertIn(f"{retention.group(1)}d", row)
+        all_impls = []
+        for base in (REPO_ROOT / "backend").iterdir():
+            main = base / "src" / "main"
+            if main.is_dir():
+                for f in main.rglob("*.java"):
+                    if "implements ApiAnalyticsRepository" in f.read_text(encoding="utf-8", errors="ignore"):
+                        all_impls.append(f.name)
+        self.assertEqual(["HotRodApiAnalyticsRepository.java"], all_impls)
+
 
 if __name__ == "__main__":
     unittest.main()

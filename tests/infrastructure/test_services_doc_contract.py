@@ -599,6 +599,21 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("Errata 2026-12-13", plat_drift)
         self.assertIn("Errata 2026-12-17", plat_drift)
 
+    def test_readiness_matrix_runtime_claims_scoped(self):
+        # The matrix has present-tense live claims; a dated note must
+        # scope them to historical sandbox404/code capability because
+        # current sandbox147 is unbootstrapped with zero payu namespaces.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        start = text.index("Platform Readiness Matrix")
+        end = text.index("Services Requiring Immediate Test Coverage", start)
+        section = text[start:end]
+        self.assertIn("Catatan status runtime (2026-12-17)", section)
+        self.assertIn("sandbox404", section)
+        self.assertIn("kapabilitas kode", section)
+        self.assertIn("sandbox147", section)
+        self.assertIn("belum ter-bootstrap", section)
+        self.assertIn("nol namespace payu-*", section)
+
 
 if __name__ == "__main__":
     unittest.main()

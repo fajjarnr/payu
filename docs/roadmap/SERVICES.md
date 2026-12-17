@@ -42,6 +42,7 @@
 | **Data Governance (UU PDP)** | ⚠️ Partial | Enkripsi at-rest + blind index live; `TenantKeyProvider` seam per-tenant (Fase 4.4); audit archive WORM seam kode-siap (sink belum aktif); klasifikasi menyeluruh belum |
 | **API Contracts** | ✅ Active | Pact: 36 interaksi pact ter-commit di 5 simulator (ADR-0056), task pact-verify Tekton ada (gate opt-in, default off); OpenAPI agregasi portal + SDK generate (Fase 5) |
 | **Performance Testing** | ⚠️ Partial | Task k6/zap ada di pipeline per-service; modul Gatling `tests/performance` (pom + 5 simulasi konkret + `BaseSimulation`) ada dan terkompilasi historis (bukti L-800, 2026-12-13); profil beban produksi belum tervalidasi |
+> **Catatan status runtime (2026-12-17)**: klaim live/postur runtime pada matriks di atas (event architecture, security/mTLS/Wazuh, container hardening, data governance) adalah snapshot cluster sandbox404 (2026-12-13) dan/atau kapabilitas kode; cluster sandbox147 (OCP 4.18.59) belum ter-bootstrap dengan nol namespace payu-*.
 > **Catatan**: tabel coverage per-service di bawah adalah snapshot audit 2026-08-11 dan tidak diperbarui per service pada sinkronisasi ini — status terkini ada di `PROGRESS.md` (laporan suite Fase 2–5). Jangan pakai tabel ini sebagai sumber status kini.
 
 **Services Requiring Immediate Test Coverage:**

@@ -228,7 +228,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 ### Phase 7: Scale & API Management ✅ COMPLETED
 
 - [x] ~~Evaluate IMP-019 — Adopt 3scale/Kong~~ ✅ Mar 02 — ADR-0014, 3scale + Kong infrastructure manifests
-- [x] ~~Implement IMP-016 — Persistent API analytics~~ ✅ Feb 28 — Redis-backed analytics with 90d retention
+- [x] ~~Implement IMP-016 — Persistent API analytics~~ ✅ Feb 28 — Hot Rod Data Grid-backed `HotRodApiAnalyticsRepository` dengan 90d detailed retention **Errata 2026-12-17**: komentar javadoc `PersistentAnalyticsService`/`HotRodApiAnalyticsRepository` yang menyebut TimescaleDB/Redis adalah desain future-only — implementasi aktif hanya Hot Rod (tidak ada implementasi `ApiAnalyticsRepository` berbasis Redis)
 - [x] ~~Implement IMP-017 — Rate plan per partner~~ ✅ Feb 28 — Per-endpoint overrides in gateway
 - [x] ~~Implement IMP-002 — Chart of Accounts~~ ✅ Feb 26 — 18 PSAK-based categories, 22 seed accounts **Errata 2026-12-13**: recount tuple-level atas INSERT `chart_of_accounts` di V8+V106+V115 = 29 baris percobaan, 28 kode unik (kode `1500` tabrakan: V106 `LOAN_RECEIVABLE` vs V115 `CLEARING_SUSPENSE` dengan `ON CONFLICT DO NOTHING` sehingga baris V115 tidak pernah mendarat); kategori unik non-NULL = 24 percobaan / 23 efektif (first-wins per urutan migrasi). Angka klaim tanggal-selesai tepat untuk V8 saja (22 akun); asal-usul angka "18 kategori" tidak tereproduksi dari recount non-NULL V8 (17) dan dibiarkan sebagai klaim historis. Hitungan kini dipin `test_imp002_coa_seed_counts` di kontrak yang sama.
 - [x] ~~Implement IMP-012 — GL engine ringan~~ ✅ Feb 26 — Balance sheet, income statement, daily settlement endpoints
