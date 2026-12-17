@@ -633,6 +633,22 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertRegex(profile, r"oidc:[\s\S]{0,120}?enabled: false")
         self.assertRegex(profile, r"authorization:[\s\S]{0,120}?enabled: false")
 
+    def test_transaction_detail_kafka_event_names_match_publisher(self):
+        span = self._service_section("#### 4. transaction-service", "#### 5.")
+        bullets = [l for l in span.splitlines() if "Kafka Events" in l]
+        self.assertEqual(1, len(bullets))
+        bullet = bullets[0]
+        self.assertNotIn("transactions.initiated", bullet)
+        for ev in ("initiated", "validated", "completed", "failed"):
+            self.assertIn(f"id.payu.transaction.{ev}", bullet)
+        pub = (REPO_ROOT / "backend" / "transaction-service" / "src" / "main" / "java"
+               / "id" / "payu" / "transaction" / "adapter" / "messaging"
+               / "TransactionEventPublisherAdapter.java").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn('TOPIC_TRANSACTION = "payu.transaction"', pub)
+        for ev in ("initiated", "validated", "completed", "failed"):
+            self.assertIn(f'.type("id.payu.transaction.{ev}")', pub)
+            self.assertIn(f'TOPIC_TRANSACTION + ".{ev}.v1"', pub)
+
     def test_dispute_detail_refund_state_machine_matches_source(self):
         # SERVICES dispute detail must include the PENDING -> CANCELLED
         # transition from Refund.cancel() alongside the main lifecycle.

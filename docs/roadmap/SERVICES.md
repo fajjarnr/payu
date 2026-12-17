@@ -142,7 +142,7 @@
 - ✅ Money scale 4 HALF_EVEN — DECIMAL(19,4) parity (PROD-047)
 - ✅ Integration with wallet-service for balance operations
 - ✅ Resilience4j Circuit Breaker
-- ✅ Kafka Events: transactions.initiated, validated, completed, failed
+- ✅ Kafka Events: CloudEvents `id.payu.transaction.initiated`, `id.payu.transaction.validated`, `id.payu.transaction.completed`, `id.payu.transaction.failed` via outbox pada topic `payu.transaction.{initiated,validated,completed,failed}.v1`
 - ✅ Unit tests
 
 #### 5. compliance-service (Port 8080)
