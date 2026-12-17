@@ -182,7 +182,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 
 - [x] ~~Fix BUG-BE-001 — Gateway JWT validation~~ ✅ Fixed with `nimbus-jose-jwt`
 - [x] ~~Fix BUG-BE-002 — Auth in-memory state → Redis~~ ✅ Fully moved to Redis **Errata 2026-12-17**: tidak absolut — `StepUpController`/`BiometricController` memakai Redis TTL 180s (`stepup:challenge:`/`bio:challenge:`) dengan fallback in-memory (`InMemoryFallback`/`InMemory` `ConcurrentHashMap`) saat Redis gagal; `BiometricController.REGISTRATIONS` (WebAuthn) tetap in-memory-only; replay jti DPoP memakai `DistributedCache` (Hot Rod/cache-starter, bean opsional) dengan fallback `ConcurrentHashMap` `fallbackJti` di `DPoPProofValidator`
-- [x] ~~Fix BUG-BE-035 — Partner token store → Redis~~ ✅ Fixed
+- [x] ~~Fix BUG-BE-035 — Partner token store → Redis~~ ✅ Fixed **Errata 2026-12-17**: penyimpanan token aktual memakai `DistributedCache` (cache-starter Hot Rod/Infinispan; `HotRodDistributedCacheServiceImpl` extends `DistributedCacheService`) di `SnapBiTokenService` dengan prefix `snapbi:token:` — bukan Redis RESP; nama variabel `redisKey`/log "Redis store" warisan, dan partner-service `src/main` tidak memakai Redis client
 - [x] ~~Implement GAP-002 — Multi-tenancy (data isolation per partner)~~ ✅ Feb 26 — `TenantFilter`, `@TenantAware`, `TenantEntityListener` in `security-starter`
 - [x] ~~Implement GAP-006 — Idempotency key support~~ ✅ Feb 26 — Hot Rod Data Grid-backed `X-Idempotency-Key` in gateway `IdempotencyFilter`, 24h TTL
 - [x] ~~Implement IMP-003 — Wire circuit breaker + retry di gateway~~ ✅ Feb 26 — MicroProfile Fault Tolerance `@CircuitBreaker`/`@Retry`/`@Timeout` (`SimulatorGatewayResource`); custom `CircuitBreakerService` di jalur dispatch utama; tidak ada `@Bulkhead`

@@ -560,6 +560,43 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         for token in ("DistributedCache", "fallbackJti", "ConcurrentHashMap"):
             self.assertIn(token, dpop)
 
+    def test_bug_be_035_row_matches_partner_token_store(self):
+        # Partner token store is cache-starter DistributedCache (Hot Rod),
+        # not Redis RESP; legacy redisKey/log names are qualified.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if "BUG-BE-035" in l)
+        self.assertIn("~~Fix BUG-BE-035 — Partner token store → Redis~~ ✅ Fixed", row)
+        self.assertIn("Errata 2026-12-17", row)
+        for token in ("DistributedCache", "cache-starter", "Hot Rod",
+                      "snapbi:token:", "redisKey", "Redis store"):
+            self.assertIn(token, row)
+        partner_main = REPO_ROOT / "backend" / "partner-service" / "src" / "main" / "java"
+        token_service = next(partner_main.rglob("SnapBiTokenService.java")).read_text(encoding="utf-8", errors="ignore")
+        for token in ("DistributedCache", "snapbi:token:", "distributedCache.put",
+                      "distributedCache.get", "distributedCache.evict"):
+            self.assertIn(token, token_service)
+        java_files = list(partner_main.rglob("*.java"))
+        self.assertTrue(java_files)
+        for f in java_files:
+            body = f.read_text(encoding="utf-8", errors="ignore")
+            for forbidden in ("org.springframework.data.redis", "StringRedisTemplate", "RedisTemplate"):
+                self.assertNotIn(forbidden, body, f"{f}: {forbidden}")
+        pom = (REPO_ROOT / "backend" / "partner-service" / "pom.xml").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("cache-starter", pom)
+        for forbidden in ("spring-data-redis", "lettuce", "jedis"):
+            self.assertNotIn(forbidden, pom)
+        cache_main = REPO_ROOT / "backend" / "shared" / "cache-starter" / "src" / "main"
+        implementers = []
+        subclasses = []
+        for f in cache_main.rglob("*.java"):
+            body = f.read_text(encoding="utf-8", errors="ignore")
+            if re.search(r"\bimplements\s+DistributedCache\b", body):
+                implementers.append(f.name)
+            if re.search(r"\bextends\s+DistributedCacheService\b", body):
+                subclasses.append(f.name)
+        self.assertEqual(["DistributedCacheService.java"], implementers)
+        self.assertEqual(["HotRodDistributedCacheServiceImpl.java"], subclasses)
+
 
 if __name__ == "__main__":
     unittest.main()
