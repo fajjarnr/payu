@@ -66,7 +66,9 @@ test.describe('Bill Pay Flow', () => {
     await page.click('text=Air (PDAM)');
     await waitForAnimations(page);
 
-    await expect(page.locator('input[type="number"]').first()).toBeVisible({ timeout: 10000 });
+    const amountInput = page.locator('#bills-amount');
+    await expect(amountInput).toBeVisible({ timeout: 10000 });
+    await expect(amountInput).toHaveAttribute('inputmode', 'decimal');
     await expect(page.getByText('Rp').first()).toBeVisible();
   });
 

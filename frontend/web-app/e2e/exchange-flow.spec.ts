@@ -26,11 +26,11 @@ test.describe('Exchange Flow', () => {
     await expect(page.getByText('Anda kirim')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Anda terima')).toBeVisible();
     // nav.exchangeFromCurrencyAria / exchangeToCurrencyAria selects +
-    // exchangeAmountAria spinbutton (label-only checks would pass with
+    // exchangeAmountAria textbox (label-only checks would pass with
     // the controls removed — restored per reviewer audit).
     await expect(page.locator('[aria-label="Dari mata uang"]')).toBeVisible();
     await expect(page.locator('[aria-label="Ke mata uang"]')).toBeVisible();
-    await expect(page.getByRole('spinbutton', { name: 'Jumlah untuk ditukar' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Jumlah untuk ditukar' })).toBeVisible();
   });
 
   test('should display market status section', async ({ authPage: page }) => {

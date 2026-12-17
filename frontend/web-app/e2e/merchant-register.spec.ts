@@ -5,9 +5,9 @@ test('merchant register page loads and displays correctly', async ({ page }) => 
   await page.waitForLoadState('domcontentloaded');
 
   // Brand copy is plain text (not a heading) after the AuthShell demotion;
-  // the form h2 is the page's primary heading.
+  // the form h1 is the page's primary heading.
   await expect(page.getByText('Daftar Merchant Baru')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Data usaha Anda' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Data usaha Anda' })).toBeVisible();
   await expect(page.getByText('Bergabunglah dengan ekosistem pembayaran PayU dan terima pembayaran instan dari jutaan pengguna.')).toBeVisible();
 });
 
