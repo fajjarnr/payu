@@ -197,7 +197,7 @@
 #### 10. dispute-service (Port 8080)
 
 - ✅ **Refund Management**: Full and partial refunds
-- ✅ **Refund State Machine**: PENDING -> PROCESSING -> COMPLETED/FAILED
+- ✅ **Refund State Machine**: PENDING -> PROCESSING -> COMPLETED/FAILED; PENDING -> CANCELLED (from PENDING only)
 - ✅ **Dispute Lifecycle**: OPEN -> INVESTIGATING -> RESOLVED/ESCALATED/REJECTED
 - ✅ **Evidence Management**: File attachments with URL storage
 - ✅ **Hexagonal Architecture**: Domain, Application, Adapter layers

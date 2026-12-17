@@ -633,6 +633,39 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertRegex(profile, r"oidc:[\s\S]{0,120}?enabled: false")
         self.assertRegex(profile, r"authorization:[\s\S]{0,120}?enabled: false")
 
+    def test_dispute_detail_refund_state_machine_matches_source(self):
+        # SERVICES dispute detail must include the PENDING -> CANCELLED
+        # transition from Refund.cancel() alongside the main lifecycle.
+        span = self._service_section("#### 10. dispute-service", "#### 11.")
+        bullets = [l for l in span.splitlines() if "Refund State Machine" in l]
+        self.assertEqual(1, len(bullets))
+        bullet = bullets[0]
+        self.assertIn("PENDING -> PROCESSING -> COMPLETED/FAILED", bullet)
+        self.assertIn("PENDING -> CANCELLED", bullet)
+        model_dir = (REPO_ROOT / "backend" / "dispute-service" / "src" / "main"
+                     / "java" / "id" / "payu" / "dispute" / "domain" / "model")
+        status_src = (model_dir / "RefundStatus.java").read_text(encoding="utf-8", errors="ignore")
+        body = status_src[status_src.index("{") + 1:status_src.index("}", status_src.index("{"))]
+        body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+        body = re.sub(r"//.*", "", body)
+        constants = set(re.findall(r"\b[A-Z][A-Z_]*\b", body))
+        self.assertTrue(constants)
+        self.assertEqual({"PENDING", "PROCESSING", "COMPLETED", "FAILED", "CANCELLED"}, constants)
+        refund_src = (model_dir / "Refund.java").read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r"public void cancel\s*\([^)]*\)\s*\{", refund_src)
+        self.assertIsNotNone(m)
+        i = m.end()
+        depth = 1
+        while depth and i < len(refund_src):
+            if refund_src[i] == "{":
+                depth += 1
+            elif refund_src[i] == "}":
+                depth -= 1
+            i += 1
+        cancel_body = refund_src[m.end():i - 1]
+        self.assertIn("status != RefundStatus.PENDING", cancel_body)
+        self.assertIn("this.status = RefundStatus.CANCELLED;", cancel_body)
+
     def test_summary_matches_cluster_reality(self):
         # Summary is undated/current: it must not claim money flow is live
         # on payu-dev while sandbox147 has zero payu-* namespaces.
