@@ -3,6 +3,7 @@ package id.payu.transaction.adapter.messaging;
 import id.payu.outbox.service.OutboxService;
 import id.payu.transaction.adapter.persistence.entity.SplitBillEntity;
 import id.payu.transaction.adapter.persistence.entity.SplitBillParticipantEntity;
+import id.payu.transaction.domain.port.out.AccountServicePort;
 import id.payu.transaction.domain.port.out.SplitBillEventPublisherPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +11,10 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Outbox-backed adapter for publishing split-bill events.
@@ -20,12 +24,36 @@ public class SplitBillEventPublisherAdapter implements SplitBillEventPublisherPo
 
     private static final Logger log = LoggerFactory.getLogger(SplitBillEventPublisherAdapter.class);
     private final OutboxService outboxService;
+    private final AccountServicePort accountServicePort;
 
     private static final String AGGREGATE_TYPE = "SplitBillEntity";
     private static final String TOPIC_SPLIT_BILLS = "payu.transaction";
 
-    public SplitBillEventPublisherAdapter(OutboxService outboxService) {
+    public SplitBillEventPublisherAdapter(OutboxService outboxService, AccountServicePort accountServicePort) {
         this.outboxService = outboxService;
+        this.accountServicePort = accountServicePort;
+    }
+
+    /**
+     * SPLITBILL-NOTIFY-WIREUP-001: resolution is fail-open — an account-service
+     * hiccup must never fail a financial operation. Unresolved recipients are
+     * omitted from the payload and the consumer ignores the event.
+     */
+    private Optional<String> resolveUserId(UUID accountId) {
+        if (accountId == null) {
+            return Optional.empty();
+        }
+        try {
+            return accountServicePort.getUserIdByAccountId(accountId)
+                    .filter(userId -> !userId.isBlank());
+        } catch (RuntimeException e) {
+            log.warn("Failed to resolve userId for account {}: {}", accountId, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private void putRecipient(Map<String, Object> payload, UUID accountId) {
+        resolveUserId(accountId).ifPresent(userId -> payload.put("recipientUserId", userId));
     }
 
     @Override
@@ -49,17 +77,45 @@ public class SplitBillEventPublisherAdapter implements SplitBillEventPublisherPo
 
     @Override
     public void publishSplitBillActivated(SplitBillEntity splitBill) {
+        List<SplitBillParticipantEntity> participants = splitBill.getParticipants();
+        if (participants == null || participants.isEmpty()) {
+            publishActivatedEvent(splitBill, null);
+            return;
+        }
+        // One outbox event per participant so each CloudEvents envelope id is
+        // unique and per-recipient notification idempotency keys cannot collide.
+        for (SplitBillParticipantEntity participant : participants) {
+            publishActivatedEvent(splitBill, participant);
+        }
+        log.info("Created outbox events for split-bill-activated: {}, participants={}",
+                splitBill.getId(), participants.size());
+    }
+
+    private void publishActivatedEvent(SplitBillEntity splitBill, SplitBillParticipantEntity participant) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("eventType", "split-bill-activated");
         payload.put("splitBillId", splitBill.getId().toString());
         payload.put("referenceNumber", splitBill.getReferenceNumber());
         payload.put("creatorAccountId", splitBill.getCreatorAccountId().toString());
+        payload.put("totalAmount", splitBill.getTotalAmount());
+        payload.put("currency", splitBill.getCurrency());
+        payload.put("title", splitBill.getTitle());
         payload.put("status", splitBill.getStatus().name());
         payload.put("timestamp", splitBill.getUpdatedAt());
+        if (participant != null) {
+            payload.put("participantId", participant.getId() != null ? participant.getId().toString() : null);
+            payload.put("accountId", participant.getAccountId() != null ? participant.getAccountId().toString() : null);
+            payload.put("accountNumber", participant.getAccountNumber());
+            payload.put("accountName", participant.getAccountName());
+            payload.put("amountOwed", participant.getAmountOwed());
+            putRecipient(payload, participant.getAccountId());
+        }
 
         outboxService.createEvent(AGGREGATE_TYPE, splitBill.getId().toString(),
                 "SplitBillActivated", payload, null, TOPIC_SPLIT_BILLS + ".split-bill-activated.v1");
-        log.info("Created outbox event for split-bill-activated: {}", splitBill.getId());
+        if (participant == null) {
+            log.info("Created outbox event for split-bill-activated: {}", splitBill.getId());
+        }
     }
 
     @Override
@@ -69,6 +125,8 @@ public class SplitBillEventPublisherAdapter implements SplitBillEventPublisherPo
         payload.put("splitBillId", splitBill.getId().toString());
         payload.put("referenceNumber", splitBill.getReferenceNumber());
         payload.put("creatorAccountId", splitBill.getCreatorAccountId().toString());
+        payload.put("currency", splitBill.getCurrency());
+        payload.put("title", splitBill.getTitle());
         payload.put("status", splitBill.getStatus().name());
         payload.put("timestamp", splitBill.getUpdatedAt());
 
@@ -83,6 +141,10 @@ public class SplitBillEventPublisherAdapter implements SplitBillEventPublisherPo
         payload.put("eventType", "participant-added");
         payload.put("splitBillId", splitBill.getId().toString());
         payload.put("referenceNumber", splitBill.getReferenceNumber());
+        payload.put("creatorAccountId", splitBill.getCreatorAccountId().toString());
+        payload.put("currency", splitBill.getCurrency());
+        payload.put("title", splitBill.getTitle());
+        putRecipient(payload, splitBill.getCreatorAccountId());
         payload.put("participantId", participant.getId().toString());
         payload.put("accountId", participant.getAccountId().toString());
         payload.put("accountNumber", participant.getAccountNumber());
@@ -103,6 +165,10 @@ public class SplitBillEventPublisherAdapter implements SplitBillEventPublisherPo
         payload.put("eventType", "payment-made");
         payload.put("splitBillId", splitBill.getId().toString());
         payload.put("referenceNumber", splitBill.getReferenceNumber());
+        payload.put("creatorAccountId", splitBill.getCreatorAccountId().toString());
+        payload.put("currency", splitBill.getCurrency());
+        payload.put("title", splitBill.getTitle());
+        putRecipient(payload, splitBill.getCreatorAccountId());
         payload.put("participantId", participant.getId().toString());
         payload.put("accountId", participant.getAccountId().toString());
         payload.put("accountNumber", participant.getAccountNumber());
@@ -126,6 +192,9 @@ public class SplitBillEventPublisherAdapter implements SplitBillEventPublisherPo
         payload.put("splitBillId", splitBill.getId().toString());
         payload.put("referenceNumber", splitBill.getReferenceNumber());
         payload.put("creatorAccountId", splitBill.getCreatorAccountId().toString());
+        payload.put("currency", splitBill.getCurrency());
+        payload.put("title", splitBill.getTitle());
+        putRecipient(payload, splitBill.getCreatorAccountId());
         payload.put("totalAmount", splitBill.getTotalAmount());
         payload.put("totalPaid", splitBill.getTotalPaid());
         payload.put("status", splitBill.getStatus().name());
@@ -144,6 +213,9 @@ public class SplitBillEventPublisherAdapter implements SplitBillEventPublisherPo
         payload.put("splitBillId", splitBill.getId().toString());
         payload.put("referenceNumber", splitBill.getReferenceNumber());
         payload.put("creatorAccountId", splitBill.getCreatorAccountId().toString());
+        payload.put("currency", splitBill.getCurrency());
+        payload.put("title", splitBill.getTitle());
+        putRecipient(payload, participant.getAccountId());
         payload.put("participantId", participant.getId().toString());
         payload.put("accountId", participant.getAccountId().toString());
         payload.put("accountNumber", participant.getAccountNumber());

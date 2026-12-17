@@ -2,6 +2,7 @@ package id.payu.transaction.adapter.client;
 
 import id.payu.account.grpc.AccountResponse;
 import id.payu.account.grpc.AccountServiceGrpc;
+import id.payu.account.grpc.GetAccountRequest;
 import id.payu.account.grpc.GetAccountByNumberRequest;
 import id.payu.account.grpc.GetAccountsByUserRequest;
 import id.payu.account.grpc.GetUserProfileRequest;
@@ -91,6 +92,22 @@ class AccountServiceAdapterGrpcAuthTest {
                     }
 
                     @Override
+                    public void getAccount(GetAccountRequest request,
+                                           StreamObserver<AccountResponse> observer) {
+                        if (!RECIPIENT_ACCOUNT_ID.toString().equals(request.getAccountId())) {
+                            observer.onError(io.grpc.Status.NOT_FOUND
+                                    .withDescription("Account not found: " + request.getAccountId())
+                                    .asRuntimeException());
+                            return;
+                        }
+                        observer.onNext(AccountResponse.newBuilder()
+                                .setAccountId(RECIPIENT_ACCOUNT_ID.toString())
+                                .setUserId(ACCOUNT_SERVICE_USER_ID.toString())
+                                .build());
+                        observer.onCompleted();
+                    }
+
+                    @Override
                     public void getAccountsByUser(GetAccountsByUserRequest request,
                                                  StreamObserver<AccountResponse> observer) {
                         if (!ACCOUNT_SERVICE_USER_ID.toString().equals(request.getUserId())) {
@@ -173,5 +190,15 @@ class AccountServiceAdapterGrpcAuthTest {
         List<UUID> accountIds = adapter.getAccountIdsByUserId(IAM_SUBJECT);
 
         assertThat(accountIds).containsExactly(CALLER_ACCOUNT_ID);
+    }
+
+    @Test
+    void resolvesTheUserIdOwningAnAccount() {
+        SecurityContextHolder.getContext().setAuthentication(authenticatedCaller());
+
+        assertThat(adapter.getUserIdByAccountId(RECIPIENT_ACCOUNT_ID))
+                .contains(ACCOUNT_SERVICE_USER_ID.toString());
+        assertThat(adapter.getUserIdByAccountId(UUID.randomUUID())).isEmpty();
+        assertThat(adapter.getUserIdByAccountId(null)).isEmpty();
     }
 }

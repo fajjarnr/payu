@@ -23,4 +23,12 @@ public interface AccountServicePort {
      * @return the account UUID, or empty when unknown (fail-safe: caller rejects)
      */
     java.util.Optional<UUID> getAccountIdByNumber(String accountNumber);
+
+    /**
+     * Resolves the user id owning an account (account-service {@code GetAccount}).
+     *
+     * @param accountId the account UUID
+     * @return the owning user id, or empty when unknown/unavailable (fail-safe)
+     */
+    java.util.Optional<String> getUserIdByAccountId(UUID accountId);
 }

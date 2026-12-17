@@ -6,6 +6,7 @@ import id.payu.transaction.domain.model.SplitStatus;
 import id.payu.transaction.adapter.persistence.repository.SplitBillJpaRepository;
 import id.payu.transaction.application.service.SplitBillService;
 import id.payu.transaction.config.TestcontainersConfig;
+import id.payu.transaction.domain.port.out.AccountServicePort;
 import id.payu.transaction.interfaces.dto.CreateSplitBillRequest;
 import id.payu.transaction.interfaces.dto.MakePaymentRequest;
 import id.payu.transaction.interfaces.dto.SplitBillResponse;
@@ -16,14 +17,18 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 /**
  * QAMVP-008: split-bill money journey against real PostgreSQL (Testcontainers)
@@ -59,6 +64,9 @@ class SplitBillServiceIntegrationTest {
     @Autowired
     private OutboxRepository outboxRepository;
 
+    @MockitoBean
+    private AccountServicePort accountServicePort;
+
     private CreateSplitBillRequest createRequest(UUID creatorId) {
         CreateSplitBillRequest req = new CreateSplitBillRequest();
         req.setCreatorAccountId(creatorId);
@@ -82,6 +90,7 @@ class SplitBillServiceIntegrationTest {
     @Test
     @DisplayName("create → activate → add participant → payment → settle persists + publishes outbox")
     void splitBillJourney() {
+        when(accountServicePort.getUserIdByAccountId(any())).thenReturn(Optional.of("user-test"));
         UUID creatorId = UUID.randomUUID();
 
         SplitBillResponse created = splitBillService.createSplitBill(createRequest(creatorId));
@@ -107,14 +116,17 @@ class SplitBillServiceIntegrationTest {
         SplitBillEntity persisted = splitBillJpaRepository.findById(created.getId()).orElseThrow();
         assertThat(persisted.getStatus()).isEqualTo(SplitStatus.COMPLETED);
 
-        long outboxEvents = outboxRepository.findByAggregateId(created.getId().toString()).size();
-        assertThat(outboxEvents).as("split-bill journey must publish outbox events (created/activated/completed)")
-                .isGreaterThanOrEqualTo(3);
+        var published = outboxRepository.findByAggregateId(created.getId().toString());
+        assertThat(published).as("split-bill journey must publish outbox events (created/activated/completed)")
+                .hasSizeGreaterThanOrEqualTo(3);
+        assertThat(published).as("notifications must carry the resolved recipientUserId")
+                .anyMatch(event -> "user-test".equals(event.getPayload().get("recipientUserId")));
     }
 
     @Test
     @DisplayName("cancel leaves no money movement and no completion")
     void cancelSplitBill() {
+        when(accountServicePort.getUserIdByAccountId(any())).thenReturn(Optional.of("user-test"));
         SplitBillResponse created = splitBillService.createSplitBill(createRequest(UUID.randomUUID()));
         SplitBillResponse cancelled = splitBillService.cancelSplitBill(created.getId());
         assertThat(cancelled.getStatus()).isEqualTo("CANCELLED");

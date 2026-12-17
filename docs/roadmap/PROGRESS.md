@@ -1,5 +1,9 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Notifikasi split-bill wire-up selesai — producer resolve account→user, consumer kirim IN_APP (2026-12-17)
+
+- **SPLITBILL-NOTIFY-WIREUP-001 ditutup di kode**: `SplitBillEventPublisherAdapter` menambah field `recipientUserId` (creator untuk participant-added/payment-made/completed, debtor untuk reminder, per-participant event untuk activated), `currency`, `title`, dan `creatorAccountId` di dua payload yang belum punya; resolusi via `AccountServicePort.getUserIdByAccountId` (gRPC `GetAccount`). `EventConsumer` kini mengirim `IN_APP` dengan templateId/key `split-bill-<type>` / `split-bill-<type>-<envelopeId>`, guard recipient kosong → `ignored`, `success` hanya setelah send. Fail-open dipilih agar account-service tidak bisa menggagalkan transaksi split-bill. Bukti: `EventConsumerTest` 15/15, `SplitBillEventPublisherAdapterTest` 8/8, `AccountServiceAdapterGrpcAuthTest` 3/3, `SplitBillServiceTest`/`SplitBillControllerTest` hijau, test-compile transaction+notification hijau. Lesson L-803. Deploy menunggu kredensial cluster (sama seperti antrean admin sebelumnya).
+
 ## Suite billing hijau kembali — entry point sweep ditandai NOT_SUPPORTED (2026-12-13)
 
 - **Aturan ArchUnit `useCasesShouldBeTransactional` merah sejak restrukturisasi Option B billing**: tiga entry point scheduler/listener (`processDueSubscriptions`, `processExpiredTrials`, `processScheduledCharge`) sengaja tanpa `@Transactional` whole-method (binding tenant salah) sehingga suite billing gagal pada aturan itu. Perbaikan mengikuti preseden `PaymentService.reconcilePayments`: `@Transactional(propagation = NOT_SUPPORTED)` pada ketiga metode — semantik tak berubah (template tx per-baris di dalam tetap berjalan), intent entry point kini eksplisit. Suite billing penuh hijau 223 run (1 skipped pra-ada); ArchitectureTest lending hijau sebagai guard. Deploy billing-service menyusul token admin. Lesson L-792.

@@ -6,6 +6,7 @@ import id.payu.transaction.domain.port.out.AccountServicePort;
 import id.payu.account.grpc.AccountResponse;
 import id.payu.account.grpc.AccountServiceGrpc;
 import id.payu.account.grpc.GetAccountByNumberRequest;
+import id.payu.account.grpc.GetAccountRequest;
 import id.payu.account.grpc.GetAccountsByUserRequest;
 import id.payu.account.grpc.GetUserProfileRequest;
 import id.payu.account.grpc.UserProfileResponse;
@@ -152,6 +153,38 @@ public class AccountServiceAdapter implements AccountServicePort {
      */
     private java.util.Optional<UUID> getAccountIdByNumberFallback(String accountNumber, Exception e) {
         log.warn("Circuit breaker fallback for getAccountIdByNumber: {}. AccountNumber: {}", e.getMessage(), accountNumber);
+        return java.util.Optional.empty();
+    }
+
+    @Override
+    @CircuitBreaker(name = "accountService", fallbackMethod = "getUserIdByAccountIdFallback")
+    @Retry(name = "accountService")
+    public java.util.Optional<String> getUserIdByAccountId(UUID accountId) {
+        if (accountId == null) {
+            return java.util.Optional.empty();
+        }
+        try {
+            AccountResponse response = stub
+                    .withDeadlineAfter(GrpcChannelSupport.DEFAULT_DEADLINE_SECONDS, TimeUnit.SECONDS)
+                    .getAccount(GetAccountRequest.newBuilder()
+                            .setAccountId(accountId.toString())
+                            .build());
+            String userId = response.getUserId();
+            return userId == null || userId.isBlank()
+                    ? java.util.Optional.empty()
+                    : java.util.Optional.of(userId);
+        } catch (StatusRuntimeException e) {
+            if (e.getStatus().getCode() == io.grpc.Status.Code.NOT_FOUND) {
+                log.info("No user found for account: {}", accountId);
+                return java.util.Optional.empty();
+            }
+            log.error("Failed to resolve user for account {}: {}", accountId, e.getStatus());
+            throw e;
+        }
+    }
+
+    private java.util.Optional<String> getUserIdByAccountIdFallback(UUID accountId, Exception e) {
+        log.warn("Circuit breaker fallback for getUserIdByAccountId: {}. AccountId: {}", e.getMessage(), accountId);
         return java.util.Optional.empty();
     }
 }

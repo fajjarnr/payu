@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (SPLITBILL-NOTIFY-WIREUP-001 — split-bill notifications live — 2026-12-17)
+
+- **Notifikasi split-bill kini benar-benar terkirim sebagai IN_APP**: producer `SplitBillEventPublisherAdapter` resolve account → user lewat `AccountServicePort.getUserIdByAccountId` (`GetAccount.user_id`), memperkaya payload dengan `recipientUserId`, `currency`, `title`, dan `creatorAccountId` (participant-added/payment-made); activated diemisikan satu outbox event per participant agar envelope id/idempotency key unik. Keputusan fail-open: kegagalan resolusi tidak menggagalkan operasi finansial — field recipient dihilangkan dan consumer mencatat `ignored`. Consumer `EventConsumer` mengirim `SendNotificationRequest(recipientUserId, IN_APP, recipientUserId, ..., "split-bill-<type>", null, "split-bill-<type>-<envelopeId>")` dan mencatat `success` hanya setelah `send` kembali. Bukti: `EventConsumerTest` 15/15, `SplitBillEventPublisherAdapterTest` 8/8, `AccountServiceAdapterGrpcAuthTest` 3/3, splitbill service/controller + test-compile hijau. Lesson L-803.
+
 ### Fixed (Health endpoint test investment — 2026-12-13)
 
 - **`InvestmentIntegrationTest.healthEndpointShouldBeAccessible` hijau kembali**: root cause adalah starter security chain yang berprofil `!test` sehingga chain default Boot mengautentikasi health endpoint di test (produksi sudah permitAll dan probe lolos). Test config kini mencerminkan matcher starter persis (health/info publik, sisanya authenticated + JWT fake yang ada) dan config permit-all mati yang tak terpakai dihapus. Ketiga kelas integrasi investment hijau 15/15. Lesson L-802.

@@ -29,12 +29,10 @@ import org.mockito.ArgumentCaptor;
  * assigns them directly; ObjectMapper is the same real instance a container
  * would supply unconfigured; MeterRegistry is a real SimpleMeterRegistry.
  *
- * <p>Pins include two quirks: (1) split-bill handlers are a DELIBERATE NO-OP
- * (loop 180, SPLITBILL-NEVER-SEND-001 resolved as marked no-op: no payload
- * carries a resolvable user recipient — accountId is not a userId and
- * notification-service has no resolution port; wire-up precondition is a
- * producer-enriched recipientUserId, see SPLITBILL-NOTIFY-WIREUP-001). Known
- * types record metric "noop", unknown types "ignored", never "success";
+ * <p>Pins include: (1) split-bill handlers send IN_APP notifications to the
+ * producer-resolved recipientUserId (SPLITBILL-NOTIFY-WIREUP-001), use
+ * templateId/idempotencyKey derived from the event type + envelope id, and
+ * count "ignored" when recipientUserId is absent; unknown types "ignored";
  * (2) getNestedValue uses asText("") so a JSON-null
  * value reads as "" (treated as missing), and an empty-string data.* value
  * SHADOWS a valid top-level field of the same key.
@@ -171,34 +169,67 @@ class EventConsumerTest {
         verify(service, times(2)).send(any(), any());
     }
 
-    // ---------- split bill (dispatch-only; send never called — quirk) ----------
+    // ---------- split bill (SPLITBILL-NOTIFY-WIREUP-001) ----------
 
     @Test
-    void splitBillKnownTypesDeliberateNoopUnknownIgnoredNeverSend() {
+    void splitBillKnownTypesSendInAppNotificationWithTypeKey() {
         String[] types = {"split-bill-activated", "participant-added", "payment-made",
-                "split-bill-completed", "payment-reminder", "something-else"};
+                "split-bill-completed", "payment-reminder"};
         for (String type : types) {
             consumer.onSplitBillEvent("""
-                    {"data":{"eventType":"%s","splitBillId":"sb1","accountId":"acc1"}}
-                    """.formatted(type));
+                    {"id":"env-%s","data":{"eventType":"%s","splitBillId":"sb1",
+                     "recipientUserId":"user-%s","title":"Team lunch","currency":"IDR",
+                     "totalAmount":"300000","paymentAmount":"150000","remainingAmount":"150000"}}
+                    """.formatted(type, type, type));
         }
-        verify(service, never()).send(any(), any());
-        assertEquals(5.0, metric("split-bill-events", "noop"));
-        assertEquals(1.0, metric("split-bill-events", "ignored"));
-        assertEquals(0.0, metric("split-bill-events", "success"));
+        ArgumentCaptor<SendNotificationRequest> captor = ArgumentCaptor.forClass(SendNotificationRequest.class);
+        verify(service, times(5)).send(captor.capture(), any());
+        for (int i = 0; i < types.length; i++) {
+            String type = types[i];
+            SendNotificationRequest req = captor.getAllValues().get(i);
+            assertEquals("user-" + type, req.userId());
+            assertEquals(NotificationChannel.IN_APP, req.channel());
+            assertEquals("user-" + type, req.recipient());
+            assertEquals("split-bill-" + type, req.templateId());
+            assertNull(req.data());
+            assertEquals("split-bill-" + type + "-env-" + type, req.idempotencyKey());
+        }
+        verify(service).send(any(SendNotificationRequest.class),
+                eq("split-bill-split-bill-activated-env-split-bill-activated"));
+        assertEquals(5.0, metric("split-bill-events", "success"));
+        assertEquals(0.0, metric("split-bill-events", "noop"));
+        assertEquals(0.0, metric("split-bill-events", "ignored"));
         assertEquals(0.0, metric("split-bill-events", "failed"));
     }
 
     @Test
-    void splitBillKnownTypeWithEmptyFieldsStillCountsNoopNotIgnored() {
-        // Loop 180 pin: dispatch recognition (known type) decides noop even
-        // when every payload field is absent — a future wire-up must flip
-        // this consciously when it starts resolving recipients.
-        consumer.onSplitBillEvent("{\"data\":{\"eventType\":\"payment-reminder\"}}");
+    void splitBillMissingRecipientUserIdIgnoredNeverSend() {
+        String[] types = {"split-bill-activated", "participant-added", "payment-made",
+                "split-bill-completed", "payment-reminder"};
+        for (String type : types) {
+            consumer.onSplitBillEvent("""
+                    {"id":"env-1","data":{"eventType":"%s","splitBillId":"sb1","accountId":"acc1"}}
+                    """.formatted(type));
+        }
+        consumer.onSplitBillEvent("{\"data\":{\"eventType\":\"unknown-type\",\"recipientUserId\":\"u1\"}}");
 
         verify(service, never()).send(any(), any());
-        assertEquals(1.0, metric("split-bill-events", "noop"));
-        assertEquals(0.0, metric("split-bill-events", "ignored"));
+        // 5 known types missing recipientUserId + 1 unknown type.
+        assertEquals(6.0, metric("split-bill-events", "ignored"));
+        assertEquals(0.0, metric("split-bill-events", "success"));
+        assertEquals(0.0, metric("split-bill-events", "noop"));
+    }
+
+    @Test
+    void splitBillSendFailureCountsFailedAndWraps() {
+        doThrow(new RuntimeException("db down")).when(service).send(any(), any());
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> consumer.onSplitBillEvent("""
+                {"id":"env-1","data":{"eventType":"payment-reminder","recipientUserId":"user-1"}}
+                """));
+
+        assertEquals("Failed to process split bill event", ex.getMessage());
+        assertEquals(1.0, metric("split-bill-events", "failed"));
         assertEquals(0.0, metric("split-bill-events", "success"));
     }
 
