@@ -396,10 +396,18 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         self.assertRegex(yml, r"sharding:\s*\n\s*enabled: false")
 
     def test_3scale_banner_present(self):
-        # Loop 199 characterization: the \u00a73scale section must keep its
-        # old-cluster snapshot banner (undeployed on OCP 5.0.4, DEPLOY-010).
+        # The \u00a73scale section must keep its old-cluster snapshot banner
+        # reflecting the actual unbootstrapped sandbox147 cluster (no
+        # payu-api-management namespace) and DEPLOY-010 gate.
         text = GATEWAY_ARCH.read_text(encoding="utf-8")
-        self.assertIn("snapshot cluster lama", text)
+        start = text.index("3scale API Management — Deployment Workflow")
+        section_head = text[start:text.index("The 3scale stack lives", start)]
+        self.assertNotIn("Status di OCP 5.0.4", section_head)
+        self.assertIn("sandbox147", section_head)
+        self.assertIn("4.18.59", section_head)
+        self.assertIn("belum ter-bootstrap", section_head)
+        self.assertIn("snapshot cluster lama", section_head)
+        self.assertIn("DEPLOY-010", section_head)
         self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "api-management"
                          / "3scale" / "payu-capabilities.yaml").is_file())
 

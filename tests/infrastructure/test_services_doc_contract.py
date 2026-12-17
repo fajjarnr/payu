@@ -559,6 +559,26 @@ class ServicesDocContractTest(unittest.TestCase):
                 if "Basic" in p.read_text(encoding="utf-8", errors="ignore")]
         self.assertEqual([], hits)
 
+    def test_performance_row_matches_artifacts(self):
+        # The matrix row must not deny the Gatling module that exists in
+        # the tree (tests/performance/pom.xml + 5 concrete simulations +
+        # BaseSimulation). Compilation evidence stays historical (L-800);
+        # this static pin only guards the textual claim vs filesystem.
+        text = SERVICES_MD.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if "**Performance Testing**" in l)
+        self.assertNotIn("Gatling belum ada", row)
+        self.assertIn("Gatling", row)
+        self.assertIn("profil beban produksi belum tervalidasi", row)
+        perf = REPO_ROOT / "tests" / "performance"
+        pom = (perf / "pom.xml").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("gatling", pom.lower())
+        scala_dir = perf / "src" / "test" / "scala"
+        concrete = [p for p in scala_dir.rglob("*.scala")
+                    if p.name != "BaseSimulation.scala"
+                    and "extends Simulation" in p.read_text(encoding="utf-8", errors="ignore")]
+        self.assertEqual(len(concrete), 5)
+        self.assertTrue(any("BaseSimulation" in p.name for p in scala_dir.rglob("*.scala")))
+
     def test_todos_header_matches_deployed_state(self):
         # The TODOS header is a present-tense sync line (like the
         # SERVICES header): on the current sandbox147 cluster no payu

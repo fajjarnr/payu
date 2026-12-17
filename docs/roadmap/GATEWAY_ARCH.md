@@ -236,7 +236,7 @@ Yang sudah ada dan relevan untuk payment gateway:
 ---
 
 ## 🚀 3scale API Management — Deployment Workflow
-> ⚠️ **Status di OCP 5.0.4 (2026-12-10): bagian 3scale di bawah adalah snapshot cluster lama (4.22, tervalidasi 2026-06-13), BUKAN runbook live.** Namespace `payu-api-management` tidak ada di cluster ini; 3scale ter-gate `DEPLOY-010` (menunggu external backing-store/Vault secrets — lihat TODOS.md). Manifest tetap di repo (`infrastructure/platform/api-management/3scale/*`) tetapi undeployed. Kredensial/user_key historis di section ini telah diredaksi (nilai lama sudah tidak live; redaksi tidak mempurge git history).
+> ⚠️ **Status 2026-12-17: cluster sandbox147 (OCP 4.18.59) belum ter-bootstrap — tidak ada namespace `payu-*` termasuk `payu-api-management`.** Bagian 3scale di bawah adalah snapshot cluster lama (tervalidasi 2026-06-13 pada cluster 4.22), BUKAN runbook live. 3scale ter-gate `DEPLOY-010` (menunggu external backing-store/Vault secrets — lihat TODOS.md). Manifest tetap di repo (`infrastructure/platform/api-management/3scale/*`) tetapi undeployed. Kredensial/user_key historis di section ini telah diredaksi (nilai lama sudah tidak live; redaksi tidak mempurge git history).
 
 The 3scale stack lives in the `payu-api-management` namespace and fronts the `gateway-service` in `payu-dev`. To enforce strict API security, rate limiting, and access control, the public OpenShift `Route` for `gateway-service` has been removed. 
 
