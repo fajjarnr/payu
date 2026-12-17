@@ -136,6 +136,8 @@ upgrade_to_minor() {
   local minor="$1"
   log "Upgrade to ${minor}"
   wait_mcp_ready
+  upgrade_odf_subscriptions
+  wait_upgradeable
   run oc adm upgrade channel "eus-${minor}"
   sleep 30
   local current target
