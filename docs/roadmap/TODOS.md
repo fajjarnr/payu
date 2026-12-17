@@ -55,6 +55,8 @@
 
 ## 🔴 Active Tickets
 
+- **[BLOCKED: DEPLOY-ENV-001]** payu-dev → payu deploy/E2E/promotion gate — audit 2026-12-17: cluster `sandbox147` OCP 4.18.59 upgrade ke 4.19.58 berjalan (`760/930`, waiting on network); `oc get ns | grep payu` nol hasil (`payu-dev`/`payu` belum ada — bootstrap MOP belum dijalankan); Cypress tidak ada di repo (stack E2E aktual Playwright di `frontend/web-app/playwright.config.ts`); `podman` host tidak tersedia (`no_new_privs` menolak sudo, `unshare -Ur` ditolak). Unblock: selesaikan upgrade + bootstrap `payu-dev` per MOP, verifikasi health/DB/mTLS, lalu Playwright E2E sebelum promosi `payu`.
+
 ## 🎯 Backlog Aksi (urut per priority — hanya OPEN)
 
 ### P1 — Quality & Reliability (In-Scope MVP) — Global Bank/E-Wallet Hardening (Grill FLOWS.md 2026-08-28)
