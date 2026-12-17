@@ -3332,3 +3332,12 @@ Closed 3 high-priority tickets in a single session:
 ### 2026-08-22 — ADR-0066 Polyrepo Pipeline (v1.13.83)
 - Catalog `payu-catalog-v1` 7 tasks, template `.agents/resources/templates/payu-service-template`, ApplicationSet `payu-account-service` 5 envs, vault per-service `payu/<env>/<service>`, workloads single source, no WARN logs (fx/tx/wallet), pods 42/42 Ready.
 
+## 2026-12-17 — payu-dev gate hijau 464/464 (web-app 1.18.163, OCP 4.20.49 worker 5/5)
+
+- **Full Playwright E2E**: `npx playwright test --config=playwright.dev-cluster.config.ts --project=chromium` terhadap `https://payu-dev.apps.payu.ocp.fajjjar.my.id` → **464 passed (13.5m)**, exit 0; web-app pod restarts=0 selama run; `/api/health` HTTP 200 gateway UP.
+- **Fix produk**: runtime OIDC issuer (`/api/config/public` + `useRuntimeOidcIssuer`) untuk SSO `/security` dan forgot-password pada image digest env-agnostik; metadata title + penanda `html[data-hydrated="login|onboarding"]` menggantikan title sebagai sinyal hidrasi (L-810); resource/probe web-app dinaikkan (2Gi, CPU 1, `NODE_OPTIONS=--max-old-space-size=1536`, probe timeout 5s) setelah OOM heap ±489MB (L-811).
+- **Fix E2E/fixture**: selector role link untuk SSO/Jadwal baru/empty action, lending heading `.first()`, keyboard nav menunggu heading, fixture menunggu data-hydrated, dev Playwright config mengirim `X-E2E-Test: true` (rate-limit bypass test-mode gateway, 0×429).
+- **Cluster**: OCP 4.20.49 control plane + worker MCP `Updated=True 5/5`, 8 node Ready; `payu-dev` 32/32 deployment Ready. CNPG dev overlay `barman-cloud` dikembalikan `enabled:false` (secret `payu-backup-s3` belum ada; L-812) — instance-1 pulih Running, plugin `enabled:false`, `ContinuousArchiving=True`, primary berpindah ke `payu-database-3`; CNPG masih reconcile restart primary tanpa switchover (Ready 2/3 saat audit).
+- **Verification**: Vitest targeted 17/17 pass, `tsc --noEmit` clean, doc contract 66/66 pass.
+- **Promotion blocker**: `payu` production belum dibootstrap dan MOP prod hard gates (CAB/CISO, Argo Rollouts canary, RHACS/Vault/prod secrets) belum terpenuhi; repo tidak punya suite/config Cypress (gate E2E repo = Playwright). Status tetap `[BLOCKED: DEPLOY-ENV-001]` untuk promosi produksi.
+
