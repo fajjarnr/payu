@@ -410,8 +410,8 @@ class ServicesDocContractTest(unittest.TestCase):
     def test_header_cluster_status_matches_deployed_state(self):
         # Header status is a present-tense sync line, not a dated
         # snapshot: it must describe the cluster that actually exists
-        # (OCP 4.19.58 sandbox147 after upgrade, unbootstrapped, no payu
-        # namespaces, 8 Ready nodes).
+        # (OCP 4.19.58 sandbox147 after upgrade, partial bootstrap, 8 Ready
+        # nodes, no PayU workloads yet).
         header = "\n".join(SERVICES_MD.read_text(encoding="utf-8").splitlines()[:8])
         self.assertNotIn("4.22.25", header)
         self.assertNotIn("5.0.4", header)
@@ -421,8 +421,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("upgrade", header)
         self.assertIn("sandbox147", header)
         self.assertIn("8 node Ready", header)
-        self.assertIn("belum ter-bootstrap", header)
-        self.assertIn("nol namespace", header)
+        self.assertIn("bootstrap parsial", header)
+        self.assertIn("belum ada workload PayU", header)
         self.assertIn("belum diterapkan", header)
 
     def test_notification_detail_matches_code(self):
@@ -584,10 +584,11 @@ class ServicesDocContractTest(unittest.TestCase):
 
     def test_todos_header_matches_deployed_state(self):
         # The TODOS header is a present-tense sync line (like the
-        # SERVICES header): on the current sandbox147 cluster no payu
-        # namespace exists yet (OCP 4.19.58 after upgrade, unbootstrapped,
-        # 8 Ready nodes). Older cluster snapshots must stay demoted to
-        # dated historical notes, and PLAT-DRIFT-001 must carry errata.
+        # SERVICES header): on the current sandbox147 cluster only partial
+        # bootstrap exists (OCP 4.19.58 after upgrade, namespaces/operators/
+        # data-messaging present, no PayU workloads yet, 8 Ready nodes).
+        # Older cluster snapshots must stay demoted to dated historical
+        # notes, and PLAT-DRIFT-001 must carry errata.
         text = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
         header = "\n".join(text.splitlines()[:20])
         self.assertIn("Core Banking MVP", header)
@@ -598,8 +599,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("upgrade", header)
         self.assertIn("sandbox147", header)
         self.assertIn("8 node Ready", header)
-        self.assertIn("belum ter-bootstrap", header)
-        self.assertIn("nol namespace", header)
+        self.assertIn("bootstrap parsial", header)
+        self.assertIn("belum ada workload PayU", header)
         plat_drift = next(l for l in text.splitlines() if l.startswith("| PLAT-DRIFT-001"))
         self.assertIn("Errata 2026-12-13", plat_drift)
         self.assertIn("Errata 2026-12-17", plat_drift)
@@ -608,7 +609,7 @@ class ServicesDocContractTest(unittest.TestCase):
     def test_readiness_matrix_runtime_claims_scoped(self):
         # The matrix has present-tense live claims; a dated note must
         # scope them to historical sandbox404/code capability because
-        # current sandbox147 is unbootstrapped with zero payu namespaces.
+        # current sandbox147 is only partially bootstrapped (no PayU workloads).
         text = SERVICES_MD.read_text(encoding="utf-8")
         start = text.index("Platform Readiness Matrix")
         end = text.index("Services Requiring Immediate Test Coverage", start)
@@ -617,8 +618,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("sandbox404", section)
         self.assertIn("kapabilitas kode", section)
         self.assertIn("sandbox147", section)
-        self.assertIn("belum ter-bootstrap", section)
-        self.assertIn("nol namespace payu-*", section)
+        self.assertIn("bootstrap parsial", section)
+        self.assertIn("belum ada workload PayU", section)
 
     def test_gateway_test_env_row_matches_test_sources(self):
         # Gateway tests mock HotRodCacheClient (unit) and use WireMock
@@ -718,20 +719,21 @@ class ServicesDocContractTest(unittest.TestCase):
 
     def test_summary_matches_cluster_reality(self):
         # Summary is undated/current: it must not claim money flow is live
-        # on payu-dev while sandbox147 has zero payu-* namespaces.
+        # on payu-dev while sandbox147 only has a partial bootstrap with no
+        # PayU workloads.
         text = SERVICES_MD.read_text(encoding="utf-8")
         self.assertIn("## Summary", text)
         header = "\n".join(text.splitlines()[:10])
         self.assertIn("sandbox147", header)
-        self.assertIn("belum ter-bootstrap", header)
-        self.assertIn("nol namespace", header)
+        self.assertIn("bootstrap parsial", header)
+        self.assertIn("belum ada workload PayU", header)
         summary = text[text.index("## Summary"):]
         self.assertNotIn("money-flow live di `payu-dev`", summary)
         self.assertNotIn("LIVE (sandbox)", summary)
         self.assertIn("sandbox404", summary)
         self.assertIn("sandbox147", summary)
-        self.assertIn("belum ter-bootstrap", summary)
-        self.assertIn("nol namespace", summary)
+        self.assertIn("bootstrap parsial", summary)
+        self.assertIn("belum ada workload PayU", summary)
 
 
 if __name__ == "__main__":

@@ -397,8 +397,9 @@ class GatewayArchDriftContractTest(unittest.TestCase):
 
     def test_3scale_banner_present(self):
         # The \u00a73scale section must keep its old-cluster snapshot banner
-        # reflecting the actual unbootstrapped sandbox147 cluster (no
-        # payu-api-management namespace) and DEPLOY-010 gate.
+        # reflecting the actual partially bootstrapped sandbox147 cluster
+        # (payu-api-management namespace exists, APIManager still gated
+        # undeployed by DEPLOY-010) and old snapshot text.
         text = GATEWAY_ARCH.read_text(encoding="utf-8")
         start = text.index("3scale API Management — Deployment Workflow")
         section_head = text[start:text.index("The 3scale stack lives", start)]
@@ -406,7 +407,7 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         self.assertIn("sandbox147", section_head)
         self.assertIn("4.19.58", section_head)
         self.assertIn("upgrade selesai", section_head)
-        self.assertIn("belum ter-bootstrap", section_head)
+        self.assertIn("bootstrap parsial", section_head)
         self.assertIn("snapshot cluster lama", section_head)
         self.assertIn("DEPLOY-010", section_head)
         self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "api-management"
