@@ -27,7 +27,7 @@ different environment.
 |:---|:---|
 | Scope | Infrastructure bootstrap, platform services, workload deployment, verification, rollback |
 | Target platform | Red Hat OpenShift 4.22+ / 5.0.4 (kontrak target runbook) |
-| Current cluster (audit 2026-12-17) | OCP 4.19.58 (sandbox147; upgrade 4.18.59 → 4.19.58 selesai 2026-12-17; upgrade berikutnya ke 4.20.49 berjalan), Kubernetes v1.32.13, 8 Ready nodes (3 control-plane + 5 workers); bootstrap parsial — 8 namespace `payu-*` ada, operator inti `Succeeded` (CNPG/AMQ Streams/AMQ Broker/keycloak/ESO/3scale/compliance), data/messaging overlay dev diterapkan (CNPG scaling 2/3 ready, Kafka Ready=True, AMQ Broker Ready=True); belum ada workload PayU |
+| Current cluster (audit 2026-12-17) | OCP 4.19.58 (sandbox147; upgrade 4.18.59 → 4.19.58 selesai 2026-12-17; upgrade berikutnya ke 4.20.49 berjalan), Kubernetes v1.32.13, 8 Ready nodes (3 control-plane + 5 workers); bootstrap parsial — 8 namespace `payu-*` ada, operator inti `Succeeded`, data/messaging overlay dev healthy (CNPG 3/3, Kafka Ready, AMQ Broker Ready); `payu-dev` 32/32 deployment Ready (web-app health 200 gateway UP, SSO realm `payu` imported, Flyway account v27/wallet v39); E2E Playwright 216 passed / 17 failed / 231 not run (timeout 900s); belum ada workload PayU di payu/sit/uat/preprod |
 | Last full bootstrap evidence (historical) | OCP 5.0.4, Kubernetes v1.36.6, 6 Ready nodes (3 control-plane + 3 workers); `payu-dev` bootstrap penuh live (32/32 deployment Ready) — 2026-12-09 |
 | Last verified date | 2026-12-17 |
 | Primary namespaces | `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, and `payu-cicd` |

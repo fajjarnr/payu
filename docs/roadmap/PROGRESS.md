@@ -1,5 +1,12 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## payu-dev deployed 32/32 Ready, Playwright E2E gate blocked (2026-12-17)
+
+- **Cluster sandbox147**: OCP 4.19.58 (upgrade 4.18.59 → 4.19.58 selesai; upgrade 4.20.49 sedang berjalan), 8 node Ready, 8 namespace `payu-*`, operator inti (CNPG v1.30.2, AMQ Streams v3.2.2, AMQ Broker v7.14.2, keycloak-operator v26.8.3, ESO v1.2.1, 3scale v0.13.4, compliance v1.10.2, datagrid v8.6.11) `Succeeded`; `servicemeshoperator3` dihapus karena channel `stable-3.4` tidak tersedia.
+- **Data/messaging/identity**: CNPG `payu-database` Healthy 3/3; Kafka `payu-kafka` Ready=True; AMQ Broker `payu-broker` Ready=True; cache Hot Rod/RESP Running; Keycloak `payu-keycloak` Ready=True, realm `payu` di-import manual (4 user pinned sub), admin password sync + client secret sync Complete, login token customer1 OK; Flyway `payu_account` v27 / `payu_wallet` v39; seed users/wallets ada.
+- **Workloads**: 30 image dibangun dan di-push via `scripts/build-push-ocp.sh` (rootful podman); `payu-dev` 32/32 deployment Ready; route web-app `/api/health` 200 dengan `gateway: UP`; SSO OIDC 200; `oc get pods -n payu-dev` 43 pod Running (39×1/1 + 4×2/2).
+- **E2E gate**: Playwright chromium 464 test dijalankan terhadap `https://payu-dev.apps.payu.ocp.fajjjar.my.id`; runner timeout 900s setelah 233 test — 216 pass, 17 fail, 231 belum jalan. Kegagalan mencakup stale title expectations, `money-journey` confirm disabled karena `beneficiaries=0` (butuh seed beneficiary), dan assertion UI/a11y/CRUD lain. `[BLOCKED: DEPLOY-ENV-001]` tetap aktif; tidak ada promosi ke `payu` (E2E belum 100% + hard gate produksi). Lesson L-806.
+
 ## Tooling host dipulihkan + drift dokumen cluster/dokumen disinkronkan (2026-12-17)
 
 - **Tooling**: `./scripts/tools.sh` gagal di host tanpa sudo/unzip (SDKMAN prerequisite abort); installer diperbaiki agar bootstrap Java/Maven hanya bila belum ada, guard semua `apt-get` dengan `sudo -n`, tambah fallback unduhan Node LTS tarball saat nvm absen, dan masukkan `~/.local/node/bin` + `~/.opencode/bin` ke PATH. Terpasang via installer/unduhan upstream dan terverifikasi lewat `./scripts/tools.sh --check`: node v26.15.0, npm 11.21.3, uv 0.13.17, rtk 1.4.0, codegraph 1.6.7, tkn 0.47.1, kustomize 5.8.3, helm v4.3.3, yq 4.55.1, gh 2.108.0, argocd 3.6.7, skopeo 1.21.0-dev (`~/.local/bin` dari deb extract), podman-compose (uv tool), opencode 1.19.6 (`~/.opencode/bin`); podman absent karena `no_new_privs` menolak sudo dan `unshare -Ur` ditolak. `npm ci` web-app + Playwright chromium terpasang.
