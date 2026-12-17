@@ -29,6 +29,52 @@ async function skipOnInfra(status: number, body: () => Promise<string>): Promise
 // directly for the delta proof; the dashboard card caches 30s via React Query.
 const SENDER = '750e8400-e29b-41d4-a716-446655440001';
 
+/**
+ * The transfer review gate requires a saved beneficiary (isVerifiedReviewContact).
+ * Seed it through the authenticated BFF before opening /transfer so the React
+ * Query beneficiaries cache sees the recipient on first load.
+ */
+async function ensureBeneficiary(page: Page): Promise<void> {
+  const result = await page.evaluate(
+    async ({ accountId, accountNumber }: { accountId: string; accountNumber: string }) => {
+      const base = `/api/v1/accounts/${accountId}/beneficiaries`;
+      const hasRecipient = (body: unknown): boolean => {
+        const data = (body as { data?: Array<{ accountNumber?: string }> } | null)?.data;
+        return Array.isArray(data) && data.some((b) => b.accountNumber === accountNumber);
+      };
+
+      const listRes = await fetch(base, { credentials: 'include' });
+      if (!listRes.ok) return { ok: false, step: 'list', status: listRes.status };
+      if (hasRecipient(await listRes.json())) return { ok: true, existed: true };
+
+      const createRes = await fetch(base, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': crypto.randomUUID(),
+        },
+        body: JSON.stringify({ bankCode: 'PAYU', accountNumber, nickname: 'E2E Recipient' }),
+      });
+      if (!createRes.ok && createRes.status !== 409) {
+        return { ok: false, step: 'create', status: createRes.status };
+      }
+
+      const verifyRes = await fetch(base, { credentials: 'include' });
+      if (!verifyRes.ok) return { ok: false, step: 'verify', status: verifyRes.status };
+      return {
+        ok: hasRecipient(await verifyRes.json()),
+        step: 'verify-active',
+        status: createRes.status,
+      };
+    },
+    { accountId: SENDER, accountNumber: RECIPIENT },
+  );
+  if (!result.ok) {
+    throw new Error(`ensureBeneficiary failed: ${JSON.stringify(result)}`);
+  }
+}
+
 async function readMainBalance(authPage: Page): Promise<number> {
   const raw: string = await authPage.evaluate(async (id: string) => {
     const res = await fetch(`/api/v1/wallets/${id}/balance`, { credentials: 'include' });
@@ -93,6 +139,7 @@ test.describe('PayU E2E — full money journey (real)', () => {
 
   test('transfer submits and debits exact amount (TRF-J-001)', async ({ authPage }) => {
     const before = await readMainBalance(authPage);
+    await ensureBeneficiary(authPage);
 
     await authPage.goto('/transfer');
     await waitForPageStable(authPage);
@@ -129,6 +176,7 @@ test.describe('PayU E2E — full money journey (real)', () => {
 
   test('history shows the journey transfer (TRF-J-002)', async ({ authPage }) => {
     const memo = `E2E history ${Date.now()}`;
+    await ensureBeneficiary(authPage);
     await authPage.goto('/transfer');
     await waitForPageStable(authPage);
     await authPage.locator('[data-testid="recipient-account-input"]').fill(RECIPIENT);
@@ -159,6 +207,7 @@ test.describe('PayU E2E — full money journey (real)', () => {
     // exactly one transfer (one DEBIT + one CREDIT) is created.
     const before = await readMainBalance(authPage);
     const beforeCount = await countTransactionsByDescription(authPage, MEMO);
+    await ensureBeneficiary(authPage);
 
     await authPage.goto('/transfer');
     await waitForPageStable(authPage);
