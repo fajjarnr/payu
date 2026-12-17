@@ -66,6 +66,7 @@ spec:
               value: readiness
           initialDelaySeconds: 30
           periodSeconds: 10
+          timeoutSeconds: 5
         livenessProbe:
           httpGet:
             path: /api/health
@@ -75,6 +76,7 @@ spec:
               value: liveness
           initialDelaySeconds: 60
           periodSeconds: 15
+          timeoutSeconds: 5
         startupProbe:
           httpGet:
             path: /api/health
@@ -84,6 +86,7 @@ spec:
               value: liveness
           initialDelaySeconds: 30
           periodSeconds: 5
+          timeoutSeconds: 5
           failureThreshold: 90
         lifecycle:
           preStop:
@@ -94,9 +97,11 @@ spec:
             cpu: 100m
             memory: 256Mi
           limits:
-            cpu: 500m
-            memory: 1Gi
+            cpu: "1"
+            memory: 2Gi
         env:
+        - name: NODE_OPTIONS
+          value: "--max-old-space-size=1536"
         - name: OIDC_ISSUER
           valueFrom:
             configMapKeyRef:
