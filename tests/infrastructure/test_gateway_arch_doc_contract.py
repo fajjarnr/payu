@@ -597,6 +597,61 @@ class GatewayArchDriftContractTest(unittest.TestCase):
         self.assertEqual(["DistributedCacheService.java"], implementers)
         self.assertEqual(["HotRodDistributedCacheServiceImpl.java"], subclasses)
 
+    def test_gap004_rate_card_row_matches_domain_scope(self):
+        # GAP-004 is domain-only per 2026-12-17: RateCard/FeeTier/FeeType/
+        # FeeCalculationResult + RateCardTest; no runtime API/persistence
+        # or migration references.
+        text = GATEWAY_ARCH.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if l.startswith("| ~~GAP-004~~ |"))
+        self.assertIn("COMPLETED Feb 28", row)
+        self.assertIn("Errata 2026-12-17", row)
+        for token in ("controller", "repository", "persistence", "migrasi", "tenantId"):
+            self.assertIn(token, row)
+        domain = REPO_ROOT / "backend" / "partner-service" / "src" / "main" / "java" / "id" / "payu" / "partner" / "domain"
+        rc = (domain / "RateCard.java").read_text(encoding="utf-8", errors="ignore")
+        self.assertIn("calculateFee", rc)
+        self.assertIn("tenantId", rc)
+        m = re.search(r"calculateFee\s*\([^)]*\)\s*\{", rc)
+        self.assertIsNotNone(m)
+        i = m.end()
+        depth = 1
+        while depth and i < len(rc):
+            if rc[i] == "{":
+                depth += 1
+            elif rc[i] == "}":
+                depth -= 1
+            i += 1
+        fee_body = rc[m.end():i - 1]
+        self.assertIn("minimumFee", fee_body)
+        self.assertIn("maximumFee", fee_body)
+        fee_type = (domain / "FeeType.java").read_text(encoding="utf-8", errors="ignore")
+        enum_body = fee_type[fee_type.index("{") + 1:fee_type.index("}")]
+        values = set(re.findall(r"\b[A-Z][A-Z_]*\b", enum_body))
+        self.assertEqual({"FLAT", "PERCENTAGE", "TIERED"}, values)
+        self.assertTrue((domain / "FeeCalculationResult.java").is_file())
+        self.assertTrue((REPO_ROOT / "backend" / "partner-service" / "src" / "test" / "java" / "id" / "payu" / "partner" / "domain" / "RateCardTest.java").is_file())
+        refs = set()
+        for base in (REPO_ROOT / "backend").iterdir():
+            main = base / "src" / "main"
+            if not main.is_dir():
+                continue
+            for f in main.rglob("*.java"):
+                if "RateCard" in f.read_text(encoding="utf-8", errors="ignore"):
+                    refs.add(str(f.relative_to(REPO_ROOT)))
+        self.assertEqual({
+            "backend/partner-service/src/main/java/id/payu/partner/domain/RateCard.java",
+            "backend/partner-service/src/main/java/id/payu/partner/domain/FeeTier.java",
+        }, refs)
+        for base in (REPO_ROOT / "backend").iterdir():
+            res = base / "src" / "main" / "resources"
+            if not res.is_dir():
+                continue
+            for f in res.rglob("*"):
+                if f.is_file() and f.suffix in (".sql", ".xml", ".yml", ".yaml", ".properties"):
+                    body = f.read_text(encoding="utf-8", errors="ignore").lower()
+                    self.assertNotIn("rate_card", body, f)
+                    self.assertNotIn("ratecard", body, f)
+
 
 if __name__ == "__main__":
     unittest.main()
