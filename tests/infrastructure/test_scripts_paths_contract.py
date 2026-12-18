@@ -342,6 +342,31 @@ class ScriptPathsContractTest(unittest.TestCase):
             text = src[0].read_text(encoding="utf-8")
             self.assertIn('@Path("/health")', text, service)
 
+    def test_features_simulator_endpoints_match_resources(self):
+        features = (REPO_ROOT / "docs" / "product" / "FEATURES.md").read_text(encoding="utf-8")
+        section = features[features.index("## External Service Simulators"):features.index("*Last updated:")]
+        for path in ("/sandbox/inquiry", "/sandbox/transfer", "/sandbox/scenarios", "/sandbox/test-accounts"):
+            self.assertIn(path, section)
+        for path in ("POST /api/v1/generate", "POST /api/v1/pay",
+                     "POST /sandbox/generate", "POST /sandbox/pay",
+                     "/sandbox/scenarios", "/sandbox/test-merchants"):
+            self.assertIn(path, section)
+        for stale in ("/api/v1/qris/", "/api/v1/sandbox"):
+            self.assertNotIn(stale, section)
+
+        biofast = list((REPO_ROOT / "backend" / "simulators" / "bi-fast-simulator").rglob("SandboxController.java"))
+        qris = list((REPO_ROOT / "backend" / "simulators" / "qris-simulator").rglob("QrisResource.java"))
+        qris_sandbox = list((REPO_ROOT / "backend" / "simulators" / "qris-simulator").rglob("SandboxController.java"))
+        self.assertEqual(1, len(biofast))
+        self.assertEqual(1, len(qris))
+        self.assertEqual(1, len(qris_sandbox))
+        self.assertIn('@Path("/sandbox")', biofast[0].read_text(encoding="utf-8"))
+        qris_text = qris[0].read_text(encoding="utf-8")
+        self.assertIn('@Path("/api/v1")', qris_text)
+        self.assertIn('@Path("/generate")', qris_text)
+        self.assertIn('@Path("/pay")', qris_text)
+        self.assertIn('@Path("/sandbox")', qris_sandbox[0].read_text(encoding="utf-8"))
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

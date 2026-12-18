@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (FEATURES simulator endpoint rows match resources - 2026-12-18)
+
+- **`docs/product/FEATURES.md`**: tabel External Service Simulators dikoreksi — bi-fast sandbox `/sandbox/{inquiry,transfer,scenarios,test-accounts}` (bukan `/api/v1/sandbox/*`), QRIS `POST /api/v1/generate` + `/api/v1/pay` (bukan `/api/v1/qris/*`), sandbox QRIS `/sandbox/{generate,pay,scenarios,test-merchants}`; footer date diperbarui.
+- **Kontrak & verifikasi**: `test_features_simulator_endpoints_match_resources` scoped ke section simulator + premis `SandboxController`/`QrisResource` Java; tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (ARCHITECTURE simulator endpoints match resources - 2026-12-18)
 
 - **`docs/architecture/ARCHITECTURE.md` §13**: endpoint simulator diselaraskan ke resource aktual — BiFast `/api/v1/pacs002/{referenceNumber}` + `/api/v1/health` (hapus `/webhook/callback`), QRIS `/api/v1/status/{qrId}` + `/api/v1/health`, Dukcapil `/api/v1/health`, Biller `/api/v1/biller/{inquiry,pay,status/{referenceNumber},health}` (sebelumnya `/api/v1/billers/*`), VA `/api/v1/va/{register,inquiry,pay}` + `/api/v1/va/{vaNumber}` + `/api/v1/health` (sebelumnya `/generate|payment|status`).

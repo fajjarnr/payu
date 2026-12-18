@@ -297,7 +297,7 @@
 | SB1 | Transfer BI-FAST simulasi | `POST /api/v1/transfer` |
 | SB2 | Inquiry | `POST /api/v1/inquiry` |
 | SB3 | Status | `GET /api/v1/status/{referenceNumber}` |
-| SB4 | Sandbox admin | `/api/v1/sandbox/*` |
+| SB4 | Sandbox admin | `/sandbox/inquiry`, `/sandbox/transfer`, `/sandbox/scenarios`, `/sandbox/test-accounts` |
 
 ### dukcapil-simulator
 
@@ -311,9 +311,9 @@
 
 | # | Fitur | Endpoint utama |
 |:---:|:---|:---|
-| SQ1 | Generate QR | `POST /api/v1/qris/generate` |
-| SQ2 | Pay QR | `POST /api/v1/qris/pay` |
-| SQ3 | Sandbox & test merchant | `/api/v1/sandbox`, `/test-merchants`, `/scenarios` |
+| SQ1 | Generate QR | `POST /api/v1/generate` |
+| SQ2 | Pay QR | `POST /api/v1/pay` |
+| SQ3 | Sandbox & test merchant | `POST /sandbox/generate`, `POST /sandbox/pay`, `/sandbox/scenarios`, `/sandbox/test-merchants` |
 
 ### biller-simulator
 
@@ -334,4 +334,5 @@
 
 ---
 
-*Last updated: 2026-08-28. Verifikasi automated diff path-by-path vs semua `*Controller.java`/`*Resource.java`/Python routers (148 file) — bersih setelah penambahan 6 fitur: K6 upload KTP, G9 gateway analytics, G3 assignments, P7 rotate-all, SU2 training-status, LO1 approve. Fix 2026-08-28: `fx-service F1` gateway `/api/v1/fx/*` vs direct `/v1/*`, `FLOWS.md` transfer `INTERNAL_TRANSFER` enum & `QRIS` gateway `/api/v1/qris/pay`, product-catalog cache 500 fixed via `PAYU_CACHE_ENABLED=false`.*
+*Last updated: 2026-12-18. Verifikasi automated diff path-by-path vs semua `*Controller.java`/`*Resource.java`/Python routers (148 file) — bersih setelah penambahan 6 fitur: K6 upload KTP, G9 gateway analytics, G3 assignments, P7 rotate-all, SU2 training-status, LO1 approve. Fix 2026-08-28: `fx-service F1` gateway `/api/v1/fx/*` vs direct `/v1/*`, `FLOWS.md` transfer `INTERNAL_TRANSFER` enum & `QRIS` gateway `/api/v1/qris/pay`, product-catalog cache 500 fixed via `PAYU_CACHE_ENABLED=false`.*
+*Fix 2026-12-18: endpoint simulator di tabel `External Service Simulators` diselaraskan ke resource aktual — bi-fast `/sandbox/{inquiry,transfer,scenarios,test-accounts}`, QRIS `/api/v1/{generate,pay}` dan `/sandbox/{generate,pay,scenarios,test-merchants}`.*

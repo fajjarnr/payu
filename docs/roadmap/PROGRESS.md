@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## FEATURES simulator endpoints diselaraskan ke resource (2026-12-18)
+
+- **Docs**: FEATURES bi-fast sandbox & QRIS api/sandbox rows dikoreksi sesuai resource; footer last-updated 2026-12-18.
+- **Verifikasi**: `test_features_simulator_endpoints_match_resources`; contract tests hijau. Tanpa mutasi cluster.
+
 ## ARCHITECTURE simulator endpoints diselaraskan ke resource (2026-12-18)
 
 - **Docs**: §13 BiFast/Dukcapil/QRIS/Biller/VA endpoint lists dikoreksi sesuai `@Path` resource aktual; path webhook callback palsu dan VA generate/payment/status dihapus.
