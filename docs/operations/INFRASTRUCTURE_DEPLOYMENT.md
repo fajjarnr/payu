@@ -27,9 +27,9 @@ different environment.
 |:---|:---|
 | Scope | Infrastructure bootstrap, platform services, workload deployment, verification, rollback |
 | Target platform | Red Hat OpenShift 4.22+ / 5.0.4 (kontrak target runbook) |
-| Current cluster (audit 2026-12-17) | OCP 4.20.49 (sandbox147; upgrade 4.19.58 → 4.20.49 selesai di control plane, MCP worker 1/5 updated, node 7-37 rolling), 1 worker SchedulingDisabled, Kubernetes v1.33.13; bootstrap parsial — 8 namespace `payu-*` ada, operator inti `Succeeded`, data/messaging overlay dev healthy (CNPG 3/3, Kafka Ready, AMQ Broker Ready); `payu-dev` 32/32 deployment Ready (web-app health 200 gateway UP, SSO realm `payu` imported, Flyway account v27/wallet v39); E2E Playwright original 216 passed / 17 failed / 231 not run (timeout 900s), hardening fixes landed; belum ada workload PayU di payu/sit/uat/preprod |
+| Current cluster (audit 2026-12-18) | OCP 4.22.25 (sandbox147; upgrade 4.18.59 → 4.22.25 selesai, control plane + worker MCP `Updated=True 5/5`, 8 node Ready); bootstrap parsial — 8 namespace `payu-*` ada, operator inti `Succeeded`, data/messaging overlay dev healthy (CNPG `payu-database` 3/3 healthy, Kafka Ready, AMQ Broker Ready); `payu-dev` 32/32 deployment Ready (web-app `1.18.163` health 200 gateway UP, SSO realm `payu` client secrets disinkronkan, Flyway account v27/wallet v39); Playwright chromium full gate 464/464 passed (13.5m) di 4.22.25; belum ada workload PayU di payu/sit/uat/preprod; APIManager 3scale tetap undeployed (`DEPLOY-010`) |
 | Last full bootstrap evidence (historical) | OCP 5.0.4, Kubernetes v1.36.6, 6 Ready nodes (3 control-plane + 3 workers); `payu-dev` bootstrap penuh live (32/32 deployment Ready) — 2026-12-09 |
-| Last verified date | 2026-12-17 |
+| Last verified date | 2026-12-18 |
 | Primary namespaces | `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, and `payu-cicd` |
 | Change mode | GitOps ArgoCD ApplicationSets with automated sync, prune, and self-heal after bootstrap; manual `oc apply` only for approved operator/bootstrap resources |
 

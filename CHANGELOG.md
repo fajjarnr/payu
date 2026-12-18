@@ -11,7 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
-### Fixed (Doc drift 3scale banner + SNAP-BI summary — 2026-12-18)
+### Fixed (Doc drift 3scale banner + SNAP-BI summary + infra MOP control — 2026-12-18)
+
+- **`INFRASTRUCTURE_DEPLOYMENT.md` Document Control**: baris "Current cluster (audit 2026-12-17)" masih OCP `4.20.49`, worker `1/5 updated`, node rolling, dan Playwright "216 passed / 17 failed / 231 not run" — disinkronkan ke live sandbox147: OCP `4.22.25`, worker MCP `Updated=True 5/5`, 8 node Ready, `payu-dev` 32/32 Ready, Playwright 464/464 passed (13.5m), CNPG 3/3 healthy, APIManager tetap `DEPLOY-010`; `Last verified date` 2026-12-18. Pin kontrak `test_infrastructure_runbook_control_matches_live_cluster`.
 
 - **3scale banner dan SNAP-BI summary disinkronkan ke sandbox147 aktual**: `GATEWAY_ARCH.md` §3scale banner masih mencatat OCP `4.20.49`, worker `1/5 updated`, dan "E2E gate belum hijau: 17 failed/233 run" (stale sejak upgrade selesai) — kini OCP `4.22.25`, worker MCP `Updated=True 5/5`, 8 node Ready, `payu-dev` 32/32 Ready, Playwright 464/464 passed di 4.22.25; APIManager tetap undeployed (`DEPLOY-010`). `SERVICES.md` Summary bullet SNAP-BI tidak lagi mengklaim "E2E belum hijau" (kontradiksi internal dengan header/summary 464/464). Pin kontrak `test_3scale_banner_present` + `test_summary_matches_cluster_reality` diperbarui; `tests.infrastructure.test_services_doc_contract` + `test_gateway_arch_doc_contract` hijau.
 

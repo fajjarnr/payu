@@ -610,6 +610,24 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("Errata 2026-12-17", plat_drift)
         self.assertIn("upgrade selesai", plat_drift)
 
+    def test_infrastructure_runbook_control_matches_live_cluster(self):
+        # Shared MOP Document Control is a present-tense sync line:
+        # keep it on the live sandbox147 state (4.22.25, worker MCP 5/5,
+        # payu-dev 32/32 + Playwright 464/464, no promoted-env workloads).
+        path = REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md"
+        text = path.read_text(encoding="utf-8")
+        control = text[:text.index("## Execution Rules")]
+        row = next(l for l in control.splitlines() if l.startswith("| Current cluster (audit"))
+        self.assertIn("OCP 4.22.25", row)
+        self.assertNotIn("4.20.49", row)
+        self.assertIn("worker MCP `Updated=True 5/5`", row)
+        self.assertIn("8 node Ready", row)
+        self.assertIn("32/32", row)
+        self.assertIn("464/464", row)
+        self.assertNotIn("17 failed", row)
+        self.assertIn("belum ada workload PayU di payu/sit/uat/preprod", row)
+        self.assertIn("| Last verified date | 2026-12-18 |", control)
+
     def test_readiness_matrix_runtime_claims_scoped(self):
         # The matrix has present-tense live claims; a dated note must
         # scope them to historical sandbox404/code capability because
