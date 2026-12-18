@@ -2,10 +2,11 @@
 
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/lib/navigation";
+import { flushSync } from "react-dom";
 import { Button, Space, Typography, theme } from "antd";
-import { ArrowRight } from "@/components/icons";
+import { ArrowRight, Loader2 } from "@/components/icons";
 import { useTranslations } from "next-intl";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { SkipLink } from "@/lib/a11y";
 import { LoadingState } from "@/components/LoadingState";
 import AuthShell from "@/components/auth/AuthShell";
@@ -46,6 +47,7 @@ function LoginForm() {
   const t = useTranslations("auth");
   const searchParams = useSearchParams();
   const error = searchParams.get("error");
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     document.title = `${t("loginButton")} | PayU Digital Banking`;
@@ -79,6 +81,7 @@ function LoginForm() {
 
         {error && (
           <div
+            className="animate-receipt-unfold"
             style={{
               borderRadius: 12,
               border: `1px solid ${token.colorErrorBorder}`,
@@ -100,6 +103,8 @@ function LoginForm() {
             type="primary"
             htmlType="button"
             data-testid="login-submit-button"
+            disabled={redirecting}
+            aria-busy={redirecting || undefined}
             style={{
               width: "100%",
               height: 48,
@@ -107,14 +112,23 @@ function LoginForm() {
               fontSize: 16,
             }}
             onClick={() => {
+              flushSync(() => setRedirecting(true));
               window.location.assign(new URL("/api/auth/authorize", window.location.origin).toString());
             }}
           >
-            {t("loginButton")}
-            <ArrowRight
-              aria-hidden="true"
-              style={{ width: 16, height: 16, marginLeft: 8 }}
-            />
+            {redirecting ? t("loggingIn") : t("loginButton")}
+            {redirecting ? (
+              <Loader2
+                aria-hidden="true"
+                className="animate-spin"
+                style={{ width: 16, height: 16, marginLeft: 8 }}
+              />
+            ) : (
+              <ArrowRight
+                aria-hidden="true"
+                style={{ width: 16, height: 16, marginLeft: 8 }}
+              />
+            )}
           </Button>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <Link

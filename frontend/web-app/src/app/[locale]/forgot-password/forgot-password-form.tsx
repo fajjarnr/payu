@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/navigation";
+import { withViewTransition } from "@/lib/motion";
 import { Button, Input, Space, Steps, Typography } from "antd";
-import { ArrowLeft, ArrowRight } from "@/components/icons";
+import { ArrowLeft, ArrowRight, Loader2 } from "@/components/icons";
 import { notify as toast } from "@/lib/notify";
 import AuthShell from "@/components/auth/AuthShell";
 import { useRuntimeOidcIssuer } from "@/hooks/useRuntimeOidcIssuer";
@@ -16,6 +18,7 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
   const oidcIssuer = useRuntimeOidcIssuer();
 
   // Password reset lives in the identity provider; the BFF has no
@@ -30,18 +33,23 @@ export default function ForgotPasswordPage() {
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     const err = validate(email);
-    setFieldError(err);
-    setConfigError(null);
+    withViewTransition(() =>
+      flushSync(() => {
+        setFieldError(err);
+        setConfigError(null);
+      }),
+    );
     if (err) return;
     // Runtime issuer (deployment OIDC_ISSUER via public config) with
     // NEXT_PUBLIC_OIDC_ISSUER override; missing config = error, not redirect.
     const issuer = oidcIssuer;
     if (!issuer) {
       const msg = t("issuerMissing");
-      setConfigError(msg);
+      withViewTransition(() => flushSync(() => setConfigError(msg)));
       toast.error(msg);
       return;
     }
+    flushSync(() => setRedirecting(true));
     window.location.assign(issuer.replace(/\/$/, "") + "/login-actions/reset-credentials");
   };
 
@@ -53,25 +61,27 @@ export default function ForgotPasswordPage() {
       features={[t("features.endToEnd"), t("features.noAdminFee"), t("features.ojk")]}
     >
       <Space orientation="vertical" size={24} style={{ width: "100%" }}>
-        <Steps
-          orientation="vertical"
-          size="small"
-          current={0}
-          items={[
-            {
-              title: t("forgotSteps.email"),
-              content: t("forgotSteps.emailSub"),
-            },
-            {
-              title: t("forgotSteps.code"),
-              content: t("forgotSteps.codeSub"),
-            },
-            {
-              title: t("forgotSteps.password"),
-              content: t("forgotSteps.passwordSub"),
-            },
-          ]}
-        />
+        <div style={{ viewTransitionName: "reset-steps" }}>
+          <Steps
+            orientation="vertical"
+            size="small"
+            current={0}
+            items={[
+              {
+                title: t("forgotSteps.email"),
+                content: t("forgotSteps.emailSub"),
+              },
+              {
+                title: t("forgotSteps.code"),
+                content: t("forgotSteps.codeSub"),
+              },
+              {
+                title: t("forgotSteps.password"),
+                content: t("forgotSteps.passwordSub"),
+              },
+            ]}
+          />
+        </div>
         <Space orientation="vertical" size={8} style={{ width: "100%" }}>
           <Title level={1} style={{ margin: 0, fontSize: 24 }}>
             {t("forgotTitle")}
@@ -101,7 +111,13 @@ export default function ForgotPasswordPage() {
                 aria-describedby={fieldError ? "email-error" : undefined}
               />
               {fieldError && (
-                <Text id="email-error" type="danger" role="alert" style={{ fontSize: 12 }}>
+                <Text
+                  id="email-error"
+                  type="danger"
+                  role="alert"
+                  className="animate-receipt-unfold"
+                  style={{ fontSize: 12 }}
+                >
                   {fieldError}
                 </Text>
               )}
@@ -111,16 +127,31 @@ export default function ForgotPasswordPage() {
               htmlType="submit"
               size="large"
               block
+              disabled={redirecting}
+              aria-busy={redirecting || undefined}
               style={{ height: 48, fontWeight: 600 }}
             >
               {t("sendCode")}
-              <ArrowRight
-                aria-hidden="true"
-                style={{ width: 16, height: 16, marginLeft: 8 }}
-              />
+              {redirecting ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="animate-spin"
+                  style={{ width: 16, height: 16, marginLeft: 8 }}
+                />
+              ) : (
+                <ArrowRight
+                  aria-hidden="true"
+                  style={{ width: 16, height: 16, marginLeft: 8 }}
+                />
+              )}
             </Button>
             {configError && (
-              <Text type="danger" role="alert" style={{ fontSize: 12 }}>
+              <Text
+                type="danger"
+                role="alert"
+                className="animate-receipt-unfold"
+                style={{ fontSize: 12 }}
+              >
                 {configError}
               </Text>
             )}
