@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Security blockers sprint plan live errata — 2026-12-18)
+
+- **`docs/security/2026-07-01-blockers-sprint-plan.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope dokumen sebagai rencana implementasi historis (2026-07-01), bukan status live, dan mengoreksi klaim stale bahwa cluster OCP sudah dihancurkan: live sandbox147 aktif di OCP 4.22.25 dengan `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, dan `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`; Vault/VSO absen (ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU), dan tidak ada chaos. Wording bullet GAP-8 diperbarui menjadi klaim historis yang superseded; body rencana (fase dan checklist) dipertahankan.
+- **Kontrak & verifikasi**: `test_blockers_sprint_plan_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, ketiadaan klaim stale cluster-destroyed, penanda superseded di bullet GAP-8, kelestarian body, dan premise gate `DEPLOY-ENV-001`/`DEPLOY-010` di roadmap. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 115 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Data protection audit live errata — 2026-12-18)
 
 - **`docs/security/audits/DATA_PROTECTION_AUDIT_2025-01-30.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope laporan `SEC-AUDIT-2025-001` (Audit Date 30 Januari 2025) beserta seluruh status temuan `OPEN`/`Non-Compliant` dan catatan Feb 2026 sebagai snapshot audit historis, bukan sertifikasi produksi live; status re-audit terhadap codebase saat ini belum diketahui. Live OpenShift sandbox147 (OCP 4.22.25): `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`; Vault/VSO absen (secret live lewat ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU), dan tidak ada chaos. Body temuan, verdict kepatuhan, dan sign-off dipertahankan.

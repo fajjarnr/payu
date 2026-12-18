@@ -1,5 +1,7 @@
 # PayU Security BLOCKERs Sprint — Implementation Plan
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** dokumen ini adalah rencana implementasi historis (2026-07-01), bukan status live. Klaim stale bahwa cluster OCP sudah dihancurkan sudah dikoreksi: cluster sandbox147 live dan aktif di OCP 4.22.25 — `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, dan `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`. Gap infra yang dirujuk rencana masih terbuka: Vault/VSO absen (secret live lewat ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU), dan tidak ada chaos. Body rencana (fase GAP-34/21/23/30/28/19/1) dipertahankan sebagai rencana historis.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Close 6 BLOCKER security gaps from 2026-07-01 audit (GAP-34, GAP-21, GAP-23, GAP-30, GAP-28, GAP-19, GAP-1). Sequential execution per user direction.
@@ -16,7 +18,7 @@
 **Scope:**
 - ✅ IN: GAP-34, GAP-21, GAP-23, GAP-30, GAP-28, GAP-19, GAP-1
 - ❌ OUT (documented as follow-ups, not blockers we can fix in code today):
-  - GAP-8 mTLS strict enforcement — requires Istio/ServiceMesh infra, OCP cluster destroyed May 2 per TODOS. Tracked OCP-007 (deferred).
+  - GAP-8 mTLS strict enforcement — requires Istio/ServiceMesh infra; klaim historis bahwa cluster OCP sudah tidak tersedia sudah usang dan superseded oleh errata di atas (cluster live OCP 4.22.25, mesh belum ter-deploy). Tracked OCP-007 (deferred).
   - GAP-7 SIEM (INFRA-011), GAP-11 CI/CD security (READY-044/045/046), GAP-12 Incident Ops (INFRA-020/022) — infra-level, separate sprint.
 
 ---

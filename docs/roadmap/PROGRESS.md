@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift security blockers sprint plan ke live sandbox147 (2026-12-18)
+
+- **`docs/security/2026-07-01-blockers-sprint-plan.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope dokumen sebagai rencana implementasi historis (2026-07-01), bukan status live. Klaim stale bahwa cluster OCP sudah dihancurkan dikoreksi: live sandbox147 aktif di OCP 4.22.25, `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`; Vault/VSO absen (ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU), dan tidak ada chaos. Bullet GAP-8 ditandai klaim historis superseded; body rencana dipertahankan.
+- **Kontrak & verifikasi**: `test_blockers_sprint_plan_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, ketiadaan klaim stale, penanda superseded, kelestarian body, dan premise gate `DEPLOY-ENV-001`/`DEPLOY-010` di roadmap. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 115 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift laporan audit data protection ke live sandbox147 (2026-12-18)
 
 - **`docs/security/audits/DATA_PROTECTION_AUDIT_2025-01-30.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope laporan `SEC-AUDIT-2025-001` (30 Januari 2025) beserta seluruh status temuan `OPEN`/`Non-Compliant` dan catatan Feb 2026 sebagai snapshot audit historis, bukan sertifikasi produksi live; status re-audit codebase saat ini belum diketahui. Verified live sandbox147 (OCP 4.22.25): `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`; Vault/VSO absen (ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU), dan tidak ada chaos. Body laporan dipertahankan.

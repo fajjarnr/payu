@@ -2547,5 +2547,63 @@ class ServicesDocContractTest(unittest.TestCase):
             )
 
 
+    def test_blockers_sprint_plan_live_errata_matches_repo(self):
+        # 2026-07-01-blockers-sprint-plan.md treats the OCP cluster as
+        # destroyed and has no live scope; scope it as a historical
+        # implementation plan and correct the stale claim against live
+        # sandbox147 (OCP 4.22.25, non-prod live, prod gated).
+        path = (REPO_ROOT / "docs" / "security"
+                / "2026-07-01-blockers-sprint-plan.md")
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(
+            "# PayU Security BLOCKERs Sprint — Implementation Plan"))
+        top = text[:text.index("## File Structure (changes)")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("rencana implementasi historis", top)
+        self.assertIn("bukan status live", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33", top)
+        self.assertIn("`payu` (prod) 0/0", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("Vault/VSO", top)
+        self.assertIn("ESO di `external-secrets`", top)
+        self.assertIn("logging/Loki", top)
+        self.assertIn("APIManager", top)
+        self.assertIn("DEPLOY-010", top)
+        self.assertIn("0 sidecar PayU", top)
+        self.assertIn("chaos", top)
+        # Stale claim absent from active text and errata; GAP-8 bullet
+        # notes the historical claim is superseded.
+        self.assertNotIn("OCP cluster destroyed May 2", text)
+        scope_line = next(
+            line for line in text.splitlines()
+            if "GAP-8 mTLS strict enforcement" in line
+        )
+        self.assertIn("klaim historis", scope_line)
+        self.assertIn("sudah usang", scope_line)
+        self.assertIn("superseded", scope_line)
+        self.assertIn("Tracked OCP-007 (deferred)", scope_line)
+        # Body preserved: goal, scope, phases and checklist remain.
+        for token in (
+            "## File Structure (changes)",
+            "## Phase 1 — GAP-34: Unsafe Class Deserialization RCE",
+            "## Phase 2 — GAP-21: Activate `LogbackMaskingFilter`",
+            "## Phase 3 — GAP-23: Insecure OIDC TLS Verification",
+            "## Phase 4 — GAP-30 + GAP-28: Fail-Fast on Missing Encryption Password",
+            "## Phase 5 — GAP-19: Broken Multitenancy",
+            "## Phase 6 — GAP-1: PII Column-Level Encryption (pgcrypto)",
+            "## Verification Checklist (before claiming complete)",
+            "## Deferred (out-of-scope, documented)",
+            "GAP-7 SIEM (INFRA-011)",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: prod gates are real roadmap entries.
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(
+            encoding="utf-8")
+        self.assertIn("DEPLOY-ENV-001", todos)
+        self.assertIn("DEPLOY-010", todos)
+
+
 if __name__ == "__main__":
     unittest.main()
