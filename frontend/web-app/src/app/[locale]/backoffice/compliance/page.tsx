@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
+import { withViewTransition } from "@/lib/motion";
 import type { CSSProperties } from "react";
 import {
   Shield,
@@ -14,6 +16,7 @@ import {
   Download,
   History,
   Settings,
+  CheckCircle2,
 } from "@/components/icons";
 import {
   Avatar,
@@ -82,6 +85,7 @@ export default function CompliancePage() {
     transactionId?: string;
     merchantId?: string;
   }>({});
+  const [exportedAt, setExportedAt] = useState<string | null>(null);
   const {
     data: auditReportsData,
     isLoading,
@@ -97,16 +101,15 @@ export default function CompliancePage() {
   const handleAuditSearch = (value: string) => {
     const term = value.trim();
     if (!term) {
-      setAuditFilter({});
+      withViewTransition(() => flushSync(() => setAuditFilter({})));
       return;
     }
-    setAuditFilter(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        term,
-      )
-        ? { transactionId: term }
-        : { merchantId: term },
-    );
+    const next = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      term,
+    )
+      ? { transactionId: term }
+      : { merchantId: term };
+    withViewTransition(() => flushSync(() => setAuditFilter(next)));
   };
 
   const auditLogs = Array.isArray(auditReportsData)
@@ -143,6 +146,19 @@ export default function CompliancePage() {
     a.download = `audit-report-${new Date().toISOString().split("T")[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    withViewTransition(() =>
+      flushSync(() =>
+        setExportedAt(
+          new Date().toLocaleString("id-ID", {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        ),
+      ),
+    );
+    window.setTimeout(() => setExportedAt(null), 3200);
     notify.success("Laporan audit diekspor");
   };
 
@@ -279,6 +295,47 @@ export default function CompliancePage() {
         </Flex>
       </Card>
 
+      {exportedAt && (
+        <Card style={{ borderRadius: 24, viewTransitionName: "compliance-export" }}>
+          <Flex
+            role="status"
+            aria-live="polite"
+            align="center"
+            gap={12}
+            className="animate-receipt-unfold"
+          >
+            <span
+              className="animate-seal-lock"
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: "50%",
+                background: "var(--ant-color-primary-bg)",
+                display: "grid",
+                placeItems: "center",
+                flex: "none",
+              }}
+            >
+              <CheckCircle2
+                style={{
+                  width: 20,
+                  height: 20,
+                  color: "var(--ant-color-primary-text)",
+                }}
+              />
+            </span>
+            <div>
+              <Typography.Text strong style={{ display: "block" }}>
+                Laporan audit diekspor
+              </Typography.Text>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {exportedAt}
+              </Typography.Text>
+            </div>
+          </Flex>
+        </Card>
+      )}
+
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
       <Card
@@ -286,11 +343,13 @@ export default function CompliancePage() {
         style={{ borderRadius: 24 }}
         styles={{ body: { padding: 0, overflow: "hidden" } }}
       >
+        <div style={{ viewTransitionName: "compliance-audit" }}>
         <Table<ComplianceAuditRow>
           scroll={{ x: "max-content" }}
           columns={columns}
           dataSource={auditLogs}
           rowKey="id"
+          rowClassName={() => "payu-participant-row"}
           pagination={false}
           loading={isLoading}
           locale={{
@@ -311,6 +370,7 @@ export default function CompliancePage() {
             ),
           }}
         />
+        </div>
         <Divider style={{ margin: 0 }} />
         <Flex
           align="center"
@@ -358,6 +418,7 @@ export default function CompliancePage() {
                         </Tag>
                       </Flex>
                       <Progress
+                        className="payu-goal-progress"
                         percent={check.status === "PASS" ? 100 : 0}
                         showInfo={false}
                         size="small"
