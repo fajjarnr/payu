@@ -1,4 +1,4 @@
-import { Link } from "@/lib/navigation";
+import { Link, createLocaleHref } from "@/lib/navigation";
 import { getTranslations } from "next-intl/server";
 import { Button, Flex } from "antd";
 import { LandingNav } from "@/components/landing/LandingNav";
@@ -302,7 +302,7 @@ export default async function LandingPage() {
               style={{ marginTop: 28, animationDelay: "130ms" }}
             >
               <Button
-                href={"/onboarding"}
+                href={createLocaleHref("/onboarding")}
                 type="primary"
                 size="large"
                 style={{ height: 54, padding: "0 26px", borderRadius: 9999, fontSize: 15 }}
@@ -548,7 +548,7 @@ export default async function LandingPage() {
                 </h2>
                 <p style={{ margin: "14px 0 0", maxWidth: "46ch", color: BRAND_MUTED }}>{t("security.desc")}</p>
                 <Button
-                  href="/security"
+                  href={createLocaleHref("/security")}
                   style={{
                     marginTop: 20,
                     height: 44,
@@ -627,7 +627,7 @@ export default async function LandingPage() {
                 <p style={{ margin: "8px 0 0", maxWidth: "44ch", color: LIME_MUTED }}>{t("cta.subtitle")}</p>
               </div>
               <Button
-                href={"/onboarding"}
+                href={createLocaleHref("/onboarding")}
                 size="large"
                 style={{
                   height: 54,

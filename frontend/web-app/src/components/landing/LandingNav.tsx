@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/lib/navigation";
+import { Link, createLocaleHref } from "@/lib/navigation";
 import { useTranslations } from "next-intl";
 import { Menu, X } from "@/components/icons";
 import { Button, Flex } from "antd";
@@ -173,14 +173,14 @@ export function LandingNav({ brand }: LandingNavProps) {
         <Flex align="center" gap={8}>
           <span className="payu-landing-ctas" style={{ gap: 8, alignItems: "center" }}>
             <Button
-              href={"/login"}
+              href={createLocaleHref("/login")}
               type="default"
               style={{ height: 44, padding: "0 18px", borderRadius: 9999, borderColor: HAIRLINE, background: "transparent", fontSize: 13, fontWeight: 600 }}
             >
               {t("nav.login")}
             </Button>
             <Button
-              href={"/onboarding"}
+              href={createLocaleHref("/onboarding")}
               type="primary"
               style={{ height: 44, padding: "0 18px", borderRadius: 9999, fontSize: 13, fontWeight: 600 }}
             >
@@ -257,10 +257,10 @@ export function LandingNav({ brand }: LandingNavProps) {
               {t("nav.support")}
             </Link>
             <Flex gap={10} style={{ marginTop: 8 }}>
-              <Button href={"/login"} type="default" block style={{ flex: 1, borderRadius: 9999 }}>
+              <Button href={createLocaleHref("/login")} type="default" block style={{ flex: 1, borderRadius: 9999 }}>
                 {t("nav.login")}
               </Button>
-              <Button href={"/onboarding"} type="primary" block style={{ flex: 1, borderRadius: 9999 }}>
+              <Button href={createLocaleHref("/onboarding")} type="primary" block style={{ flex: 1, borderRadius: 9999 }}>
                 {t("nav.openAccount")}
               </Button>
             </Flex>
