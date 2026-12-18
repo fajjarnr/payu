@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Simulator seed tables diselaraskan ke DataInitializer (2026-12-18)
+
+- **Docs**: ARCHITECTURE + README BI-FAST/Dukcapil/QRIS/Biller memakai nama, status, dan baris seed exact.
+- **Verifikasi**: `test_simulator_seed_docs_match_initializers`; contract tests hijau. Tanpa mutasi cluster.
+
 ## SERVICE_CATALOG container ports diselaraskan ke Containerfile (2026-12-18)
 
 - **Docs**: statement-service/api-portal-service/product-catalog-service Port 8010/8081/8012 dikoreksi ke 8080 (container).

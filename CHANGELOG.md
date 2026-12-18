@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Simulator seed tables match DataInitializer - 2026-12-18)
+
+- **`docs/architecture/ARCHITECTURE.md` + simulator README**: seed rows diselaraskan ke initializer aktual — BI-FAST nama uppercase `TEST BLOCKED`/`TEST TIMEOUT`; Dukcapil `INVALID NIK TEST` + `3201234567890007 DECEASED PERSON`; QRIS `MCH998 Test Suspended Merchant`; Biller dipecah per provider dengan nama exact `TELKOMSEL/XL/INDOSAT PREPAID` dan `GOPAY/OVO/DANA/LINKAJA USER`.
+- **Kontrak & verifikasi**: `test_simulator_seed_docs_match_initializers` mem-pin token README/ARCH + sumber `DataInitializer.java`; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (SERVICE_CATALOG container ports match Containerfile EXPOSE - 2026-12-18)
 
 - **`docs/architecture/SERVICE_CATALOG.md`**: baris Port `statement-service` (8010), `api-portal-service` (8081), dan `product-catalog-service` (8012) dikoreksi ke `8080 (container)` sesuai `Containerfile` EXPOSE dan konfigurasi default 8080.

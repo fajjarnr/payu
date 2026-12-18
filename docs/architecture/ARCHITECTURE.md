@@ -1869,10 +1869,10 @@ Features:
 
 | Bank Code | Account Number | Name         | Status  |
 | --------- | -------------- | ------------ | ------- |
-| BCA       | 1234567890     | John Doe     | Active  |
-| BRI       | 0987654321     | Jane Doe     | Active  |
-| MANDIRI   | 1111222233     | Test Blocked | Blocked |
-| BNI       | 9999888877     | Test Timeout | Timeout |
+| BCA       | 1234567890     | JOHN DOE     | Active  |
+| BRI       | 0987654321     | JANE DOE     | Active  |
+| MANDIRI   | 1111222233     | TEST BLOCKED | Blocked |
+| BNI       | 9999888877     | TEST TIMEOUT | Timeout |
 
 ### 13.2 Dukcapil Simulator (8080)
 
@@ -1897,7 +1897,8 @@ Features:
 | 3201234567890001 | JOHN DOE     | Valid   | 95%         |
 | 3201234567890002 | JANE DOE     | Valid   | 88%         |
 | 3201234567890003 | BLOCKED USER | Blocked | N/A         |
-| 3299999999999999 | INVALID NIK  | Invalid | N/A         |
+| 3299999999999999 | INVALID NIK TEST | Invalid | N/A         |
+| 3201234567890007 | DECEASED PERSON  | Deceased | N/A         |
 
 ### 13.3 QRIS Simulator (8080)
 

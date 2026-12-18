@@ -33,7 +33,7 @@ This simulator provides a realistic test environment for Indonesian Civil Regist
 | 3201234567890001 | JOHN DOE | Valid | ~85% |
 | 3201234567890002 | JANE DOE | Valid | ~85% |
 | 3201234567890003 | BLOCKED USER | Blocked | N/A |
-| 3299999999999999 | INVALID NIK | Invalid | ~30% |
+| 3299999999999999 | INVALID NIK TEST | Invalid | ~30% |
 | 3201234567890007 | DECEASED PERSON | Deceased | N/A |
 
 ## Running Locally

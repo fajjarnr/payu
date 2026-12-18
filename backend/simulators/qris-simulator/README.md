@@ -36,6 +36,7 @@ This simulator provides a realistic test environment for QRIS payment integratio
 | MCH020 | Toko Elektronik Jaya | Electronics | Active |
 | MCH030 | Apotek Sehat Selalu | Health | Active |
 | MCH999 | Test Blocked Merchant | Other | Blocked |
+| MCH998 | Test Suspended Merchant | Other | Suspended |
 
 ## Running Locally
 

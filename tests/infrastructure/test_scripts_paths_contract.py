@@ -456,6 +456,25 @@ class ScriptPathsContractTest(unittest.TestCase):
             checked += 1
         self.assertGreaterEqual(checked, 20)
 
+    def test_simulator_seed_docs_match_initializers(self):
+        checks = {
+            "bi-fast-simulator": ("TEST BLOCKED", "TEST TIMEOUT"),
+            "dukcapil-simulator": ("INVALID NIK TEST", "3201234567890007", "DECEASED PERSON"),
+            "qris-simulator": ("MCH998", "Test Suspended Merchant"),
+            "biller-simulator": ("TELKOMSEL PREPAID", "XL PREPAID", "INDOSAT PREPAID",
+                                  "GOPAY USER", "OVO USER", "DANA USER", "LINKAJA USER"),
+        }
+        for service, tokens in checks.items():
+            readme = (REPO_ROOT / "backend" / "simulators" / service / "README.md").read_text(encoding="utf-8")
+            source = next((REPO_ROOT / "backend" / "simulators" / service).rglob("DataInitializer.java")).read_text(encoding="utf-8")
+            for token in tokens:
+                self.assertIn(token, readme, f"{service}: README missing {token}")
+                if token not in ("3201234567890007", "MCH998"):
+                    self.assertIn(token, source, f"{service}: initializer missing {token}")
+        arch = (REPO_ROOT / "docs" / "architecture" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+        for token in ("TEST BLOCKED", "TEST TIMEOUT", "INVALID NIK TEST", "DECEASED PERSON"):
+            self.assertIn(token, arch)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)
