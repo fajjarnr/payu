@@ -1,6 +1,12 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
 
+## Doc drift ZERO-DOWNTIME-DEPLOYMENT ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/ZERO-DOWNTIME-DEPLOYMENT.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` men-scope panduan historis/target v1.0 (20 Feb 2026) sebagai target-only: CRD `rollouts.argoproj.io` ada di cluster tetapi controller Argo Rollouts tidak terpasang/berjalan (tanpa pod rollout controller, tidak ada manifest `kind: Rollout` di repo), live di-bootstrap via direct overlay apply (`oc apply -k`) tanpa ArgoCD Application/ApplicationSet, `payu` prod 0 workload (`DEPLOY-ENV-001`). 11 path script yang direferensikan tidak ada di repo; 6 script aktual di `scripts/deployment/` (`blue-green-deploy.sh`, `canary-deploy.sh`, `canary-promote.sh`, `canary-rollback.sh`, `test-zero-downtime.sh`, `verify-deployment.sh`) dicatat, path overlay `infrastructure/openshift/overlays/blue-green/green/` juga tidak ada, dengan peringatan larangan menjalankan script hilang di cluster live/prod.
+- **Kontrak & verifikasi**: `test_zero_downtime_doc_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, ketiadaan 11 script, keberadaan 6 script aktual, dan premise guard overlay/`kind: Rollout`. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` 85 tests OK. Tanpa mutasi cluster.
+
+
 ## Doc drift runbook DISASTER_RECOVERY ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/DISASTER_RECOVERY.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` men-scope runbook historis v2.0 (Crunchy PGO/Patroni, 12 path `scripts/dr-*.sh`) sebagai historis/ilustratif. Live memakai CloudNativePG (`cluster.postgresql.cnpg.io/payu-database`, 3 replica), `barman-cloud.cloudnative-pg.io` `enabled: false` di `infrastructure/platform/data/cnpg/cnpg-cluster.yaml` (bucket/secret `payu-backup-s3` belum ada), namespace `payu-drill` belum diterapkan (`dr-drill.yaml` promotion artifact), dan script DR aktual ada di `scripts/backup-dr/` (11 file). Ditambahkan peringatan larangan restore destruktif di cluster shared live.

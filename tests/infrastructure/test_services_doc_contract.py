@@ -1043,5 +1043,65 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("name: payu-drill", drill)
 
 
+    def test_zero_downtime_doc_live_errata_matches_repo(self):
+        # Live sandbox147 has rollouts.argoproj.io CRD but no Argo Rollouts
+        # controller pods, and the historical v1.0 guide references 11
+        # deployment scripts that do not exist in the repo. The doc must carry
+        # a dated errata block scoping those commands as target-only.
+        path = REPO_ROOT / "docs" / "operations" / "ZERO-DOWNTIME-DEPLOYMENT.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# PayU Digital Banking Platform - Zero-Downtime Deployment Guide"))
+        top = text[:text.index("## Table of Contents")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("historis/target", top)
+        self.assertIn("rollouts.argoproj.io", top)
+        self.assertIn("controller Argo Rollouts tidak terpasang/berjalan", top)
+        self.assertIn("target-only", top)
+        self.assertIn("oc apply -k", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("tidak ada di repo", top)
+        self.assertIn("Jangan jalankan perintah script yang hilang", top)
+
+        missing_scripts = [
+            "scripts/deployment/canary-auto-rollback.sh",
+            "scripts/deployment/emergency-rollback.sh",
+            "scripts/deployment/monitor-canary.sh",
+            "scripts/deployment/monitor-deployment.sh",
+            "scripts/deployment/smoke-test.sh",
+            "scripts/deployment/verify-db-compatibility.sh",
+            "scripts/deployment/verify-db-migrations.sh",
+            "scripts/migration-rollback.sh",
+            "scripts/notify-deployment-status.sh",
+            "scripts/run-contract-tests.sh",
+            "scripts/verify-db-migrations.sh",
+        ]
+        for rel in missing_scripts:
+            self.assertIn(rel, top)
+            self.assertFalse((REPO_ROOT / rel).exists(), rel)
+
+        actual_scripts = [
+            "blue-green-deploy.sh",
+            "canary-deploy.sh",
+            "canary-promote.sh",
+            "canary-rollback.sh",
+            "test-zero-downtime.sh",
+            "verify-deployment.sh",
+        ]
+        deployment_dir = REPO_ROOT / "scripts" / "deployment"
+        for name in actual_scripts:
+            self.assertTrue((deployment_dir / name).is_file(), name)
+            self.assertIn(name, top)
+
+        # Premise guard: the referenced blue-green overlay path is absent and
+        # no kind: Rollout manifest is committed under infrastructure/.
+        self.assertFalse((REPO_ROOT / "infrastructure" / "openshift" / "overlays"
+                          / "blue-green" / "green").exists())
+        rollout_manifests = []
+        for manifest in (REPO_ROOT / "infrastructure").rglob("*.yaml"):
+            if "kind: Rollout" in manifest.read_text(encoding="utf-8", errors="ignore"):
+                rollout_manifests.append(str(manifest))
+        self.assertEqual(rollout_manifests, [])
+
+
 if __name__ == "__main__":
     unittest.main()
