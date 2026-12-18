@@ -626,9 +626,11 @@ class ServicesDocContractTest(unittest.TestCase):
         dev = (REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT_DEV.md").read_text(encoding="utf-8")
         self.assertIn("Errata 2026-12-18 (sandbox147)", dev)
         self.assertIn("tanpa `shared-ingress`/`shared-ingress-cert`", dev)
-        for env in ("SIT", "UAT", "PREPROD"):
+        for env in ("SIT", "UAT", "PREPROD", "PROD"):
             text = (REPO_ROOT / "docs" / "operations" / f"INFRASTRUCTURE_DEPLOYMENT_{env}.md").read_text(encoding="utf-8")
-            section = text[text.index("## As-built 1.18.0"):text.index("## Preflight") if "## Preflight" in text else len(text)]
+            start = text.index("## As-built 1.18.0")
+            nxt = text.find("\n## ", start + 1)
+            section = text[start:nxt if nxt != -1 else len(text)]
             self.assertIn("Errata 2026-12-18 (sandbox147)", section, env)
             self.assertIn("0 deployment", section, env)
             self.assertIn("applications,applicationsets -n openshift-gitops", section, env)

@@ -33,7 +33,9 @@ Production **belum release-ready** bila salah satu berikut belum terbukti:
 
 ## As-built 1.18.0 (2026-08-23) — status lab, bukan release-ready
 
-Namespace `payu` **hidup** dengan profil lab identik
+> **Errata 2026-12-18 (sandbox147)**: klaim "Namespace `payu` hidup ... 31 workload Running" di paragraf bawah adalah snapshot cluster lama 2026-08-23, BUKAN status live. Live sandbox147 (OCP 4.22.25) memiliki namespace `payu` Active dengan **0 deployment**, `oc get applications,applicationsets -n openshift-gitops` kosong, dan backing-store/Vault/GitOps produksi belum di-bootstrap (`DEPLOY-ENV-001`). Perintah contoh berdomain `gateway.apps.fajjjar.my.id` di bawah adalah target domain fajjjar, tidak live di sandbox147 (hanya IngressController `default`, domain cluster `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`).
+
+Namespace `payu` **hidup** (snapshot historis 2026-08-23) dengan profil lab identik
 [SIT §As-built](INFRASTRUCTURE_DEPLOYMENT_SIT.md): secret plain (bukan VSS),
 Infinispan standalone plaintext, Kafka :9092, SSO bersama dev, plain Deployment
 (belum Rollouts), RHACS admission belum Enforce. 31 workload Running — ini
