@@ -15,6 +15,7 @@ export interface DataTableCardProps {
 export default function DataTableCard({ title, extra, children }: DataTableCardProps) {
   return (
     <Card
+      className="animate-amount-settle"
       title={title}
       extra={extra}
       styles={{
