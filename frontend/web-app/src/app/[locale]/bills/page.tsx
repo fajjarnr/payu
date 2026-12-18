@@ -12,12 +12,15 @@ import {
   ChevronRight,
   CheckCircle2,
   Plus,
+  Search,
 } from "@/components/icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CreatePaymentRequest, PaymentResponse } from "@/types";
 import api from "@/lib/api";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
+import { useAnimatedMoney, withViewTransition } from "@/lib/motion";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import PageHeader from "@/components/PageHeader";
@@ -58,6 +61,7 @@ interface Biller {
 
 interface PaymentSuccess {
   billerName: string;
+  billerCode: string;
   billerIcon: BillerIcon;
   billerBg: string;
   billerFg: string;
@@ -78,6 +82,7 @@ export default function BillsPage() {
   const [amount, setAmount] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
   const [successData, setSuccessData] = useState<PaymentSuccess | null>(null);
+  const [billerQuery, setBillerQuery] = useState("");
 
   const billers: Biller[] = [
     {
@@ -171,19 +176,24 @@ export default function BillsPage() {
         }),
         "success",
       );
-      setSuccessData({
-        billerName: selectedBiller?.name ?? "",
-        billerIcon: selectedBiller?.icon ?? Zap,
-        billerBg: selectedBiller?.bg ?? token.colorPrimaryBg,
-        billerFg: selectedBiller?.fg ?? token.colorPrimaryText,
-        customerId,
-        amount,
-        timestamp: new Date(),
-      });
-      setShowSuccess(true);
-      setSelectedBiller(null);
-      setCustomerId("");
-      setAmount("");
+      withViewTransition(() =>
+        flushSync(() => {
+          setSuccessData({
+            billerName: selectedBiller?.name ?? "",
+            billerCode: selectedBiller?.code ?? "",
+            billerIcon: selectedBiller?.icon ?? Zap,
+            billerBg: selectedBiller?.bg ?? token.colorPrimaryBg,
+            billerFg: selectedBiller?.fg ?? token.colorPrimaryText,
+            customerId,
+            amount,
+            timestamp: new Date(),
+          });
+          setShowSuccess(true);
+          setSelectedBiller(null);
+          setCustomerId("");
+          setAmount("");
+        }),
+      );
     },
     onError: (error) => {
       console.error("Pembayaran gagal:", error);
@@ -220,6 +230,15 @@ export default function BillsPage() {
   const billingAverage = recentBills.length
     ? divideCurrency(billingTotal, recentBills.length)
     : asMoney("0");
+  const animatedBillingTotal = useAnimatedMoney(String(billingTotal), {
+    fromZero: true,
+  });
+  const animatedBillingAverage = useAnimatedMoney(String(billingAverage), {
+    fromZero: true,
+  });
+  const filteredBillers = billers.filter((item) =>
+    item.name.toLowerCase().includes(billerQuery.trim().toLowerCase()),
+  );
 
   const historyColumns: TableColumnsType<PaymentResponse> = [
     {
@@ -304,6 +323,7 @@ export default function BillsPage() {
               <Flex
                 align="center"
                 justify="center"
+                className="animate-seal-lock"
                 style={{
                   width: 80,
                   height: 80,
@@ -328,7 +348,15 @@ export default function BillsPage() {
                 {t("successSubtitle")}
               </Typography.Text>
 
-              <Card style={{ width: "100%", maxWidth: 448, marginBottom: 40 }}>
+              <Card
+                className="animate-receipt-unfold"
+                style={{
+                  width: "100%",
+                  maxWidth: 448,
+                  marginBottom: 40,
+                  viewTransitionName: "bill-surface",
+                }}
+              >
                 <Flex align="center" gap={16}>
                   <Flex
                     align="center"
@@ -339,6 +367,7 @@ export default function BillsPage() {
                       borderRadius: 12,
                       background: successData.billerBg,
                       color: successData.billerFg,
+                      viewTransitionName: `bill-biller-${successData.billerCode}`,
                     }}
                   >
                     <SuccessIcon style={{ fontSize: 24 }} />
@@ -396,6 +425,7 @@ export default function BillsPage() {
                     </Typography.Text>
                     <Typography.Title
                       level={3}
+                      className="animate-amount-settle"
                       style={{ margin: 0, fontVariantNumeric: "tabular-nums" }}
                     >
                       {formatCurrency(successData.amount)}
@@ -433,10 +463,14 @@ export default function BillsPage() {
               >
                 <Button
                   type="primary"
-                  onClick={() => {
-                    setShowSuccess(false);
-                    setSuccessData(null);
-                  }}
+                  onClick={() =>
+                    withViewTransition(() =>
+                      flushSync(() => {
+                        setShowSuccess(false);
+                        setSuccessData(null);
+                      }),
+                    )
+                  }
                   style={{ flex: isSm ? 1 : undefined, height: 56 }}
                 >
                   {t("payAgain")}
@@ -463,7 +497,9 @@ export default function BillsPage() {
           <Space orientation="vertical" size={24} style={{ width: "100%" }}>
             <Button
               type="default"
-              onClick={() => setSelectedBiller(null)}
+              onClick={() =>
+                withViewTransition(() => flushSync(() => setSelectedBiller(null)))
+              }
               aria-label={t("back")}
               icon={
                 <ChevronRight
@@ -473,7 +509,7 @@ export default function BillsPage() {
               style={{ width: 48, height: 48 }}
             />
 
-            <Card style={{ position: "relative", overflow: "hidden" }}>
+            <Card style={{ position: "relative", overflow: "hidden", viewTransitionName: "bill-surface" }}>
               <div
                 aria-hidden="true"
                 style={{
@@ -505,6 +541,7 @@ export default function BillsPage() {
                     borderRadius: 24,
                     background: selectedBiller.bg,
                     color: selectedBiller.fg,
+                    viewTransitionName: `bill-biller-${selectedBiller.code}`,
                   }}
                 >
                   <selectedBiller.icon style={{ fontSize: 36 }} />
@@ -670,7 +707,8 @@ export default function BillsPage() {
                 </div>
               </div>
               <Typography.Title level={2} style={{ margin: "12px 0 0", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>
-                {formatCurrency(billingTotal)}
+                <span aria-hidden="true">{formatCurrency(animatedBillingTotal)}</span>
+                <span className="sr-only">{formatCurrency(billingTotal)}</span>
               </Typography.Title>
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 {t("statRecentPaymentsFoot", { count: recentBills.length })}
@@ -706,7 +744,8 @@ export default function BillsPage() {
                 </div>
               </div>
               <Typography.Title level={2} style={{ margin: "12px 0 0", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>
-                {formatCurrency(billingAverage)}
+                <span aria-hidden="true">{formatCurrency(animatedBillingAverage)}</span>
+                <span className="sr-only">{formatCurrency(billingAverage)}</span>
               </Typography.Title>
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 {t("statAverageFoot")}
@@ -772,12 +811,30 @@ export default function BillsPage() {
                   </Typography.Title>
                 }
               >
+                <Input
+                  aria-label={t("searchAria")}
+                  placeholder={t("searchPlaceholder")}
+                  value={billerQuery}
+                  onChange={(event) => setBillerQuery(event.target.value)}
+                  allowClear
+                  prefix={<Search style={{ fontSize: 16, color: token.colorTextSecondary }} />}
+                  style={{ marginBottom: 12 }}
+                />
+                {filteredBillers.length === 0 ? (
+                  <Typography.Text type="secondary" style={{ display: "block", padding: "12px 0" }}>
+                    {t("noBillers")}
+                  </Typography.Text>
+                ) : null}
                 <Row gutter={[12, 12]}>
-                  {billers.map((item) => (
+                  {filteredBillers.map((item) => (
                     <Col key={item.name} xs={12}>
                       <Button
                         type="text"
-                        onClick={() => setSelectedBiller(item)}
+                        onClick={() =>
+                          withViewTransition(() =>
+                            flushSync(() => setSelectedBiller(item)),
+                          )
+                        }
                         style={{
                           height: "auto",
                           width: "100%",
@@ -797,6 +854,7 @@ export default function BillsPage() {
                               borderRadius: 12,
                               background: item.bg,
                               color: item.fg,
+                              viewTransitionName: `bill-biller-${item.code}`,
                             }}
                           >
                             <item.icon style={{ fontSize: 24 }} />

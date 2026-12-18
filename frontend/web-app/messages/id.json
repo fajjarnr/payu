@@ -604,7 +604,10 @@
     "statAverage": "Rata-rata tagihan",
     "statRecentPaymentsFoot": "{count} pembayaran terakhir",
     "statPaymentCountFoot": "dari data pembayaran terbaru",
-    "statAverageFoot": "per pembayaran"
+    "statAverageFoot": "per pembayaran",
+    "searchAria": "Cari penyedia layanan",
+    "searchPlaceholder": "Cari layanan...",
+    "noBillers": "Tidak ada layanan yang cocok."
   },
   "cards": {
     "title": "Kartu",
