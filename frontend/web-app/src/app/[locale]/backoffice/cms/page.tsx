@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
+import { withViewTransition } from "@/lib/motion";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -295,6 +297,10 @@ export default function CMSPage() {
   const t = useTranslations("backoffice");
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<string>("ALL");
+  const [optimisticStatus, setOptimisticStatus] = useState<
+    Record<string, Content["status"]>
+  >({});
+  const [statusFlashId, setStatusFlashId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingContent, setEditingContent] = useState<Content | null>(null);
   const [form, setForm] = useState<ContentFormState>(emptyForm);
@@ -317,7 +323,10 @@ export default function CMSPage() {
     ...(promos ?? []),
     ...(alerts ?? []),
     ...(popups ?? []),
-  ];
+  ].map((item) => ({
+    ...item,
+    status: optimisticStatus[item.id] ?? item.status,
+  }));
   const filteredContent = allContent.filter((content) => {
     const matchesSearch =
       content.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -395,7 +404,31 @@ export default function CMSPage() {
   };
 
   const handleStatusChange = (content: Content, status: ContentStatus) => {
-    statusMutation.mutate({ id: content.id, status });
+    withViewTransition(() =>
+      flushSync(() => {
+        setOptimisticStatus((prev) => ({ ...prev, [content.id]: status }));
+        setStatusFlashId(content.id);
+      }),
+    );
+    window.setTimeout(
+      () =>
+        setStatusFlashId((current) =>
+          current === content.id ? null : current,
+        ),
+      1400,
+    );
+    statusMutation.mutate(
+      { id: content.id, status },
+      {
+        onError: () => {
+          setOptimisticStatus((prev) => {
+            const next = { ...prev };
+            delete next[content.id];
+            return next;
+          });
+        },
+      },
+    );
   };
 
   const handleViewDetail = (content: Content) => {
@@ -496,6 +529,7 @@ export default function CMSPage() {
       render: (_, item) => (
         <Flex align="center" gap={8}>
           <Progress
+            className="payu-goal-progress"
             percent={item.priority * 10}
             showInfo={false}
             size="small"
@@ -638,7 +672,9 @@ export default function CMSPage() {
           <Select
             aria-label="Pilih tab konten"
             value={activeTab}
-            onChange={(value: string) => setActiveTab(value)}
+            onChange={(value: string) =>
+              withViewTransition(() => flushSync(() => setActiveTab(value)))
+            }
             style={{ minWidth: 160 }}
             options={["ALL", "BANNER", "PROMO", "ALERT", "POPUP"].map(
               (tab) => ({ value: tab, label: tab }),
@@ -678,17 +714,22 @@ export default function CMSPage() {
         style={{ borderRadius: 24 }}
         styles={{ body: { padding: 0, overflow: "hidden" } }}
       >
+        <div style={{ viewTransitionName: "cms-list" }}>
         <Table<Content>
           scroll={{ x: "max-content" }}
           columns={columns}
           dataSource={filteredContent}
           rowKey="id"
+          rowClassName={(record) =>
+            statusFlashId === record.id ? "payu-row-settle" : ""
+          }
           pagination={false}
           loading={isLoading}
           locale={{
             emptyText: error ? "Gagal memuat konten" : "Tidak ada konten ditemukan",
           }}
         />
+        </div>
         <Divider style={{ margin: 0 }} />
         <Flex
           align="center"
