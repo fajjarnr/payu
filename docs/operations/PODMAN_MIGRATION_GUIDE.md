@@ -1,5 +1,7 @@
 # PayU Docker to Podman Migration Guide
 
+> **Status live sandbox147 (2026-12-18):** deployment live berjalan di OpenShift sandbox147 (payu-dev 32/32 Ready, payu-sit/uat/preprod 33/33 Ready, `payu` prod 0/0 blocked `DEPLOY-ENV-001`). Podman hanya untuk **local development** dan BUKAN target validasi deployment. Compose file lokal ada di `infrastructure/local/podman/podman-compose.yml`; script Podman di `scripts/podman/`; quadlet di `infrastructure/local/quadlet/`.
+
 ## Overview
 
 This guide documents the migration from Docker to Podman for the PayU Digital Banking Platform. Podman provides a daemonless, rootless container runtime that is more secure and aligned with Red Hat OpenShift standards.
@@ -10,7 +12,7 @@ This guide documents the migration from Docker to Podman for the PayU Digital Ba
 |-----------|--------|-------|
 | Container Images | ✅ Complete | All services use UBI9-based Containerfiles |
 | Build Scripts | ✅ Complete | Updated to support Containerfile/Dockerfile |
-| Compose Files | ✅ Complete | podman-compose.yml created |
+| Compose Files | ✅ Complete | `infrastructure/local/podman/podman-compose.yml` dibuat |
 | Quadlet Files | ✅ Complete | Systemd integration files created |
 | Documentation | ✅ Complete | Migration guide and READMEs updated |
 | CI/CD Pipeline | ✅ Complete | Tekton pipelines configured (5 tasks: maven, buildah, deploy, trivy, pytest) |
@@ -50,10 +52,10 @@ sudo ln -s /usr/bin/podman /usr/bin/docker-compose
 cp .env.example .env
 
 # Source Podman aliases
-source scripts/podman-aliases.sh
+source scripts/podman/podman-aliases.sh
 
 # Optional: Add to your shell profile
-echo 'source /home/ubuntu/payu/scripts/podman-aliases.sh' >> ~/.bashrc
+echo 'source /home/ubuntu/payu/scripts/podman/podman-aliases.sh' >> ~/.bashrc
 ```
 
 ### 4. Start Services
@@ -144,7 +146,7 @@ Podman works natively with systemd through quadlet:
 podman generate systemd --new --name payu-gateway-service > ~/.config/systemd/user/payu-gateway.service
 
 # Or use quadlet files (recommended)
-cp infrastructure/quadlet/*.container ~/.config/containers/systemd/
+cp infrastructure/local/quadlet/*.container ~/.config/containers/systemd/
 systemctl --user daemon-reload
 systemctl --user start payu-gateway-service
 ```
@@ -155,26 +157,26 @@ systemctl --user start payu-gateway-service
 
 ```bash
 # Using the build script
-./scripts/build-service-podman.sh account-service
+./scripts/podman/build-service-podman.sh account-service
 
 # With custom tag
-./scripts/build-service-podman.sh account-service -t v1.2.3
+./scripts/podman/build-service-podman.sh account-service -t v1.2.3
 
 # Build and push
-./scripts/build-service-podman.sh account-service -p -r registry.payu.internal
+./scripts/podman/build-service-podman.sh account-service -p -r registry.payu.internal
 ```
 
 ### Build All Services
 
 ```bash
 # Build all services
-./scripts/build-all-podman.sh
+./scripts/podman/build-all-podman.sh
 
 # With parallel jobs
-./scripts/build-all-podman.sh -j 8
+./scripts/podman/build-all-podman.sh -j 8
 
 # With custom registry
-./scripts/build-all-podman.sh -r registry.payu.internal -t v1.0.0
+./scripts/podman/build-all-podman.sh -r registry.payu.internal -t v1.0.0
 ```
 
 ### Manual Build

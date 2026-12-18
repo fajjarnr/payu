@@ -1187,5 +1187,39 @@ class ServicesDocContractTest(unittest.TestCase):
         )
 
 
+    def test_podman_migration_guide_paths_match_repo_and_live_scope(self):
+        path = REPO_ROOT / "docs" / "operations" / "PODMAN_MIGRATION_GUIDE.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# PayU Docker to Podman Migration Guide"))
+        top = text[:text.index("## Overview")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("OpenShift sandbox147", top)
+        self.assertIn("local development", top)
+        self.assertIn("BUKAN target validasi deployment", top)
+        self.assertIn("infrastructure/local/podman/podman-compose.yml", top)
+        self.assertIn("scripts/podman/", top)
+        self.assertIn("infrastructure/local/quadlet/", top)
+        # Commands point at paths that exist in the repo.
+        for rel in (
+            "scripts/podman/podman-aliases.sh",
+            "scripts/podman/build-service-podman.sh",
+            "scripts/podman/build-all-podman.sh",
+            "infrastructure/local/podman/podman-compose.yml",
+        ):
+            self.assertIn(rel, text)
+            self.assertTrue((REPO_ROOT / rel).is_file(), rel)
+        quadlets = list((REPO_ROOT / "infrastructure" / "local" / "quadlet").glob("*.container"))
+        self.assertTrue(quadlets)
+        self.assertIn("infrastructure/local/quadlet/*.container", text)
+        # Old missing top-level paths must not appear as active commands.
+        for stale in (
+            "scripts/podman-aliases.sh",
+            "scripts/build-service-podman.sh",
+            "scripts/build-all-podman.sh",
+            "infrastructure/quadlet/",
+        ):
+            self.assertNotIn(stale, text)
+
+
 if __name__ == "__main__":
     unittest.main()

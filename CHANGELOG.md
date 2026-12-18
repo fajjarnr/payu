@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Podman migration guide path drift — 2026-12-18)
+
+- **`docs/operations/PODMAN_MIGRATION_GUIDE.md` disinkronkan ke repo dan live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top mencatat deployment live di OpenShift sandbox147 (payu-dev 32/32, sit/uat/preprod 33/33, `payu` prod 0/0 blocked `DEPLOY-ENV-001`) dan Podman hanya untuk local development (bukan target validasi deployment). Path fiktif dikoreksi ke file aktual: `scripts/podman/{podman-aliases,build-service-podman,build-all-podman}.sh`, `infrastructure/local/quadlet/*.container`, dan `infrastructure/local/podman/podman-compose.yml`. Pin kontrak `test_podman_migration_guide_paths_match_repo_and_live_scope` ditambahkan.
 ### Fixed (Dev seed runbook live drift + secret literal — 2026-12-18)
 
 - **`docs/operations/runbooks/dev-seed.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top men-scope klaim cluster lama `payu-drrpz`, domain `fajjjar.my.id`, dan bukti live 2026-10-20/2026-10-22 sebagai snapshot historis (bukan status live). Host live `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (OIDC discovery 200) + `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` dicatat; `EXT_HOST` dan contoh issuer diperbarui; komentar password admin literal dihapus (tetap baca Secret `payu-keycloak-admin`). Pin kontrak `test_dev_seed_runbook_live_status_and_no_secret_literals` ditambahkan.

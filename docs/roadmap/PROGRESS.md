@@ -3408,3 +3408,8 @@ Closed 3 high-priority tickets in a single session:
 - **Promotion blocker**: `payu` production belum dibootstrap dan MOP prod hard gates (CAB/CISO, Argo Rollouts canary, RHACS/Vault/prod secrets) belum terpenuhi; repo tidak punya suite/config Cypress (gate E2E repo = Playwright). Status tetap `[BLOCKED: DEPLOY-ENV-001]` untuk promosi produksi.
 - **Update 10:40 UTC (OCP 4.22.25 + Keycloak sync)**: upgrade chain otomatis selesai sampai 4.22.25 (`Available=True Progressing=False`; master 3/3 + worker 5/5 Updated=True; 8 node Ready). Setelah node roll me-restart auth-service/Keycloak, login gagal `invalid_client_credentials` karena secret `payu-keycloak-client-secrets` (ExternalSecret Vault refresh 07:28) berbeda dari client secret di DB Keycloak; disinkronkan via `kcadm update clients` untuk `payu-web-app` dan `payu-backend`. Full Playwright gate di OCP 4.22.25: **464/464 passed (13.5m), exit 0**; web-app 1.18.163 restarts=0; CNPG 3/3 healthy (primary payu-database-2); health 200. Lesson L-813.
 
+
+## 2026-12-18 — Podman migration guide live scope + path drift
+
+- `docs/operations/PODMAN_MIGRATION_GUIDE.md`: blok `Status live sandbox147 (2026-12-18)` men-scope Podman sebagai local dev saja (live deployment OpenShift sandbox147); path script/quadlet/compose dikoreksi ke `scripts/podman/`, `infrastructure/local/quadlet/`, `infrastructure/local/podman/podman-compose.yml`.
+- Kontrak statis `test_podman_migration_guide_paths_match_repo_and_live_scope` mem-pin klaim top + keberadaan path aktual.
