@@ -51,6 +51,42 @@ class NonProdEnvironmentContractTest(unittest.TestCase):
                 for old in OLD_DOMAINS:
                     self.assertNotIn(old, text, f"{rel} still contains {old}")
 
+    def test_nonprod_root_overlays_delete_hpa_and_pdb(self):
+        import re
+
+        expected = {
+            "sit": {"partner-service-hpa": True, "partner-service-pdb": True},
+            "uat": {"partner-service-hpa": True, "partner-service-pdb": True},
+            "preprod": {"partner-service-hpa": False, "partner-service-pdb": False},
+        }
+        for env, env_dir in ENVS.items():
+            doc = _load(f"infrastructure/workloads/overlays/{env_dir}/kustomization.yaml")
+            delete_targets = {}
+            for patch in doc.get("patches", []):
+                target = patch.get("target") or {}
+                body = patch.get("patch") or ""
+                if "$patch: delete" in body and target.get("kind") in (
+                    "HorizontalPodAutoscaler",
+                    "PodDisruptionBudget",
+                ):
+                    delete_targets[target["kind"]] = target.get("name", "")
+            for kind, (other_sample, partner_sample) in {
+                "HorizontalPodAutoscaler": ("account-service-hpa", "partner-service-hpa"),
+                "PodDisruptionBudget": ("account-service-pdb", "partner-service-pdb"),
+            }.items():
+                self.assertIn(kind, delete_targets, env)
+                regex = delete_targets[kind]
+                self.assertTrue(re.fullmatch(regex, other_sample) is not None, (env, kind, regex))
+                matched = re.fullmatch(regex, partner_sample) is not None
+                self.assertEqual(matched, expected[env][partner_sample], (env, kind, regex))
+        preprod_text = (REPO_ROOT / "infrastructure/workloads/overlays/payu-preprod/kustomization.yaml").read_text(encoding="utf-8")
+        self.assertIn("PARTNER-PROD-007: HPA min 3 max 10, PDB minAvailable 2 for preprod", preprod_text)
+        self.assertIn("name: partner-service-hpa", preprod_text)
+        self.assertIn("minReplicas: 3", preprod_text)
+        self.assertIn("maxReplicas: 10", preprod_text)
+        self.assertIn("name: partner-service-pdb", preprod_text)
+        self.assertIn("minAvailable: 2", preprod_text)
+
     def test_fresh_bootstrap_keeps_barman_plugin_disabled(self):
         for env in ("sit", "uat", "preprod"):
             text = (REPO_ROOT / f"infrastructure/platform/data/overlays/{env}/kustomization.yaml").read_text(encoding="utf-8")

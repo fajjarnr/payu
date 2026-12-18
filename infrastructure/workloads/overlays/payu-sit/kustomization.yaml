@@ -1021,3 +1021,28 @@ patches:
       value:
         name: NOTIFICATION_SMS_API_KEY
         value: ""
+# Non-prod single-replica lab profile: delete HPA/PDB objects (mirrors dev).
+# Without this, JVM startup CPU bursts trigger scale-up to 3 pods repeatedly,
+# and minAvailable=1 PDBs block MCO node drains.
+- target:
+    group: autoscaling
+    version: v2
+    kind: HorizontalPodAutoscaler
+    name: .*-hpa
+  patch: |-
+    $patch: delete
+    apiVersion: autoscaling/v2
+    kind: HorizontalPodAutoscaler
+    metadata:
+      name: hpa-delete
+- target:
+    group: policy
+    version: v1
+    kind: PodDisruptionBudget
+    name: .*-pdb
+  patch: |-
+    $patch: delete
+    apiVersion: policy/v1
+    kind: PodDisruptionBudget
+    metadata:
+      name: pdb-delete

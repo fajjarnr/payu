@@ -1045,3 +1045,28 @@ patches:
     - op: replace
       path: /metadata/annotations/payu.fajjjar.my.id~1linked-quota
       value: "payu-preprod-quota"
+# Non-prod single-replica lab profile: delete HPA/PDB objects (mirrors dev)
+# EXCEPT partner-service-hpa/pdb, which PARTNER-PROD-007 pins to HPA 3-10 +
+# PDB minAvailable 2 in preprod.
+- target:
+    group: autoscaling
+    version: v2
+    kind: HorizontalPodAutoscaler
+    name: "^(account-service|analytics-service|api-portal-service|auth-service|backoffice-service|bi-fast-simulator|biller-simulator|billing-service|cms-service|compliance-service|dispute-service|dukcapil-simulator|fx-service|gateway-service|integration-service|investment-service|kyc-service|lending-service|loan-origination-process|notification-service|product-catalog-service|promotion-service|qris-simulator|statement-service|support-service|transaction-service|va-simulator|wallet-service|web-app)-hpa$"
+  patch: |-
+    $patch: delete
+    apiVersion: autoscaling/v2
+    kind: HorizontalPodAutoscaler
+    metadata:
+      name: hpa-delete
+- target:
+    group: policy
+    version: v1
+    kind: PodDisruptionBudget
+    name: "^(account-service|analytics-service|api-portal-service|auth-service|backoffice-service|billing-service|cms-service|compliance-service|dispute-service|fx-service|gateway-service|integration-service|investment-service|kyc-service|lending-service|notification-service|product-catalog-service|promotion-service|statement-service|support-service|transaction-service|wallet-service|web-app)-pdb$"
+  patch: |-
+    $patch: delete
+    apiVersion: policy/v1
+    kind: PodDisruptionBudget
+    metadata:
+      name: pdb-delete
