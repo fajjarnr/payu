@@ -16,11 +16,19 @@ data:
       signal_state: RUN
       signal_address: 0.0.0.0
       port: 8081
+      # Single-cluster safe: app-level pod disruption only, pinned to payu-preprod.
       chaos_scenarios:
         - pod_disruption_scenarios:
-            - scenarios/openshift/etcd.yml
-            - scenarios/openshift/openshift-apiserver.yml
-            - scenarios/openshift/openshift-kube-apiserver.yml
+            - /tmp/kraken-config/pod-scenarios.yml
+  pod-scenarios.yml: |
+    - id: kill-pods
+      config:
+        namespace_pattern: ^payu-preprod$
+        label_selector: app.kubernetes.io/name=account-service
+        name_pattern: ^account-service-.*$
+        kill: 1
+        krkn_pod_recovery_time: 120
+        exclude_label: ""
 
     cerberus:
       cerberus_enabled: true
@@ -35,5 +43,5 @@ data:
     health_checks:
       interval: 5
       config:
-        - url: https://console-openshift-console.apps.payu.ocp.fajjjar.my.id
+        - url: https://console-openshift-console.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
           exit_on_failure: true

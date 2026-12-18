@@ -35,6 +35,25 @@ spec:
         #!/bin/sh
         set -eu
 
+        case "$(params.NAMESPACE)" in
+          payu-sit|payu-uat|payu-preprod) ;;
+          *)
+            echo "[✗] Refusing Litmus chaos outside non-prod allowlist: $(params.NAMESPACE)"
+            exit 1
+            ;;
+        esac
+
+        rendered="$(oc kustomize "$(workspaces.source.path)/$(params.KUSTOMIZE_DIR)")"
+        if printf '%s\n' "$rendered" | grep -Eq "^[[:space:]]*(namespace|appns):[[:space:]]*['\"]?payu(-cid)?['\"]?[[:space:]]*$"; then
+          echo "[✗] Refusing rendered Litmus resources targeting production (payu)"
+          exit 1
+        fi
+        printf '%s\n' "$rendered" | grep -q 'kind: ChaosEngine' || {
+          echo "[✗] Rendered overlay contains no ChaosEngine"
+          exit 1
+        }
+        printf '%s\n' "$rendered" | grep -E '^[[:space:]]*(name|namespace|appns):' | head -20
+
         oc apply -k "$(workspaces.source.path)/$(params.KUSTOMIZE_DIR)"
 
         deadline=$(( $(date +%s) + $(params.TIMEOUT_SECONDS) ))

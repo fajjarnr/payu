@@ -15,8 +15,8 @@ data:
       port: 8080
       kubeconfig_path: /tmp/kubeconfig
       watch_url_routes:
-        - https://console-openshift-console.apps.payu.ocp.fajjjar.my.id
-        - https://oauth-openshift.apps.payu.ocp.fajjjar.my.id
+        - https://console-openshift-console.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
+        - https://oauth-openshift.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
       watch_namespaces:
         - payu-preprod
         - openshift-etcd

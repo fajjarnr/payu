@@ -47,6 +47,34 @@ spec:
         #!/bin/sh
         set -eu
 
+        case "$(params.NAMESPACE)" in
+          payu-preprod) ;;
+          *)
+            echo "[✗] Refusing Krkn chaos outside payu-preprod: $(params.NAMESPACE)"
+            exit 1
+            ;;
+        esac
+
+        rendered="$(oc kustomize "$(workspaces.source.path)/$(params.KUSTOMIZE_DIR)")"
+        printf '%s\n' "$rendered" | grep -qF 'namespace_pattern: ^payu-preprod$' || {
+          echo "[✗] Krkn scenario must pin namespace_pattern ^payu-preprod$"
+          exit 1
+        }
+        printf '%s\n' "$rendered" | grep -q 'label_selector:' || {
+          echo "[✗] Krkn scenario must pin an explicit label_selector"
+          exit 1
+        }
+        if printf '%s\n' "$rendered" | grep -Eq "(scenarios/openshift/(etcd|openshift-apiserver|openshift-kube-apiserver)\.yml|(node_scenarios|zone_outages_scenarios|time_scenarios|cluster_shut_down_scenarios|pvc_scenarios|storage_throttle_scenarios|network_chaos_scenarios|service_disruption_scenarios|http_load_scenarios|vmi_outage):)"; then
+          echo "[✗] Forbidden cluster/node/control-plane Krkn scenario detected"
+          exit 1
+        fi
+        if printf '%s\n' "$rendered" | grep -Eq "^[[:space:]]*(namespace_pattern|namespace):[[:space:]]*['\"]?(payu|openshift-|kube-)"; then
+          echo "[✗] Krkn target namespace must not match payu/openshift-*/kube-*"
+          exit 1
+        fi
+        echo "[*] Kraken target namespace: $(params.NAMESPACE)"
+        printf '%s\n' "$rendered" | grep -E '(namespace_pattern|label_selector|name_pattern|kill):' || true
+
         oc apply -k "$(workspaces.source.path)/$(params.KUSTOMIZE_DIR)"
         oc wait --for=condition=available deployment/cerberus -n "$(params.NAMESPACE)" --timeout=5m
         oc wait --for=condition=complete job/$(params.JOB_NAME) -n "$(params.NAMESPACE)" --timeout="$(params.TIMEOUT)"

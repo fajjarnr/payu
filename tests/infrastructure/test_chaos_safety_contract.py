@@ -56,6 +56,86 @@ class ChaosSafetyContractTest(unittest.TestCase):
         self.assertNotIn("for NS in payu-sit payu-uat payu-preprod payu;", script)
         self.assertNotIn("for NS in payu-preprod payu;", script)
 
+    def test_no_forbidden_krkn_scenarios_or_stale_hosts_in_chaos(self):
+        forbidden = (
+            "scenarios/openshift/etcd.yml",
+            "scenarios/openshift/openshift-apiserver.yml",
+            "scenarios/openshift/openshift-kube-apiserver.yml",
+            "node_scenarios:",
+            "zone_outages_scenarios:",
+            "time_scenarios:",
+            "cluster_shut_down_scenarios:",
+            "pvc_scenarios:",
+            "storage_throttle_scenarios:",
+            "network_chaos_scenarios:",
+            "service_disruption_scenarios:",
+            "http_load_scenarios:",
+            "vmi_outage:",
+            "apps.payu.ocp.fajjjar.my.id",
+            "gateway-preprod.apps.fajjjar.my.id",
+            "app-preprod.apps.fajjjar.my.id",
+        )
+        roots = [
+            CHAOS_ROOT,
+            SECURITY_CHAOS,
+            REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "tasks",
+            REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "catalog",
+        ]
+        offenders = []
+        for path in _yaml_files(*roots):
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            for token in forbidden:
+                if token in text:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}: {token}")
+        self.assertEqual(offenders, [], "\n".join(offenders))
+
+    def test_preprod_kraken_scenario_is_pinned_to_nonprod_app_pods(self):
+        for rel in (
+            "infrastructure/platform/security/chaos/kraken/kraken-config.yaml",
+            "infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("/tmp/kraken-config/pod-scenarios.yml", text, rel)
+            self.assertIn("namespace_pattern: ^payu-preprod$", text, rel)
+            self.assertIn("label_selector: app.kubernetes.io/name=account-service", text, rel)
+            self.assertIn("kill: 1", text, rel)
+        for rel in (
+            "infrastructure/platform/security/chaos/kraken/runtime.yaml",
+            "infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn('args: ["--config", "/tmp/kraken-config/config.yaml"]', text, rel)
+            self.assertIn("mountPath: /tmp/kraken-config", text, rel)
+        console_url = "https://console-openshift-console.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
+        for rel in (
+            "infrastructure/platform/security/chaos/kraken/kraken-config.yaml",
+            "infrastructure/platform/security/chaos/kraken/cerberus-config.yaml",
+            "infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml",
+        ):
+            self.assertIn(console_url, (REPO_ROOT / rel).read_text(encoding="utf-8"), rel)
+
+    def test_chaos_gate_tasks_assert_scope_before_apply(self):
+        for rel in (
+            "infrastructure/platform/cicd/tekton/tasks/litmus-gate-task.yaml",
+            "infrastructure/platform/cicd/tekton/catalog/litmus-gate-task.yaml",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("payu-sit|payu-uat|payu-preprod)", text, rel)
+            self.assertIn("Refusing Litmus chaos outside non-prod allowlist", text, rel)
+            self.assertIn("Refusing rendered Litmus resources targeting production", text, rel)
+            self.assertIn("oc kustomize", text, rel)
+        for rel in (
+            "infrastructure/platform/cicd/tekton/tasks/kraken-gate-task.yaml",
+            "infrastructure/platform/cicd/tekton/catalog/kraken-gate-task.yaml",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("payu-preprod) ;;", text, rel)
+            self.assertIn("Refusing Krkn chaos outside payu-preprod", text, rel)
+            self.assertIn("must pin namespace_pattern ^payu-preprod$", text, rel)
+            self.assertIn("must pin an explicit label_selector", text, rel)
+            self.assertIn("Forbidden cluster/node/control-plane Krkn scenario", text, rel)
+            self.assertIn("must not match payu/openshift-*/kube-*", text, rel)
+
 
 if __name__ == "__main__":
     unittest.main()
