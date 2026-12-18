@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "@/components/icons";
 import {
+  Alert,
   Avatar,
   Button,
   Card,
@@ -122,13 +123,17 @@ export default function PartnersPage() {
     type: string;
     phone: string;
   }) => {
-    await registerPartner.mutateAsync(values);
-    withViewTransition(() =>
-      flushSync(() => {
-        setIsModalOpen(false);
-        form.resetFields();
-      }),
-    );
+    try {
+      await registerPartner.mutateAsync(values);
+      withViewTransition(() =>
+        flushSync(() => {
+          setIsModalOpen(false);
+          form.resetFields();
+        }),
+      );
+    } catch {
+      // Inline alert shows the failure; keep the modal open for retry.
+    }
   };
 
   const columns: TableColumnsType<PartnerRow> = [
@@ -205,7 +210,10 @@ export default function PartnersPage() {
           <Button
             type="primary"
             icon={<Plus style={{ fontSize: 16 }} />}
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => {
+              if (registerPartner.isError) registerPartner.reset();
+              setIsModalOpen(true);
+            }}
           >
             Mitra baru
           </Button>
@@ -296,6 +304,7 @@ export default function PartnersPage() {
         title="Daftarkan mitra baru"
         open={isModalOpen}
         onCancel={() => {
+          registerPartner.reset();
           setIsModalOpen(false);
           form.resetFields();
         }}
@@ -304,6 +313,14 @@ export default function PartnersPage() {
         okText="Daftar"
         cancelText="Batal"
       >
+        {registerPartner.isError && (
+          <Alert
+            type="error"
+            showIcon
+            title="Gagal mendaftarkan mitra. Coba lagi."
+            style={{ marginBottom: 16 }}
+          />
+        )}
         <Form form={form} layout="vertical" onFinish={handleRegister}>
           <Form.Item
             name="name"
@@ -340,6 +357,7 @@ export default function PartnersPage() {
             />
           </Form.Item>
           <Form.Item
+            name="phone"
             label="Telepon"
             rules={[{ required: true, message: "Telepon wajib diisi" }]}
           >

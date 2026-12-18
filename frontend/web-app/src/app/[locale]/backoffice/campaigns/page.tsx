@@ -83,13 +83,17 @@ export default function CampaignsPage() {
   };
 
   const handleCreate = async (values: CreatePromotionRequest) => {
-    await createPromotion.mutateAsync(values);
-    withViewTransition(() =>
-      flushSync(() => {
-        setIsModalOpen(false);
-        form.resetFields();
-      }),
-    );
+    try {
+      await createPromotion.mutateAsync(values);
+      withViewTransition(() =>
+        flushSync(() => {
+          setIsModalOpen(false);
+          form.resetFields();
+        }),
+      );
+    } catch {
+      // Inline alert shows the failure; keep the modal open for retry.
+    }
   };
 
   const columns: TableColumnsType<Promotion> = [
@@ -210,7 +214,10 @@ export default function CampaignsPage() {
           <Button
             type="primary"
             icon={<Plus style={{ fontSize: 16 }} />}
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => {
+              if (createPromotion.isError) createPromotion.reset();
+              setIsModalOpen(true);
+            }}
           >
             Kampanye baru
           </Button>
@@ -361,6 +368,7 @@ export default function CampaignsPage() {
         title="Kampanye baru"
         open={isModalOpen}
         onCancel={() => {
+          createPromotion.reset();
           setIsModalOpen(false);
           form.resetFields();
         }}
@@ -369,6 +377,14 @@ export default function CampaignsPage() {
         okText="Buat"
         cancelText="Batal"
       >
+        {createPromotion.isError && (
+          <Alert
+            type="error"
+            showIcon
+            title="Gagal membuat kampanye. Coba lagi."
+            style={{ marginBottom: 16 }}
+          />
+        )}
         <Form
           form={form}
           layout="vertical"
