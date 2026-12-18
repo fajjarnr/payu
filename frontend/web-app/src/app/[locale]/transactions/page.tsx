@@ -24,6 +24,7 @@ import {
   Download,
   Search,
   Copy,
+  Eye,
 } from '@/components/icons';
 import { Button, Card, Col, Divider, Dropdown, Input, Modal, Row, Segmented, Skeleton, Space, Table, Tag, Typography, theme } from 'antd';
 import type { TableColumnsType } from 'antd';
@@ -563,23 +564,30 @@ export default function TransactionsPage() {
                               {isCreditType(transaction.type) ? '+' : '-'}{formatAmount(transaction.amount, transaction.currency)}
                             </Typography.Text>
                           </Row>
-                          {canCancel(transaction.status) && (
-                            <>
-                              <Divider style={{ margin: 0 }} />
+                          <Divider style={{ margin: 0 }} />
+                          <Space size={8} style={{ width: '100%' }}>
+                            <Button
+                              type="text"
+                              size="small"
+                              icon={<Eye style={{ width: 16, height: 16 }} aria-hidden="true" />}
+                              onClick={() => openDetail(transaction)}
+                              style={{ flex: 1 }}
+                            >
+                              {t('details')}
+                            </Button>
+                            {canCancel(transaction.status) && (
                               <Button
                                 type="text"
                                 danger
                                 size="small"
-                                style={{ width: '100%' }}
+                                icon={<X style={{ width: 16, height: 16 }} aria-hidden="true" />}
                                 onClick={() => handleCancelClick(transaction)}
+                                style={{ flex: 1 }}
                               >
-                                <Space size={8}>
-                                  <X style={{ width: 16, height: 16 }} />
-                                  {t('cancelTransaction')}
-                                </Space>
+                                {t('cancelTransaction')}
                               </Button>
-                            </>
-                          )}
+                            )}
+                          </Space>
                         </Space>
                       </div>
                     );
@@ -749,6 +757,14 @@ export default function TransactionsPage() {
                   <Typography.Text type="secondary">{t('date')}</Typography.Text>
                   <Typography.Text type="secondary">{formatDate(detailTransaction.createdAt)}</Typography.Text>
                 </Row>
+                {detailTransaction.failureReason && (
+                  <Row justify="space-between" align="middle">
+                    <Typography.Text type="secondary">{t('failureReason')}</Typography.Text>
+                    <Typography.Text type="danger" style={{ maxWidth: 280, textAlign: 'right' }}>
+                      {detailTransaction.failureReason}
+                    </Typography.Text>
+                  </Row>
+                )}
               </Space>
             </Card>
             <Button type="primary" block onClick={closeDetail}>
