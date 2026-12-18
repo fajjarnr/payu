@@ -14,7 +14,7 @@ import jakarta.ws.rs.core.Response;
  * Endpoints:
  *   POST /api/v1/biller/inquiry    — Check customer & outstanding bill
  *   POST /api/v1/biller/pay        — Process a bill payment
- *   GET  /api/v1/biller/status/{ref} — Check payment status
+ *   GET  /api/v1/biller/status/{referenceNumber} — Check payment status
  *   GET  /api/v1/biller/health      — Health check
  */
 @Path("/api/v1/biller")

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Simulator resource Javadoc endpoint lists (2026-12-18)
+
+- **Javadoc**: Biller status `{referenceNumber}`; QRIS/Dukcapil tambah `/health`.
+- **Verifikasi**: contract Javadoc vs `@Path` premise; hijau. Tanpa mutasi cluster.
+
 ## BI-FAST README/Javadoc endpoint paths (2026-12-18)
 
 - **Docs**: status path `{referenceNumber}`, tambah `pacs002` + health di README/Javadoc `BiFastResource`.

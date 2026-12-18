@@ -208,6 +208,7 @@ class ScriptPathsContractTest(unittest.TestCase):
                 resource = list(base.rglob("BiFastResource.java"))[0].read_text(encoding="utf-8")
                 self.assertIn('@Path("/status/{referenceNumber}")', resource)
                 self.assertIn('@Path("/pacs002/{referenceNumber}")', resource)
+                self.assertIn("/api/v1/status/{referenceNumber}", resource)
             if name == "va-simulator":
                 for token in ("/api/v1/va/inquiry", "/api/v1/va/pay", "/api/v1/va/register",
                               "/api/v1/va/{vaNumber}", "/api/v1/health",
@@ -343,11 +344,19 @@ class ScriptPathsContractTest(unittest.TestCase):
             "biller-simulator": "BillerResource.java",
             "va-simulator": "VaSimulatorResource.java",
         }
+        health_paths = {
+            "bi-fast-simulator": "/api/v1/health",
+            "dukcapil-simulator": "/api/v1/health",
+            "qris-simulator": "/api/v1/health",
+            "biller-simulator": "/api/v1/biller/health",
+            "va-simulator": "/api/v1/health",
+        }
         for service, filename in sources.items():
             src = list((REPO_ROOT / "backend" / "simulators" / service).rglob(filename))
             self.assertEqual(1, len(src), service)
             text = src[0].read_text(encoding="utf-8")
             self.assertIn('@Path("/health")', text, service)
+            self.assertIn(health_paths[service], text[:text.index("@Path(")], service)
 
     def test_features_simulator_endpoints_match_resources(self):
         features = (REPO_ROOT / "docs" / "product" / "FEATURES.md").read_text(encoding="utf-8")

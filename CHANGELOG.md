@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Simulator resource Javadoc endpoint lists - 2026-12-18)
+
+- **`BillerResource` / `QrisResource` / `DukcapilResource` Javadoc**: path biller status `{ref}` -> `{referenceNumber}`; tambah `/health` pada daftar endpoint Javadoc QRIS dan Dukcapil.
+- **Kontrak & verifikasi**: `test_architecture_simulator_endpoints_match_resources` kini mem-pin kesehatan di Javadoc tiap resource (biller `/api/v1/biller/health`); contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (BI-FAST simulator README/Javadoc endpoint paths - 2026-12-18)
 
 - **`backend/simulators/bi-fast-simulator/README.md` + `BiFastResource.java` Javadoc**: path status dikoreksi `{ref}` -> `{referenceNumber}` dan ditambahkan `GET /api/v1/pacs002/{referenceNumber}` + health, sesuai annotation resource.

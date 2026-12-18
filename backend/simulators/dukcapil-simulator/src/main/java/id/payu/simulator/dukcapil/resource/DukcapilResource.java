@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.Response;
  * - POST /api/v1/verify        - NIK verification with data comparison
  * - POST /api/v1/match-photo   - Face matching (KTP vs Selfie)
  * - GET  /api/v1/nik/{nik}     - Get citizen data by NIK
+ * - GET  /api/v1/health        - Health check
  */
 @Path("/api/v1")
 @Produces(MediaType.APPLICATION_JSON)

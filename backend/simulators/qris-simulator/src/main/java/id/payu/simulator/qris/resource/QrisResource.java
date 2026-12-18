@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.Response;
  * - POST /api/v1/generate       - Generate QRIS code
  * - POST /api/v1/pay            - Simulate payment
  * - GET  /api/v1/status/{qrId}  - Get payment status
+ * - GET  /api/v1/health         - Health check
  */
 @Path("/api/v1")
 @Produces(MediaType.APPLICATION_JSON)
