@@ -45,7 +45,6 @@ import {
   Empty,
   Flex,
   Input,
-  List,
   Modal,
   Progress,
   Row,
@@ -1056,38 +1055,40 @@ export default function PocketsPage() {
                         />
                       ))}
                     </Space>
-                  ) : (
-                    <List
-                      style={{ flex: 1 }}
-                      dataSource={transactions ?? []}
-                      locale={{
-                        emptyText: (
-                          <Flex
-                            vertical
-                            align="center"
-                            justify="center"
-                            style={{
-                              padding: "32px 24px",
-                              textAlign: "center",
-                            }}
-                          >
-                            <History style={{ fontSize: 48, opacity: 0.2 }} />
-                            <Typography.Text strong type="secondary">
-                              {t("noActivity")}
-                            </Typography.Text>
-                            <Typography.Text
-                              type="secondary"
-                              style={{ ...labelStyle, color: token.colorTextDescription }}
-                            >
-                              {t("noActivityDescription")}
-                            </Typography.Text>
-                          </Flex>
-                        ),
+                  ) : (transactions ?? []).length === 0 ? (
+                    <Flex
+                      vertical
+                      align="center"
+                      justify="center"
+                      style={{
+                        padding: "32px 24px",
+                        textAlign: "center",
                       }}
-                      renderItem={(tx) => {
+                    >
+                      <History style={{ fontSize: 48, opacity: 0.2 }} />
+                      <Typography.Text strong type="secondary">
+                        {t("noActivity")}
+                      </Typography.Text>
+                      <Typography.Text
+                        type="secondary"
+                        style={{ ...labelStyle, color: token.colorTextDescription }}
+                      >
+                        {t("noActivityDescription")}
+                      </Typography.Text>
+                    </Flex>
+                  ) : (
+                    <div style={{ flex: 1 }}>
+                      {(transactions ?? []).map((tx, index) => {
                         const isCredit = tx.type === "CREDIT";
                         return (
-                          <List.Item>
+                          <div
+                            key={tx.id ?? index}
+                            className="payu-participant-row"
+                            style={{
+                              padding: "16px 24px",
+                              borderBottom: "1px solid var(--ant-color-border-secondary)",
+                            }}
+                          >
                             <Flex
                               justify="space-between"
                               align="center"
@@ -1156,10 +1157,10 @@ export default function PocketsPage() {
                                 })}
                               </Typography.Text>
                             </Flex>
-                          </List.Item>
+                          </div>
                         );
-                      }}
-                    />
+                      })}
+                    </div>
                   )}
                   <div style={{ marginTop: "auto", paddingTop: 24 }}>
                     <Button href="/statements" block>{t("viewStatement")}</Button>
