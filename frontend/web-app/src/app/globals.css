@@ -620,3 +620,21 @@ p, li { text-wrap: pretty; }
     transform: none !important;
   }
 }
+
+/* Merchant registration option cards settle on select. */
+.merchant-type-option {
+  transition:
+    border-color var(--duration-fast) var(--ease-arrive),
+    background-color var(--duration-fast) var(--ease-arrive),
+    transform var(--duration-fast) var(--ease-arrive);
+}
+
+.merchant-type-option:active {
+  transform: scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .merchant-type-option {
+    transition: none;
+  }
+}

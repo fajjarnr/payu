@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouter } from '@/lib/navigation';
 import { useMutation } from '@tanstack/react-query';
+import { useAnimatedNumber, withViewTransition } from '@/lib/motion';
 import { Building2, Mail, Phone, User, ArrowRight, ShieldCheck, CheckCircle2 } from '@/components/icons';
 import { PartnerService } from '@/services/PartnerService';
 import { z } from 'zod';
 import { notify as toast } from '@/lib/notify';
-import { Button, Card, Input, Space, Typography } from 'antd';
+import { Button, Card, Input, Progress, Row, Space, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
 import { useUIStore } from '@/stores';
 import {
@@ -64,12 +66,23 @@ export default function MerchantRegisterPage() {
     publicKey: '',
   });
   const [errors, setErrors] = useState<Partial<Record<keyof MerchantFormData, string>>>({});
+  const [registered, setRegistered] = useState(false);
+  const completedFields = [
+    formData.name.trim().length >= 3,
+    z.string().email().safeParse(formData.email).success,
+    formData.phone.trim().length >= 10,
+    formData.type.length > 0,
+  ].filter(Boolean).length;
+  const readinessPercent = Math.round((completedFields / 4) * 100);
+  const animatedReadyCount = Math.round(useAnimatedNumber(completedFields));
 
   const registerMutation = useMutation({
     mutationFn: (data: MerchantFormData) => PartnerService.register(data),
     onSuccess: () => {
       toast.success(t('successToast'));
-      router.push('/merchant');
+      withViewTransition(() =>
+        flushSync(() => setRegistered(true)),
+      );
     },
     onError: () => {
       toast.error(t('errorToast'));
@@ -108,7 +121,63 @@ export default function MerchantRegisterPage() {
 
   return (
     <AuthShell title={t('title')} description={t('subtitle')}>
-      <form onSubmit={handleSubmit}>
+      {registered ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-receipt-unfold"
+          style={{
+            textAlign: 'center',
+            padding: "16px 0",
+            viewTransitionName: "merchant-form",
+          }}
+        >
+          <div
+            className="animate-seal-lock"
+            style={{
+              width: 80,
+              height: 80,
+              margin: "0 auto 20px",
+              borderRadius: "50%",
+              background: "var(--ant-color-primary-bg)",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            <CheckCircle2
+              style={{
+                width: 36,
+                height: 36,
+                color: "var(--ant-color-primary-text)",
+              }}
+            />
+          </div>
+          <Typography.Title
+            level={1}
+            style={{ fontSize: 24, fontWeight: 600, margin: 0 }}
+          >
+            {t("successTitle")}
+          </Typography.Title>
+          <Typography.Text
+            type="secondary"
+            style={{ display: "block", marginTop: 8, marginBottom: 24 }}
+          >
+            {t("successSubtitle")}
+          </Typography.Text>
+          <Button
+            type="primary"
+            size="large"
+            block
+            onClick={() => router.push("/merchant")}
+          >
+            {t("continueToDashboard")}
+          </Button>
+        </div>
+      ) : (
+      <form
+        onSubmit={handleSubmit}
+        style={{ viewTransitionName: "merchant-form" }}
+      >
         <Space orientation="vertical" size={24} style={{ width: '100%' }}>
           <div>
             <Space orientation="vertical" size={8}>
@@ -121,6 +190,48 @@ export default function MerchantRegisterPage() {
               <Typography.Text type="secondary">{t('formDescription')}</Typography.Text>
             </Space>
           </div>
+
+          <Card
+            size="small"
+            style={{
+              background: "var(--ant-color-primary-bg)",
+              borderColor: "var(--ant-color-primary-border)",
+            }}
+          >
+            <Row justify="space-between" align="middle" style={{ marginBottom: 8 }}>
+              <Typography.Text strong style={{ fontSize: 12 }}>
+                {t("readinessLabel")}
+              </Typography.Text>
+              <Typography.Text
+                strong
+                style={{
+                  color: "var(--ant-color-primary-text)",
+                  fontSize: 12,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                <span aria-hidden="true">
+                  {t("readinessValue", {
+                    done: animatedReadyCount,
+                    total: 4,
+                  })}
+                </span>
+                <span className="sr-only">
+                  {t("readinessValue", {
+                    done: completedFields,
+                    total: 4,
+                  })}
+                </span>
+              </Typography.Text>
+            </Row>
+            <Progress
+              className="payu-goal-progress"
+              percent={readinessPercent}
+              showInfo={false}
+              strokeColor="var(--ant-color-primary)"
+              aria-label={t("readinessLabel")}
+            />
+          </Card>
 
           <Space orientation="vertical" size={8} style={{ width: '100%' }}>
             <label htmlFor="merchant-name" style={labelStyle}>
@@ -183,7 +294,7 @@ export default function MerchantRegisterPage() {
                 <button
                   key={type.value}
                   type="button"
-                  className="payu-focus-ring"
+                  className="payu-focus-ring merchant-type-option"
                   onClick={() => handleChange('type', type.value)}
                   aria-pressed={selected}
                   style={{
@@ -210,7 +321,10 @@ export default function MerchantRegisterPage() {
                         <Typography.Text strong>{type.label}</Typography.Text>
                       </Space>
                       {selected && (
-                        <CheckCircle2 style={{ width: 20, height: 20, color: 'var(--ant-color-primary-text)', flex: 'none' }} />
+                        <CheckCircle2
+                          className="animate-seal-lock"
+                          style={{ width: 20, height: 20, color: 'var(--ant-color-primary-text)', flex: 'none' }}
+                        />
                       )}
                     </Space>
                     <Typography.Text type="secondary">{type.description}</Typography.Text>
@@ -268,6 +382,7 @@ export default function MerchantRegisterPage() {
           </Card>
         </Space>
       </form>
+      )}
 
       <div style={{ textAlign: 'center', marginTop: 24 }}>
         <Button type="link" onClick={() => router.push('/merchant')}>

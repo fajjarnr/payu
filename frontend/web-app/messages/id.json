@@ -1427,7 +1427,12 @@
     "nameMinLength": "Nama merchant minimal 3 karakter",
     "emailInvalid": "Format email tidak valid",
     "phoneMinLength": "Nomor telepon minimal 10 digit",
-    "typeRequired": "Tipe merchant wajib dipilih"
+    "typeRequired": "Tipe merchant wajib dipilih",
+    "readinessLabel": "Kelengkapan formulir",
+    "readinessValue": "{done} dari {total} data lengkap",
+    "successTitle": "Pendaftaran diterima",
+    "successSubtitle": "Tim PayU akan memverifikasi data merchant Anda.",
+    "continueToDashboard": "Lanjut ke Dashboard Merchant"
   },
   "landing": {
     "nav": {
