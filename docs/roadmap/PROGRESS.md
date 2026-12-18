@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 baseline runner ESM import diperbaiki (2026-12-18)
+
+- **Tests**: unified runner memakai `import` untuk `baseline-config.js` (bukan `require`); guard kontrak menolak require.
+- **Verifikasi**: focused test + `node --check` + contract suite hijau. Tanpa mutasi cluster.
+
 ## Performance Containerfile diselaraskan ke Java 25 (2026-12-18)
 
 - **Config**: builder maven Temurin 25 alpine + runtime Temurin 25 JRE, sesuai pom Java 25; Scala manual dihapus.

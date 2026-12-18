@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (k6 baseline runner uses ESM import instead of require - 2026-12-18)
+
+- **`tests/performance/k6-baseline/unified-baseline-runner.js`**: `const ... = require('./config/baseline-config.js')` diganti `import { BASELINE_THRESHOLDS, BASELINE_STAGES } from './config/baseline-config.js'` agar konsisten dengan modul ESM `baseline-config.js`.
+- **Kontrak & verifikasi**: guard `test_k6_baseline_uses_keycloak_protocol_endpoint` merah dulu lalu hijau; `node --check` + contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (performance Containerfile uses Java 25 Maven build image - 2026-12-18)
 
 - **`tests/performance/Containerfile`**: builder `maven:3.9-eclipse-temurin-25-alpine` + runtime `eclipse-temurin:25-jre-alpine`; hapus install Scala manual karena Maven mengelola dependency; sesuai `pom.xml` Java 25.

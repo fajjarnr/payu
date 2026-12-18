@@ -29,7 +29,7 @@ import apiPortalTest from './supporting-services/api-portal-service-crud.js';
 import kycTest from './supporting-services/kyc-service-crud.js';
 import analyticsTest from './supporting-services/analytics-service-crud.js';
 
-const { BASELINE_THRESHOLDS, BASELINE_STAGES } = require('./config/baseline-config.js');
+import { BASELINE_THRESHOLDS, BASELINE_STAGES } from './config/baseline-config.js';
 
 // Service registry
 const SERVICES = {
