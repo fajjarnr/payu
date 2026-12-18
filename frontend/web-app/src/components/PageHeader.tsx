@@ -25,7 +25,7 @@ export default function PageHeader({ title, subtitle, actions }: PageHeaderProps
         marginBottom: token.marginLG,
       }}
     >
-      <div style={{ minWidth: 0, flex: '1 1 240px' }}>
+      <div className="animate-amount-settle" style={{ minWidth: 0, flex: '1 1 240px' }}>
         <Title level={1} style={{ margin: 0, fontSize: token.fontSizeHeading1 }}>
           {title}
         </Title>
@@ -39,7 +39,7 @@ export default function PageHeader({ title, subtitle, actions }: PageHeaderProps
             flexWrap: 'wrap',
             width: '100%',
           }}
-          className="page-header-actions"
+          className="page-header-actions animate-amount-settle"
         >
           {actions}
         </div>
