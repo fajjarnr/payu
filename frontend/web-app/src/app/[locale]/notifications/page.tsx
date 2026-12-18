@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
+import { useAnimatedNumber, withViewTransition } from "@/lib/motion";
 import {
   Search,
   Trash2,
@@ -49,6 +51,7 @@ export default function NotificationsPage() {
   // No delete endpoint exists on notification-service; hide locally and let the
   // next refetch restore the server truth.
   const [hidden, setHidden] = useState<string[]>([]);
+  const [freshlyRead, setFreshlyRead] = useState<string | null>(null);
   const { data: notificationsData } = useNotifications(userId);
   const markRead = useMarkNotificationRead();
 
@@ -88,6 +91,10 @@ export default function NotificationsPage() {
   const unreadCount = notifications.filter(
     (n) => !n.read && !hidden.includes(n.id),
   ).length;
+  const animatedUnread = Math.round(useAnimatedNumber(unreadCount));
+  const switchFilter = (value: string) => {
+    withViewTransition(() => flushSync(() => setFilter(value)));
+  };
 
   const handleMarkAllRead = () => {
     notifications.filter((n) => !n.read).forEach((n) => markRead.mutate(n.id));
@@ -97,7 +104,11 @@ export default function NotificationsPage() {
   const removeNotification = (id: string) => setHidden((prev) => [...prev, id]);
 
   const handleClearAll = () => {
-    setHidden((prev) => [...prev, ...filteredNotifs.map((n) => n.id)]);
+    withViewTransition(() =>
+      flushSync(() => {
+        setHidden((prev) => [...prev, ...filteredNotifs.map((n) => n.id)]);
+      }),
+    );
     toast.info(t("historyCleared"));
   };
 
@@ -160,7 +171,7 @@ export default function NotificationsPage() {
           <Col>
             <Segmented
               value={filter}
-              onChange={(value) => setFilter(value as string)}
+              onChange={(value) => switchFilter(value as string)}
               options={[
                 { label: t("filterAll"), value: "ALL" },
                 { label: t("filterUnread"), value: "UNREAD" },
@@ -182,7 +193,12 @@ export default function NotificationsPage() {
                   fontWeight: 600,
                 }}
               >
-                {t("unreadCount", { count: unreadCount })}
+                <span aria-hidden="true">
+                  {t("unreadCount", { count: animatedUnread })}
+                </span>
+                <span className="sr-only">
+                  {t("unreadCount", { count: unreadCount })}
+                </span>
               </Tag>
             </Col>
           ) : null}
@@ -206,6 +222,7 @@ export default function NotificationsPage() {
         </Row>
 
         {/* Notifications feed */}
+        <div style={{ viewTransitionName: "notifications-feed" }}>
         {filteredNotifs.length === 0 ? (
           <div style={{ padding: 24 }}>
             <Empty
@@ -223,8 +240,19 @@ export default function NotificationsPage() {
               <div
                 key={n.id}
                 role="listitem"
+                className={freshlyRead === n.id ? "payu-row-settle" : undefined}
                 onClick={() => {
-                  if (!n.read) markRead.mutate(n.id);
+                  if (!n.read) {
+                    markRead.mutate(n.id);
+                    setFreshlyRead(n.id);
+                    window.setTimeout(
+                      () =>
+                        setFreshlyRead((current) =>
+                          current === n.id ? null : current,
+                        ),
+                      1400,
+                    );
+                  }
                 }}
                 style={{
                   display: "flex",
@@ -312,6 +340,7 @@ export default function NotificationsPage() {
             ))}
           </div>
         )}
+        </div>
       </Card>
     </DashboardLayout>
   );

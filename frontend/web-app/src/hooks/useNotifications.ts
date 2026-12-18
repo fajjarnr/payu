@@ -24,11 +24,37 @@ export function useNotification(id: string) {
   });
 }
 
+type NotificationRow = { id: string; readAt?: string | null } & Record<string, unknown>;
+
 export function useMarkNotificationRead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (notificationId: string) => NotificationService.markAsRead(notificationId),
     ...MutationPresets.nonFinancial,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['notifications'] }); },
+    onMutate: async (notificationId) => {
+      await qc.cancelQueries({ queryKey: ['notifications'] });
+      const snapshots = qc.getQueriesData<NotificationRow[]>({
+        queryKey: ['notifications'],
+      });
+      qc.setQueriesData<NotificationRow[]>(
+        { queryKey: ['notifications'] },
+        (old) =>
+          Array.isArray(old)
+            ? old.map((notification) =>
+                notification.id === notificationId
+                  ? {
+                      ...notification,
+                      readAt: notification.readAt ?? new Date().toISOString(),
+                    }
+                  : notification,
+              )
+            : old,
+      );
+      return snapshots;
+    },
+    onError: (_error, _id, snapshots) => {
+      snapshots?.forEach(([key, data]) => qc.setQueryData(key, data));
+    },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['notifications'] }); },
   });
 }
