@@ -2055,5 +2055,49 @@ class ServicesDocContractTest(unittest.TestCase):
             self.assertTrue((chaos / env / "kustomization.yaml").is_file(), env)
             self.assertTrue((chaos / env / "litmus-agent.yaml").is_file(), env)
 
+    def test_agent_skills_guide_live_errata_matches_repo(self):
+        # AGENT_SKILLS_GUIDE.md is a January 2026 v3.0.0/17-skill snapshot,
+        # but .agents/ moved to registry 3.3.0 with 53 skill directories,
+        # no commands/settings.json, and one .claude -> .agents symlink.
+        path = REPO_ROOT / "docs" / "guides" / "AGENT_SKILLS_GUIDE.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(
+            "# PayU Agent Skills Guide: Multi-Engineer AI Ecosystem"))
+        top = text[:text.index("## 🏛️ Arsitektur AI Ecosystem")]
+        self.assertIn("Status repo/live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("`.agents/skills/REGISTRY.yaml` version `3.3.0`", top)
+        self.assertIn("last_updated `2026-08-21`", top)
+        self.assertIn("53 direktori skill", top)
+        self.assertIn("tidak ada `.agents/commands/` maupun `.agents/settings.json`", top)
+        self.assertIn("`.claude` adalah satu symlink ke `.agents`", top)
+        self.assertIn("historis v3.0.0", top)
+        # Premise guard: actual repo state matches the errata.
+        agents = REPO_ROOT / ".agents"
+        registry = (agents / "skills" / "REGISTRY.yaml").read_text(encoding="utf-8")
+        self.assertIn("version: 3.3.0", registry)
+        self.assertIn("last_updated: 2026-08-21", registry)
+        skill_dirs = [d for d in (agents / "skills").iterdir() if d.is_dir()]
+        self.assertEqual(len(skill_dirs), 53)
+        for name in ("agents", "skills", "workflows", "resources", "rules"):
+            self.assertTrue((agents / name).is_dir(), name)
+        for name in ("package.json", "package-lock.json"):
+            self.assertTrue((agents / name).is_file(), name)
+        self.assertFalse((agents / "commands").exists())
+        self.assertFalse((agents / "settings.json").exists())
+        claude = REPO_ROOT / ".claude"
+        self.assertTrue(claude.is_symlink())
+        self.assertEqual(claude.readlink(), Path(".agents"))
+        self.assertEqual(claude.resolve(), agents.resolve())
+        # Historical body preserved.
+        for token in (
+            "**Version**: 3.0.0 (January 2026)",
+            "## 🧩 Peta Komponen (Source of Truth)",
+            "## 🧩 Ecosystem Mapping (17 Skills)",
+            "## 🤖 Specialized AI Agents (The Workers)",
+            "## 📊 Enterprise Readiness",
+            "_Last Updated: January 2026 (v3.0.0)_",
+        ):
+            self.assertIn(token, text)
+
 if __name__ == "__main__":
     unittest.main()

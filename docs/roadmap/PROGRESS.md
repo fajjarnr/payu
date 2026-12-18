@@ -3488,3 +3488,8 @@ Closed 3 high-priority tickets in a single session:
 
 - `docs/operations/PODMAN_MIGRATION_GUIDE.md`: blok `Status live sandbox147 (2026-12-18)` men-scope Podman sebagai local dev saja (live deployment OpenShift sandbox147); path script/quadlet/compose dikoreksi ke `scripts/podman/`, `infrastructure/local/quadlet/`, `infrastructure/local/podman/podman-compose.yml`.
 - Kontrak statis `test_podman_migration_guide_paths_match_repo_and_live_scope` mem-pin klaim top + keberadaan path aktual.
+
+## 2026-12-18 — Agent skills guide live errata (registry 3.3.0 / 53 skill dirs)
+
+- `docs/guides/AGENT_SKILLS_GUIDE.md`: blok `Status repo/live sandbox147 (2026-12-18) — ERRATA` men-scope panduan v3.0.0/17-skill sebagai snapshot historis dan mencatat aktual `.agents/skills/REGISTRY.yaml` 3.3.0 (last_updated 2026-08-21), 53 direktori skill, struktur `.agents/` aktual tanpa `commands/`/`settings.json`, serta `.claude` sebagai satu symlink ke `.agents`.
+- Kontrak statis `test_agent_skills_guide_live_errata_matches_repo` mem-pin errata, premise registry/dirs/symlink, dan kelestarian body.

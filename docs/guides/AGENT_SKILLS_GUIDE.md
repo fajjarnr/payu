@@ -1,5 +1,7 @@
 # PayU Agent Skills Guide: Multi-Engineer AI Ecosystem
 
+> **Status repo/live sandbox147 (2026-12-18) — ERRATA**: Panduan bertanggal Januari 2026 (v3.0.0, 17 skills) di bawah adalah snapshot historis, bukan status repo saat ini. Aktual repo: `.agents/skills/REGISTRY.yaml` version `3.3.0` last_updated `2026-08-21`; terdapat 53 direktori skill di `.agents/skills/`; struktur `.agents/` aktual berisi `agents/`, `skills/`, `workflows/`, `resources/`, `rules/`, `package.json`, `package-lock.json`, `node_modules/` — tidak ada `.agents/commands/` maupun `.agents/settings.json`; `.claude` adalah satu symlink ke `.agents` (bukan tree symlink per-direktori seperti diagram). Klaim 17-skill, tree `.agents/commands`/`settings.json`, dan sub-symlink `.claude/*` di bawah di-scope sebagai historis v3.0.0.
+
 Selamat datang di ekosistem pengembangan **PayU Digital Banking Platform**. Dokumentasi ini menjelaskan cara kerja, alur penggunaan, dan pembagian peran dari AI Skills dan Specialized Agents.
 
 > **Version**: 3.0.0 (January 2026) - Consolidated to **17 Skills**
