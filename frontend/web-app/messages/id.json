@@ -1387,7 +1387,10 @@
     "noPublicKey": "Kunci publik belum dikonfigurasi",
     "loadError": "Gagal memuat data merchant",
     "retry": "Coba lagi",
-    "pageTitle": "Merchant"
+    "pageTitle": "Merchant",
+    "loading": "Memuat data merchant...",
+    "copyClientId": "Salin Client ID",
+    "clientIdCopied": "Client ID tersalin"
   },
   "merchantRegister": {
     "title": "Daftar Merchant Baru",

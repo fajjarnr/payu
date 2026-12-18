@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { PartnerService, Partner } from '@/services/PartnerService';
+import { withViewTransition } from '@/lib/motion';
 import { Link } from '@/lib/navigation';
 import { useTranslations } from 'next-intl';
 import DashboardLayout from "@/components/DashboardLayout";
-import { Alert, Button, Card, Col, Input, Row, Space, Tag, Typography } from 'antd';
-import { Building2, Key, Mail, ShieldCheck, Loader2, Store } from '@/components/icons';
+import { Alert, Button, Card, Col, Flex, Input, Row, Space, Tag, Typography } from 'antd';
+import { Building2, Key, Mail, ShieldCheck, Loader2, Store, Copy, CheckCircle2 } from '@/components/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores';
 import {
@@ -43,7 +45,7 @@ function StatCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card styles={{ body: { padding: 20 } }}>
+    <Card className="payu-participant-row" styles={{ body: { padding: 20 } }}>
       <Space orientation="vertical" size={14} style={{ width: '100%' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Typography.Text type="secondary" style={{ fontSize: 14, fontWeight: 500 }}>
@@ -78,6 +80,7 @@ export default function MerchantDashboard() {
   const [loading, setLoading] = useState(true);
   // R-06: a failed lookup must not read as "you are not registered".
   const [loadError, setLoadError] = useState(false);
+  const [copiedClientId, setCopiedClientId] = useState(false);
 
   const fetchPartner = useCallback(async () => {
     setLoading(true);
@@ -85,24 +88,45 @@ export default function MerchantDashboard() {
     try {
       // ponytail: email-based /me lookup; upgrade to owner_user_id if multi-tenant per user
       const data = await PartnerService.getMyPartner();
-      setPartner(data);
+      withViewTransition(() =>
+        flushSync(() => {
+          setPartner(data);
+          setLoading(false);
+        }),
+      );
     } catch (error) {
       console.error('Failed to fetch partner', error);
-      setLoadError(true);
-    } finally {
-      setLoading(false);
+      withViewTransition(() =>
+        flushSync(() => {
+          setLoadError(true);
+          setLoading(false);
+        }),
+      );
     }
   }, []);
 
   useEffect(() => {
-    void fetchPartner();
+    const frame = requestAnimationFrame(() => {
+      void fetchPartner();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [fetchPartner]);
 
   if (loading) {
     return (
       <DashboardLayout>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: 320,
+            viewTransitionName: 'merchant-panel',
+          }}
+        >
           <Loader2 spin style={{ fontSize: 32, color: 'var(--ant-color-primary-text)' }} />
+          <span className="sr-only">{t('loading')}</span>
         </div>
       </DashboardLayout>
     );
@@ -111,7 +135,7 @@ export default function MerchantDashboard() {
   if (loadError) {
     return (
       <DashboardLayout>
-        <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 48 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 48, viewTransitionName: 'merchant-panel' }}>
           <Card style={{ width: '100%', maxWidth: 560 }} styles={{ body: { padding: 32 } }}>
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
               <Typography.Title level={1} style={{ margin: 0 }}>{t('title')}</Typography.Title>
@@ -135,7 +159,7 @@ export default function MerchantDashboard() {
   if (!partner) {
     return (
       <DashboardLayout>
-        <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 48 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 48, viewTransitionName: 'merchant-panel' }}>
           <Card style={{ width: '100%', maxWidth: 560 }} styles={{ body: { padding: 40 } }}>
             <Space orientation="vertical" size={24} align="center" style={{ width: '100%', textAlign: 'center' }}>
               <div style={{ width: 72, height: 72, backgroundColor: 'var(--ant-color-primary-bg)', borderRadius: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -172,7 +196,11 @@ export default function MerchantDashboard() {
 
   return (
     <DashboardLayout>
-      <Space orientation="vertical" size={24} style={{ width: '100%' }}>
+      <Space
+        orientation="vertical"
+        size={24}
+        style={{ width: '100%', viewTransitionName: 'merchant-panel' }}
+      >
         {/* FigCraft page-head: title/subtitle left, merchant pill right. */}
         <Row justify="space-between" align="top" gutter={[16, 16]}>
           <Col>
@@ -247,9 +275,42 @@ export default function MerchantDashboard() {
             <Col xs={24} lg={12}>
               <Space orientation="vertical" size={8} style={{ width: '100%' }}>
                 <Typography.Text strong style={labelStyle}>{t('clientId')}</Typography.Text>
-                <Typography.Text code style={{ display: 'block', padding: 12, borderRadius: 12, backgroundColor: 'var(--ant-color-fill-tertiary)', overflowWrap: 'anywhere' }}>
-                  {partner.clientId || 'N/A'}
-                </Typography.Text>
+                <Flex align="center" gap={8} wrap>
+                  <Typography.Text code style={{ display: 'block', padding: 12, borderRadius: 12, backgroundColor: 'var(--ant-color-fill-tertiary)', overflowWrap: 'anywhere', flex: '1 1 200px' }}>
+                    {partner.clientId || 'N/A'}
+                  </Typography.Text>
+                  {partner.clientId && (
+                    <Button
+                      type="text"
+                      shape="circle"
+                      aria-label={
+                        copiedClientId ? t('clientIdCopied') : t('copyClientId')
+                      }
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(partner.clientId ?? '');
+                          setCopiedClientId(true);
+                          window.setTimeout(() => setCopiedClientId(false), 1800);
+                        } catch {
+                          // clipboard unavailable: leave the visible value as the fallback
+                        }
+                      }}
+                      icon={
+                        copiedClientId ? (
+                          <CheckCircle2
+                            className="animate-seal-lock"
+                            style={{ width: 18, height: 18 }}
+                          />
+                        ) : (
+                          <Copy style={{ width: 18, height: 18 }} />
+                        )
+                      }
+                    />
+                  )}
+                </Flex>
+                <span className="sr-only" aria-live="polite">
+                  {copiedClientId ? t('clientIdCopied') : ''}
+                </span>
               </Space>
             </Col>
             <Col xs={24} lg={12}>
