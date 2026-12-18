@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { Menu, X } from "@/components/icons";
 import { Button, Flex } from "antd";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { withViewTransition } from "@/lib/motion";
 
 export const NAV_TARGETS = ["fitur", "cara-kerja", "keamanan"] as const;
 
@@ -26,6 +28,7 @@ export function LandingNav({ brand }: LandingNavProps) {
   const t = useTranslations("landing");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState<string | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -34,10 +37,37 @@ export function LandingNav({ brand }: LandingNavProps) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    const sections = NAV_TARGETS
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (sections.length === 0 || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActiveSection(visible.target.id);
+      },
+      { rootMargin: "-25% 0px -60% 0px", threshold: [0, 0.25, 0.5] },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  const toggleMobileMenu = () =>
+    withViewTransition(() => flushSync(() => setMobileMenuOpen((open) => !open)));
+
   const handleNavClick = (e: React.MouseEvent, targetId: string) => {
     e.preventDefault();
-    document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
-    setMobileMenuOpen(false);
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setActiveSection(targetId);
+    document.getElementById(targetId)?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+    if (mobileMenuOpen) toggleMobileMenu();
   };
 
   const navLabels: Record<(typeof NAV_TARGETS)[number], string> = {
@@ -99,17 +129,28 @@ export function LandingNav({ brand }: LandingNavProps) {
             aria-label="Navigasi utama"
             className="payu-landing-links"
           >
-            {NAV_TARGETS.map((target) => (
-              <Button
-                key={target}
-                type="text"
-                href={`#${target}`}
-                onClick={(e) => handleNavClick(e, target)}
-                style={{ fontWeight: 500, fontSize: 13, color: "var(--ant-color-text-secondary)", padding: "0 8px", height: 44 }}
-              >
-                {navLabels[target]}
-              </Button>
-            ))}
+            {NAV_TARGETS.map((target) => {
+              const active = activeSection === target;
+              return (
+                <Button
+                  key={target}
+                  type="text"
+                  href={`#${target}`}
+                  aria-current={active ? "location" : undefined}
+                  onClick={(e) => handleNavClick(e, target)}
+                  style={{
+                    fontWeight: active ? 600 : 500,
+                    fontSize: 13,
+                    color: active ? "var(--ant-color-primary-text)" : "var(--ant-color-text-secondary)",
+                    boxShadow: active ? "inset 0 -2px 0 var(--ant-color-primary)" : undefined,
+                    padding: "0 8px",
+                    height: 44,
+                  }}
+                >
+                  {navLabels[target]}
+                </Button>
+              );
+            })}
             <Link
               href="/support"
               style={{
@@ -152,7 +193,7 @@ export function LandingNav({ brand }: LandingNavProps) {
           <Button
             type="text"
             className="payu-landing-burger"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={toggleMobileMenu}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
             icon={
@@ -173,6 +214,7 @@ export function LandingNav({ brand }: LandingNavProps) {
           style={{
             borderTop: `1px solid ${HAIRLINE}`,
             background: "var(--ant-color-bg-container)",
+            viewTransitionName: "landing-mobile-nav",
           }}
         >
           <Flex
@@ -185,12 +227,14 @@ export function LandingNav({ brand }: LandingNavProps) {
                 key={target}
                 type="text"
                 href={`#${target}`}
+                aria-current={activeSection === target ? "location" : undefined}
                 onClick={(e) => handleNavClick(e, target)}
                 style={{
                   justifyContent: "flex-start",
                   height: 44,
                   fontWeight: 600,
                   fontSize: 14,
+                  color: activeSection === target ? "var(--ant-color-primary-text)" : undefined,
                 }}
               >
                 {navLabels[target]}
