@@ -28,6 +28,7 @@ export default function MoneyText({
         ? token.colorErrorText ?? token.colorError
         : undefined;
   const srLabel = direction === 'in' ? 'masuk' : direction === 'out' ? 'keluar' : null;
+  const formatted = formatCurrency(amount, { symbol: currency });
   return (
     <span
       style={{
@@ -39,7 +40,9 @@ export default function MoneyText({
     >
       <Icon aria-hidden="true" style={{ marginRight: 4 }} />
       {srLabel ? <span className="sr-only">{srLabel} </span> : null}
-      {formatCurrency(amount, { symbol: currency })}
+      <span key={formatted} className="animate-amount-settle">
+        {formatted}
+      </span>
     </span>
   );
 }
