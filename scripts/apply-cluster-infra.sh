@@ -15,24 +15,24 @@ echo ""
 
 # Logging (openshift-logging namespace)
 echo "[1/8] LokiStack (openshift-logging)..."
-oc apply -f "$BASE_DIR/observability/loki.yaml"
+oc apply -f "$BASE_DIR/observability/logging/lokistack.yaml"
 
 echo "[2/8] ClusterLogForwarder + RBAC (openshift-logging)..."
-oc apply -f "$BASE_DIR/observability/cluster-logging.yaml"
+oc apply -f "$BASE_DIR/observability/logging/cluster-logging-rbac.yaml"
 
 echo "[3/8] Cluster Observability UIPlugins..."
-oc apply -f "$BASE_DIR/observability/cluster-observability.yaml"
+oc apply -f "$BASE_DIR/observability/monitoring/cluster-observability.yaml"
 
 # Network Observability (netobserv namespace)
 echo "[4/8] NetObserv LokiStack (netobserv)..."
-oc apply -f "$BASE_DIR/observability/netobserv-loki.yaml"
+oc apply -f "$BASE_DIR/observability/network-observability/netobserv-loki.yaml"
 
 echo "[5/8] NetObserv FlowCollector..."
-oc apply -f "$BASE_DIR/observability/netobserv.yaml"
+oc apply -f "$BASE_DIR/observability/network-observability/netobserv.yaml"
 
 # Security (stackrox namespace)
 echo "[6/8] RHACS Central + SecuredCluster (stackrox)..."
-oc apply -f "$BASE_DIR/security/rhacs.yaml"
+oc apply -f "$BASE_DIR/security/acs/rhacs.yaml"
 
 # Descheduler (openshift-kube-descheduler-operator namespace)
 echo "[7/8] KubeDescheduler..."
@@ -58,14 +58,14 @@ if oc get namespace payu-dev &> /dev/null; then
 else
     echo "     payu-dev namespace not found - skipping dev mesh overlay"
 fi
-oc apply -f "$BASE_DIR/cicd/argocd/gitops.yaml"
+oc apply -f "$BASE_DIR/cicd/argocd/argocd-cr.yaml"
 oc apply -f "$BASE_DIR/cicd/tekton/pipelines.yaml"
-oc apply -f "$BASE_DIR/devportal/rhdh.yaml"
+oc apply -f "$BASE_DIR/devportal/backstage/rhdh.yaml"
 
 echo ""
 echo "=== Done! All cluster-scoped resources applied ==="
 echo ""
 echo "Next steps:"
-echo "  1. Apply payu-dev resources: oc apply -k infrastructure/foundation/namespaces/overlays/dev/"
-echo "  2. Init Vault:               oc apply -f $BASE_DIR/security/vault-init-job.yaml"
-echo "  3. Deploy services:           oc apply -k infrastructure/workloads/overlays/dev/"
+echo "  1. Apply shared namespace policies: oc apply -k infrastructure/foundation/namespaces/overlays/shared"
+echo "  2. Init Vault:                      oc apply -n payu-dev -f $BASE_DIR/security/vault/vault-init-job.yaml"
+echo "  3. Deploy services:                 oc apply -k infrastructure/workloads/overlays/payu-dev"

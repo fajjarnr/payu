@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (apply-cluster-infra referenced moved/missing manifests — 2026-12-18)
+
+- **`scripts/apply-cluster-infra.sh`**: seluruh `oc apply` path disinkronkan ke manifest aktual (`observability/logging/{lokistack,cluster-logging-rbac}.yaml`, `observability/monitoring/cluster-observability.yaml`, `observability/network-observability/*`, `security/acs/rhacs.yaml`, `cicd/argocd/argocd-cr.yaml`, `devportal/backstage/rhdh.yaml`); next-step memakai `foundation/namespaces/overlays/shared`, `workloads/overlays/payu-dev`, dan `security/vault/vault-init-job.yaml` (`-n payu-dev`). Path legacy `logging.openshift.io/v1` clusterlogforwarder tidak dipakai.
+- **Kontrak & verifikasi**: `test_apply_cluster_infra_paths_exist` mem-parse semua baris `oc apply`, memeriksa file/overlay target ada, next-step path ada, dan menolak path lama. `python3 -m unittest tests.infrastructure.test_scripts_paths_contract` — 4 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (seed-data pointed at nonexistent realm export path — 2026-12-18)
 
 - **`scripts/setup/seed-data.sh`**: path payload `-d @infrastructure/keycloak/payu-realm-export.json` (tidak ada) dikoreksi ke `infrastructure/platform/identity/keycloak/payu-realm-export.json`; script `cd` ke root repo di `main()` sehingga path relatif valid.

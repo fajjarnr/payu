@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Fix path manifest di apply-cluster-infra.sh (2026-12-18)
+
+- **`scripts/apply-cluster-infra.sh`**: path `oc apply` dipetakan ke manifest aktual (logging, monitoring, netobserv, ACS, argocd-cr, backstage rhdh) dan next-step ke overlay `payu-dev`/`shared` + vault-init job bener; path lama dihapus.
+- **Verifikasi**: `test_apply_cluster_infra_paths_exist`; 4 tests scripts OK. Tanpa mutasi cluster.
+
 ## Fix path realm export di seed-data.sh (2026-12-18)
 
 - **`scripts/setup/seed-data.sh`**: payload realm creation menunjuk `infrastructure/platform/identity/keycloak/payu-realm-export.json` (file ada), bukan path lama `infrastructure/keycloak/...` yang tak ada.

@@ -1,5 +1,6 @@
 """Static contract for script entrypoints after the scripts/<group>/ refactor."""
 
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -154,6 +155,45 @@ class ScriptPathsContractTest(unittest.TestCase):
 
         for name in ("backend", "backend/shared", "infrastructure"):
             self.assertTrue((REPO_ROOT / name).is_dir(), name)
+
+    def test_apply_cluster_infra_paths_exist(self):
+        path = REPO_ROOT / "scripts" / "apply-cluster-infra.sh"
+        self.assertTrue(path.is_file())
+        text = path.read_text(encoding="utf-8")
+        lines = [l.strip() for l in text.splitlines() if l.strip().startswith("oc apply")]
+        self.assertGreaterEqual(len(lines), 14)
+        for line in lines:
+            match = re.search(r'oc apply -(f|k) "?([^"\s]+)"?', line)
+            self.assertIsNotNone(match, line)
+            kind, raw = match.group(1), match.group(2)
+            target = raw.replace("$BASE_DIR", "infrastructure/platform")
+            path_obj = REPO_ROOT / target
+            if kind == "f":
+                self.assertTrue(path_obj.is_file(), f"missing file: {target}")
+            else:
+                self.assertTrue((path_obj / "kustomization.yaml").is_file(), f"missing overlay: {target}")
+        for rel in (
+            "infrastructure/foundation/namespaces/overlays/shared",
+            "infrastructure/workloads/overlays/payu-dev",
+        ):
+            self.assertIn(rel, text)
+            self.assertTrue((REPO_ROOT / rel).exists(), rel)
+        self.assertIn('$BASE_DIR/security/vault/vault-init-job.yaml', text)
+        self.assertTrue((REPO_ROOT / "infrastructure/platform/security/vault/vault-init-job.yaml").is_file())
+        self.assertNotIn("$BASE_DIR/security/vault-init-job.yaml", text)
+        for stale in (
+            "observability/loki.yaml",
+            "observability/cluster-logging.yaml",
+            "observability/cluster-observability.yaml",
+            "$BASE_DIR/observability/netobserv-loki.yaml",
+            "$BASE_DIR/observability/netobserv.yaml",
+            "security/rhacs.yaml",
+            "security/vault-init-job.yaml",
+            "cicd/argocd/gitops.yaml",
+            "devportal/rhdh.yaml",
+            "overlays/dev",
+        ):
+            self.assertNotIn(stale, text)
 
 
 if __name__ == "__main__":
