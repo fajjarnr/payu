@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift MIGRATION_DESIGN ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/MIGRATION_DESIGN.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope dokumen sebagai MOP migrasi historis/target (`payu-onprem` OCP 4.18.43 → `payu-prod` OCP 4.20.24/AWS EC2 via AWS MGN/KubeVirt), bukan status/runbook live. Live sandbox147 OCP 4.22.25: `payu-dev` 32/32 deployment Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0 workload terblokir `DEPLOY-ENV-001`; target `payu-prod` cluster/AWS EC2/MGN belum terverifikasi dan tidak ada VM KubeVirt live di bootstrap (bootstrap langsung overlay `oc apply -k`). Manifest `infrastructure/platform/migration/` dan `infrastructure/platform/vms/payu-onprem-sso-vm.yaml` tidak diterapkan bootstrap; langkah destruktif dilarang di shared sandbox. Body MOP historis dipertahankan.
+- **Kontrak & verifikasi**: `test_migration_design_doc_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, kelestarian body target, dan premise guard Velero backup/restore `payu-onprem`→`payu-prod`, manifest `kind: VirtualMachine` onprem, dan overlays namespace hanya `shared`. Tanpa mutasi cluster.
+
 ## Doc drift runbook dev-seed + literal secret ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/runbooks/dev-seed.md`**: blok `Status live sandbox147 (2026-12-18)` di top men-scope klaim cluster lama `payu-drrpz`/domain `fajjjar`/bukti live 2026-10-20–22 sebagai snapshot historis, bukan status live sandbox147. Host live dicatat: `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (Route `payu-keycloak` -n `payu-sso`, OIDC discovery 200), `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (Route `web-app` -n `payu-dev`), dan CNPG `payu-database-1/2/3` Running. `EXT_HOST` dan contoh issuer diarahkan ke host sandbox147; komentar password admin literal dihapus dan diarahkan tetap membaca Secret `payu-keycloak-admin`.

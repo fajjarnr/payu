@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Migration design MOP live drift — 2026-12-18)
+
+- **`MIGRATION_DESIGN.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope dokumen sebagai MOP migrasi historis/target (`payu-onprem` OCP 4.18.43 → `payu-prod` OCP 4.20.24/AWS EC2 via AWS MGN/KubeVirt), bukan status live sandbox147. Live sandbox147 OCP 4.22.25 dengan `payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0 workload terblokir `DEPLOY-ENV-001`; target AWS EC2/MGN belum terverifikasi dan langkah destruktif dilarang di shared sandbox. Pin kontrak `test_migration_design_doc_live_errata_matches_repo` ditambahkan.
 ### Fixed (Podman migration guide path drift — 2026-12-18)
 
 - **`docs/operations/PODMAN_MIGRATION_GUIDE.md` disinkronkan ke repo dan live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top mencatat deployment live di OpenShift sandbox147 (payu-dev 32/32, sit/uat/preprod 33/33, `payu` prod 0/0 blocked `DEPLOY-ENV-001`) dan Podman hanya untuk local development (bukan target validasi deployment). Path fiktif dikoreksi ke file aktual: `scripts/podman/{podman-aliases,build-service-podman,build-all-podman}.sh`, `infrastructure/local/quadlet/*.container`, dan `infrastructure/local/podman/podman-compose.yml`. Pin kontrak `test_podman_migration_guide_paths_match_repo_and_live_scope` ditambahkan.

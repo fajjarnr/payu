@@ -1,5 +1,7 @@
 # Method of Procedure (MOP) — PayU On-Premise to AWS Cloud Migration
 
+> **Status live sandbox147 (2026-12-18) — ERRATA**: Dokumen ini adalah MOP migrasi historis/target dari `payu-onprem` (OpenShift 4.18.43) ke `payu-prod` (OpenShift 4.20.24/AWS EC2 via AWS MGN/KubeVirt), bukan status live sandbox147 dan bukan runbook live. Live sandbox147 adalah cluster shared OCP 4.22.25 dengan `payu-dev` 32/32 deployment Ready serta `payu-sit`/`payu-uat`/`payu-preprod` masing-masing 33/33 Ready; `payu` (prod) 0 workload dan terblokir `DEPLOY-ENV-001`. Target `payu-prod` cluster/AWS EC2/MGN belum terverifikasi dan tidak ada VM KubeVirt live di bootstrap sandbox147 (bootstrap langsung via overlay `oc apply -k`). Manifest `infrastructure/platform/migration/` (Velero backup/restore `payu-onprem`→`payu-prod`) dan `infrastructure/platform/vms/payu-onprem-sso-vm.yaml` tidak diterapkan oleh bootstrap. Jangan jalankan langkah destruktif (AWS MGN, scale-down, cutover/DNS, restore/delete lintas cluster) terhadap shared sandbox tanpa persetujuan; body MOP historis dipertahankan sebagai referensi target.
+
 This document serves as the official operational guide (MOP) for migrating the PayU platform middleware and streaming infrastructure from **payu-onprem** (OpenShift v4.18.43 in us-east-1a) to **payu-prod** (OpenShift v4.20.24 & AWS EC2 in us-east-1b).
 
 ---

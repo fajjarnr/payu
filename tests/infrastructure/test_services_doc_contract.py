@@ -1221,5 +1221,53 @@ class ServicesDocContractTest(unittest.TestCase):
             self.assertNotIn(stale, text)
 
 
+    def test_migration_design_doc_live_errata_matches_repo(self):
+        # MIGRATION_DESIGN.md is a historical/target MOP for payu-onprem
+        # (OCP 4.18.43) -> payu-prod (OCP 4.20.24, AWS EC2/KubeVirt/AWS MGN),
+        # not live sandbox147 state. The doc must carry a dated errata
+        # scoping it and forbidding destructive steps on the shared cluster.
+        path = REPO_ROOT / "docs" / "operations" / "MIGRATION_DESIGN.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(
+            "# Method of Procedure (MOP) — PayU On-Premise to AWS Cloud Migration"))
+        top = text[:text.index("---")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("historis/target", top)
+        self.assertIn("bukan status live sandbox147", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod`", top)
+        self.assertIn("33/33", top)
+        self.assertIn("`DEPLOY-ENV-001`", top)
+        self.assertIn("Target `payu-prod` cluster/AWS EC2/MGN belum terverifikasi", top)
+        self.assertIn("tidak ada VM KubeVirt live di bootstrap sandbox147", top)
+        self.assertIn("oc apply -k", top)
+        self.assertIn("Jangan jalankan", top)
+        self.assertIn("infrastructure/platform/migration/", top)
+        self.assertIn("infrastructure/platform/vms/payu-onprem-sso-vm.yaml", top)
+        # Body preserved: original on-prem -> AWS migration steps remain.
+        self.assertIn("payu-onprem", text)
+        self.assertIn("AWS MGN", text)
+        self.assertIn("KubeVirt VM", text)
+        # Premise guard: migration manifests are Velero backup/restore for
+        # payu-onprem -> payu-prod and the KubeVirt VM manifest targets onprem;
+        # no payu-prod environment overlay exists in the namespace overlays.
+        backup = (REPO_ROOT / "infrastructure" / "platform" / "migration"
+                  / "backup-onprem.yaml").read_text(encoding="utf-8")
+        self.assertIn("kind: Backup", backup)
+        self.assertIn("- payu-onprem", backup)
+        restore = (REPO_ROOT / "infrastructure" / "platform" / "migration"
+                   / "restore-prod.yaml").read_text(encoding="utf-8")
+        self.assertIn("kind: Restore", restore)
+        self.assertIn("payu-onprem: payu-prod", restore)
+        vm = (REPO_ROOT / "infrastructure" / "platform" / "vms"
+              / "payu-onprem-sso-vm.yaml").read_text(encoding="utf-8")
+        self.assertIn("kind: VirtualMachine", vm)
+        overlays = sorted(p.name for p in (
+            REPO_ROOT / "infrastructure" / "foundation" / "namespaces"
+            / "overlays").iterdir() if p.is_dir())
+        self.assertEqual(overlays, ["shared"])
+
+
 if __name__ == "__main__":
     unittest.main()
