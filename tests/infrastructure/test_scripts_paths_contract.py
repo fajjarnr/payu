@@ -176,6 +176,27 @@ class ScriptPathsContractTest(unittest.TestCase):
         linked = (REPO_ROOT / "docs" / "architecture" / "../../backend/simulators/biller-simulator/README.md").resolve()
         self.assertTrue(linked.is_file())
 
+    def test_auth_service_readme_matches_pom_and_oidc_flow(self):
+        base = REPO_ROOT / "backend" / "auth-service"
+        readme = (base / "README.md").read_text(encoding="utf-8")
+        pom = (base / "pom.xml").read_text(encoding="utf-8")
+        parent = (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8")
+        dev = (base / "src" / "main" / "resources" / "application-dev.yml").read_text(encoding="utf-8")
+        self.assertIn("<java.version>25</java.version>", pom)
+        self.assertIn("<version>4.1.0</version>", parent)
+        self.assertIn("server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8099}", dev)
+        self.assertIn("client-id: ${KEYCLOAK_CLIENT_ID:payu-backend}", dev)
+        self.assertIn("Java 25", readme)
+        self.assertIn("Spring Boot 4.1", readme)
+        self.assertIn("Keycloak 26", readme)
+        self.assertNotIn("Java 21", readme)
+        self.assertNotIn("Password Credentials", readme)
+        self.assertNotIn("./mvnw", readme)
+        self.assertNotIn("localhost:8180", readme)
+        self.assertIn("KEYCLOAK_SERVER_URL", readme)
+        self.assertIn("/api/v1/auth/callback", readme)
+        self.assertIn("mvn spring-boot:run", readme)
+
     def test_simulator_readmes_match_pom_ports_and_build_files(self):
         for name in ("bi-fast-simulator", "dukcapil-simulator", "qris-simulator", "va-simulator"):
             base = REPO_ROOT / "backend" / "simulators" / name

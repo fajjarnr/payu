@@ -4,14 +4,14 @@
 
 ## Overview
 The Auth Service handles:
-- Login Proxy (Resource Owner Password Credentials Grant / Standard Flow support)
-- User Registration syncing with Keycloak (Admin API)
-- Token Management
+- OIDC Authorization Code + PKCE callback exchange (LOGIN-003; password grant removed)
+- User registration syncing with Keycloak Admin API
+- Token refresh/validation/logout and RFC 8628 device authorization
 
 ## Tech Stack
-- **Framework**: Spring Boot 3.4.1
-- **Language**: Java 21
-- **IAM**: Red Hat SSO 7.x / Keycloak 24+
+- **Framework**: Spring Boot 4.1.0
+- **Language**: Java 25
+- **IAM**: Red Hat SSO 7.x / Keycloak 26+
 - **API Client**: Keycloak Admin Client
 
 ## API Endpoints
@@ -30,25 +30,28 @@ The Auth Service handles:
 ## Configuration
 | Environment Variable | Default | Description |
 |----------------------|---------|-------------|
-| `KEYCLOAK_URL` | `http://localhost:8180` | Keycloak Base URL |
-| `KEYCLOAK_REALM` | `payu` | Keycloak Realm |
-| `KEYCLOAK_CLIENT_ID` | `auth-service` | Client ID for Admin operations |
-| `KEYCLOAK_CLIENT_SECRET` | `secret` | Client Secret |
+| `KEYCLOAK_SERVER_URL` | `http://localhost:8099` | Keycloak base URL (dev/local default) |
+| `KEYCLOAK_REALM` | `payu` | Keycloak realm |
+| `KEYCLOAK_CLIENT_ID` | `payu-backend` | Confidential service client for Admin/API operations |
+| `KEYCLOAK_CLIENT_SECRET` | required | Service client secret (Vault/env outside dev) |
+| `PAYU_KEYCLOAK_WEB_CLIENT_ID` | `payu-web-app` | Web BFF client ID |
+| `PAYU_KEYCLOAK_WEB_CLIENT_SECRET` | required | Web BFF client secret for PKCE callback exchange |
 
 ## Dependencies
 Requires a running Keycloak instance.
 
 ```bash
 docker run -d --name keycloak \
-  -p 8180:8080 \
+  -p 8099:8080 \
   -e KEYCLOAK_ADMIN=admin \
   -e KEYCLOAK_ADMIN_PASSWORD=admin \
-  quay.io/keycloak/keycloak:24.0.0 \
+  quay.io/keycloak/keycloak:26.0.12 \
   start-dev
 ```
 
 ## Running Locally
 
 ```bash
-./mvnw spring-boot:run
+cd backend/auth-service
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```

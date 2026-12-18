@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (auth-service README matches pom and OIDC flow - 2026-12-18)
+
+- **`backend/auth-service/README.md`**: perbarui overview (OIDC Authorization Code + PKCE; password grant dihapus LOGIN-003), tech stack Spring Boot 4.1.0/Java 25/Keycloak 26, env `KEYCLOAK_SERVER_URL` default `http://localhost:8099` + `payu-backend`, dan local run `mvn spring-boot:run -Dspring-boot.run.profiles=dev` (bukan `./mvnw` yang tidak ada).
+- **Kontrak & verifikasi**: `test_auth_service_readme_matches_pom_and_oidc_flow` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (PRD launch criteria CI errata notes removed workflows - 2026-12-18)
 
 - **`docs/roadmap/PRD_LAUNCH_CRITERIA.md`**: menambahkan `Errata 2026-12-18` untuk criterion 15: tujuh GitHub Actions workflow snapshot sudah dihapus, Tekton single CI source (`maven-java25`, `k6-load-test`, `quality-gate-pipeline`); snapshot 2026-08-13 dipertahankan historis.

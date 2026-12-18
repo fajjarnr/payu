@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## auth-service README diselaraskan ke pom dan OIDC (2026-12-18)
+
+- **Docs**: overview OIDC/PKCE, Spring Boot 4.1.0, Java 25, Keycloak 26, `KEYCLOAK_SERVER_URL=8099`/`payu-backend`, local run via `mvn` (tanpa `./mvnw`).
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## PRD launch criteria mendapat errata CI workflow (2026-12-18)
 
 - **Docs**: Errata 2026-12-18 mencatat penghapusan 7 GitHub Actions workflow dan Tekton sebagai single CI source; snapshot lama tidak diubah.
