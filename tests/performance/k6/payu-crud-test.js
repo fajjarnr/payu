@@ -21,15 +21,17 @@ const GATEWAY_URL = __ENV.GATEWAY_URL || BASE_URLS.gateway;
 const KEYCLOAK_URL = __ENV.KEYCLOAK_URL || BASE_URLS.keycloak;
 const WEBAPP_URL = __ENV.WEBAPP_URL || BASE_URLS.webApp;
 const KEYCLOAK_CLIENT_ID = __ENV.KEYCLOAK_CLIENT_ID || 'payu-backend';
-const KEYCLOAK_CLIENT_SECRET = __ENV.KEYCLOAK_CLIENT_SECRET || 'payu-backend-d3v-0nly-a7c2f1e8b4d9063e5c8a2b7f1d4e9a3c';
+const KEYCLOAK_CLIENT_SECRET = __ENV.KEYCLOAK_CLIENT_SECRET;
 const KEYCLOAK_REALM = __ENV.KEYCLOAK_REALM || 'payu';
 const TEST_USERNAME = __ENV.TEST_USERNAME || 'customer1';
-const TEST_PASSWORD = __ENV.TEST_PASSWORD || 'password123';
+const TEST_PASSWORD = __ENV.TEST_PASSWORD;
 
 function validateConfig() {
   const required = [
     ['GATEWAY_URL', GATEWAY_URL],
     ['KEYCLOAK_URL', KEYCLOAK_URL],
+    ['KEYCLOAK_CLIENT_SECRET', KEYCLOAK_CLIENT_SECRET],
+    ['TEST_PASSWORD', TEST_PASSWORD],
   ];
 
   for (const [name, value] of required) {
@@ -152,7 +154,7 @@ export default function (data) {
     email: `user-${randomString(8)}@payu.test`,
     phoneNumber: `+628${randomIntBetween(100000000, 999999999)}`,
     fullName: `Test User ${randomString(5)}`,
-    password: 'SecurePass123!',
+    password: TEST_PASSWORD,
   });
 
   const createRes = http.post(`${GATEWAY_URL}/api/v1/accounts`, createPayload, {

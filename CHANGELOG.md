@@ -12,6 +12,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Hardcoded credentials in k6 load-test configs and guide — 2026-12-18)
+
+- **`tests/performance/k6/config.js` + `config.local.js`**: fallback password literal dihapus; `TEST_USERS` mengambil `__ENV.K6_EXISTING_TEST_PASSWORD` tanpa default.
+- **`tests/performance/k6/smoke-test.js` + `load-test.js`**: fail-fast init guard `K6_EXISTING_TEST_PASSWORD` (dan `KEYCLOAK_CLIENT_SECRET` untuk smoke token test) agar tidak gagal diam-diam saat auth.
+- **`tests/performance/k6/lib/auth.js`, `payu-crud-test.js`, `tests/performance/k6-baseline/*`**: literal password/client-secret dihapus; wajib env (`K6_TEST_PASSWORD`, `KEYCLOAK_CLIENT_SECRET`, `TEST_PASSWORD`, `K6_EXISTING_TEST_PASSWORD`).
+- **Docs**: `CRUD_TESTS_GUIDE.md` diberi errata live-scope + path repo-relative + perintah `oc` + placeholder env; `README.md`/`RUNBOOK.md` mencantumkan env wajib.
+- **Kontrak & verifikasi**: `test_k6_perf_configs_have_no_hardcoded_credentials` di `test_secret_hygiene_contract.py` memindai `tests/performance/k6*` dan pin fail-fast/env contract. `python3 -m unittest tests.infrastructure.test_secret_hygiene_contract` — 6 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Follow-up credential redaction + k6 runbook live scope — 2026-12-18)
 
 - **`scripts/setup/keycloak-seeder.sh`**: password demo hardcoded (`password123`/`admin123`) dihapus dan diganti env wajib fail-fast `KEYCLOAK_CUSTOMER_PASSWORD` + `KEYCLOAK_ADMIN_USER_PASSWORD` (dievaluasi sebelum call `curl` apa pun); output tidak lagi mencetak kredensial login, hanya nama user.

@@ -69,9 +69,11 @@ export const SESSION_SETTINGS = {
 };
 
 // Test users for authentication tests
+const existingTestPassword = __ENV.K6_EXISTING_TEST_PASSWORD;
+
 export const TEST_USERS = [
-  { username: 'customer1', password: __ENV.K6_EXISTING_TEST_PASSWORD || 'TestPassword123!' },
-  { username: 'customer2', password: __ENV.K6_EXISTING_TEST_PASSWORD || 'TestPassword123!' },
-  { username: 'customer3', password: __ENV.K6_EXISTING_TEST_PASSWORD || 'TestPassword123!' },
-  { username: 'customer4', password: __ENV.K6_EXISTING_TEST_PASSWORD || 'TestPassword123!' }
+  { username: 'customer1', password: existingTestPassword },
+  { username: 'customer2', password: existingTestPassword },
+  { username: 'customer3', password: existingTestPassword },
+  { username: 'customer4', password: existingTestPassword }
 ];

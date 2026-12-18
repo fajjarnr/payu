@@ -1,5 +1,7 @@
 # PayU K6 CRUD Load Testing Guide
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** contoh kredensial/endpoint lama dan perintah `kubectl` di bawah adalah snapshot historis, BUKAN status live. Live sandbox147 (OCP 4.22.25): `payu-dev` 32/32 deployment Ready; gateway dev hanya internal `http://gateway-service:8080`; Keycloak live `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` dengan path `/realms/payu/...`; semua path relatif root repo dan kredensial test wajib dari env (`K6_EXISTING_TEST_PASSWORD`, `K6_TEST_PASSWORD`, `KEYCLOAK_CLIENT_SECRET`), bukan literal.
+
 ## Overview
 
 This guide covers the comprehensive K6 CRUD load testing suite for the PayU Digital Banking Platform. Unlike basic health check tests, these tests exercise full Create, Read, Update, and Delete operations across all core services.
@@ -84,7 +86,7 @@ k6 version
 ### 2. Run Individual CRUD Tests
 
 ```bash
-cd /home/ubuntu/payu/tests/performance/k6
+cd tests/performance/k6
 
 # Quick CRUD verification (2 min)
 k6 run crud-load-test.js --tag testType=smoke-quick
@@ -177,13 +179,13 @@ k6 run crud-data-consistency-test.js
 import { login, registerUser, getProfile, updateProfile } from './lib/auth.js';
 
 // Login and get token
-const token = login(keycloakUrl, 'customer1', 'password123');
+const token = login(keycloakUrl, 'customer1', __ENV.K6_EXISTING_TEST_PASSWORD);
 
 // Register new user
 const result = registerUser(gatewayUrl, {
   username: 'newuser',
   email: 'new@example.com',
-  password: 'pass123',
+  password: __ENV.K6_TEST_PASSWORD,
   fullName: 'New User',
   phoneNumber: '081234567890',
   nik: '1234567890123456'
@@ -358,10 +360,10 @@ k6 run crud-load-test.js --out influxdb=http://localhost:8086/k6
 **Debug:**
 ```bash
 # Check database connections
-kubectl exec -it postgres-pod -- psql -c "SELECT count(*) FROM pg_stat_activity;"
+oc exec -n payu-dev payu-database-1 -c postgres -- psql -U postgres -c "SELECT count(*) FROM pg_stat_activity;"
 
 # Check application logs
-kubectl logs -f deployment/account-service
+oc logs -f deployment/account-service -n payu-dev
 ```
 
 ### Issue: Read-After-Write Inconsistency

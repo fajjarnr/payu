@@ -149,6 +149,52 @@ class SecretHygieneContractTest(unittest.TestCase):
                          / "manage-podman.sh").is_file())
         self.assertTrue((REPO_ROOT / "tests" / "performance" / "k6" / "config.local.js").is_file())
 
+    def test_k6_perf_configs_have_no_hardcoded_credentials(self):
+        forbidden = (
+            "P@ssw0rd123",
+            "TestPassword123!",
+            "password123",
+            "pass123",
+            "SecurePass123!",
+            "BaselinePass123!",
+            "AuthTestPass123!",
+            "Test1234!",
+            "payu-backend-d3v-0nly",
+            "payu-gateway-secret-dev-only",
+        )
+        for base in ("tests/performance/k6", "tests/performance/k6-baseline"):
+            for path in (REPO_ROOT / base).rglob("*"):
+                if not path.is_file() or path.suffix.lower() not in {".js", ".md", ".json"}:
+                    continue
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                for token in forbidden:
+                    self.assertNotIn(token, text, f"{path.relative_to(REPO_ROOT)}: {token}")
+
+        for rel in (
+            "tests/performance/k6/config.js",
+            "tests/performance/k6/config.local.js",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("__ENV.K6_EXISTING_TEST_PASSWORD", text, rel)
+            self.assertNotIn("password: __ENV.K6_EXISTING_TEST_PASSWORD ||", text, rel)
+        for rel in ("tests/performance/k6/smoke-test.js", "tests/performance/k6/load-test.js"):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("K6_EXISTING_TEST_PASSWORD", text, rel)
+            self.assertIn("required", text, rel)
+        auth = (REPO_ROOT / "tests/performance/k6/lib/auth.js").read_text(encoding="utf-8")
+        self.assertIn("password: __ENV.K6_TEST_PASSWORD", auth)
+
+        guide = (REPO_ROOT / "tests/performance/k6/CRUD_TESTS_GUIDE.md").read_text(encoding="utf-8")
+        self.assertIn("cd tests/performance/k6", guide)
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", guide)
+        self.assertIn("K6_EXISTING_TEST_PASSWORD", guide)
+        self.assertNotIn("/home/ubuntu/payu", guide)
+        self.assertNotIn("kubectl ", guide)
+
+        for rel in ("tests/performance/k6/README.md", "tests/performance/k6/RUNBOOK.md"):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("K6_EXISTING_TEST_PASSWORD", text, rel)
+
     def test_k6_readme_uses_live_sso_paths(self):
         path = REPO_ROOT / "tests" / "performance" / "k6" / "README.md"
         text = path.read_text(encoding="utf-8")

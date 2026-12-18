@@ -18,6 +18,8 @@ Jalankan setelah cluster OpenShift ready:
 ```bash
 export GATEWAY_URL=https://<gateway-route-host>   # atau http://gateway-service:8080 in-cluster
 export KEYCLOAK_URL=https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
+export K6_EXISTING_TEST_PASSWORD=<test-user-password-from-approved-secret>
+export KEYCLOAK_CLIENT_SECRET=<keycloak-client-secret-from-approved-secret>
 cd tests/performance/k6
 
 # 1. Smoke Test (1 user, 30 detik)

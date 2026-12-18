@@ -69,9 +69,11 @@ export const SESSION_SETTINGS = {
 };
 
 // Test users for authentication tests
-// NOTE: These must match users seeded by scripts/keycloak-seeder.sh
+// NOTE: These must match users seeded by scripts/setup/keycloak-seeder.sh
+const existingTestPassword = __ENV.K6_EXISTING_TEST_PASSWORD;
+
 export const TEST_USERS = [
-  { username: 'customer2', password: __ENV.K6_EXISTING_TEST_PASSWORD || 'P@ssw0rd123' },
-  { username: 'customer1', password: __ENV.K6_EXISTING_TEST_PASSWORD || 'P@ssw0rd123' },
-  { username: 'admin', password: __ENV.K6_EXISTING_TEST_PASSWORD || 'P@ssw0rd123' }
+  { username: 'customer2', password: existingTestPassword },
+  { username: 'customer1', password: existingTestPassword },
+  { username: 'admin', password: existingTestPassword }
 ];

@@ -11,7 +11,7 @@ const ACCT_ID = __ENV.ACCOUNT_ID || '574e8801-a8da-4272-b6ff-493cd9b71685';
 // Local test user (customer1 with ADMIN/USER roles)
 const TEST_USER = {
   username: __ENV.TEST_USER || 'customer1',
-  password: __ENV.TEST_PASS || 'Test1234!'
+  password: __ENV.TEST_PASS || __ENV.K6_TEST_PASSWORD
 };
 
 // Service metrics

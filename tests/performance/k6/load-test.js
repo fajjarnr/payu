@@ -6,6 +6,10 @@ import { check, sleep, group } from 'k6';
 import { Rate, Trend, Counter } from 'k6/metrics';
 import { BASE_URLS, THRESHOLDS, LOAD_STAGES, TEST_USERS } from './config.js';
 
+if (!__ENV.K6_EXISTING_TEST_PASSWORD) {
+  throw new Error('K6_EXISTING_TEST_PASSWORD is required');
+}
+
 // Custom metrics
 const authSuccessRate = new Rate('auth_success_rate');
 const apiResponseTime = new Trend('api_response_time');

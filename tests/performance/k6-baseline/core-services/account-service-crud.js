@@ -29,7 +29,7 @@ function generateUserData(uniqueId) {
   return {
     username: `baseline_user_${uniqueId}`,
     email: `baseline_${uniqueId}@payu.test`,
-    password: 'BaselinePass123!',
+    password: __ENV.K6_TEST_PASSWORD,
     phoneNumber: `+6281${Math.floor(10000000 + Math.random() * 90000000)}`,
     nik: `3175${Math.floor(1000000000 + Math.random() * 9000000000)}`,
     fullName: `Baseline User ${uniqueId}`,

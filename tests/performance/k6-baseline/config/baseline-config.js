@@ -66,10 +66,12 @@ export const BASELINE_STAGES = [
 ];
 
 // Test users for authentication
+const existingTestPassword = __ENV.K6_EXISTING_TEST_PASSWORD;
+
 export const TEST_USERS = [
-  { username: 'customer1', password: 'password123' },
-  { username: 'customer2', password: 'password123' },
-  { username: 'admin', password: 'admin123' }
+  { username: 'customer1', password: existingTestPassword },
+  { username: 'customer2', password: existingTestPassword },
+  { username: 'admin', password: existingTestPassword }
 ];
 
 // Content types

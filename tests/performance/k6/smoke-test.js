@@ -5,6 +5,13 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { BASE_URLS, THRESHOLDS, TEST_USERS } from './config.js';
 
+if (!__ENV.K6_EXISTING_TEST_PASSWORD) {
+  throw new Error('K6_EXISTING_TEST_PASSWORD is required');
+}
+if (!__ENV.KEYCLOAK_CLIENT_SECRET) {
+  throw new Error('KEYCLOAK_CLIENT_SECRET is required');
+}
+
 export const options = {
   stages: [
     { duration: '30s', target: 1 }, // 1 user for 30 seconds
@@ -55,7 +62,7 @@ export default function () {
       {
         grant_type: 'password',
         client_id: __ENV.KEYCLOAK_CLIENT_ID || 'payu-gateway',
-        client_secret: __ENV.KEYCLOAK_CLIENT_SECRET || 'payu-gateway-secret-dev-only',
+        client_secret: __ENV.KEYCLOAK_CLIENT_SECRET,
         username: TEST_USERS[0].username,
         password: TEST_USERS[0].password
       },

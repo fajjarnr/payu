@@ -90,7 +90,7 @@ export function registerUser(uniqueId) {
   const payload = {
     username: `testuser_${uniqueId}`,
     email: `test_${uniqueId}@payu.test`,
-    password: 'TestPassword123!',
+    password: __ENV.K6_TEST_PASSWORD,
     phoneNumber: `+6281${Math.floor(10000000 + Math.random() * 90000000)}`,
     nik: `3175${Math.floor(1000000000 + Math.random() * 9000000000)}`,
     fullName: `Test User ${uniqueId}`

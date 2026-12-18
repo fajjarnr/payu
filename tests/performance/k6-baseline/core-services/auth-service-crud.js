@@ -31,7 +31,7 @@ function generateUserData(uniqueId) {
   return {
     username: `auth_test_${uniqueId}`,
     email: `auth_${uniqueId}@payu.test`,
-    password: 'AuthTestPass123!',
+    password: __ENV.K6_TEST_PASSWORD,
     phoneNumber: `+6281${Math.floor(10000000 + Math.random() * 90000000)}`,
     nik: `3175${Math.floor(1000000000 + Math.random() * 9000000000)}`,
     fullName: `Auth Test User ${uniqueId}`

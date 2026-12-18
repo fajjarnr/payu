@@ -6,6 +6,12 @@
 - **`tests/performance/k6/RUNBOOK.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA`; path `/realms/payu/...`, host `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`/placeholder gateway, path repo-relative, referensi env seeder.
 - **Verifikasi**: `test_secret_hygiene_contract.py` (5 test) OK, `bash -n` seeder OK. Tanpa mutasi cluster.
 
+## Redaksi kredensial k6 load-test configs + guide (2026-12-18)
+
+- **`tests/performance/k6` + `k6-baseline`**: fallback password/client-secret literal dihapus dari config, auth lib, smoke/load/payu-crud/baseline scripts; wajib env fail-fast (`K6_EXISTING_TEST_PASSWORD`, `K6_TEST_PASSWORD`, `TEST_PASSWORD`, `KEYCLOAK_CLIENT_SECRET`).
+- **Docs**: `CRUD_TESTS_GUIDE.md` errata live + repo-relative + `oc`; README/RUNBOOK mencantumkan env wajib.
+- **Verifikasi**: `test_secret_hygiene_contract.py` 6 tests OK. Tanpa mutasi cluster.
+
 ## Redaksi literal kredensial script helper + path Keycloak 26 (2026-12-18)
 
 - **`scripts/setup/keycloak-seeder.sh`**: kredensial admin hardcoded diganti env wajib `KEYCLOAK_ADMIN_PASSWORD` + override URL/user/realm; path `/auth/realms`/`/auth/admin/realms` dikoreksi ke `/realms`/`/admin/realms`; host lama dihapus.

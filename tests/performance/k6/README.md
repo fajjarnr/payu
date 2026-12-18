@@ -90,6 +90,8 @@ Override base URLs:
 ```bash
 export GATEWAY_URL=https://<gateway-route-host> # or in-cluster http://gateway-service:8080
 export KEYCLOAK_URL=https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
+export K6_EXISTING_TEST_PASSWORD=<test-user-password-from-approved-secret>
+export KEYCLOAK_CLIENT_SECRET=<keycloak-client-secret-from-approved-secret>
 
 k6 run -e GATEWAY_URL=$GATEWAY_URL -e KEYCLOAK_URL=$KEYCLOAK_URL smoke-test.js
 ```
