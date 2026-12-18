@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Tekton maven task default image Java 25 (2026-12-18)
+
+- **CI**: `maven-task.yaml` tasks+catalog default image menjadi openjdk-25 digest sama dengan maven-java25; tidak ada fallback Java 21 build.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## k6 transaction baseline memakai endpoint aktual (2026-12-18)
 
 - **Tests**: `/transfer` + `/public/health`; group history/status/cancel dihapus dari script baseline.

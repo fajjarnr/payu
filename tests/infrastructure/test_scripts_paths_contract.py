@@ -88,6 +88,17 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertNotIn("./mvnw", text, str(path.relative_to(REPO_ROOT)))
         self.assertGreater(checked, 50)
 
+    def test_tekton_maven_tasks_default_to_java25(self):
+        for rel in (
+            "infrastructure/platform/cicd/tekton/tasks/maven-task.yaml",
+            "infrastructure/platform/cicd/tekton/catalog/maven-task.yaml",
+            "infrastructure/platform/cicd/tekton/tasks/maven-java21-task.yaml",
+            "infrastructure/platform/cicd/tekton/catalog/maven-java21-task.yaml",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("openjdk-25", text, rel)
+            self.assertNotIn("openjdk-21", text, rel)
+
     def test_active_guides_and_prd_match_java25_boot4_and_mvn(self):
         self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
         self.assertIn("<version>4.1.0</version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))

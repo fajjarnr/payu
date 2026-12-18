@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Tekton legacy maven task default image updated to Java 25 - 2026-12-18)
+
+- **`infrastructure/platform/cicd/tekton/{tasks,catalog}/maven-task.yaml`**: default `MAVEN_IMAGE` `ubi9/openjdk-21` → `ubi9/openjdk-25@sha256:f35678...` selaras dengan `maven-java25` dan pom Java 25.
+- **Kontrak & verifikasi**: `test_tekton_maven_tasks_default_to_java25` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (k6 transaction baseline script uses live endpoints - 2026-12-18)
 
 - **`tests/performance/k6-baseline/core-services/transaction-service-crud.js`**: `/transfers` → `/transfer`, health → `/public/health`, hapus group endpoint terhapus `/history`, `/{id}/status`, `/{id}/cancel` beserta metric mati.
