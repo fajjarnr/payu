@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Runbook records verified failed operator CSV caveats - 2026-12-18)
+
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md`**: Critical Drift Notes mencatat audit live 2026-12-18 bahwa core operator `Succeeded` tetapi `cert-manager-operator.v1.20.1` Failed (dua OperatorGroup di namespace `cert-manager-operator`) dan `openshift-gitops-operator.v1.21.11` Failed (`InterOperatorGroupOwnerConflict` dengan subscription lama `gitops-1.16` di `openshift-operators`).
+- **Kontrak & verifikasi**: assertion runbook control di `test_services_doc_contract`; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (FEATURES api-portal sandbox endpoints match resource - 2026-12-18)
 
 - **`docs/product/FEATURES.md`**: baris AP3 sandbox mock kini mencantumkan path aktual `/payments/{paymentReferenceNo}`, `/payments/{paymentReferenceNo}/refund`, dan `/data` sesuai `SandboxResource` (mengganti placeholder `{ref}`).

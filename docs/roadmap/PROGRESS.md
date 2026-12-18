@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Runbook mencatat caveat CSV operator gagal (2026-12-18)
+
+- **Docs**: Critical Drift Notes `INFRASTRUCTURE_DEPLOYMENT.md` memuat dua CSV Failed + penyebabnya, core operators tetap Succeeded.
+- **Verifikasi**: `test_infrastructure_runbook_control_matches_live_cluster`; contract tests hijau. Tanpa mutasi cluster.
+
 ## FEATURES AP3 sandbox endpoints diselaraskan (2026-12-18)
 
 - **Docs**: baris AP3 memakai `{paymentReferenceNo}` dan menambah `/data` sesuai `SandboxResource`.

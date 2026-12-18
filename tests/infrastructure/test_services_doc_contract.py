@@ -717,6 +717,9 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("host masih domain lama", text)
         self.assertIn("Status live sandbox147 (2026-12-18)", text)
         self.assertIn("mesh PayU belum diterapkan ke `payu-dev`", text)
+        self.assertIn("Operator CSV caveat (audit 2026-12-18)", control)
+        self.assertIn("cert-manager-operator.v1.20.1", control)
+        self.assertIn("openshift-gitops-operator.v1.21.11", control)
 
     def test_gitops_handoff_and_dev_expectation_match_live_cluster(self):
         text = (REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md").read_text(encoding="utf-8")
