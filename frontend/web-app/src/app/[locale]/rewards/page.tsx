@@ -1,9 +1,11 @@
 "use client";
 
 import React from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
+import { useAnimatedMoney, useAnimatedNumber, withViewTransition } from "@/lib/motion";
 import { notify as toast } from "@/lib/notify";
 import {
   Gift,
@@ -129,6 +131,19 @@ export default function RewardsPage() {
     .reduce((sum, cb) => addCurrency(sum, cb.amount), asMoney("0"));
   const cashbackTotal = addCurrency(cashbackCredited, cashbackPending);
 
+  const animatedPoints = Math.round(useAnimatedNumber(loyaltyStats.currentBalance));
+  const animatedEarned = Math.round(useAnimatedNumber(loyaltyStats.totalEarned));
+  const animatedRedeemed = Math.round(useAnimatedNumber(loyaltyStats.totalRedeemed));
+  const animatedCashbackTotal = useAnimatedMoney(String(cashbackTotal), {
+    fromZero: true,
+  });
+  const animatedCashbackCredited = useAnimatedMoney(String(cashbackCredited), {
+    fromZero: true,
+  });
+  const animatedCashbackPending = useAnimatedMoney(String(cashbackPending), {
+    fromZero: true,
+  });
+
   const referralSummary = referralData as ReferralSummaryResponse | undefined;
   const referralStats = {
     code: referralSummary?.referralCode ?? "-",
@@ -143,6 +158,8 @@ export default function RewardsPage() {
     try {
       await navigator.clipboard.writeText(referralStats.code);
       toast.success(t("referralCodeCopied"));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error(t("referralCodeCopyFailed"));
     }
@@ -240,6 +257,10 @@ export default function RewardsPage() {
   ];
 
   const [activeTab, setActiveTab] = React.useState("points");
+  const [copied, setCopied] = React.useState(false);
+  const switchTab = (key: string) => {
+    withViewTransition(() => flushSync(() => setActiveTab(key)));
+  };
 
   return (
     <DashboardLayout>
@@ -252,7 +273,7 @@ export default function RewardsPage() {
         </Space>
         <Tabs
           activeKey={activeTab}
-          onChange={(key) => setActiveTab(String(key))}
+          onChange={(key) => switchTab(String(key))}
           items={[
             {
               key: "points",
@@ -261,7 +282,11 @@ export default function RewardsPage() {
               // tablist has no direct tab children (axe aria-required-children).
               label: t("pointsTab"),
               children: (
-                <Space orientation="vertical" size={24} style={{ width: "100%" }}>
+                <Space
+                  orientation="vertical"
+                  size={24}
+                  style={{ width: "100%", viewTransitionName: "rewards-panel" }}
+                >
                   <Row gutter={[24, 24]}>
                     <Col xs={24} lg={14}>
                       <Card
@@ -318,7 +343,12 @@ export default function RewardsPage() {
                                   color: ON_PRIMARY,
                                 }}
                               >
-                                {loyaltyStats.currentBalance.toLocaleString("id-ID")}
+                                <span aria-hidden="true">
+                                  {animatedPoints.toLocaleString("id-ID")}
+                                </span>
+                                <span className="sr-only">
+                                  {loyaltyStats.currentBalance.toLocaleString("id-ID")}
+                                </span>
                               </Typography.Title>
                             </Space>
                           </Space>
@@ -331,7 +361,7 @@ export default function RewardsPage() {
                             {t("redeemPointsHint")}
                           </Typography.Text>
                           <Button
-                            onClick={() => setActiveTab("cashback")}
+                            onClick={() => switchTab("cashback")}
                             style={{ background: ON_PRIMARY, color: LIME_ACCENT, borderColor: ON_PRIMARY }}
                           >
                             {t("redeem")}
@@ -355,7 +385,12 @@ export default function RewardsPage() {
                                   color: ON_PRIMARY,
                                 }}
                               >
-                                {loyaltyStats.totalEarned.toLocaleString("id-ID")}
+                                <span aria-hidden="true">
+                                  {animatedEarned.toLocaleString("id-ID")}
+                                </span>
+                                <span className="sr-only">
+                                  {loyaltyStats.totalEarned.toLocaleString("id-ID")}
+                                </span>
                               </Typography.Title>
                             </Col>
                             <Col span={12}>
@@ -376,7 +411,12 @@ export default function RewardsPage() {
                                   color: ON_PRIMARY,
                                 }}
                               >
-                                {loyaltyStats.totalRedeemed.toLocaleString("id-ID")}
+                                <span aria-hidden="true">
+                                  {animatedRedeemed.toLocaleString("id-ID")}
+                                </span>
+                                <span className="sr-only">
+                                  {loyaltyStats.totalRedeemed.toLocaleString("id-ID")}
+                                </span>
                               </Typography.Title>
                             </Col>
                           </Row>
@@ -568,7 +608,11 @@ export default function RewardsPage() {
               key: "cashback",
               label: t("cashback"),
               children: (
-                <Space orientation="vertical" size={24} style={{ width: "100%" }}>
+                <Space
+                  orientation="vertical"
+                  size={24}
+                  style={{ width: "100%", viewTransitionName: "rewards-panel" }}
+                >
                   <Row gutter={[24, 24]}>
                     <Col xs={24} lg={8}>
                       <Card
@@ -612,9 +656,15 @@ export default function RewardsPage() {
                                 style={{
                                   margin: 0,
                                   color: SAGE_ON_INK,
+                                  fontVariantNumeric: "tabular-nums",
                                 }}
                               >
-                                {formatCurrency(cashbackTotal)}
+                                <span aria-hidden="true">
+                                  {formatCurrency(animatedCashbackTotal)}
+                                </span>
+                                <span className="sr-only">
+                                  {formatCurrency(cashbackTotal)}
+                                </span>
                               </Typography.Title>
                             </Space>
                           </Space>
@@ -643,9 +693,15 @@ export default function RewardsPage() {
                                 strong
                                 style={{
                                   color: SAGE_ON_INK,
+                                  fontVariantNumeric: "tabular-nums",
                                 }}
                               >
-                                {formatCurrency(cashbackCredited)}
+                                <span aria-hidden="true">
+                                  {formatCurrency(animatedCashbackCredited)}
+                                </span>
+                                <span className="sr-only">
+                                  {formatCurrency(cashbackCredited)}
+                                </span>
                               </Typography.Text>
                             </Row>
                             <Row
@@ -668,9 +724,15 @@ export default function RewardsPage() {
                                 strong
                                 style={{
                                   color: SAGE_ON_INK,
+                                  fontVariantNumeric: "tabular-nums",
                                 }}
                               >
-                                {formatCurrency(cashbackPending)}
+                                <span aria-hidden="true">
+                                  {formatCurrency(animatedCashbackPending)}
+                                </span>
+                                <span className="sr-only">
+                                  {formatCurrency(cashbackPending)}
+                                </span>
                               </Typography.Text>
                             </Row>
                             <Row
@@ -876,7 +938,11 @@ export default function RewardsPage() {
                 </Space>
               ),
               children: (
-                <Space orientation="vertical" size={24} style={{ width: "100%" }}>
+                <Space
+                  orientation="vertical"
+                  size={24}
+                  style={{ width: "100%", viewTransitionName: "rewards-panel" }}
+                >
                   <Card
                     style={{
                       background: LIME_ACCENT,
@@ -942,11 +1008,21 @@ export default function RewardsPage() {
                               height: 48,
                               color: ON_PRIMARY,
                             }}
-                            aria-label={t("copyCode")}
-                            icon={<Copy style={{ width: 24, height: 24 }} />}
+                            aria-label={copied ? t("codeCopiedInline") : t("copyCode")}
+                            icon={
+                              copied ? (
+                                <CheckCircle
+                                  className="animate-seal-lock"
+                                  style={{ width: 24, height: 24 }}
+                                />
+                              ) : (
+                                <Copy style={{ width: 24, height: 24 }} />
+                              )
+                            }
                           />
                         </Row>
                         <Typography.Text
+                          aria-live="polite"
                           style={{
                             display: "block",
                             marginTop: 16,
@@ -954,9 +1030,11 @@ export default function RewardsPage() {
                             color: ON_PRIMARY,
                           }}
                         >
-                          {t("shareCodeHint", {
-                            points: referralStats.rewardPerReferral,
-                          })}
+                          {copied
+                            ? t("codeCopiedInline")
+                            : t("shareCodeHint", {
+                                points: referralStats.rewardPerReferral,
+                              })}
                         </Typography.Text>
                       </Card>
 

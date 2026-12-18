@@ -818,7 +818,8 @@
     "shareReferralText": "Gabung ke PayU dengan kode referral saya",
     "totalCashback": "Total Cashback",
     "totalFriends": "Total Teman",
-    "yourReferralCode": "Kode Referral Anda"
+    "yourReferralCode": "Kode Referral Anda",
+    "codeCopiedInline": "Kode referral tersalin."
   },
   "analytics": {
     "title": "Analitik",
