@@ -167,7 +167,7 @@ export function setup() {
   console.log('Billing Service CRUD Baseline Test - Starting');
   console.log('===============================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.billing}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.billing}/public/health`);
   console.log(`Billing Service Health: ${healthCheck.status}`);
 
   return {

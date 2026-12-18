@@ -158,7 +158,7 @@ export function setup() {
   console.log('Statement Service CRUD Baseline Test - Starting');
   console.log('================================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.statement}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.statement}/public/health`);
   console.log(`Statement Service Health: ${healthCheck.status}`);
 
   return {

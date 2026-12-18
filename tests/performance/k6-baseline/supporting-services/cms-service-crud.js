@@ -191,7 +191,7 @@ export function setup() {
   console.log('CMS Service CRUD Baseline Test - Starting');
   console.log('==========================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.cms}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.cms}/public/health`);
   console.log(`CMS Service Health: ${healthCheck.status}`);
 
   return {

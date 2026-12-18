@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 Spring baseline health endpoint diselaraskan (2026-12-18)
+
+- **Tests**: 11 script layanan Spring memakai `/public/health`; guard mapping HealthController.
+- **Verifikasi**: test kontrak baru merah->hijau + `node --check` + contract suite hijau. Tanpa mutasi cluster.
+
 ## Security sprint plan memakai Java 25 (2026-12-18)
 
 - **Docs**: Tech Stack Java 21+ → Java 25; errata historis dipertahankan.

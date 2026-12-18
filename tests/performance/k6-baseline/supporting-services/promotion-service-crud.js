@@ -193,7 +193,7 @@ export function setup() {
   console.log('Promotion Service CRUD Baseline Test - Starting');
   console.log('================================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.promotion}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.promotion}/public/health`);
   console.log(`Promotion Service Health: ${healthCheck.status}`);
 
   return {

@@ -738,6 +738,27 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertNotIn("Session validation via /api/v1/auth/login", short_script)
         self.assertIn("Session validation via Keycloak OIDC token", short_script)
 
+    def test_k6_baseline_spring_services_health_uses_public_health(self):
+        scripts = {
+            "billing-service": "financial-services/billing-service-crud.js",
+            "fx-service": "financial-services/fx-service-crud.js",
+            "investment-service": "financial-services/investment-service-crud.js",
+            "lending-service": "financial-services/lending-service-crud.js",
+            "statement-service": "financial-services/statement-service-crud.js",
+            "backoffice-service": "supporting-services/backoffice-service-crud.js",
+            "cms-service": "supporting-services/cms-service-crud.js",
+            "compliance-service": "supporting-services/compliance-service-crud.js",
+            "partner-service": "supporting-services/partner-service-crud.js",
+            "promotion-service": "supporting-services/promotion-service-crud.js",
+            "support-service": "supporting-services/support-service-crud.js",
+        }
+        for service, rel in scripts.items():
+            controller = next((REPO_ROOT / "backend" / service).rglob("HealthController.java")).read_text(encoding="utf-8")
+            self.assertIn('@GetMapping("/public/health")', controller, service)
+            script = (REPO_ROOT / "tests" / "performance" / "k6-baseline" / rel).read_text(encoding="utf-8")
+            self.assertIn("}/public/health", script, rel)
+            self.assertNotIn("}/health", script, rel)
+
     def test_k6_baseline_account_crud_uses_live_endpoints(self):
         onboarding = (REPO_ROOT / "backend" / "account-service" / "src" / "main" / "java" / "id" / "payu" / "account" / "adapter" / "web" / "OnboardingController.java").read_text(encoding="utf-8")
         health = (REPO_ROOT / "backend" / "account-service" / "src" / "main" / "java" / "id" / "payu" / "account" / "adapter" / "web" / "HealthController.java").read_text(encoding="utf-8")

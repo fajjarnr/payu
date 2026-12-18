@@ -190,7 +190,7 @@ export function setup() {
   console.log('Compliance Service CRUD Baseline Test - Starting');
   console.log('=================================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.compliance}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.compliance}/public/health`);
   console.log(`Compliance Service Health: ${healthCheck.status}`);
 
   return {

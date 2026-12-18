@@ -169,7 +169,7 @@ export function setup() {
   console.log('Partner Service CRUD Baseline Test - Starting');
   console.log('==============================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.partner}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.partner}/public/health`);
   console.log(`Partner Service Health: ${healthCheck.status}`);
 
   return {

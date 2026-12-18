@@ -169,7 +169,7 @@ export function setup() {
   console.log('FX Service CRUD Baseline Test - Starting');
   console.log('=========================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.fx}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.fx}/public/health`);
   console.log(`FX Service Health: ${healthCheck.status}`);
 
   return {

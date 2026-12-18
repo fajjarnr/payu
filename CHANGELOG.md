@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (k6 Spring baseline scripts use public health endpoints - 2026-12-18)
+
+- **`tests/performance/k6-baseline/{financial,supporting}-services/*-service-crud.js`** (11 Spring services): health check `.../health` → `.../public/health`, sesuai `HealthController` masing-masing.
+- **Kontrak & verifikasi**: `test_k6_baseline_spring_services_health_uses_public_health` merah dulu lalu hijau; `node --check` 11 script + contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (security sprint plan toolchain Java 25 - 2026-12-18)
 
 - **`docs/security/2026-07-01-blockers-sprint-plan.md`**: Tech Stack `Java 21+` → `Java 25` (errata historis tetap); guard `test_active_guides_and_prd_match_java25_boot4_and_mvn` diperluas.

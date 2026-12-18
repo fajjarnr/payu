@@ -157,7 +157,7 @@ export function setup() {
   console.log('Lending Service CRUD Baseline Test - Starting');
   console.log('==============================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.lending}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.lending}/public/health`);
   console.log(`Lending Service Health: ${healthCheck.status}`);
 
   return {
