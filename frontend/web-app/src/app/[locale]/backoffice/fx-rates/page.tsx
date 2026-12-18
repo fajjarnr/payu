@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   TrendingUp,
   Search,
@@ -32,6 +32,28 @@ import { useAllFxRates } from "@/hooks/useFx";
 import StatCards from "../_components/StatCards";
 import PageHeader from "@/components/PageHeader";
 import PanelTitle from "../_components/PanelTitle";
+
+function highlightPair(pair: string, query: string): ReactNode {
+  const term = query.trim();
+  if (!term) return pair;
+  const index = pair.toLowerCase().indexOf(term.toLowerCase());
+  if (index < 0) return pair;
+  return (
+    <>
+      {pair.slice(0, index)}
+      <mark
+        style={{
+          background: "var(--ant-color-primary-bg)",
+          color: "var(--ant-color-primary-text)",
+          padding: 0,
+        }}
+      >
+        {pair.slice(index, index + term.length)}
+      </mark>
+      {pair.slice(index + term.length)}
+    </>
+  );
+}
 
 const labelStyle: CSSProperties = {
   fontSize: 12,
@@ -70,7 +92,7 @@ export default function FxRatesAdminPage() {
             strong
             style={{ fontSize: 14, letterSpacing: "0.1em" }}
           >
-            {fx.fromCurrency}/{fx.toCurrency}
+            {highlightPair(`${fx.fromCurrency}/${fx.toCurrency}`, searchTerm)}
           </Typography.Text>
         </Flex>
       ),
@@ -79,7 +101,13 @@ export default function FxRatesAdminPage() {
       key: "rate",
       title: "Kurs",
       render: (_, fx) => (
-        <Typography.Text code strong style={{ fontSize: 14 }}>
+        <Typography.Text
+          key={String(fx.rate)}
+          code
+          strong
+          className="animate-amount-settle"
+          style={{ fontSize: 14 }}
+        >
           {fx.rate}
         </Typography.Text>
       ),
@@ -173,17 +201,20 @@ export default function FxRatesAdminPage() {
         style={{ borderRadius: 24 }}
         styles={{ body: { padding: 0, overflow: "hidden" } }}
       >
+        <div style={{ viewTransitionName: "fx-board" }}>
         <Table<FxRateResponse>
           scroll={{ x: "max-content" }}
           columns={columns}
           dataSource={filteredRates}
           rowKey="id"
+          rowClassName={() => "payu-participant-row"}
           pagination={false}
           loading={isLoading}
           locale={{
             emptyText: error ? "Gagal memuat kurs" : "Tidak ada kurs ditemukan",
           }}
         />
+        </div>
         <Divider style={{ margin: 0 }} />
         <Flex
           align="center"
@@ -229,7 +260,7 @@ export default function FxRatesAdminPage() {
             <Alert
               type="warning"
               showIcon
-              message={t("fx.manualPublishNote")}
+              title={t("fx.manualPublishNote")}
             />
           </Flex>
         </Col>
