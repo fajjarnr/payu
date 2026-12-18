@@ -698,6 +698,27 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("infrastructure/workloads/base", text)
         self.assertNotIn("host-nya masih domain lama", text)
         self.assertIn("api-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", text)
+        self.assertNotIn("partner_dev_secret_2026", text)
+        self.assertIn(
+            'export PARTNER_DEV_PASSWORD="${PARTNER_DEV_PASSWORD:?set dari env/secret dev}"',
+            text,
+        )
+        self.assertIn(
+            '--from-literal=password="${PARTNER_DEV_PASSWORD:?set dari env/secret dev}"',
+            text,
+        )
+        for token in (
+            "payu-partner-user-credentials",
+            "system-seed",
+            "threescale-provider-account",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: the capabilities manifest still consumes the secret.
+        capabilities = (
+            REPO_ROOT / "infrastructure" / "platform" / "api-management"
+            / "3scale" / "payu-capabilities.yaml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("payu-partner-user-credentials", capabilities)
         injected = 0
         for k in (REPO_ROOT / "infrastructure" / "workloads" / "base").rglob("kustomization.yaml"):
             if 'sidecar.istio.io/inject: "true"' in k.read_text(encoding="utf-8", errors="ignore"):

@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Dev deployment runbook credential literal redaction — 2026-12-18)
+
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT_DEV.md` redaksi password partner dev**: literal `partner_dev_secret_2026` dihapus dan diganti env `${PARTNER_DEV_PASSWORD}` (di-export dari env/secret dev, gagal bila unset) pada perintah `oc create secret payu-partner-user-credentials`; errata live sandbox147 dan body teknis dipertahankan.
+- **Kontrak & verifikasi**: `test_dev_runbook_mesh_and_gitops_status_scoped` di `test_services_doc_contract.py` ditambah guard ketiadaan literal + keberadaan export/env, `payu-partner-user-credentials`/`system-seed`/`threescale-provider-account` dipertahankan, dan premise `payu-capabilities.yaml`. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 116 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Dev seed runbook credential literal redaction — 2026-12-18)
 
 - **`docs/operations/runbooks/dev-seed.md` redaksi password seed**: literal password dev seed dihapus dan diganti placeholder `<DEV_SEED_PASSWORD>` serta env `${DEV_SEED_PASSWORD}` (di-export dari env/secret dev) pada deskripsi user, payload `partialImport`, dan perintah token customer1; errata live sandbox147 dan body teknis dipertahankan.

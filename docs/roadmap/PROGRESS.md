@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Redaksi literal kredensial dev deployment runbook (2026-12-18)
+
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT_DEV.md`**: literal `partner_dev_secret_2026` dihapus dan diganti env `${PARTNER_DEV_PASSWORD}` (di-export dari env/secret dev) pada perintah `oc create secret payu-partner-user-credentials`. Errata live sandbox147 dan body teknis dipertahankan.
+- **Kontrak & verifikasi**: `test_dev_runbook_mesh_and_gitops_status_scoped` di `test_services_doc_contract.py` mem-pin ketiadaan literal, keberadaan export/env, token `payu-partner-user-credentials`/`system-seed`/`threescale-provider-account`, dan premise `payu-capabilities.yaml`. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 116 tests OK. Tanpa mutasi cluster.
+
 ## Redaksi literal kredensial dev seed runbook (2026-12-18)
 
 - **`docs/operations/runbooks/dev-seed.md`**: literal password dev seed dihapus dan diganti placeholder `<DEV_SEED_PASSWORD>` + env `${DEV_SEED_PASSWORD}` (di-export dari env/secret dev) pada deskripsi user, payload `partialImport`, dan perintah token customer1. Errata live sandbox147 (OCP 4.22.25, host SSO/web-app, CNPG `payu-database-1/2/3`) dan body teknis dipertahankan.

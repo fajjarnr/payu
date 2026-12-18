@@ -68,7 +68,8 @@ Kontrak deployment (lihat `infrastructure/platform/api-management/3scale/`):
 - `payu-partner-user-credentials` secret — `password` untuk `DeveloperUser`
   `payu-partner-admin` (referenced `payu-capabilities.yaml`). Buat manual
   `oc create secret generic payu-partner-user-credentials -n payu-api-management --from-literal=password=...`
-  bila belum ada (operator akan `Failed: Secret not found`).
+  bila belum ada (operator akan `Failed: Secret not found`). Password diambil dari
+  env/secret dev (`PARTNER_DEV_PASSWORD`), bukan literal.
 - `ProxyConfigPromote` — buat untuk **kedua** Product (`payu-api` dan
   `payu-product`), bukan hanya `payu-api`; promote via CR declarative
   `productCRName` + `production:true` (API `403 Access denied` jika via REST).
@@ -128,7 +129,9 @@ rtk oc apply -k infrastructure/platform/api-management/3scale
 rtk oc get secret system-seed -n payu-api-management -o jsonpath='{.data.ADMIN_ACCESS_TOKEN}' | base64 -d # catat
 rtk oc get secret threescale-provider-account -n payu-api-management -o jsonpath='{.data.adminURL}' | base64 -d # harus https://payu-admin.apps.fajjjar.my.id
 # bila tidak ada, buat payu-partner-user-credentials
-rtk oc get secret payu-partner-user-credentials -n payu-api-management || rtk oc create secret generic payu-partner-user-credentials -n payu-api-management --from-literal=password=partner_dev_secret_2026
+# password dari env/secret dev (jangan hardcode literal)
+export PARTNER_DEV_PASSWORD="${PARTNER_DEV_PASSWORD:?set dari env/secret dev}"
+rtk oc get secret payu-partner-user-credentials -n payu-api-management || rtk oc create secret generic payu-partner-user-credentials -n payu-api-management --from-literal=password="${PARTNER_DEV_PASSWORD:?set dari env/secret dev}"
 rtk oc apply -f infrastructure/platform/api-management/3scale/payu-capabilities.yaml
 rtk oc get backend,product -n payu-api-management
 # bila Product gagal "backend usage does not have valid backend reference":
