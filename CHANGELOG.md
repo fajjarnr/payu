@@ -12,6 +12,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Test/code portability without hardcoded workspace paths - 2026-12-18)
+
+- **Python tests**: `backend/{kyc,analytics}-service` memakai `pythonpath = ["src"]` di `pyproject.toml`; 26 `sys.path.insert(0, "/home/ubuntu/payu/...")` dihapus dari test/conftest sehingga test dapat dijalankan dari checkout mana pun.
+- **Java test**: `KogitoAndDmnWiringTest` mencari repository root lewat `backend/pom.xml` naik dari `user.dir`; tiga fallback absolut `/home/ubuntu/payu` dihapus.
+- **Scripts**: `frontend/web-app/e2e/{run-tests,fix-all-tests}.sh` dan `.agents/skills/web-artifacts-builder/scripts/init-artifact.sh` menghitung root relatif terhadap lokasi script.
+- **Kontrak & verifikasi**: `test_active_code_has_no_hardcoded_host_workspace_paths` memindai test Python/Java aktif + 3 script, dan mewajibkan `pythonpath = ["src"]`; 164 tests kontrak OK; `py_compile` test Python + `bash -n` script OK.
+
 ### Fixed (Runtime Containerfiles Java 25 + SIT simulator Service DNS - 2026-12-18)
 
 - **Runtime containerfiles**: seluruh `Containerfile.runtime`/`Dockerfile.runtime` backend (gateway, transaction, wallet, partner, investment, notification, simulator) kini `ubi9/openjdk-25-runtime:1.24-3` sesuai pom `<java.version>25</java.version>`/`<release>25</release>`, dan `EXPOSE` disamakan dengan `Containerfile` utama (`8080`; memperbaiki transaction `8003`, wallet `8004`, investment `8006`). Comment JDK 21 notification dan COPY jar bi-fast (salah `dukcapil-simulator`) diperbaiki.

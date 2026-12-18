@@ -7,7 +7,6 @@ import pytest
 import sys
 from unittest.mock import MagicMock, AsyncMock
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")
 
 from app.main import app
 from app.models.schemas import KycStatus

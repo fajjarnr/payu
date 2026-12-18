@@ -18,7 +18,6 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/analytics-service/src")  # noqa: E402
 
 SECRET = "unit-test-ws-secret"
 ACCOUNT = "acc-750e8400-0001"

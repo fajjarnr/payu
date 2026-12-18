@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Portabilitas test tanpa path absolut /home/ubuntu (2026-12-18)
+
+- **Python/Java tests + scripts**: 26 `sys.path.insert` absolut di kyc/analytics dihapus (pakai `pythonpath = ["src"]`), fallback absolut `KogitoAndDmnWiringTest` dihapus, 3 script menghitung root relatif script.
+- **Verifikasi**: `test_active_code_has_no_hardcoded_host_workspace_paths`; 164 tests kontrak OK; `py_compile` test Python + `bash -n` script OK. Tanpa mutasi cluster.
+
 ## Runtime Containerfiles Java 25 + SIT simulator DNS (2026-12-18)
 
 - **Runtime containerfiles**: 9 file runtime backend diseragamkan ke `openjdk-25-runtime:1.24-3`; `EXPOSE` transaction/wallet/investment diperbaiki ke `8080`; comment notification dan COPY jar bi-fast dibetulkan.

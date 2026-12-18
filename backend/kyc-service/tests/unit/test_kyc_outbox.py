@@ -2,7 +2,6 @@ import pytest
 import sys
 from datetime import datetime
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")  # noqa: E402
 
 from unittest.mock import AsyncMock
 from sqlalchemy import select

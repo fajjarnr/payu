@@ -55,7 +55,7 @@ echo "Running: $TEST_CMD"
 echo ""
 
 # Run tests
-cd /home/ubuntu/payu/frontend/web-app
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 if eval "$TEST_CMD"; then
     echo ""

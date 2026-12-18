@@ -24,16 +24,20 @@ class KogitoAndDmnWiringTest {
         assertTrue(new ClassPathResource("rules/credit_scoring.drl").exists(), "credit_scoring.drl must stay");
     }
 
+    private static Path repoRoot() {
+        Path dir = Path.of("").toAbsolutePath();
+        while (dir != null) {
+            if (Files.isRegularFile(dir.resolve("backend/pom.xml"))) {
+                return dir;
+            }
+            dir = dir.getParent();
+        }
+        throw new IllegalStateException("repository root with backend/pom.xml not found");
+    }
+
     @Test
     void kogitoRuntimeStubExcludedFromKustomization() throws Exception {
-        Path kustomize = Path.of("infrastructure/workloads/base/loan-origination-process/kustomization.yaml");
-        // when running from backend/lending-service, path is ../../infrastructure...
-        if (!Files.exists(kustomize)) {
-            kustomize = Path.of("../..").resolve(kustomize);
-        }
-        if (!Files.exists(kustomize)) {
-            kustomize = Path.of("/home/ubuntu/payu").resolve("infrastructure/workloads/base/loan-origination-process/kustomization.yaml");
-        }
+        Path kustomize = repoRoot().resolve("infrastructure/workloads/base/loan-origination-process/kustomization.yaml");
         assertTrue(Files.exists(kustomize), "kustomization.yaml must exist");
         String content = Files.readString(kustomize);
         assertFalse(content.contains("kogito-runtime.yaml"), "kogito stub CR must stay out of base kustomization (212904e65: absent Kogito operator)");
@@ -43,9 +47,9 @@ class KogitoAndDmnWiringTest {
 
     @Test
     void lendingRulesForkDeleted() {
-        Path fork = Path.of("/home/ubuntu/payu/backend/lending-rules");
+        Path fork = repoRoot().resolve("backend/lending-rules");
         assertFalse(Files.exists(fork), "backend/lending-rules fork must be deleted per ADR-0048 step 6");
-        Path pom = Path.of("/home/ubuntu/payu/backend/pom.xml");
+        Path pom = repoRoot().resolve("backend/pom.xml");
         try {
             String pomContent = Files.readString(pom);
             assertFalse(pomContent.contains("<module>lending-rules</module>"), "parent pom must not reference lending-rules");

@@ -1,7 +1,6 @@
 import pytest
 import sys
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")  # noqa: E402
 
 from unittest.mock import patch
 from app.crypto import encrypt_nik, decrypt_nik

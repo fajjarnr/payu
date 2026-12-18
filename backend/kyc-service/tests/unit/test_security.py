@@ -25,7 +25,6 @@ sys.modules.setdefault("paddleocr.ocr", MagicMock())
 
 import pytest  # noqa: E402
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")
 
 from jose import jwt  # noqa: E402
 

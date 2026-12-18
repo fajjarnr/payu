@@ -12,7 +12,6 @@ import pytest
 import sys
 from unittest.mock import AsyncMock
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")
 
 from tests.factories import (
     user_factory,

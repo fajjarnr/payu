@@ -8,7 +8,6 @@ import sys
 from unittest.mock import MagicMock, patch
 import httpx
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")
 
 from app.adapters.dukcapil_client import DukcapilClient
 from app.models.schemas import DukcapilVerificationResult

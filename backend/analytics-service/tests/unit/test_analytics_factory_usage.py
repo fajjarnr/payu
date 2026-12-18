@@ -15,7 +15,6 @@ import sys
 import pytest
 from datetime import datetime, timedelta
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/analytics-service/src")
 
 from tests.factories import (
     transaction_factory,

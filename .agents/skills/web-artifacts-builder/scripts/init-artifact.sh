@@ -35,7 +35,7 @@ if [ -z "$1" ]; then
 fi
 
 PROJECT_NAME="$1"
-PAYU_ROOT="/home/ubuntu/payu"
+PAYU_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 LOCAL_COMPONENTS="$PAYU_ROOT/.agents/resources/shadcn/ui"
 # Use utils from developer-docs as a fallback if not found elsewhere
 LOCAL_UTILS="$PAYU_ROOT/frontend/developer-docs/src/lib/utils.ts"

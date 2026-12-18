@@ -280,6 +280,24 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertTrue(expose_lines(runtime), str(rel))
             self.assertEqual(expose_lines(main_text), expose_lines(runtime), str(rel))
 
+    def test_active_code_has_no_hardcoded_host_workspace_paths(self):
+        files = []
+        for suffix in ("*.py", "*.java"):
+            files.extend((REPO_ROOT / "backend").rglob(suffix))
+        active = [p for p in files if "/tests/" in p.as_posix() or "/src/test/" in p.as_posix()]
+        active += [
+            REPO_ROOT / "frontend" / "web-app" / "e2e" / "run-tests.sh",
+            REPO_ROOT / "frontend" / "web-app" / "e2e" / "fix-all-tests.sh",
+            REPO_ROOT / ".agents" / "skills" / "web-artifacts-builder" / "scripts" / "init-artifact.sh",
+        ]
+        self.assertGreater(len(active), 20)
+        for path in active:
+            self.assertTrue(path.is_file(), str(path))
+            self.assertNotIn("/home/ubuntu/", path.read_text(encoding="utf-8"), str(path))
+        for service in ("kyc-service", "analytics-service"):
+            pyproject = (REPO_ROOT / "backend" / service / "pyproject.toml").read_text(encoding="utf-8")
+            self.assertIn('pythonpath = ["src"]', pyproject, service)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

@@ -2,7 +2,6 @@ import pytest
 import sys
 import numpy as np
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")  # noqa: E402
 from unittest.mock import MagicMock, patch
 from app.ml.ocr_service import OcrService
 

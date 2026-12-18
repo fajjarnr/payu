@@ -8,7 +8,6 @@ import sys
 import numpy as np
 from unittest.mock import MagicMock, patch
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")
 
 from app.ml.liveness_service import LivenessService
 

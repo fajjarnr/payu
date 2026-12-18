@@ -1,7 +1,6 @@
 import pytest
 import sys
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/analytics-service/src")  # noqa: E402
 from unittest.mock import MagicMock, AsyncMock
 from decimal import Decimal
 

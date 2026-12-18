@@ -20,7 +20,6 @@ sys.modules.setdefault("paddleocr.ocr", MagicMock())
 
 import pytest  # noqa: E402
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")
 
 from app.models.schemas import (  # noqa: E402
     KycStatus,

@@ -13,7 +13,6 @@ os.environ.setdefault("KEYCLOAK_URL", "http://keycloak:8080")
 os.environ.setdefault("ARTEMIS_USERNAME", "test-user")
 os.environ.setdefault("ARTEMIS_PASSWORD", "test-password")
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")  # noqa: E402
 
 from unittest.mock import MagicMock  # noqa: E402
 

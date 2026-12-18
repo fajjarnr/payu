@@ -10,7 +10,7 @@ echo "PayU E2E Test Fix Script"
 echo "========================================"
 echo ""
 
-cd /home/ubuntu/payu/frontend/web-app
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Backup original files
 echo "Creating backup of original files..."

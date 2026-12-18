@@ -18,7 +18,6 @@ os.environ.setdefault("KEYCLOAK_URL", "http://keycloak:8080")
 
 import pytest  # noqa: E402
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/analytics-service/src")
 
 from jose import jwt  # noqa: E402
 

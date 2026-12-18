@@ -7,7 +7,6 @@ import pytest
 import sys
 from unittest.mock import AsyncMock, patch
 
-sys.path.insert(0, "/home/ubuntu/payu/backend/kyc-service/src")
 
 from app.messaging.kafka_producer import KafkaProducerService
 from aiokafka.errors import KafkaError
