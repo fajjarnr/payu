@@ -1883,5 +1883,72 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("redis:7.4-alpine", redis)
         self.assertIn("port: 11222", redis)
 
+    def test_partner_onboarding_runbook_live_errata_matches_repo(self):
+        # Runbook describes target production dual-control onboarding; add dated
+        # live scope noting prod payu is blocked while nonprod partner-service is
+        # live, and pin the source/migration premise it names.
+        path = REPO_ROOT / "docs" / "operations" / "PARTNER_ONBOARDING_RUNBOOK.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Partner Onboarding Runbook"))
+        top = text[:text.index("## 1. Overview")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33", top)
+        self.assertIn("`payu` (prod) 0/0", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("target/ilustratif", top)
+        for name in ("PartnerService", "PartnerController", "PartnerSlaScheduler",
+                     "PartnerOnboardingMetrics", "PartnerStatus",
+                     "V21__dual_control_maker_checker.sql"):
+            self.assertIn(name, top)
+        # Body preserved: original sections and examples remain.
+        for token in (
+            "## 1. Overview",
+            "## 2. SLO / SLA & SLI",
+            "## 3. State Machine",
+            "## 4. API & RBAC (Keycloak)",
+            "## 5. Audit & Events",
+            "## 6. Scheduler",
+            "## 7. Runbook Playbook",
+            "## 8. On-Call",
+            "## 9. Verification",
+            "## 10. Rollback / Migration",
+            "http://partner-service/v1/partners",
+            "chk_maker_checker",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: classes and migration named in errata exist and carry
+        # the dual-control behavior the runbook claims.
+        src = (REPO_ROOT / "backend" / "partner-service" / "src" / "main"
+               / "java" / "id" / "payu" / "partner")
+        for rel in ("application/service/PartnerService.java",
+                    "adapter/web/PartnerController.java",
+                    "application/scheduler/PartnerSlaScheduler.java",
+                    "application/metrics/PartnerOnboardingMetrics.java",
+                    "domain/PartnerStatus.java"):
+            self.assertTrue((src / rel).is_file(), rel)
+        migration = (REPO_ROOT / "backend" / "partner-service" / "src" / "main"
+                     / "resources" / "db" / "migration"
+                     / "V21__dual_control_maker_checker.sql").read_text(
+            encoding="utf-8")
+        self.assertIn("chk_maker_checker", migration)
+        self.assertIn("maker_id <> checker_id", migration)
+        controller = (src / "adapter/web/PartnerController.java").read_text(
+            encoding="utf-8")
+        self.assertIn('/v1/partners', controller)
+        scheduler = (src / "application/scheduler/PartnerSlaScheduler.java").read_text(
+            encoding="utf-8")
+        self.assertIn('@Scheduled(fixedDelay = 900000)', scheduler)
+        self.assertIn('@SchedulerLock(name = "PartnerSlaScheduler_checkSla"', scheduler)
+        self.assertIn("payu.partner.sla-page.v1", scheduler)
+        self.assertIn("payu.partner.sla-telegram.v1", scheduler)
+        metrics = (src / "application/metrics/PartnerOnboardingMetrics.java").read_text(
+            encoding="utf-8")
+        self.assertIn("partner_onboarding_age_hours", metrics)
+        status = (src / "domain/PartnerStatus.java").read_text(encoding="utf-8")
+        self.assertIn("PENDING_APPROVAL", status)
+        self.assertIn("REJECTED", status)
+
 if __name__ == "__main__":
     unittest.main()

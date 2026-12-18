@@ -2,6 +2,8 @@
 
 **Service**: `partner-service` | **On-call**: reuse `partner-service` owner (checker pool 2 orang primary/secondary, platform team) | **Links**: [INCIDENT_RESPONSE.md](./INCIDENT_RESPONSE.md) · [ADR-0035](../adr/0035-dual-control-partner-onboarding-and-sla-runbook.md)
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** dokumen ini mendeskripsikan fitur/runbook target production partner onboarding (dual-control maker-checker, SLO/SLA, dashboard Grafana `Partner Onboarding SLO`, eskalasi Telegram `payu-partner-checkers` dan Wazuh/PagerDuty). Live sandbox147 berjalan di OCP 4.22.25 dengan `payu-dev` 32/32 Ready (deployment `partner-service` live), `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, dan `payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`. Fitur dual-control sudah diimplementasikan di source (`PartnerService`, `PartnerController`, `PartnerSlaScheduler`, `PartnerOnboardingMetrics`, `PartnerStatus`, migrasi `V21__dual_control_maker_checker.sql` dengan constraint `chk_maker_checker`), tetapi contoh endpoint `http://partner-service/v1/partners`, dashboard Grafana, dan integrasi Telegram/PagerDuty adalah target/ilustratif per environment dan harus diverifikasi live sebelum dijalankan.
+
 ## 1. Overview
 
 Dual-control (maker-checker) untuk provision partner production. `POST /v1/partners` oleh `PARTNER_MAKER` → `PENDING_APPROVAL`; `POST /v1/partners/{id}/approve|reject` oleh `PARTNER_CHECKER` (`maker≠checker` DB-enforced `chk_maker_checker`). `INTERNAL`/`SANDBOX` bypass untuk seeder/test. Break-glass `PARTNER_ADMIN` + `X-Justification` header.
