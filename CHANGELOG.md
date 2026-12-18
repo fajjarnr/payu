@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (PRD launch criteria CI errata notes removed workflows - 2026-12-18)
+
+- **`docs/roadmap/PRD_LAUNCH_CRITERIA.md`**: menambahkan `Errata 2026-12-18` untuk criterion 15: tujuh GitHub Actions workflow snapshot sudah dihapus, Tekton single CI source (`maven-java25`, `k6-load-test`, `quality-gate-pipeline`); snapshot 2026-08-13 dipertahankan historis.
+- **Kontrak & verifikasi**: `test_prd_launch_criteria_has_ci_errata_for_removed_workflows` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (performance module docs match actual layout and Tekton CI - 2026-12-18)
 
 - **`tests/performance/{README,QUICK_START,IMPLEMENTATION_SUMMARY}.md`**: hapus referensi fiktif `build.gradle`/`./gradlew`/`docker-compose`/`Dockerfile`, GitHub/GitLab CI snippet, dan Java 21; doc kini memakai `Containerfile`, `run-performance-tests.sh`, k6 suites, Java 25, serta Tekton `maven-java25` Task (`SUBDIRECTORY=tests/performance`, `GOALS=["gatling:test"]`).

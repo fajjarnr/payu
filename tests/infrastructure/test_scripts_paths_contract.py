@@ -586,6 +586,17 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertIn(f"/api/auth/{route}", readme)
             self.assertTrue((REPO_ROOT / "frontend" / "web-app" / "src" / "app" / "api" / "auth" / route / "route.ts").is_file())
 
+    def test_prd_launch_criteria_has_ci_errata_for_removed_workflows(self):
+        self.assertFalse((REPO_ROOT / ".github" / "workflows").exists())
+        self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "tasks" / "k6-task.yaml").is_file())
+        text = (REPO_ROOT / "docs" / "roadmap" / "PRD_LAUNCH_CRITERIA.md").read_text(encoding="utf-8")
+        marker = "## Errata 2026-12-18"
+        self.assertIn(marker, text)
+        errata = text.split(marker, 1)[1]
+        self.assertIn("Tekton", errata)
+        self.assertIn("single CI source", errata)
+        self.assertIn("k6-load-test", errata)
+
     def test_performance_docs_match_module_layout_and_tekton_ci(self):
         root = REPO_ROOT / "tests" / "performance"
         self.assertTrue((root / "Containerfile").is_file())

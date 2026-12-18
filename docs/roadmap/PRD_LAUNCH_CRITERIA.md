@@ -40,3 +40,7 @@ evidence. "Hijau" = live evidence exists; item hanya hijau dengan bukti nyata
 - Mobile app stores (no. 13) — ditunda (READY-061).
 - Dokumen legal ToS/Privacy (no. 14) — tim legal.
 - Kredensial provider OCR/liveness (PROD-002 analog) & FX rate provider.
+
+## Errata 2026-12-18
+
+- **Criterion 15 / CI/CD (snapshot 1.11.1)**: tujuh GitHub Actions workflow yang disebut di atas telah dihapus; `.github/workflows/` tidak ada lagi. Tekton adalah single CI source di `infrastructure/platform/cicd/tekton/` (antara lain `maven-java25`, `k6-load-test`, `quality-gate-pipeline`). Baris status snapshot 2026-08-13 dipertahankan sebagai catatan historis.

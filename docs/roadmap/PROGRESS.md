@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## PRD launch criteria mendapat errata CI workflow (2026-12-18)
+
+- **Docs**: Errata 2026-12-18 mencatat penghapusan 7 GitHub Actions workflow dan Tekton sebagai single CI source; snapshot lama tidak diubah.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Performance module docs diselaraskan ke layout aktual (2026-12-18)
 
 - **Docs**: hapus Gradle/Docker Compose/Dockerfile/GitHub+GitLab CI/Java 21 yang tidak ada; pakai Containerfile, skrip runner, k6 suites, Java 25, Tekton `maven-java25`.
