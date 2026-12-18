@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { withViewTransition } from "@/lib/motion";
 import { Link, usePathname, useRouter } from "@/lib/navigation";
 import {
   LayoutDashboard,
@@ -82,6 +84,10 @@ export default function DashboardLayout({
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const openDrawer = () =>
+    withViewTransition(() => flushSync(() => setDrawerOpen(true)));
+  const openSearch = () =>
+    withViewTransition(() => flushSync(() => setSearchOpen(true)));
 
   const user = useAuthStore((state) => state.user);
   const displayName = user?.fullName?.trim() || username;
@@ -345,7 +351,7 @@ export default function DashboardLayout({
                 type="text"
                 className="lg:hidden"
                 icon={<MenuIcon className="h-5 w-5" aria-hidden="true" />}
-                onClick={() => setDrawerOpen(true)}
+                onClick={openDrawer}
                 aria-label={t("openMenu")}
                 data-testid="mobile-menu-trigger"
                 // The header row squeezes its first group on narrow screens;
@@ -425,7 +431,7 @@ export default function DashboardLayout({
                 data-testid="search-trigger"
                 icon={<Search className="h-5 w-5" aria-hidden="true" />}
                 aria-label={t("openSearch")}
-                onClick={() => setSearchOpen(true)}
+                onClick={openSearch}
                 style={{ width: 44, height: 44, flexShrink: 0 }}
               />
 
@@ -527,6 +533,7 @@ export default function DashboardLayout({
           styles={{
             header: { borderBottom: `1px solid ${token.colorBorderSecondary}` },
             body: { padding: 0, background: token.colorBgContainer },
+            section: { viewTransitionName: "mobile-nav-drawer" },
           }}
         >
           {/* Its own label: the sider's nav is still in the DOM below lg,
@@ -540,7 +547,10 @@ export default function DashboardLayout({
           onClose={() => setSearchOpen(false)}
           size="auto"
           title="Pencarian cerdas"
-          styles={{ body: { padding: 16 } }}
+          styles={{
+            body: { padding: 16 },
+            section: { viewTransitionName: "mobile-search-drawer" },
+          }}
         >
           <Input.Search
             aria-label={t("smartSearchMobile")}
