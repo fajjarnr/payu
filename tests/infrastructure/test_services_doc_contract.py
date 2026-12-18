@@ -1669,5 +1669,104 @@ class ServicesDocContractTest(unittest.TestCase):
                / "external-secrets-config.yaml").read_text(encoding="utf-8")
         self.assertIn("kind: ExternalSecretsConfig", cfg)
 
+    def test_database_cache_optimization_guide_live_errata_matches_repo(self):
+        # Guide predates the Infinispan Hot Rod primary + Caffeine fallback
+        # and still calls the distributed tier "Redis". Add dated live errata
+        # recording payu-dev topology, source implementation, and local-only
+        # JDBC snippets; preserve the historical body.
+        path = REPO_ROOT / "docs" / "guides" / "DATABASE_CACHE_OPTIMIZATION.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(
+            "# Database and Caching Optimization Guide"))
+        top = text[:text.index("## Overview")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod`", top)
+        self.assertIn("33/33", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("payu-cache", top)
+        self.assertIn("quay.io/infinispan/server:16.2.1", top)
+        self.assertIn("Hot Rod", top)
+        self.assertIn("payu-cache-resp", top)
+        self.assertIn("redis:7.4-alpine", top)
+        self.assertIn("RESP", top)
+        self.assertIn("11222", top)
+        self.assertIn("HotRodDistributedCacheServiceImpl", top)
+        self.assertIn("CacheAutoConfiguration", top)
+        self.assertIn("LocalCacheService", top)
+        self.assertIn("Caffeine", top)
+        self.assertIn("legacy", top)
+        self.assertIn("local development", top)
+        self.assertIn("`payu-database`", top)
+        # Body preserved: all original sections, metrics, and examples remain.
+        for token in (
+            "## Cache Starter Enhancements",
+            "## Database Optimization",
+            "## Caching Strategy",
+            "## Health Check Improvements",
+            "## Service Configuration",
+            "## Materialized Views",
+            "## Query Optimization",
+            "## Monitoring and Metrics",
+            "## Troubleshooting",
+            "cache.local.hits",
+            "cache.distributed.hits",
+            "localhost:5432",
+            "Redis Caching Best Practices",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: source still implements primary Hot Rod distributed
+        # cache with Caffeine local fallback wired by CacheAutoConfiguration.
+        cache_src = (REPO_ROOT / "backend" / "shared" / "cache-starter"
+                     / "src" / "main" / "java" / "id" / "payu" / "cache")
+        hotrod_impl = (cache_src / "service"
+                       / "HotRodDistributedCacheServiceImpl.java").read_text(
+            encoding="utf-8")
+        self.assertIn("extends DistributedCacheService", hotrod_impl)
+        self.assertIn("RemoteCacheManager", hotrod_impl)
+        autoconfig = (cache_src / "config"
+                      / "CacheAutoConfiguration.java").read_text(
+            encoding="utf-8")
+        self.assertIn("new HotRodDistributedCacheServiceImpl", autoconfig)
+        self.assertIn("new LocalCacheService", autoconfig)
+        hotrod_config = (cache_src / "config"
+                         / "HotRodCacheConfig.java").read_text(
+            encoding="utf-8")
+        self.assertIn('havingValue = "hotrod"', hotrod_config)
+        local = (cache_src / "service" / "LocalCacheService.java").read_text(
+            encoding="utf-8")
+        self.assertIn("import com.github.benmanes.caffeine.cache.Caffeine",
+                      local)
+        self.assertIn("Caffeine.<String, Object>newBuilder()", local)
+        primary = (cache_src / "service" / "CacheService.java").read_text(
+            encoding="utf-8")
+        self.assertIn("private final DistributedCacheService distributedCache",
+                      primary)
+        self.assertIn("private final LocalCacheService localCache", primary)
+        # Premise guard: repo manifests carry the live cache topology and the
+        # dev-cache component selects the Hot Rod provider.
+        data_dev = (REPO_ROOT / "infrastructure" / "platform" / "data"
+                    / "overlays" / "dev")
+        infinispan = (data_dev / "infinispan-standalone.yaml").read_text(
+            encoding="utf-8")
+        self.assertIn("kind: StatefulSet", infinispan)
+        self.assertIn("name: payu-cache", infinispan)
+        self.assertIn("image: quay.io/infinispan/server:16.2.1", infinispan)
+        self.assertIn("port: 11222", infinispan)
+        redis = (data_dev / "redis-standalone.yaml").read_text(
+            encoding="utf-8")
+        self.assertIn("kind: Deployment", redis)
+        self.assertIn("name: payu-cache-resp", redis)
+        self.assertIn("image: docker.io/library/redis:7.4-alpine", redis)
+        self.assertIn("port: 11222", redis)
+        dev_cache = (REPO_ROOT / "infrastructure" / "workloads" / "overlays"
+                     / "payu-dev" / "components" / "dev-cache"
+                     / "kustomization.yaml").read_text(encoding="utf-8")
+        self.assertIn("kind: Component", dev_cache)
+        self.assertIn("PAYU_CACHE_PROVIDER", dev_cache)
+        self.assertIn("PAYU_CACHE_HOTROD_SERVER_LIST", dev_cache)
+        self.assertIn("value: hotrod", dev_cache)
+
 if __name__ == "__main__":
     unittest.main()
