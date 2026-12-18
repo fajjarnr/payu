@@ -59,6 +59,22 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertNotIn('"$PROJECT_ROOT/infrastructure/quadlet"', build_service)
         self.assertTrue((REPO_ROOT / "infrastructure/local/quadlet").is_dir())
 
+    def test_setup_scripts_and_web_readme_match_java25_node24(self):
+        self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
+        self.assertIn(">=24.0.0", (REPO_ROOT / "frontend" / "web-app" / "package.json").read_text(encoding="utf-8"))
+        setup = (REPO_ROOT / "scripts" / "setup" / "setup.sh").read_text(encoding="utf-8")
+        self.assertIn('JAVA_VERSION="25"', setup)
+        self.assertIn('NODE_VERSION="24"', setup)
+        self.assertNotIn("Node.js 20+", setup)
+        for stale in ("Java 21", "temurin-21", "java-21", "temurin@21"):
+            self.assertNotIn(stale, setup)
+        verify = (REPO_ROOT / "scripts" / "setup" / "verify-env.sh").read_text(encoding="utf-8")
+        self.assertIn('"java:25:Java 25"', verify)
+        self.assertIn('"node:24:Node.js 24+"', verify)
+        readme = (REPO_ROOT / "frontend" / "web-app" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("**Node.js** 24+", readme)
+        self.assertNotIn("**Node.js** 22+", readme)
+
     def test_usage_paths_match_moved_scripts(self):
         expected = {
             "scripts/setup/setup.sh": ["./scripts/setup/setup.sh"],

@@ -8,7 +8,7 @@
 
 ### Prerequisites
 
-- **Node.js** 22+ LTS
+- **Node.js** 24+ LTS
 - **npm** or **pnpm**
 - **PayU backend services** running (see [Backend Setup](#backend-setup))
 

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Setup scripts dan web README diselaraskan ke Java 25/Node 24 (2026-12-18)
+
+- **Tooling**: `setup.sh`/`verify-env.sh` memakai Java 25 dan Node 24; web-app README prerequisite Node 24+; pengecekan Node memakai major >=24.
+- **Verifikasi**: test kontrak baru merah->hijau + `bash -n` + contract suite hijau. Tanpa mutasi cluster.
+
 ## Backend README diselaraskan ke Java 25 dan framework aktual (2026-12-18)
 
 - **Docs**: 12 service README + archunit-starter: Java 25, Spring Boot 4.1/Quarkus 3.33, billing/partner/promotion Spring Boot (bukan Quarkus), `mvn` tanpa wrapper.

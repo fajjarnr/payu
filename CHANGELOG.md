@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (setup scripts require Java 25 and Node 24 - 2026-12-18)
+
+- **`scripts/setup/setup.sh`**: `JAVA_VERSION=25`/`NODE_VERSION=24`, install package `temurin-25-jdk`/`java-25-openjdk`/`temurin@25`, Node check now enforces major ≥24.
+- **`scripts/setup/verify-env.sh`**: requirement check `java:25` dan `node:24`; **`frontend/web-app/README.md`**: prerequisite Node.js 24+ LTS sesuai `package.json` engines.
+- **Kontrak & verifikasi**: `test_setup_scripts_and_web_readme_match_java25_node24` merah dulu lalu hijau; `bash -n` OK; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (backend service READMEs aligned with Java 25 and frameworks - 2026-12-18)
 
 - **`backend/{account,backoffice,billing,cms,fx,gateway,investment,lending,notification,partner,promotion,statement}-service/README.md` + `archunit-starter/README.md`**: update Java 21→25, Spring Boot 3.4→4.1.0, Quarkus 3.17→3.33.x; billing/partner/promotion dideskripsikan sebagai Spring Boot 4.1.0 (bukan Quarkus); `./mvnw` diganti `mvn` (tidak ada Maven wrapper di repo); billing package tree & tech table disesuaikan dependency aktual.

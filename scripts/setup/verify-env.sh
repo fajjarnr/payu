@@ -65,9 +65,9 @@ check_dependencies() {
     print_header "2. Tool Dependencies"
 
     local required_tools=(
-        "java:21:Java 21"
+        "java:25:Java 25"
         "mvn::Maven"
-        "node:20:Node.js 20+"
+        "node:24:Node.js 24+"
         "npm::npm"
         "python3:3.12:Python 3.12+"
         "podman::Podman"

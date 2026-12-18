@@ -13,10 +13,10 @@
 #   ./scripts/setup/setup.sh --check      # Check installed versions
 #
 # Requirements:
-#   - Java 21 (GraalVM CE or Temurin)
+#   - Java 25 (GraalVM CE or Temurin)
 #   - Maven 3.9+
 #   - Python 3.12+
-#   - Node.js 22+ LTS
+#   - Node.js 24+ LTS
 #   - Podman (Rootless)
 #   - Git
 #
@@ -29,8 +29,8 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-JAVA_VERSION="21"
-NODE_VERSION="22"
+JAVA_VERSION="25"
+NODE_VERSION="24"
 PYTHON_VERSION="3.12"
 MAVEN_VERSION="3.9.9"
 OC_VERSION="stable"
@@ -150,8 +150,8 @@ install_java() {
 
     if command_exists java; then
         CURRENT_JAVA=$(java -version 2>&1 | head -n 1)
-        if echo "$CURRENT_JAVA" | grep -q "21"; then
-            print_warning "Java 21 already installed: $CURRENT_JAVA"
+        if echo "$CURRENT_JAVA" | grep -q "25"; then
+            print_warning "Java 25 already installed: $CURRENT_JAVA"
             return 0
         fi
     fi
@@ -162,13 +162,13 @@ install_java() {
             echo "deb https://packages.adoptium.net/artifactory/deb $(. /etc/os-release && echo $VERSION_CODENAME) main" | \
                 sudo tee /etc/apt/sources.list.d/adoptium.list
             sudo apt update
-            sudo apt install -y temurin-21-jdk
+            sudo apt install -y temurin-25-jdk
             ;;
         fedora|rhel|centos|rocky|almalinux)
-            sudo dnf install -y java-21-openjdk java-21-openjdk-devel
+            sudo dnf install -y java-25-openjdk java-25-openjdk-devel
             ;;
         macos)
-            brew install --cask temurin@21
+            brew install --cask temurin@25
             ;;
     esac
 
@@ -243,8 +243,10 @@ install_nodejs() {
 
     if command_exists node; then
         CURRENT_NODE=$(node --version)
-        if echo "$CURRENT_NODE" | grep -q "v2[0-9]"; then
-            print_warning "Node.js 20+ already installed: $CURRENT_NODE"
+        NODE_MAJOR="${CURRENT_NODE#v}"
+        NODE_MAJOR="${NODE_MAJOR%%.*}"
+        if [ "$NODE_MAJOR" -ge 24 ] 2>/dev/null; then
+            print_warning "Node.js 24+ already installed: $CURRENT_NODE"
             return 0
         fi
     fi
