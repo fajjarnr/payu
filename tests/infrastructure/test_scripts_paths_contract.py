@@ -687,6 +687,17 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertNotIn("Session validation via /api/v1/auth/login", short_script)
         self.assertIn("Session validation via Keycloak OIDC token", short_script)
 
+    def test_k6_baseline_transaction_crud_uses_live_endpoints(self):
+        controller = (REPO_ROOT / "backend" / "transaction-service" / "src" / "main" / "java" / "id" / "payu" / "transaction" / "adapter" / "web" / "TransactionController.java").read_text(encoding="utf-8")
+        health = (REPO_ROOT / "backend" / "transaction-service" / "src" / "main" / "java" / "id" / "payu" / "transaction" / "adapter" / "web" / "HealthController.java").read_text(encoding="utf-8")
+        self.assertIn('@PostMapping("/transfer")', controller)
+        self.assertIn('@GetMapping("/public/health")', health)
+        script = (REPO_ROOT / "tests" / "performance" / "k6-baseline" / "core-services" / "transaction-service-crud.js").read_text(encoding="utf-8")
+        self.assertIn("${SERVICE_ENDPOINTS.transaction}/transfer", script)
+        self.assertIn("${SERVICE_ENDPOINTS.transaction}/public/health", script)
+        for stale in ("auth}/verify", "/transfers", "/history", "/status", "/cancel"):
+            self.assertNotIn(stale, script)
+
     def test_k6_baseline_auth_crud_uses_live_auth_endpoints(self):
         controller = (REPO_ROOT / "backend" / "auth-service" / "src" / "main" / "java" / "id" / "payu" / "auth" / "adapter" / "web" / "AuthController.java").read_text(encoding="utf-8")
         health = (REPO_ROOT / "backend" / "auth-service" / "src" / "main" / "java" / "id" / "payu" / "auth" / "adapter" / "web" / "HealthController.java").read_text(encoding="utf-8")

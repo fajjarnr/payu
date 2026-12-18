@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 transaction baseline memakai endpoint aktual (2026-12-18)
+
+- **Tests**: `/transfer` + `/public/health`; group history/status/cancel dihapus dari script baseline.
+- **Verifikasi**: test kontrak baru merah->hijau + `node --check` + contract suite hijau. Tanpa mutasi cluster.
+
 ## k6 auth baseline memakai endpoint auth aktual (2026-12-18)
 
 - **Tests**: `/validate` + `/public/health`; group `/me` dan `/password-reset` dihapus dari script baseline.

@@ -3,16 +3,13 @@ import { check, group, sleep } from 'k6';
 import { Trend, Rate, Counter } from 'k6/metrics';
 import { BASELINE_THRESHOLDS, BASELINE_STAGES, SERVICE_ENDPOINTS, BASE_URLS } from '../config/baseline-config.js';
 import { login, getAuthHeaders } from '../lib/auth-helper.js';
-import { create, read, update, list } from '../lib/crud-helper.js';
+import { create, read, list } from '../lib/crud-helper.js';
 
 // Service-specific metrics
 const transactionMetrics = {
   createTransferDuration: new Trend('transaction_create_transfer_duration'),
   getTransactionDuration: new Trend('transaction_get_transaction_duration'),
-  listTransactionsDuration: new Trend('transaction_list_transactions_duration'),
-  getHistoryDuration: new Trend('transaction_get_history_duration'),
-  updateStatusDuration: new Trend('transaction_update_status_duration'),
-  cancelTransactionDuration: new Trend('transaction_cancel_duration')
+  listTransactionsDuration: new Trend('transaction_list_transactions_duration')
 };
 
 // Test configuration
@@ -69,7 +66,7 @@ export default function () {
       const transferData = generateTransferData(uniqueId);
 
       const startTime = Date.now();
-      const result = create(`${SERVICE_ENDPOINTS.transaction}/transfers`, transferData, auth.token);
+      const result = create(`${SERVICE_ENDPOINTS.transaction}/transfer`, transferData, auth.token);
       transactionMetrics.createTransferDuration.add(Date.now() - startTime);
 
       if (result.success && result.body) {
@@ -88,40 +85,11 @@ export default function () {
       sleep(0.3);
     });
 
-    group('READ: Get History', () => {
-      const startTime = Date.now();
-      const result = list(`${SERVICE_ENDPOINTS.transaction}/history`, { period: '30d' }, auth.token);
-      transactionMetrics.getHistoryDuration.add(Date.now() - startTime);
-
-      sleep(0.3);
-    });
-
     if (transactionId) {
       group('READ: Get Transaction', () => {
         const startTime = Date.now();
         const result = read(`${SERVICE_ENDPOINTS.transaction}/${transactionId}`, auth.token);
         transactionMetrics.getTransactionDuration.add(Date.now() - startTime);
-
-        sleep(0.3);
-      });
-
-      group('UPDATE: Update Status', () => {
-        const statusData = {
-          status: 'COMPLETED',
-          remarks: 'Test completion'
-        };
-
-        const startTime = Date.now();
-        const result = update(`${SERVICE_ENDPOINTS.transaction}/${transactionId}/status`, statusData, auth.token);
-        transactionMetrics.updateStatusDuration.add(Date.now() - startTime);
-
-        sleep(0.3);
-      });
-
-      group('UPDATE: Cancel Transaction', () => {
-        const startTime = Date.now();
-        const result = update(`${SERVICE_ENDPOINTS.transaction}/${transactionId}/cancel`, { reason: 'Test cancel' }, auth.token);
-        transactionMetrics.cancelTransactionDuration.add(Date.now() - startTime);
 
         sleep(0.3);
       });
@@ -137,7 +105,7 @@ export function setup() {
   console.log('Transaction Service CRUD Baseline Test - Starting');
   console.log('==================================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.transaction}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.transaction}/public/health`);
   console.log(`Transaction Service Health: ${healthCheck.status}`);
 
   return {
