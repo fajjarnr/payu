@@ -1016,6 +1016,7 @@
     "statusCancelled": "Dibatalkan",
     "validationNameRequired": "Masukkan nama/deskripsi split bill",
     "validationAmountRequired": "Masukkan total tagihan",
+    "validationAmountPositive": "Total tagihan harus lebih besar dari 0",
     "validationAccountNotLoaded": "Akun belum dimuat. Muat ulang halaman.",
     "validationParticipantRequired": "Tambahkan minimal satu peserta dengan ID akun, nomor rekening, dan nama",
     "createTitle": "Buat Split Bill Baru",

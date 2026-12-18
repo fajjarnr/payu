@@ -38,6 +38,7 @@ import { notify as toast } from "@/lib/notify";
 import {
   addCurrency,
   asMoney,
+  compareCurrency,
   divideCurrency,
   formatCurrency,
   parseCurrencyExact,
@@ -154,6 +155,10 @@ export default function SplitBillPage() {
     }
     if (!newBillAmount.trim()) {
       toast.warning(t("validationAmountRequired"));
+      return;
+    }
+    if (compareCurrency(newBillAmount, "0") <= 0) {
+      toast.warning(t("validationAmountPositive"));
       return;
     }
     if (!acctId) {

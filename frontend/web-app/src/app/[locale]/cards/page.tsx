@@ -46,7 +46,7 @@ import {
   useUpdateCard,
 } from "@/hooks";
 import { useAuthStore } from "@/stores/authStore";
-import { asMoney, formatCurrency, parseCurrencyExact } from "@/lib/currency";
+import { asMoney, compareCurrency, formatCurrency, parseCurrencyExact } from "@/lib/currency";
 import type { VirtualCard } from "@/services/WalletService";
 
 // Extended card properties that may come from backend but aren't in the base interface yet
@@ -156,7 +156,10 @@ export default function CardsPage() {
   };
 
   const handleUpdateLimit = async () => {
-    if (!selectedCard || parseCurrencyExact(limitForm.dailyLimit) === "0")
+    if (
+      !selectedCard ||
+      compareCurrency(parseCurrencyExact(limitForm.dailyLimit), "0") <= 0
+    )
       return;
 
     try {
