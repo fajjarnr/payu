@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (SERVICE_CATALOG Key APIs match controllers - 2026-12-18)
+
+- **`docs/architecture/SERVICE_CATALOG.md`**: Key APIs account/auth/transaction/wallet diselaraskan ke controller aktual — account `/accounts/register|lookup|verify-nik`, auth `/auth/callback|logout|refresh`, transaction `/transactions/transfer|{transactionId}|qris/pay`, wallet `/wallets/{accountId}/balance|reserve` + `/reservations/{reservationId}/commit`; path fiktif `/auth/login`, `/transfers`, `/payments/qris`, singular `/wallet/*`, `/pockets` dihapus.
+- **Kontrak & verifikasi**: `test_service_catalog_key_apis_match_controllers` mem-pin baris per service + premise annotation Java; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (Runbook records verified failed operator CSV caveats - 2026-12-18)
 
 - **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md`**: Critical Drift Notes mencatat audit live 2026-12-18 bahwa core operator `Succeeded` tetapi `cert-manager-operator.v1.20.1` Failed (dua OperatorGroup di namespace `cert-manager-operator`) dan `openshift-gitops-operator.v1.21.11` Failed (`InterOperatorGroupOwnerConflict` dengan subscription lama `gitops-1.16` di `openshift-operators`).

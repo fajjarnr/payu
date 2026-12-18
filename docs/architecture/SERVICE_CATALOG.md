@@ -32,9 +32,9 @@
 | **Documentation** | [README.md](../../backend/account-service/README.md) |
 
 **Key APIs:**
-- `POST /api/v1/accounts` - Open new account
-- `GET /api/v1/accounts/{id}` - Get account details
-- `POST /api/v1/accounts/{id}/pockets` - Create savings pocket
+- `POST /api/v1/accounts/register` - Register new user account
+- `GET /api/v1/accounts/lookup` - Lookup account by phone
+- `POST /api/v1/accounts/verify-nik` - Verify NIK with Dukcapil
 
 ---
 
@@ -50,7 +50,7 @@
 | **Documentation** | [README.md](../../backend/auth-service/README.md) |
 
 **Key APIs:**
-- `POST /api/v1/auth/login` - User login
+- `POST /api/v1/auth/callback` - OIDC authorization-code + PKCE callback
 - `POST /api/v1/auth/logout` - User logout
 - `POST /api/v1/auth/refresh` - Refresh access token
 
@@ -68,9 +68,9 @@
 | **Documentation** | [README.md](../../backend/transaction-service/README.md) |
 
 **Key APIs:**
-- `POST /api/v1/transfers` - Initiate transfer
-- `GET /api/v1/transactions/{id}` - Get transaction status
-- `POST /api/v1/payments/qris` - QRIS payment
+- `POST /api/v1/transactions/transfer` - Initiate transfer
+- `GET /api/v1/transactions/{transactionId}` - Get transaction status
+- `POST /api/v1/transactions/qris/pay` - QRIS payment
 
 ---
 
@@ -86,9 +86,9 @@
 | **Documentation** | [README.md](../../backend/wallet-service/README.md) |
 
 **Key APIs:**
-- `GET /api/v1/wallet/balance` - Get wallet balance
-- `POST /api/v1/wallet/reserve` - Reserve balance for transfer
-- `POST /api/v1/wallet/commit` - Commit reserved balance
+- `GET /api/v1/wallets/{accountId}/balance` - Get wallet balance
+- `POST /api/v1/wallets/{accountId}/reserve` - Reserve balance for transfer
+- `POST /api/v1/wallets/reservations/{reservationId}/commit` - Commit reserved balance
 
 ---
 

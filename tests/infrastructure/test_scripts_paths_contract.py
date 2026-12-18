@@ -402,6 +402,41 @@ class ScriptPathsContractTest(unittest.TestCase):
                      '@Path("/payments/{paymentReferenceNo}/refund")', '@Path("/data")'):
             self.assertIn(path, resource)
 
+    def test_service_catalog_key_apis_match_controllers(self):
+        catalog = (REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md").read_text(encoding="utf-8")
+        required = {
+            "account-service": ("POST /api/v1/accounts/register", "GET /api/v1/accounts/lookup",
+                                "POST /api/v1/accounts/verify-nik"),
+            "auth-service": ("POST /api/v1/auth/callback", "POST /api/v1/auth/logout",
+                             "POST /api/v1/auth/refresh"),
+            "transaction-service": ("POST /api/v1/transactions/transfer",
+                                    "GET /api/v1/transactions/{transactionId}",
+                                    "POST /api/v1/transactions/qris/pay"),
+            "wallet-service": ("GET /api/v1/wallets/{accountId}/balance",
+                               "POST /api/v1/wallets/{accountId}/reserve",
+                               "POST /api/v1/wallets/reservations/{reservationId}/commit"),
+        }
+        for service, paths in required.items():
+            section = catalog[catalog.index(f"### {service}"):]
+            section = section[:section.find("\n---")]
+            for path in paths:
+                self.assertIn(path, section, service)
+        for stale in ("POST /api/v1/auth/login", "POST /api/v1/transfers",
+                      "POST /api/v1/payments/qris", "/api/v1/wallet/balance",
+                      "/api/v1/accounts/{id}/pockets"):
+            self.assertNotIn(stale, catalog)
+
+        annotations = {
+            "account-service": ("OnboardingController.java", '@PostMapping("/register")'),
+            "auth-service": ("AuthController.java", '@PostMapping("/callback")'),
+            "transaction-service": ("TransactionController.java", '@PostMapping("/qris/pay")'),
+            "wallet-service": ("WalletController.java", '@PostMapping("/{accountId}/reserve")'),
+        }
+        for service, (filename, annotation) in annotations.items():
+            files = list((REPO_ROOT / "backend" / service / "src" / "main").rglob(filename))
+            self.assertEqual(1, len(files), service)
+            self.assertIn(annotation, files[0].read_text(encoding="utf-8"), service)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## SERVICE_CATALOG Key APIs diselaraskan ke controller (2026-12-18)
+
+- **Docs**: path account/auth/transaction/wallet dikoreksi ke route controller aktual; path fiktif dihapus.
+- **Verifikasi**: `test_service_catalog_key_apis_match_controllers`; contract tests hijau. Tanpa mutasi cluster.
+
 ## Runbook mencatat caveat CSV operator gagal (2026-12-18)
 
 - **Docs**: Critical Drift Notes `INFRASTRUCTURE_DEPLOYMENT.md` memuat dua CSV Failed + penyebabnya, core operators tetap Succeeded.
