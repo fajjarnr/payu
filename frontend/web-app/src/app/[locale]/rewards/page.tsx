@@ -145,8 +145,9 @@ export default function RewardsPage() {
   });
 
   const referralSummary = referralData as ReferralSummaryResponse | undefined;
+  const referralCode = referralSummary?.referralCode?.trim() ?? "";
   const referralStats = {
-    code: referralSummary?.referralCode ?? "-",
+    code: referralCode || "-",
     totalReferrals: referralSummary?.totalReferrals ?? 0,
     completedReferrals: referralSummary?.completedReferrals ?? 0,
     pendingReferrals: referralSummary?.pendingReferrals ?? 0,
@@ -163,8 +164,9 @@ export default function RewardsPage() {
   );
 
   const handleCopyReferralCode = async () => {
+    if (!referralCode) return;
     try {
-      await navigator.clipboard.writeText(referralStats.code);
+      await navigator.clipboard.writeText(referralCode);
       toast.success(t("referralCodeCopied"));
       if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
       setCopied(true);
@@ -178,7 +180,8 @@ export default function RewardsPage() {
   };
 
   const handleShareReferral = async () => {
-    const referralLink = `${window.location.origin}/onboarding?ref=${referralStats.code}`;
+    if (!referralCode) return;
+    const referralLink = `${window.location.origin}/onboarding?ref=${encodeURIComponent(referralCode)}`;
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
         await navigator.share({
@@ -1034,6 +1037,7 @@ export default function RewardsPage() {
                           <Button
                             shape="circle"
                             type="text"
+                            disabled={!referralCode}
                             onClick={handleCopyReferralCode}
                             style={{
                               width: 48,
@@ -1170,6 +1174,7 @@ export default function RewardsPage() {
                       type="primary"
                       size="large"
                       block
+                      disabled={!referralCode}
                       onClick={handleShareReferral}
                       style={{ marginTop: 32, height: 56 }}
                     >
