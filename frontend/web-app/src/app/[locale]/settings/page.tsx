@@ -64,6 +64,16 @@ export default function SettingsPage() {
     phoneNumber: user?.phoneNumber ?? "",
   });
   const [activeTab, setActiveTab] = useState("profile");
+  const userIdentity = `${user?.id ?? ""}|${user?.fullName ?? ""}|${user?.email ?? ""}|${user?.phoneNumber ?? ""}`;
+  const [formSeed, setFormSeed] = useState(userIdentity);
+  if (formSeed !== userIdentity) {
+    setFormSeed(userIdentity);
+    setFormData({
+      fullName: user?.fullName ?? "",
+      email: user?.email ?? "",
+      phoneNumber: user?.phoneNumber ?? "",
+    });
+  }
 
   const handleInputChange = (field: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -102,6 +112,10 @@ export default function SettingsPage() {
     });
   };
 
+  const isDirty =
+    formData.fullName !== (user?.fullName ?? "") ||
+    formData.email !== (user?.email ?? "") ||
+    formData.phoneNumber !== (user?.phoneNumber ?? "");
   const displayName = formData.fullName || t("profileNameFallback");
   const initials =
     displayName
@@ -262,13 +276,13 @@ export default function SettingsPage() {
         </Col>
         <Col>
           <Space size={12}>
-            <Button onClick={handleCancel} disabled={updateUser.isPending}>
+            <Button onClick={handleCancel} disabled={updateUser.isPending || !isDirty}>
               {t("cancel")}
             </Button>
             <Button
               type="primary"
               onClick={handleSubmit}
-              disabled={updateUser.isPending || !user?.id}
+              disabled={updateUser.isPending || !user?.id || !isDirty}
             >
               {updateUser.isPending ? (
                 <>
