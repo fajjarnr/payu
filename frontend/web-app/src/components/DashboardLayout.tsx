@@ -469,7 +469,7 @@ export default function DashboardLayout({
                   data-testid="notification-button"
                   icon={<Bell className="h-5 w-5" aria-hidden="true" />}
                   aria-label={t("notificationsLabel")}
-                  onClick={() => router.push(`/id/notifications`)}
+                  onClick={() => router.push("/notifications")}
                   style={{ width: 44, height: 44, flexShrink: 0 }}
                 />
               </Badge>
