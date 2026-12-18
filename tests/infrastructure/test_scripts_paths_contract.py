@@ -388,6 +388,20 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertIn('@Path("/pay")', qris_text)
         self.assertIn('@Path("/sandbox")', qris_sandbox[0].read_text(encoding="utf-8"))
 
+    def test_features_api_portal_sandbox_endpoints_match_resource(self):
+        features = (REPO_ROOT / "docs" / "product" / "FEATURES.md").read_text(encoding="utf-8")
+        row = next(line for line in features.splitlines() if line.startswith("| AP3 |"))
+        for token in ("/api/v1/sandbox", "/payments", "/payments/{paymentReferenceNo}",
+                      "/payments/{paymentReferenceNo}/refund", "/data",
+                      "/mock-data/examples", "/stats"):
+            self.assertIn(token, row)
+        self.assertNotIn("{ref}", row)
+        resource = (REPO_ROOT / "backend" / "api-portal-service" / "src" / "main" / "java"
+                    / "id" / "payu" / "portal" / "adapter" / "web" / "SandboxResource.java").read_text(encoding="utf-8")
+        for path in ('@Path("/api/v1/sandbox")', '@Path("/payments/{paymentReferenceNo}")',
+                     '@Path("/payments/{paymentReferenceNo}/refund")', '@Path("/data")'):
+            self.assertIn(path, resource)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

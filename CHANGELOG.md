@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (FEATURES api-portal sandbox endpoints match resource - 2026-12-18)
+
+- **`docs/product/FEATURES.md`**: baris AP3 sandbox mock kini mencantumkan path aktual `/payments/{paymentReferenceNo}`, `/payments/{paymentReferenceNo}/refund`, dan `/data` sesuai `SandboxResource` (mengganti placeholder `{ref}`).
+- **Kontrak & verifikasi**: `test_features_api_portal_sandbox_endpoints_match_resource` mem-pin baris AP3 + premise annotation Java; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (SERVICES.md biller/VA simulator sections - 2026-12-18)
 
 - **`docs/roadmap/SERVICES.md`**: menambahkan bagian `22. biller-simulator` dan `23. va-simulator` (Port 8080) di Service Details agar kelima simulator terwakili, dengan endpoint/response-code/callback-signing aktual dari resource/README.

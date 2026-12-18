@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## FEATURES AP3 sandbox endpoints diselaraskan (2026-12-18)
+
+- **Docs**: baris AP3 memakai `{paymentReferenceNo}` dan menambah `/data` sesuai `SandboxResource`.
+- **Verifikasi**: `test_features_api_portal_sandbox_endpoints_match_resource`; contract tests hijau. Tanpa mutasi cluster.
+
 ## SERVICES simulator sections lengkap 5/5 (2026-12-18)
 
 - **Docs**: section biller & VA ditambahkan ke Service Details dengan endpoint dan fitur aktual.

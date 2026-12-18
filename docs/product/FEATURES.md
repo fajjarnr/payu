@@ -172,7 +172,7 @@
 |:---:|:---|:---|
 | AP1 | Portal & service list | `/api/v1/portal/services`, `/services/{serviceId}/openapi` |
 | AP2 | OpenAPI refresh | `/api/v1/portal/openapi`, `/refresh` |
-| AP3 | Sandbox mock | `/api/v1/sandbox` (+ `/payments`, `/payments/{ref}/refund`, `/mock-data/examples`, `/stats`) |
+| AP3 | Sandbox mock | `/api/v1/sandbox` (+ `/payments`, `/payments/{paymentReferenceNo}`, `/payments/{paymentReferenceNo}/refund`, `/data`, `/mock-data/examples`, `/stats`) |
 | AP4 | Swagger UI | `/`, `/openapi`, `/service/{serviceId}` |
 
 ### analytics-service (8008, Python)
