@@ -2,6 +2,8 @@
 
 > **Common issues and solutions for PayU Digital Banking Platform development and operations.**
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** deployment live berjalan di OpenShift sandbox147 (OCP 4.22.25): `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, dan `payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`. Podman Compose, container lokal, dan endpoint `localhost:*` di panduan ini hanya untuk **local development** dan BUKAN target validasi deployment; script setup ada di `scripts/setup/setup.sh`.
+
 ---
 
 ## 📋 Table of Contents
@@ -40,11 +42,11 @@ Container/Pod tidak jalan?
 ## 2. Installation & Build Issues
 
 ### Setup Script Fails
-**Problem**: `./setup.sh` gagal dijalankan.
+**Problem**: `scripts/setup/setup.sh` gagal dijalankan.
 **Solutions**:
 - Cek kompatibilitas OS: `cat /etc/os-release`.
-- Jalankan dengan verbose: `bash -x ./scripts/setup.sh 2>&1 | tee setup.log`.
-- Pastikan script executable: `chmod +x scripts/*.sh`.
+- Jalankan dengan verbose: `bash -x scripts/setup/setup.sh 2>&1 | tee setup.log`.
+- Pastikan script executable: `chmod +x scripts/setup/*.sh`.
 
 ### Maven Build Fails (Cannot find symbol)
 **Problem**: Gagal build karena `api-commons` atau `security-starter` tidak ditemukan.

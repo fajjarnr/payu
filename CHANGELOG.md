@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Troubleshooting guide live drift — 2026-12-18)
+
+- **`docs/TROUBLESHOOTING.md` disinkronkan ke live sandbox147 dan path setup**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat live OpenShift sandbox147 (OCP 4.22.25: `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` prod 0/0 blocked `DEPLOY-ENV-001`) dan men-scope Podman Compose, container lokal, serta endpoint `localhost:*` sebagai local development (bukan target validasi deployment). Path setup fiktif `./setup.sh` dan `./scripts/setup.sh` dikoreksi ke `scripts/setup/setup.sh` (file ada), termasuk perintah verbose `bash -x scripts/setup/setup.sh` dan `chmod +x scripts/setup/*.sh`. Body panduan troubleshooting dipertahankan. Pin kontrak `test_troubleshooting_guide_live_errata_and_setup_path_match_repo` ditambahkan.
 ### Fixed (Vault guide live drift — 2026-12-18)
 
 - **`docs/guides/VAULT.md` disinkronkan ke repo dan live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope Vault server dan Podman Compose sebagai local development only (dev-only); live sandbox147 menjalankan operator ESO di namespace `external-secrets` (3 pod Running) tanpa namespace/pod `vault` maupun `vault-secrets-operator`, sehingga alur secret live memakai ESO/Kubernetes Secret dan manifest Vault di repo belum diterapkan live. Path init script lokal dikoreksi dari `infrastructure/containers/init-vault.sh` (tidak ada) ke `infrastructure/local/podman/config/init-vault.sh`; referensi OpenShift dikoreksi dari `infrastructure/openshift/` (tidak ada) ke `infrastructure/platform/security/vault/`. Body panduan dipertahankan. Pin kontrak `test_vault_guide_live_errata_and_paths_match_repo` ditambahkan.

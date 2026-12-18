@@ -1512,5 +1512,48 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("Spring Cloud Vault", text)
 
 
+    def test_troubleshooting_guide_live_errata_and_setup_path_match_repo(self):
+        # TROUBLESHOOTING.md mixes local Podman troubleshooting with
+        # OpenShift; live sandbox147 is OpenShift OCP 4.22.25. The setup
+        # script lives at scripts/setup/setup.sh, not ./setup.sh or
+        # ./scripts/setup.sh.
+        path = REPO_ROOT / "docs" / "TROUBLESHOOTING.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# PayU Troubleshooting Guide"))
+        top = text[:text.index("---")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("OpenShift sandbox147", top)
+        self.assertIn("4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod`", top)
+        self.assertIn("33/33", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("local development", top)
+        self.assertIn("scripts/setup/setup.sh", top)
+        for rel in (
+            "scripts/setup/setup.sh",
+            "infrastructure/local/podman/podman-compose.yml",
+        ):
+            self.assertIn(rel, text)
+            self.assertTrue((REPO_ROOT / rel).is_file(), rel)
+        # Old missing setup paths must not appear or exist.
+        for stale in ("./setup.sh", "./scripts/setup.sh"):
+            self.assertNotIn(stale, text)
+        self.assertFalse((REPO_ROOT / "setup.sh").exists())
+        self.assertFalse((REPO_ROOT / "scripts" / "setup.sh").exists())
+        # Premise guard: script is the setup entrypoint and compose exists.
+        setup = (REPO_ROOT / "scripts" / "setup" / "setup.sh").read_text(
+            encoding="utf-8")
+        self.assertIn("PayU Development Environment Setup Script", setup)
+        self.assertIn("set -e", setup)
+        # Body preserved: local Podman and OpenShift sections remain.
+        self.assertIn("## 9. Quick Reference Commands", text)
+        self.assertIn(
+            "podman compose -f infrastructure/local/podman/podman-compose.yml --profile apps up -d",
+            text)
+        self.assertIn("## 6. OpenShift-Specific Issues", text)
+        self.assertIn("oc get pods -n payu-dev", text)
+
+
 if __name__ == "__main__":
     unittest.main()
