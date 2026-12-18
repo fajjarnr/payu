@@ -3,13 +3,15 @@ import { useTranslations } from 'next-intl';
 
 import { Link } from '@/lib/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Users, AlertTriangle, Headphones, FileText, ClipboardCheck, ArrowUpRight, Gift, Store, TrendingUp, RefreshCw } from '@/components/icons';
+import { Users, AlertTriangle, Headphones, FileText, ClipboardCheck, ArrowUpRight, Gift, Store, TrendingUp, RefreshCw, Loader2 } from '@/components/icons';
 import { BackofficeService, BackofficeKycStatus, FraudCaseStatus, CustomerCaseStatus } from '@/services';
 import { Button, Card, Col, Empty, Row, Space, Typography } from 'antd';
 import PageHeader from '@/components/PageHeader';
 import StatCards from './_components/StatCards';
 import PanelTitle from './_components/PanelTitle';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 
 const tileStyle: CSSProperties = {
   width: 40,
@@ -22,6 +24,7 @@ const tileStyle: CSSProperties = {
 
 export default function BackofficeDashboard() {
   const t = useTranslations('backoffice');
+  const [refreshing, setRefreshing] = useState(false);
   const { data: kyc, refetch: refetchKyc } = useQuery({
     queryKey: ['kyc-reviews', 'PENDING', 0],
     queryFn: () => BackofficeService.getKycReviews(BackofficeKycStatus.PENDING, 0),
@@ -37,6 +40,16 @@ export default function BackofficeDashboard() {
   const kycCount = Array.isArray(kyc) ? kyc.length : 0;
   const fraudCount = Array.isArray(fraud) ? fraud.length : 0;
   const ticketCount = Array.isArray(tickets) ? tickets.length : 0;
+
+  const handleRefresh = async () => {
+    if (refreshing) return;
+    withViewTransition(() => flushSync(() => setRefreshing(true)));
+    try {
+      await Promise.all([refetchKyc(), refetchFraud(), refetchTickets()]);
+    } finally {
+      withViewTransition(() => flushSync(() => setRefreshing(false)));
+    }
+  };
 
   const quickLinks = [
     { name: 'KYC Reviews', description: 'Verifikasi identitas nasabah baru.', href: '/backoffice/kyc', icon: Users },
@@ -58,12 +71,16 @@ export default function BackofficeDashboard() {
           <Space size={12} wrap>
             <Button
               size="small"
-              icon={<RefreshCw style={{ fontSize: 16 }} />}
-              onClick={() => {
-                refetchKyc();
-                refetchFraud();
-                refetchTickets();
-              }}
+              disabled={refreshing}
+              aria-busy={refreshing || undefined}
+              icon={
+                refreshing ? (
+                  <Loader2 className="animate-spin" style={{ fontSize: 16 }} />
+                ) : (
+                  <RefreshCw style={{ fontSize: 16 }} />
+                )
+              }
+              onClick={handleRefresh}
             >
               Refresh
             </Button>
@@ -74,6 +91,7 @@ export default function BackofficeDashboard() {
         }
       />
 
+      <div style={{ viewTransitionName: 'backoffice-stats' }}>
       <StatCards
         stats={[
           { label: 'KYC tertunda', value: String(kycCount), foot: 'Antrean review', icon: Users, tone: 'warn' },
@@ -82,6 +100,7 @@ export default function BackofficeDashboard() {
           { label: 'Perlu perhatian', value: String(kycCount + fraudCount + ticketCount), foot: `${kycCount} KYC · ${fraudCount} fraud`, icon: ClipboardCheck },
         ]}
       />
+      </div>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
@@ -114,13 +133,14 @@ export default function BackofficeDashboard() {
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
             gap: 12,
+            viewTransitionName: 'quick-links-grid',
           }}
         >
-          {quickLinks.map((link) => (
+          {quickLinks.map((link, index) => (
             <Link
               key={link.href}
               href={link.href}
-              className="payu-focus-ring"
+              className="payu-focus-ring payu-participant-row"
               style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -131,6 +151,7 @@ export default function BackofficeDashboard() {
                 border: '1px solid var(--ant-color-border-secondary)',
                 background: 'var(--ant-color-bg-container)',
                 textDecoration: 'none',
+                animationDelay: `${index * 35}ms`,
               }}
             >
               <div
