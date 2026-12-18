@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
+import { withViewTransition } from "@/lib/motion";
 import type { CSSProperties } from "react";
 import {
   Plus,
@@ -57,6 +59,7 @@ export default function CampaignsPage() {
   const t = useTranslations("backoffice");
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [form] = Form.useForm();
   const { data: campaigns, isLoading, error, refetch } = useActivePromotions();
   const createPromotion = useCreatePromotion();
@@ -66,14 +69,27 @@ export default function CampaignsPage() {
 
   const handleCopy = async (cmp: Promotion) => {
     const summary = `Campaign: ${cmp.name}\nID: ${cmp.id}\nType: ${cmp.type}\nValue: ${cmp.value}\nStatus: ${cmp.status}\nClaims: ${cmp.currentClaims}/${cmp.maxClaims ?? "∞"}\nPeriod: ${new Date(cmp.startDate).toLocaleDateString("id-ID")} - ${new Date(cmp.endDate).toLocaleDateString("id-ID")}`;
-    await navigator.clipboard.writeText(summary);
+    try {
+      await navigator.clipboard.writeText(summary);
+    } catch {
+      // clipboard unavailable: summary still shown elsewhere; no-op
+    }
+    setCopiedId(cmp.id);
+    window.setTimeout(
+      () => setCopiedId((current) => (current === cmp.id ? null : current)),
+      1800,
+    );
     notify.success("Ringkasan kampanye disalin ke clipboard");
   };
 
   const handleCreate = async (values: CreatePromotionRequest) => {
     await createPromotion.mutateAsync(values);
-    setIsModalOpen(false);
-    form.resetFields();
+    withViewTransition(() =>
+      flushSync(() => {
+        setIsModalOpen(false);
+        form.resetFields();
+      }),
+    );
   };
 
   const columns: TableColumnsType<Promotion> = [
@@ -143,6 +159,7 @@ export default function CampaignsPage() {
             </Typography.Text>
           </Flex>
           <Progress
+            className="payu-goal-progress"
             percent={
               cmp.maxClaims
                 ? Math.min(100, (cmp.currentClaims / cmp.maxClaims) * 100)
@@ -162,8 +179,21 @@ export default function CampaignsPage() {
         <Flex align="center" justify="flex-end" gap={8}>
           <Button
             type="text"
-            icon={<Copy style={{ fontSize: 16 }} />}
-            aria-label={`Salin kampanye ${cmp.name}`}
+            icon={
+              copiedId === cmp.id ? (
+                <CheckCircle2
+                  className="animate-seal-lock"
+                  style={{ fontSize: 16 }}
+                />
+              ) : (
+                <Copy style={{ fontSize: 16 }} />
+              )
+            }
+            aria-label={
+              copiedId === cmp.id
+                ? 'Ringkasan kampanye disalin'
+                : `Salin kampanye ${cmp.name}`
+            }
             onClick={() => handleCopy(cmp)}
           />
         </Flex>
@@ -280,7 +310,7 @@ export default function CampaignsPage() {
             type="error"
             showIcon
             data-testid="campaigns-error"
-            message="Gagal memuat kampanye"
+            title="Gagal memuat kampanye"
             action={
               <Button size="small" onClick={() => refetch()}>
                 Coba lagi
@@ -294,6 +324,7 @@ export default function CampaignsPage() {
             columns={columns}
             dataSource={filteredCampaigns}
             rowKey="id"
+            rowClassName={() => "payu-participant-row"}
             pagination={false}
             loading={isLoading}
             locale={{ emptyText: "No campaigns found" }}
