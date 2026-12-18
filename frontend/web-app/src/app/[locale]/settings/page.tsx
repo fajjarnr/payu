@@ -76,6 +76,7 @@ export default function SettingsPage() {
   }
 
   const handleInputChange = (field: keyof FormData, value: string) => {
+    if (updateUser.isSuccess || updateUser.isError) updateUser.reset();
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -105,6 +106,7 @@ export default function SettingsPage() {
   };
 
   const handleCancel = () => {
+    if (updateUser.isSuccess || updateUser.isError) updateUser.reset();
     setFormData({
       fullName: user?.fullName ?? "",
       email: user?.email ?? "",
