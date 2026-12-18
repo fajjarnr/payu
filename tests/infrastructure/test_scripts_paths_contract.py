@@ -230,6 +230,34 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertIn("[README.md](../../backend/simulators/va-simulator/README.md)", catalog)
         self.assertTrue((REPO_ROOT / "backend" / "simulators" / "va-simulator" / "README.md").is_file())
 
+    def test_simulator_cluster_urls_and_runtime_containerfiles_use_8080(self):
+        base_kyc = (REPO_ROOT / "infrastructure" / "workloads" / "base" / "kyc-service" / "deployment.yaml").read_text(encoding="utf-8")
+        self.assertIn('value: "http://dukcapil-simulator:8080/api/v1"', base_kyc)
+        self.assertNotIn("dukcapil-simulator:8091", base_kyc)
+
+        kyc_readme = (REPO_ROOT / "backend" / "kyc-service" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("-e DUKCAPIL_URL=http://dukcapil-simulator:8080/api/v1", kyc_readme)
+        self.assertNotIn("dukcapil-simulator:8091", kyc_readme)
+        # Host-run kyc reaches compose host mapping 8091:8080 via localhost.
+        self.assertIn("DUKCAPIL_URL=http://localhost:8091/api/v1", kyc_readme)
+
+        sit_env = (REPO_ROOT / ".env.sit.example").read_text(encoding="utf-8")
+        for service in ("bifast", "dukcapil", "qris"):
+            self.assertIn(f"http://payu-{service}-simulator.payu-sit.svc:8080", sit_env)
+            self.assertNotIn(f"http://payu-{service}-simulator.payu-sit.svc:809", sit_env)
+
+        tx_sit = (REPO_ROOT / "backend" / "transaction-service" / "src" / "main" / "resources" / "application-sit.yml").read_text(encoding="utf-8")
+        for service in ("bifast", "qris"):
+            self.assertIn(f"http://payu-{service}-simulator.payu-sit.svc:8080", tx_sit)
+            self.assertNotIn(f"http://payu-{service}-simulator.payu-sit.svc:809", tx_sit)
+
+        for name in ("bi-fast-simulator", "qris-simulator"):
+            runtime = (REPO_ROOT / "backend" / "simulators" / name / "Containerfile.runtime").read_text(encoding="utf-8")
+            self.assertIn("ubi9/openjdk-25-runtime:1.24-3", runtime, name)
+            self.assertIn("EXPOSE 8080", runtime, name)
+            self.assertNotIn("openjdk-21-runtime", runtime, name)
+            self.assertNotRegex(runtime, r"EXPOSE 809[0-9]", name)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

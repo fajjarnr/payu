@@ -110,7 +110,7 @@ docker build -t payu/kyc-service:1.0.0 .
 docker run -p 8007:8007 \
   -e DATABASE_URL=postgresql+asyncpg://payu:payu@postgres:5432/payu_kyc \
   -e KAFKA_BOOTSTRAP_SERVERS=kafka:9092 \
-  -e DUKCAPIL_URL=http://dukcapil-simulator:8091/api/v1 \
+  -e DUKCAPIL_URL=http://dukcapil-simulator:8080/api/v1 \
   payu/kyc-service:1.0.0
 ```
 

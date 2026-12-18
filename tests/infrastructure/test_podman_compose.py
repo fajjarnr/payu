@@ -311,10 +311,20 @@ class PodmanComposeParityTest(unittest.TestCase):
             "bi-fast-simulator": "/q/health/live",
             "dukcapil-simulator": "/q/health/live",
             "qris-simulator": "/q/health/live",
+            "va-simulator": "/q/health/live",
         }
         for service, endpoint in expected.items():
             # minimal hosts file has no loopback entry for "localhost"; healthchecks target 127.0.0.1
             self.assertIn(f"http://127.0.0.1:8080{endpoint}", self.service_config(service), service)
+
+
+    def test_va_simulator_compose_uses_standard_container_port_8080(self):
+        config = self.service_config("va-simulator")
+        self.assertIn("- 8085:8080", config)
+        self.assertIn('QUARKUS_HTTP_PORT: "8080"', config)
+        self.assertIn("http://127.0.0.1:8080/q/health/live", config)
+        self.assertNotIn("8085:8085", config)
+        self.assertNotIn('QUARKUS_HTTP_PORT: "8085"', config)
 
     def test_services_wait_for_mandatory_infrastructure(self):
         expected = {

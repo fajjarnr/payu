@@ -18,9 +18,9 @@ services:
   wallet:
     url: ${SERVICES_WALLET_URL:http://wallet-service-sit:8080}
   bifast:
-    url: ${SERVICES_BIFAST_URL:http://payu-bifast-simulator.payu-sit.svc:8090}
+    url: ${SERVICES_BIFAST_URL:http://payu-bifast-simulator.payu-sit.svc:8080}
   qris:
-    url: ${SERVICES_QRIS_URL:http://payu-qris-simulator.payu-sit.svc:8092}
+    url: ${SERVICES_QRIS_URL:http://payu-qris-simulator.payu-sit.svc:8080}
   account:
     url: ${SERVICES_ACCOUNT_URL:http://account-service-sit:8080}
   rgs:

@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Alignment URL cluster simulator/kyc + port runtime 8080 (2026-12-18)
+
+- **Config/runtime**: base kyc-service `DUKCAPIL_URL` -> `8080/api/v1`; `.env.sit.example` + transaction-service SIT defaults -> 8080; compose va-simulator `8085:8080` + healthcheck 8080; bi-fast/qris `Containerfile.runtime` -> openjdk 25 + EXPOSE 8080.
+- **Kontrak & verifikasi**: 3 contract assertions baru; 162 tests podman-compose/scripts/docs/security/chaos/gateway-arch OK; render payu-dev kyc env test OK. Catatan: cluster live masih memegang env lama sampai rollout berikutnya.
+- **Tanpa mutasi cluster.**
+
 ## Dokumen port simulator 8080 + README va-simulator (2026-12-18)
 
 - **`docs/INDEX.md` / `ARCHITECTURE.md` / `SERVICE_CATALOG.md` / `backend/simulators/va-simulator/README.md`**: port stale 8085/8090-8093 diganti 8080; README VA ditambahkan sesuai resource aktual + contract test.

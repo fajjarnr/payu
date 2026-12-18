@@ -12,6 +12,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Simulator/kyc cluster URL and runtime container port alignment - 2026-12-18)
+
+- **KYC cluster URL**: `infrastructure/workloads/base/kyc-service/deployment.yaml` `DUKCAPIL_URL` corrected from `dukcapil-simulator:8091` to `http://dukcapil-simulator:8080/api/v1` (k8s Service port 8080); README Docker-run example aligned. Localhost `:8091` defaults/examples remain consistent with compose host mapping `8091:8080`.
+- **SIT simulator defaults**: `.env.sit.example` and `transaction-service/application-sit.yml` cluster-DNS simulator URLs corrected from `8090/8091/8092` to `8080`.
+- **Compose VA simulator**: `podman-compose.yml` va-simulator now maps host `8085:8080`, sets `QUARKUS_HTTP_PORT=8080`, and healthchecks `127.0.0.1:8080/q/health/live`; removed stale `8085:8085`/localhost-8085 config.
+- **Runtime Containerfiles**: bi-fast/qris `Containerfile.runtime` updated from `openjdk-21-runtime`/`EXPOSE 8090|8092` to `openjdk-25-runtime:1.24-3`/`EXPOSE 8080` matching pom release 25 and main Containerfiles.
+- **Contracts & verification**: added `test_va_simulator_compose_uses_standard_container_port_8080`, `test_simulator_cluster_urls_and_runtime_containerfiles_use_8080`, and payu-dev root render assertion for `DUKCAPIL_URL`; 162 tests across podman-compose/scripts/docs/security/chaos/gateway-arch contracts OK. No cluster mutation.
+
 ### Fixed (Simulator doc ports 8080 + VA simulator README - 2026-12-18)
 
 - **`docs/INDEX.md` / `docs/architecture/ARCHITECTURE.md` / `docs/architecture/SERVICE_CATALOG.md`**: port simulator diseragamkan ke `8080` sesuai `application.y*ml` + `Containerfile`; link dokumentasi `va-simulator` diarahkan ke `README.md`; catatan stale "not yet mapped in default compose" dikoreksi.

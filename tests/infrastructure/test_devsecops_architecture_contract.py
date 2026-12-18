@@ -1728,6 +1728,10 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             "http://payu-keycloak-service.payu-sso.svc.cluster.local:8080",
             kyc_env["KEYCLOAK_URL"]["value"],
         )
+        self.assertEqual(
+            "http://dukcapil-simulator:8080/api/v1",
+            kyc_env["DUKCAPIL_URL"]["value"],
+        )
 
     def test_logging_bundle_contains_no_placeholder_storage(self) -> None:
         root = REPO_ROOT / "infrastructure/platform/observability/logging"
