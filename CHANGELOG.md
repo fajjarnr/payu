@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (k6 auth baseline script uses live auth endpoints - 2026-12-18)
+
+- **`tests/performance/k6-baseline/core-services/auth-service-crud.js`**: `/verify` → `/validate`, health → `/public/health`, hapus group endpoint terhapus `/me` dan `/password-reset` beserta metric mati.
+- **Kontrak & verifikasi**: `test_k6_baseline_auth_crud_uses_live_auth_endpoints` merah dulu lalu hijau (mapping AuthController/HealthController); `node --check` + contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (implemented service READMEs no longer marked Planned - 2026-12-18)
 
 - **`backend/{backoffice,investment,partner}-service/README.md`**: status `⏳ Planned` → `✅ Implemented` setelah sumber, pom, Containerfile tersedia dan deployment non-prod ada.

@@ -11,8 +11,6 @@ const authMetrics = {
   registerDuration: new Trend('auth_register_duration'),
   logoutDuration: new Trend('auth_logout_duration'),
   refreshDuration: new Trend('auth_refresh_duration'),
-  mfaVerifyDuration: new Trend('auth_mfa_verify_duration'),
-  passwordResetDuration: new Trend('auth_password_reset_duration'),
   sessionCheckDuration: new Trend('auth_session_check_duration')
 };
 
@@ -78,29 +76,10 @@ export default function () {
 
     group('READ: Verify Session', () => {
       const startTime = Date.now();
-      const result = read(`${SERVICE_ENDPOINTS.auth}/verify`, auth.token);
+      const result = read(`${SERVICE_ENDPOINTS.auth}/validate`, auth.token);
       authMetrics.sessionCheckDuration.add(Date.now() - startTime);
 
       sleep(0.2);
-    });
-
-    group('READ: Get User Info', () => {
-      const result = read(`${SERVICE_ENDPOINTS.auth}/me`, auth.token);
-
-      sleep(0.2);
-    });
-
-    group('CREATE: Password Reset Request', () => {
-      const resetData = {
-        email: `auth_${uniqueId}@payu.test`,
-        username: `auth_test_${uniqueId}`
-      };
-
-      const startTime = Date.now();
-      const result = create(`${SERVICE_ENDPOINTS.auth}/password-reset`, resetData, null);
-      authMetrics.passwordResetDuration.add(Date.now() - startTime);
-
-      sleep(0.3);
     });
 
     if (auth.refreshToken) {
@@ -135,7 +114,7 @@ export function setup() {
   console.log('Auth Service CRUD Baseline Test - Starting');
   console.log('===========================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.auth}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.auth}/public/health`);
   console.log(`Auth Service Health: ${healthCheck.status}`);
 
   return {

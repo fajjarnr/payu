@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 auth baseline memakai endpoint auth aktual (2026-12-18)
+
+- **Tests**: `/validate` + `/public/health`; group `/me` dan `/password-reset` dihapus dari script baseline.
+- **Verifikasi**: test kontrak baru merah->hijau + `node --check` + contract suite hijau. Tanpa mutasi cluster.
+
 ## README layanan implemented tidak lagi berstatus Planned (2026-12-18)
 
 - **Docs**: backoffice/investment/partner README status menjadi Implemented; guard kontrak memastikan pom/Containerfile/source tersedia.
