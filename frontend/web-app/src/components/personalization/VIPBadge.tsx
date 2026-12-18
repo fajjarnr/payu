@@ -58,7 +58,7 @@ export default function VIPBadge({
               <Icon className="h-5 w-5" style={{ color: ON_PRIMARY }} aria-hidden="true" />
             </div>
             <div
-              className="absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 animate-pulse"
+              className="absolute -top-1 -right-1 h-3 w-3 rounded-full border-2"
               style={{ backgroundColor: token.colorSuccess, borderColor: token.colorBgContainer }}
             />
           </div>

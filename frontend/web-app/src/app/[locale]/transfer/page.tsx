@@ -1157,7 +1157,6 @@ export default function TransferPage() {
                                       backgroundColor: token.colorPrimary,
                                       borderRadius: "50%",
                                     }}
-                                    className="animate-pulse"
                                   />
                                 )}
                               </Row>
@@ -1282,7 +1281,6 @@ export default function TransferPage() {
                                       backgroundColor: token.colorPrimary,
                                       borderRadius: "50%",
                                     }}
-                                    className="animate-pulse"
                                   />
                                 )}
                               </Row>
@@ -1639,7 +1637,6 @@ export default function TransferPage() {
                             backgroundColor: token.colorPrimary,
                             borderRadius: "50%",
                           }}
-                          className="animate-pulse"
                         />
                         <Typography.Text strong style={{ fontSize: "0.75rem" }}>
                           {t("securedIdr")}
