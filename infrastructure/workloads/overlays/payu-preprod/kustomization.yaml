@@ -4,6 +4,7 @@ namespace: payu-preprod
 resources:
   - payu-secrets.yaml
   - namespace.yaml
+  - ../../base/account-service
   - ../../base
   - keycloak-client-secret-generator.yaml
   - network-policy-payu-sso-postgres.yaml
@@ -71,94 +72,94 @@ replicas:
 images:
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/account-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/account-service
-  digest: sha256:8571d0399959d8b6caf6f7c6e93dcbb3231a96609085f773bbc780af25797059
+  digest: sha256:fe2a9625917505fedd638614bc4ecd6afa92bd84e03e9a06492ef5f87205df88
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/analytics-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/analytics-service
-  digest: sha256:dd72c46963950998f22bb491ac269ce826bff383bb6b92d373a864f064ae2237
+  digest: sha256:fbaf7300c494cb61a4e8494e1a49e27c2ea8820789a081ce807d2b26edea7bf0
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/api-portal-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/api-portal-service
-  digest: sha256:97c757a204c3f38a96b683b5a004d16448f23eabb38097e781b2c40002f2bf54
+  digest: sha256:028ddd3358790a60156a79afbf8a4424f94a252d387072d7d30ae9ebb578caed
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/auth-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/auth-service
-  digest: sha256:ef773470ba6e436c0ee1192c2f1936ff9b19fea6fd8487ce06b4a10ebcf35e4a
+  digest: sha256:bf0295ddf1323dbd4cfef4cf5ff24ccccb445c7c50aa44e9790ce00df7600a42
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/backoffice-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/backoffice-service
-  digest: sha256:e2516f3cd2f6232b1e1756d89fca87e63db53ba0d4262abd62c3e0d207d879f6
+  digest: sha256:9c66fa7f993dfe54c5e34d8c914dc73498977505234b52c5cbbc50cd1098526d
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/billing-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/billing-service
-  digest: sha256:1a6ea069137325cec5ed2354f6a24d4ae65281a3d832478d091ad49e2616df51
+  digest: sha256:687febf90c2fd6c372223b80c2a4dbed9e261bd9827789be2b737cc9d9c20a49
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/cms-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/cms-service
-  digest: sha256:79b2a5e62eaaf281a48d8ffb8e33056b4eff1aeb6cce1ede80e25b5428962b49
+  digest: sha256:e4a21c4f1b239e01c33d8bc81461c2ea5c7f8dcc55cd58d5152655ec344fb93f
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/compliance-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/compliance-service
-  digest: sha256:928e2fe85f920dd835fe1ca863daee3b3912b85918da5cccaed2b620733e42a1
+  digest: sha256:06c6ae807b1d2baaf9c5c1d0ca8ee081e92458b76938c7228dfc931fc13651e7
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/dispute-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/dispute-service
-  digest: sha256:3116dd548f377f3c731307ed7b0d8ad485f68b7a221895df9be6bd39c4b7eab1
+  digest: sha256:3e1722894c6328044ae8aa08cc38adb894f9c7e458ad164d4e8478ca1cb745ed
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/fx-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/fx-service
-  digest: sha256:4bbca05f9bb0fc22437a9f519c6582d55fba93c64ba83f7f04c21ccddd697bac
+  digest: sha256:3f31c56f2ac46e51c721dda1e05b5682fa8f4525a6ca3d38ebc16584eb05d011
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/gateway-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/gateway-service
-  digest: sha256:780aec7c5908dcd5b1a2cfc7627b0dc5e3f654978453abdb25960b7ed0ef7344
+  digest: sha256:9921db725f0adce951953d75ba234bb8511f335816009253b55576f58127d969
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/integration-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/integration-service
-  digest: sha256:ee61914cbc4ca30f016b1af26dde2a4f98453bf670cd958fc5d943e7a84bcfe4
+  digest: sha256:d09c0a3c09115ccd914106c15140976bcaca323c5e5021b2b068e0c336ee0542
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/investment-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/investment-service
-  digest: sha256:341f12f224474e11c20d13ee792f3c02e0841ba1b3f1b712080b0683f63938e3
+  digest: sha256:276137d5b27f32a6806696106068c2c611792ae03ad431edb0c5cd62916f0b85
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/kyc-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/kyc-service
-  digest: sha256:81ceae4d2b97467e5c83459227fc60efe3e8764e148708b60f62accda2cfbd78
+  digest: sha256:d992f6ec00ea55c50d68a5988480f7734e6f3d3c69b1529382b9d91b63e04746
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/lending-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/lending-service
-  digest: sha256:bc8a41cda4f3e31ac51cae1dd11a7d0e952475a7eb18b0d91030796d478b7c97
+  digest: sha256:6f10ca169eb7ebac7e384790b595dfb8098bf8b951aed061eeacbc3980d06003
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/loan-origination-process
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/loan-origination-process
-  digest: sha256:16d4c26facc0c734a4d1c273069f7063de595c2105947a6a14eb63133e1e9f1c
+  digest: sha256:03b4ed1ab5c2c9a7c719a79ebee4dfb01780e1786b44e86d4ef1c3dbe2da4a4b
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/notification-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/notification-service
-  digest: sha256:65927747e3217e375b333294edd82f392e985b52250c65fb26e13489d3836c70
+  digest: sha256:90108ad2e4a170d8d3163af3dd9327f6eda8030c5563db70a2f6879749407e74
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/partner-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/partner-service
-  digest: sha256:473091bf0c9ae4b8dbfd453296bc5ab32100c884cd0c923f52d4b3678638b5b3
+  digest: sha256:36ca14c64e4af6f7bcd3455529f22208c77903083e1563a82a18267046adc896
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/product-catalog-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/product-catalog-service
-  digest: sha256:c1b6ed9ab608092f4bd79ccddf6fe0b8c081ec3763e9ff68b691d89385420ea3
+  digest: sha256:64971d81aac7d9a6751f10451faab3238db86b352d81cada67f0bbdfdb9f0f5a
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/promotion-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/promotion-service
-  digest: sha256:e8bab7b2b861f3029ffccf3ca02dc3bc414e35fdb7d2f4f7672e58196c650cdc
+  digest: sha256:86c80bfc9d62e6806cbd4abfbc6927e5422b574fcc3609eb82eac04bc3ef57ea
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/statement-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/statement-service
-  digest: sha256:fdbde8f4844d420ddb51352037f6e5cdeb9dc1526147479079c83ea4e8da12ea
+  digest: sha256:b7428aab0686d35032623869d8cea5c550e65b7c61fbc98d77c590029a409215
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/support-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/support-service
-  digest: sha256:814a118d44e5f205f6900cc9a00a38dccfc172921af460ac44f944947a411689
+  digest: sha256:6466c8b4c34bdcee51d8d5c700916721a221cc4dcd325d01576433a9d1dedfd8
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/transaction-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/transaction-service
-  digest: sha256:32b127953c1b7ba891e2c6b79d9bd6356a80dffa5e495f6f7f7d97fc2dfb44b8
+  digest: sha256:48265fbd6c9efa82a17188da7a74411247eb8bdae3dc76319d53cc1cf4c23b35
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/wallet-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/wallet-service
-  digest: sha256:38f75d9d850ce18c1bdb8cdb2be514c9b8cd65f93dd54963dbfa0c0c9b357fa5
+  digest: sha256:45bf462c16a6e48e56646734c9479d872da5463c0c07c7883d5bd3980529f4a9
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/web-app
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/web-app
-  digest: sha256:593166a6dd5cb4fe5ca58b36aa433cd185d563621753d3bbab3e351d5e5f1adb
+  digest: sha256:7772ab68ba49fffcf062092dde21b097aa6bcc39360af8bd744c978477ccaad8
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/bi-fast-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/bi-fast-simulator
-  digest: sha256:b2fdefae996d2a01aae0fc73fce102f3a42406a1a85ece13e5f7cfba282c600f
+  digest: sha256:2b809a4e9ba92d8b8b68c77cbdd0c8cf99632f0b925fd4074d7826eb75baf1c5
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/biller-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/biller-simulator
-  digest: sha256:c09dba67aee7ce65b82f43cce395bf84c23b0569bae577e78e6cdf09ddf8e4b1
+  digest: sha256:f35d18267ad85b3c03c24d2cf416cbdf8236053cdfad52f18dcbc88119813a8a
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/dukcapil-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/dukcapil-simulator
-  digest: sha256:5eba6587e20df7ce3c9310c8442ffca7814af472eb87f3c9181f59ee385dd332
+  digest: sha256:ba5a5c98fb80e09568c680c4494068be534b8f645cd54252af4128ea2326d5bb
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/qris-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/qris-simulator
-  digest: sha256:3b0edd4c40012c533f98cba33b3f5e94f57f55a3cea9343e5cd254c977e93c6f
+  digest: sha256:59545b13e37a7dc0dd1f26d254c84c41e439281708b03fafc51548f89ca0e418
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/va-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/va-simulator
-  digest: sha256:8dd6ec593cb4cfbd7c1e0b5750068a668b2f892cc4d644d6097104732059082b
+  digest: sha256:e554322cc594fa0973b5a67aef09138961ae06387e086d3d1af3186a3a8ec9c8
 patches:
 # OIDC Issuer patches - Quarkus services (transplant SIT: base points at
 # payu-sso which is empty in promoted envs — Quarkus reads
@@ -202,7 +203,7 @@ patches:
           - name: app
             env:
             - name: QUARKUS_OIDC_TOKEN_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: QUARKUS_TLS_TRUST_ALL
               value: "true"
             - name: QUARKUS_OIDC_AUTH_SERVER_URL
@@ -222,15 +223,15 @@ patches:
           - name: app
             env:
             - name: QUARKUS_OIDC_TOKEN_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: QUARKUS_TLS_TRUST_ALL
               value: "true"
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-preprod.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
               value: "http://payu-keycloak-service.payu-preprod.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
             - name: QUARKUS_OIDC_DISCOVERY_ENABLED
@@ -251,7 +252,7 @@ patches:
     data:
       KEYCLOAK_SERVER_URL: http://payu-keycloak-service.payu-preprod.svc.cluster.local:8080
       KEYCLOAK_URL: http://payu-keycloak-service.payu-preprod.svc.cluster.local:8080
-# Web app route uses shared ingress domain (apps.fajjjar.my.id)
+# Web app route uses shared ingress domain (apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com)
 - target:
     kind: Route
     name: web-app
@@ -263,7 +264,7 @@ patches:
       labels:
         ingress.payu.io/class: shared
     spec:
-      host: app-preprod.apps.fajjjar.my.id
+      host: app-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
 # Env-aligned database credentials + FQDNs (matches data layer CNPG app secret)
 - target:
     kind: Secret
@@ -415,13 +416,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: backoffice-service
@@ -437,13 +438,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: billing-service
@@ -459,13 +460,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: cms-service
@@ -481,13 +482,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: compliance-service
@@ -503,13 +504,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: dispute-service
@@ -525,13 +526,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: fx-service
@@ -547,13 +548,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: integration-service
@@ -569,13 +570,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             # ponytail: dev has no OJK network path; keep report generation off to avoid daily DNS errors
             - name: PAYU_INTEGRATION_OJK_DAILY_REPORT_ENABLED
               value: "false"
@@ -596,13 +597,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: lending-service
@@ -621,13 +622,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: partner-service
@@ -643,13 +644,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             # PARTNER-PROD-005: run SNAP reconciliation every 5 minutes in dev so
             # unmatched cases surface quickly; production keeps the hourly default.
             - name: PAYU_RECONCILIATION_SNAP_INTERVAL_MS
@@ -669,13 +670,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: promotion-service
@@ -691,13 +692,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: statement-service
@@ -713,13 +714,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: support-service
@@ -735,13 +736,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: transaction-service
@@ -757,13 +758,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 - target:
     kind: Deployment
     name: wallet-service
@@ -779,13 +780,13 @@ patches:
           - name: app
             env:
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
 
 # OIDC Issuer patches - Quarkus services
 # Note: Quarkus reads QUARKUS_OIDC_TOKEN_ISSUER, not OIDC_ISSUER.
@@ -830,7 +831,7 @@ patches:
           - name: app
             env:
             - name: QUARKUS_OIDC_TOKEN_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: QUARKUS_TLS_TRUST_ALL
               value: "true"
 - target:
@@ -848,17 +849,17 @@ patches:
           - name: app
             env:
             - name: QUARKUS_OIDC_TOKEN_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: QUARKUS_TLS_TRUST_ALL
               value: "true"
             - name: OIDC_ISSUER
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: OIDC_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
             - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
-              value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+              value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
             - name: QUARKUS_OIDC_DISCOVERY_ENABLED
               value: "false"
             - name: QUARKUS_OIDC_JWKS_PATH
@@ -903,10 +904,10 @@ patches:
     metadata:
       name: frontend-config
     data:
-      OIDC_ISSUER: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
-      OIDC_JWK_SET_URI: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
-      KEYCLOAK_URL: "https://sso-preprod.apps.fajjjar.my.id"
-      NEXT_PUBLIC_BASE_URL: "https://preprod.payu.fajjjar.my.id"
+      OIDC_ISSUER: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
+      OIDC_JWK_SET_URI: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
+      KEYCLOAK_URL: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
+      NEXT_PUBLIC_BASE_URL: "https://app-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
 
 # Dev-only: use the pre-provisioned runtime key in payu-dev.
 - target:
@@ -1031,7 +1032,7 @@ patches:
     group: apps
     version: v1
     kind: Deployment
-    name: "^(account-service|analytics-service|api-portal-service|auth-service|backoffice-service|billing-service|cms-service|compliance-service|dispute-service|fx-service|gateway-service|integration-service|investment-service|kyc-service|lending-service|loan-origination-process|notification-service|partner-service|product-catalog-service|promotion-service|statement-service|support-service|transaction-service|wallet-service)$"
+    name: "^(analytics-service|api-portal-service|auth-service|backoffice-service|billing-service|cms-service|compliance-service|dispute-service|fx-service|gateway-service|integration-service|investment-service|kyc-service|lending-service|loan-origination-process|notification-service|partner-service|product-catalog-service|promotion-service|statement-service|support-service|transaction-service|wallet-service)$"
   patch: |-
     - op: remove
       path: /spec/template/spec/containers/0/volumeMounts/1

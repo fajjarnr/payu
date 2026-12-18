@@ -50,7 +50,7 @@ patches:
     patch: |
       - op: add
         path: /spec/hostname/hostname
-        value: https://sso-sit.apps.payu.ocp.fajjjar.my.id
+        value: https://sso-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
       - op: replace
         path: /spec/ingress/enabled
         value: false
@@ -61,12 +61,12 @@ patches:
       - op: replace
         path: /spec/realm/clients/0/redirectUris
         value:
-          - https://app-sit.apps.payu.ocp.fajjjar.my.id/api/auth/callback
-          - https://app-sit.apps.payu.ocp.fajjjar.my.id/*
+          - https://app-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/api/auth/callback
+          - https://app-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/*
       - op: replace
         path: /spec/realm/clients/0/webOrigins
         value:
-          - https://app-sit.apps.payu.ocp.fajjjar.my.id
+          - https://app-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
           - "+"
       # Journey users (dev/test only — mirrors keycloak/keycloak-realm-import.yaml;
       # common ships users: [] so fresh sit/uat realms had NO customer1. Live realm

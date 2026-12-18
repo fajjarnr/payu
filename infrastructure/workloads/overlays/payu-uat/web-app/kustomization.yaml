@@ -26,10 +26,10 @@ patches:
       metadata:
         name: frontend-config
       data:
-        OIDC_ISSUER: "https://sso-uat.apps.payu.ocp.fajjjar.my.id/realms/payu"
+        OIDC_ISSUER: "https://sso-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
         OIDC_JWK_SET_URI: "http://payu-keycloak-service.payu-uat.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
-        KEYCLOAK_URL: "https://sso-uat.apps.payu.ocp.fajjjar.my.id"
-        NEXT_PUBLIC_BASE_URL: "https://app-uat.apps.payu.ocp.fajjjar.my.id"
+        KEYCLOAK_URL: "https://sso-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
+        NEXT_PUBLIC_BASE_URL: "https://app-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
   - target:
       kind: Route
       name: web-app
@@ -39,4 +39,4 @@ patches:
       metadata:
         name: web-app
       spec:
-        host: app-uat.apps.payu.ocp.fajjjar.my.id
+        host: app-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com

@@ -71,9 +71,9 @@ patches:
       - op: replace
         path: /spec/affinity/podAntiAffinityType
         value: preferred
-  # UAT PITR (Fase 2 lanjutan, 2026-12-10): secret payu-backup-s3 exists in
-  # payu-uat + objectstore.yaml wired above (prefix payu-database-uat).
-  # Base ships the plugin block enabled:false — enable it here (dev pattern).
+  # Fresh sandbox147 has no payu-backup-s3 secret in payu-uat (only 4 default
+  # secrets), so keep barman-cloud enabled:false like dev (L-812) until that
+  # secret exists; enabling without it fails ArchiveWAL and blocks rejoin.
   - target:
       group: postgresql.cnpg.io
       version: v1
@@ -82,4 +82,4 @@ patches:
     patch: |-
       - op: replace
         path: /spec/plugins/0/enabled
-        value: true
+        value: false

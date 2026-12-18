@@ -48,7 +48,7 @@ patches:
     patch: |
       - op: add
         path: /spec/hostname/hostname
-        value: https://sso-preprod.apps.fajjjar.my.id
+        value: https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
       - op: replace
         path: /spec/ingress/enabled
         value: false
@@ -66,9 +66,9 @@ patches:
       - op: replace
         path: /spec/realm/clients/0/redirectUris
         value:
-          - https://preprod.payu.fajjjar.my.id/*
+          - https://app-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/*
       - op: replace
         path: /spec/realm/clients/0/webOrigins
         value:
-          - https://preprod.payu.fajjjar.my.id
+          - https://app-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
           - "+"

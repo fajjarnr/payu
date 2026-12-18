@@ -25,4 +25,4 @@ patches:
         path: /spec/template/spec/containers/0/env/-
         value:
           name: OIDC_ISSUER
-          value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
+          value: "https://sso-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"

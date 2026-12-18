@@ -101,7 +101,7 @@ configMapGenerator:
     literals:
       - environment=uat
       - namespace=payu-uat
-      - consoleHostname=payu-kafka-console-payu-uat.apps.payu.ocp.fajjjar.my.id
+      - consoleHostname=payu-kafka-console-payu-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
 replacements:
   - source:
       kind: ConfigMap

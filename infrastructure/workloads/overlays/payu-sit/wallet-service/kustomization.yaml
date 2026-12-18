@@ -29,11 +29,11 @@ patches:
               - name: app
                 env:
                   - name: OIDC_ISSUER
-                    value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
+                    value: "https://sso-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
                   - name: OIDC_JWK_SET_URI
                     value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
                   - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-                    value: "https://sso-sit.apps.payu.ocp.fajjjar.my.id/realms/payu"
+                    value: "https://sso-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
                   - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
                     value: "http://payu-keycloak-service.payu-sit.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
   # Loop 46: plain Hot Rod env (sit cache plain by design — root sit-plain-cache rationale).

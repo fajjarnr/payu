@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/managed-by: platform-team
     app.kubernetes.io/part-of: payu
 spec:
-  host: sso-sit.apps.payu.ocp.fajjjar.my.id
+  host: sso-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
   port:
     targetPort: http
   tls:

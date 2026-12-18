@@ -10,7 +10,7 @@ metadata:
     app.kubernetes.io/component: gateway
     ingress.payu.io/class: shared
 spec:
-  host: gateway-uat.apps.payu.ocp.fajjjar.my.id
+  host: gateway-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
   port:
     targetPort: http
   to:

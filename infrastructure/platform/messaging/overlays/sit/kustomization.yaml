@@ -101,7 +101,7 @@ configMapGenerator:
     literals:
       - environment=sit
       - namespace=payu-sit
-      - consoleHostname=payu-kafka-console-payu-sit.apps.payu.ocp.fajjjar.my.id
+      - consoleHostname=payu-kafka-console-payu-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
 replacements:
   - source:
       kind: ConfigMap

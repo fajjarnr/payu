@@ -29,9 +29,9 @@ patches:
               - name: app
                 env:
                   - name: OIDC_ISSUER
-                    value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu"
+                    value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
                   - name: OIDC_JWK_SET_URI
-                    value: "https://sso-preprod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+                    value: "https://sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/certs"
   # Loop 46: plain Hot Rod env (preprod cache plain by design — root preprod-plain-cache rationale).
   - patch: |-
       apiVersion: apps/v1

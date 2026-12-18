@@ -60,10 +60,10 @@ configMapGenerator:
       - environment=sit
       - namespace=payu-sit
 patches:
-# SIT PITR (Fase 2 lanjutan, 2026-12-10): secret payu-backup-s3 now exists in
-# payu-sit and objectstore.yaml (prefix payu-database-sit) is wired above.
-# The old remove-plugins patch is replaced by enabling the full barman plugin
-# block (copied from base cnpg-cluster.yaml) — same pattern as dev.
+# SIT PITR (Fase 2 2026-12-10) assumed secret payu-backup-s3 exists; on fresh
+# sandbox147 it is absent (only 4 default secrets), so keep barman-cloud
+# enabled:false like dev (L-812) to avoid ArchiveWAL failures blocking
+# switchover/rejoin. Enable together with that namespace's payu-backup-s3.
 - target:
     group: postgresql.cnpg.io
     version: v1
@@ -74,7 +74,7 @@ patches:
       path: /spec/plugins
       value:
         - name: barman-cloud.cloudnative-pg.io
-          enabled: true
+          enabled: false
           isWALArchiver: true
           parameters:
             barmanObjectName: payu-database-backup
