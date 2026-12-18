@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Cerberus standalone config used bare-string watch_url_routes — 2026-12-18)
+
+- **`infrastructure/platform/security/chaos/kraken/cerberus-config.yaml`**: `watch_url_routes` diselaraskan dengan overlay preprod dan format Cerberus (`list-of-lists`): `- ["https://console-openshift-console..."]`; entri string datar (diiterasi per-huruf oleh `process_routes`, L-498) dan oauth route 403 dihapus.
+- **Kontrak & verifikasi**: `test_cerberus_watch_url_routes_use_list_of_lists` di `test_chaos_safety_contract.py` mem-parse kedua ConfigMap dan menolak entri string datar. `python3 -m unittest tests.infrastructure.test_chaos_safety_contract` — 13 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Wallet Service config path drift in database cache guide — 2026-12-18)
 
 - **`docs/guides/DATABASE_CACHE_OPTIMIZATION.md`**: lokasi konfigurasi Wallet Service dikoreksi dari `backend/wallet-service/src/main/resources/application.yaml` (tidak ada) ke `application.yml`; lokasi Account Service `application.yaml` tetap karena file memang ada.

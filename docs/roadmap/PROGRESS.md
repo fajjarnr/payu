@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Fix bentuk watch_url_routes Cerberus standalone (2026-12-18)
+
+- **`infrastructure/platform/security/chaos/kraken/cerberus-config.yaml`**: `watch_url_routes` dikonversi dari string datar ke list-of-lists (`- ["https://console..."]`) sesuai format `process_routes` dan overlay preprod; oauth route (403) dihapus.
+- **Verifikasi**: `test_cerberus_watch_url_routes_use_list_of_lists`; 13 tests chaos OK. Tanpa mutasi cluster.
+
 ## Koreksi path konfigurasi Wallet Service di guide database/cache (2026-12-18)
 
 - **`docs/guides/DATABASE_CACHE_OPTIMIZATION.md`**: path Wallet Service `application.yaml` dikoreksi ke `application.yml` (wallet hanya punya `.yml`); Account Service `application.yaml` dipertahankan (file ada).

@@ -132,6 +132,26 @@ class ChaosSafetyContractTest(unittest.TestCase):
         ):
             self.assertIn(console_url, (REPO_ROOT / rel).read_text(encoding="utf-8"), rel)
 
+    def test_cerberus_watch_url_routes_use_list_of_lists(self):
+        import yaml
+
+        console_url = "https://console-openshift-console.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
+        for rel in (
+            "infrastructure/platform/security/chaos/kraken/cerberus-config.yaml",
+            "infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml",
+        ):
+            docs = [d for d in yaml.safe_load_all((REPO_ROOT / rel).read_text(encoding="utf-8")) if d]
+            cm = next(d for d in docs if d.get("kind") == "ConfigMap" and d["metadata"]["name"] == "cerberus-config")
+            config = yaml.safe_load(cm["data"]["config.yaml"])
+            routes = config["cerberus"]["watch_url_routes"]
+            self.assertIsInstance(routes, list, rel)
+            self.assertGreaterEqual(len(routes), 1, rel)
+            for entry in routes:
+                self.assertIsInstance(entry, list, f"{rel}: bare string route {entry!r}")
+                self.assertIn(len(entry), (1, 2), f"{rel}: {entry!r}")
+                self.assertTrue(all(isinstance(v, str) and v.startswith("https://") for v in entry), rel)
+            self.assertTrue(any(console_url in entry for entry in routes), rel)
+
     def test_chaos_rbac_is_namespace_confined_plus_narrow_cluster_reads(self):
         for path in _yaml_files(CHAOS_ROOT, SECURITY_CHAOS, LITMUS_DIR):
             text = path.read_text(encoding="utf-8", errors="ignore")
