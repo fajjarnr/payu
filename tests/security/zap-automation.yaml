@@ -15,14 +15,26 @@ env:
         - ".*\\.jpg$"
         - ".*\\.ico$"
       authentication:
-        method: "json"
+        method: "oauth2"
         parameters:
-          loginPageUrl: "${TARGET_URL:-http://localhost:8080}/api/v1/auth/login"
-          loginRequestUrl: "${TARGET_URL:-http://localhost:8080}/api/v1/auth/login"
-          loginRequestBody: '{"username":"{%username%}","password":"{%password%}"}'
+          grantType: "password"
+          tokenEndpoint: "${KEYCLOAK_URL:-http://localhost:8099}/realms/payu/protocol/openid-connect/token"
+          clientId: "${ZAP_OIDC_CLIENT_ID:-admin-cli}"
+          clientSecret: "${ZAP_OIDC_CLIENT_SECRET:-}"
+          clientAuthMethod: "none"
+          scope: "openid profile email"
+          accessTokenField: "id_token"
         verification:
-          method: "response"
-          loggedInRegex: "access_token"
+          method: "poll"
+          loggedInRegex: "\\Q200\\E"
+          loggedOutRegex: "\\Q401\\E"
+          pollFrequency: 60
+          pollUnits: "seconds"
+          pollUrl: "${TARGET_URL:-http://localhost:8080}/api/v1/auth/validate"
+      sessionManagement:
+        method: "headers"
+        parameters:
+          Authorization: "Bearer {%json:id_token%}"
       users:
         - name: "test-user"
           credentials:

@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (ZAP automation uses Keycloak OAuth2 auth instead of removed login - 2026-12-18)
+
+- **`tests/security/zap-automation.yaml`**: authentication `json` ke `/api/v1/auth/login` (dihapus LOGIN-003) diganti `oauth2` password grant ke `${KEYCLOAK_URL}/realms/payu/protocol/openid-connect/token` (default `admin-cli`, scope `openid profile email`, `id_token`) + `sessionManagement: headers` `Authorization: Bearer {%json:id_token%}`; verification poll ke `/api/v1/auth/validate`.
+- **Kontrak & verifikasi**: `test_zap_automation_uses_keycloak_oauth2_not_removed_login` merah dulu lalu hijau (YAML parse + source AuthController premise); contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (k6 baseline runner uses ESM import instead of require - 2026-12-18)
 
 - **`tests/performance/k6-baseline/unified-baseline-runner.js`**: `const ... = require('./config/baseline-config.js')` diganti `import { BASELINE_THRESHOLDS, BASELINE_STAGES } from './config/baseline-config.js'` agar konsisten dengan modul ESM `baseline-config.js`.

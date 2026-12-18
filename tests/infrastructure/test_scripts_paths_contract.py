@@ -510,6 +510,27 @@ class ScriptPathsContractTest(unittest.TestCase):
                      '@Path("/payments/{paymentReferenceNo}/refund")', '@Path("/data")'):
             self.assertIn(path, resource)
 
+    def test_zap_automation_uses_keycloak_oauth2_not_removed_login(self):
+        import yaml
+        auth_controller = (REPO_ROOT / "backend" / "auth-service" / "src" / "main" / "java" / "id" / "payu" / "auth" / "adapter" / "web" / "AuthController.java").read_text(encoding="utf-8")
+        self.assertNotIn('@PostMapping("/login")', auth_controller)
+        self.assertIn('@PostMapping("/callback")', auth_controller)
+        config_path = REPO_ROOT / "tests" / "security" / "zap-automation.yaml"
+        config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+        context = config["env"]["contexts"][0]
+        authentication = context["authentication"]
+        self.assertEqual(authentication["method"], "oauth2")
+        params = authentication["parameters"]
+        self.assertEqual(params["grantType"], "password")
+        self.assertIn("/realms/payu/protocol/openid-connect/token", params["tokenEndpoint"])
+        self.assertNotIn("loginRequestUrl", params)
+        self.assertNotIn("loginRequestBody", params)
+        session = context["sessionManagement"]
+        self.assertEqual(session["method"], "headers")
+        self.assertIn("Authorization", session["parameters"])
+        raw = config_path.read_text(encoding="utf-8")
+        self.assertNotIn("/api/v1/auth/login", raw)
+
     def test_ojk_audit_has_dated_stack_errata(self):
         self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
         self.assertIn("<version>4.1.0</version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))

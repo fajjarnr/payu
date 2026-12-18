@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## ZAP automation memakai Keycloak OAuth2 (2026-12-18)
+
+- **Tests**: `zap-automation.yaml` oauth2 password grant + header session `id_token`; endpoint login terhapus tidak lagi dipakai.
+- **Verifikasi**: test kontrak YAML baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## k6 baseline runner ESM import diperbaiki (2026-12-18)
 
 - **Tests**: unified runner memakai `import` untuk `baseline-config.js` (bukan `require`); guard kontrak menolak require.
