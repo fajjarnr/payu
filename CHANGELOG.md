@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Security pentest schedule live errata — 2026-12-18)
+
+- **`docs/security/PENTEST_SCHEDULE.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope jadwal sebagai schedule template/target-only: cluster live OCP 4.22.25, `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`; `payu-preprod` target live, namun belum ada pen test dieksekusi dan kontrak provider PCI-DSS certified masih pending. Klaim stale ketergantungan pada pemulihan cluster dikoreksi; body jadwal, scope, CAB workflow, SLA, dan checklist dipertahankan.
+- **Kontrak & verifikasi**: `test_pentest_schedule_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, ketiadaan klaim pemulihan cluster, kelestarian body, dan premise link roadmap + `DEPLOY-ENV-001`. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 109 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Operations doc live-scope guard — 2026-12-18)
 
 - **Kontrak drift guard `docs/operations`**: `test_operations_runbooks_have_dated_live_scope_or_errata` di `test_services_doc_contract.py` memindai `docs/operations/*.md` dan `docs/operations/runbooks/*.md` (premise guard file non-kosong dan jumlah > 0) serta mewajibkan setiap dokumen memuat salah satu penanda scope live/errata (`Status live sandbox147`, `ERRATA`, `Errata 2026-12-18`, `BUKAN status live`).

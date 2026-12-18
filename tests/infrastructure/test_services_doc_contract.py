@@ -2207,6 +2207,45 @@ class ServicesDocContractTest(unittest.TestCase):
                     )
 
 
+    def test_pentest_schedule_live_errata_matches_repo(self):
+        # PENTEST_SCHEDULE.md carried "Depends on OpenShift cluster restoration"
+        # though live sandbox147 is OCP 4.22.25 with payu-preprod live; scope
+        # the schedule template as target-only, provider pending, prod gated.
+        path = REPO_ROOT / "docs" / "security" / "PENTEST_SCHEDULE.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Penetration Testing Schedule"))
+        top = text[:text.index("## Quarterly Pen Test Cadence")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33", top)
+        self.assertIn("`payu` (prod) 0/0", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("target live", top)
+        self.assertIn("schedule template", top)
+        self.assertIn("no tests executed", top)
+        self.assertIn("provider", top)
+        self.assertIn("pending", top)
+        self.assertNotIn("cluster restoration", text)
+        # Body preserved: schedule, scope, CAB, SLA, checklist remain.
+        for token in (
+            "## Quarterly Pen Test Cadence",
+            "**Q3 2026** (Jul-Sep)",
+            "## Scope Per Environment",
+            "## CAB Approval Workflow",
+            "## Remediation SLA",
+            "## Pre-Test Checklist",
+            "docs/security/PENTEST_SCOPE_PREPROD.md",
+            "docs/security/PENTEST_SCOPE_PROD.md",
+            "Track as DEVSECOPS-009",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: roadmap links the schedule and prod gate is real.
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(
+            encoding="utf-8")
+        self.assertIn("../security/PENTEST_SCHEDULE.md", todos)
+        self.assertIn("DEPLOY-ENV-001", todos)
+
     def test_operations_runbooks_have_dated_live_scope_or_errata(self):
         # Active operations docs and runbooks must each carry a dated live
         # scope or errata block; an unscoped doc silently passes off stale
