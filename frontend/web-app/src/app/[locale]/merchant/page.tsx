@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { PartnerService, Partner } from '@/services/PartnerService';
 import { withViewTransition } from '@/lib/motion';
@@ -81,6 +81,15 @@ export default function MerchantDashboard() {
   // R-06: a failed lookup must not read as "you are not registered".
   const [loadError, setLoadError] = useState(false);
   const [copiedClientId, setCopiedClientId] = useState(false);
+  const copiedClientIdTimerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (copiedClientIdTimerRef.current !== null) {
+        window.clearTimeout(copiedClientIdTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const fetchPartner = useCallback(async () => {
     setLoading(true);
@@ -289,8 +298,14 @@ export default function MerchantDashboard() {
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(partner.clientId ?? '');
+                          if (copiedClientIdTimerRef.current !== null) {
+                            window.clearTimeout(copiedClientIdTimerRef.current);
+                          }
                           setCopiedClientId(true);
-                          window.setTimeout(() => setCopiedClientId(false), 1800);
+                          copiedClientIdTimerRef.current = window.setTimeout(() => {
+                            setCopiedClientId(false);
+                            copiedClientIdTimerRef.current = null;
+                          }, 1800);
                         } catch {
                           // clipboard unavailable: leave the visible value as the fallback
                         }

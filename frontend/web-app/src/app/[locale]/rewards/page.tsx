@@ -154,12 +154,24 @@ export default function RewardsPage() {
     totalEarnings: referralSummary?.totalEarnings ?? 0,
   };
 
+  const copiedTimerRef = React.useRef<number | null>(null);
+  React.useEffect(
+    () => () => {
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+    },
+    [],
+  );
+
   const handleCopyReferralCode = async () => {
     try {
       await navigator.clipboard.writeText(referralStats.code);
       toast.success(t("referralCodeCopied"));
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      copiedTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copiedTimerRef.current = null;
+      }, 2000);
     } catch {
       toast.error(t("referralCodeCopyFailed"));
     }
