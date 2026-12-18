@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BackofficeService, BackofficeKycStatus } from '@/services';
 import { useParams } from 'next/navigation';
 import { useRouter, createLocaleHref } from '@/lib/navigation';
-import { Button, Card, Descriptions, Flex, Input, Space, Typography } from 'antd';
+import { Alert, Button, Card, Descriptions, Flex, Input, Space, Typography } from 'antd';
 import { CheckCircle2 } from '@/components/icons';
 import { LoadingState } from '@/components/LoadingState';
 import { withViewTransition } from '@/lib/motion';
@@ -141,9 +141,16 @@ export default function KycReviewDetailPage() {
      style={{ viewTransitionName: 'kyc-decision' }}
      title={<Typography.Title level={4} style={{ margin: 0 }}>Ambil Keputusan</Typography.Title>}
     >
-     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-       <Typography.Text strong>Catatan</Typography.Text>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+     {mutation.isError && (
+      <Alert
+       type="error"
+       showIcon
+       title="Gagal memproses keputusan KYC. Silakan coba lagi."
+      />
+     )}
+     <Space orientation="vertical" size={4} style={{ width: '100%' }}>
+      <Typography.Text strong>Catatan</Typography.Text>
        <Input.TextArea
         id="notes"
         rows={3}
