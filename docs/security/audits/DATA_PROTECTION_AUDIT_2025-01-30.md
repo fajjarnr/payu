@@ -8,6 +8,8 @@
 > **Version**: 1.0
 > **⚠️ Note (Feb 2026)**: This audit is from Jan 2025. Many findings have since been addressed by security-starter (field encryption, PBKDF2 key derivation, key rotation), BFF pattern (httpOnly cookies), and credential cleanup (P0-SEC-002). A re-audit against current codebase is recommended to update finding statuses.
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** laporan tanggal 30 Januari 2025 ini (`SEC-AUDIT-2025-001`) beserta seluruh status temuan `OPEN`/`Non-Compliant` dan catatan Feb 2026 di atas adalah snapshot audit historis, bukan sertifikasi produksi live; status re-audit terhadap codebase saat ini belum diketahui. Live OpenShift sandbox147 (OCP 4.22.25): `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`; Vault/VSO absen (secret live lewat ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU), dan tidak ada chaos.
+
 ---
 
 ## Executive Summary

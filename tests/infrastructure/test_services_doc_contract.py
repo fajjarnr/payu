@@ -2461,6 +2461,62 @@ class ServicesDocContractTest(unittest.TestCase):
         ):
             self.assertIn(token, text)
 
+    def test_data_protection_audit_live_errata_matches_repo(self):
+        # DATA_PROTECTION_AUDIT_2025-01-30.md (SEC-AUDIT-2025-001, 30 Jan
+        # 2025) carries OPEN/Non-Compliant findings and a Feb 2026 note
+        # saying many were addressed, with no live scope; scope them as a
+        # historical audit snapshot and pin live sandbox147 gaps.
+        path = (REPO_ROOT / "docs" / "security" / "audits"
+                / "DATA_PROTECTION_AUDIT_2025-01-30.md")
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(
+            "# PayU Digital Banking Platform\n"
+            "# Data Protection & PII Handling Security Audit"))
+        top = text[:text.index("## Executive Summary")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("SEC-AUDIT-2025-001", top)
+        self.assertIn("Audit Date**: 2025-01-30", top)
+        self.assertIn("OPEN", top)
+        self.assertIn("Non-Compliant", top)
+        self.assertIn("Feb 2026", top)
+        self.assertIn("snapshot audit historis", top)
+        self.assertIn("bukan sertifikasi produksi live", top)
+        self.assertIn("re-audit", top)
+        self.assertIn("belum diketahui", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33", top)
+        self.assertIn("`payu` (prod) 0/0", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("Vault/VSO", top)
+        self.assertIn("ESO di `external-secrets`", top)
+        self.assertIn("logging/Loki", top)
+        self.assertIn("APIManager", top)
+        self.assertIn("DEPLOY-010", top)
+        self.assertIn("0 sidecar PayU", top)
+        self.assertIn("chaos", top)
+        # Body preserved: finding statuses, verdicts and sign-off remain.
+        for token in (
+            "**⚠️ Note (Feb 2026)**",
+            "### 1.1 Field-Level Encryption Issues (HIGH Severity)",
+            "**Status**: ⚠️ **OPEN**",
+            "**Status**: ✅ **SECURE**",
+            "**Overall PCI-DSS Status**: ❌ **NON-COMPLIANT**",
+            "0 Critical, 34 High/Medium",
+            "### 4.3 Compliance Status",
+            "| PCI-DSS v4.0 | ❌ Non-Compliant | Card data not properly protected |",
+            "## 5. Sign-off",
+            "**Date**: 2025-01-30",
+            "**Next Review**: Within 30 days or after remediation",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: prod gates are real roadmap entries.
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(
+            encoding="utf-8")
+        self.assertIn("DEPLOY-ENV-001", todos)
+        self.assertIn("DEPLOY-010", todos)
+
+
     def test_operations_runbooks_have_dated_live_scope_or_errata(self):
         # Active operations docs and runbooks must each carry a dated live
         # scope or errata block; an unscoped doc silently passes off stale
