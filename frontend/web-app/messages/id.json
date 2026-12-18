@@ -72,6 +72,7 @@
     "openMenu": "Buka menu navigasi",
     "openSearch": "Buka pencarian",
     "notificationsLabel": "Notifikasi (buka)",
+    "notificationsUnreadLabel": "Notifikasi, {count} belum dibaca",
     "profileMenu": "Menu profil pengguna",
     "sidebarNav": "Navigasi utama",
     "notificationsMenu": "Notifikasi (menu)",

@@ -463,12 +463,21 @@ export default function DashboardLayout({
                 style={{ width: 44, height: 44, flexShrink: 0 }}
               />
 
-              <Badge dot={unreadCount > 0} count={unreadCount > 0 ? unreadCount : 0} color={token.colorPrimary} offset={[-4, 4]}>
+              <Badge
+                count={unreadCount > 0 ? unreadCount : 0}
+                overflowCount={99}
+                color={token.colorPrimary}
+                offset={[-4, 4]}
+              >
                 <Button
                   type="text"
                   data-testid="notification-button"
                   icon={<Bell className="h-5 w-5" aria-hidden="true" />}
-                  aria-label={t("notificationsLabel")}
+                  aria-label={
+                    unreadCount > 0
+                      ? t("notificationsUnreadLabel", { count: unreadCount })
+                      : t("notificationsLabel")
+                  }
                   onClick={() => router.push("/notifications")}
                   style={{ width: 44, height: 44, flexShrink: 0 }}
                 />
