@@ -1,5 +1,7 @@
 # Method of Procedure (MOP) — Red Hat 3scale v2.15 Migration
 
+> **Status live sandbox147 (2026-12-18) — ERRATA**: Dokumen ini adalah MOP migrasi historis/target dari `payu-onprem` ke `payu-prod` (bukan status live sandbox147 dan bukan runbook live). Live sandbox147 belum memiliki `APIManager` (`oc get apimanager -n payu-api-management` → `No resources found`); namespace `payu-api-management` hanya berisi pod operator `threescale-operator-controller-manager-*`, namespace `3scale` tidak ada (`NotFound`), dan 3scale APIManager tetap undeployed/gated `DEPLOY-010` (menunggu external backing-store/Vault secrets). Semua contoh host `apps.payu.ocp.fajjjar.my.id` / `test.apps.payu.ocp.fajjjar.my.id` di bawah adalah domain historis/target, bukan host live sandbox147 yang memakai `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`. Jangan jalankan langkah scale-down/migrasi/hapus data di bawah pada cluster shared sandbox147 tanpa persetujuan; manifest 3scale aktual di repo ada di `infrastructure/platform/api-management/3scale/` dengan namespace target `payu-api-management`.
+
 This document outlines the detailed step-by-step checklist for migrating **Red Hat 3scale API Management (v2.15)** from `payu-onprem` to `payu-prod`. All steps must be executed manually.
 
 ## 🎯 Migration Strategy & Architect Reference

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift MOP_3SCALE ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/MOP_3SCALE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` men-scope dokumen sebagai MOP migrasi historis/target (`payu-onprem` → `payu-prod`), bukan status live sandbox147. Live `payu-api-management` tidak punya `APIManager` (`oc get apimanager -n payu-api-management` → `No resources found`; hanya operator `threescale-operator-controller-manager-*`), namespace `3scale` NotFound, dan APIManager tetap gated `DEPLOY-010`. Contoh host fajjjar ditandai domain historis/target; domain live sandbox147 `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; langkah scale-down/migrasi/hapus data dilarang di cluster shared tanpa persetujuan. Body MOP historis dipertahankan.
+- **Kontrak & verifikasi**: `test_mop_3scale_doc_live_errata_matches_repo` mem-pin errata + premise guard manifest `infrastructure/platform/api-management/3scale/` (kustomization/apimanager/operator namespace `payu-api-management`, tidak ada APIManager di namespace `3scale`). Tanpa mutasi cluster.
+
 
 ## Doc drift ZERO-DOWNTIME-DEPLOYMENT ke live sandbox147 (2026-12-18)
 

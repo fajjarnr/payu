@@ -1103,5 +1103,47 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertEqual(rollout_manifests, [])
 
 
+    def test_mop_3scale_doc_live_errata_matches_repo(self):
+        # Live sandbox147 has no 3scale APIManager (only the operator
+        # controller pod) and no 3scale namespace; APIManager stays gated
+        # DEPLOY-010. The historical migration MOP must carry a dated errata
+        # scoping its old 3scale namespace/domain commands and not masquerade
+        # as live state.
+        path = REPO_ROOT / "docs" / "operations" / "MOP_3SCALE.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Method of Procedure (MOP) — Red Hat 3scale v2.15 Migration"))
+        top = text[:text.index("## 🎯 Migration Strategy")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("historis/target", top)
+        self.assertIn("bukan status live", top)
+        self.assertIn("belum memiliki `APIManager`", top)
+        self.assertIn("`oc get apimanager -n payu-api-management` → `No resources found`", top)
+        self.assertIn("threescale-operator-controller-manager", top)
+        self.assertIn("namespace `3scale` tidak ada", top)
+        self.assertIn("`DEPLOY-010`", top)
+        self.assertIn("domain historis/target", top)
+        self.assertIn("`*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`", top)
+        self.assertIn("Jangan jalankan", top)
+        self.assertIn("infrastructure/platform/api-management/3scale/", top)
+        self.assertIn("payu-api-management", top)
+        # Body is preserved: old commands/hosts remain and are scoped by top.
+        self.assertIn("-n 3scale", text)
+        self.assertIn("apps.payu.ocp.fajjjar.my.id", text)
+        # Premise guard: repo manifests target payu-api-management, while
+        # no committed overlay targets the legacy 3scale namespace.
+        three_scale = (REPO_ROOT / "infrastructure" / "platform" / "api-management" / "3scale")
+        kustomization = (three_scale / "kustomization.yaml").read_text(encoding="utf-8")
+        self.assertIn("apimanager.yaml", kustomization)
+        apimanager = (three_scale / "apimanager.yaml").read_text(encoding="utf-8")
+        self.assertIn("kind: APIManager", apimanager)
+        self.assertIn("namespace: payu-api-management", apimanager)
+        operator = (three_scale / "operator-install.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: payu-api-management", operator)
+        for manifest in (REPO_ROOT / "infrastructure").rglob("*.yaml"):
+            body = manifest.read_text(encoding="utf-8", errors="ignore")
+            if "kind: APIManager" in body:
+                self.assertNotIn("namespace: 3scale", body, str(manifest))
+
+
 if __name__ == "__main__":
     unittest.main()
