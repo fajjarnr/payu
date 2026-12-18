@@ -48,5 +48,5 @@ export interface LandingIconProps {
  */
 export function LandingIcon({ name, style }: LandingIconProps) {
   const Icon = ICONS[name];
-  return <Icon style={style} />;
+  return <Icon style={style} aria-hidden="true" />;
 }
