@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 baseline helper MFA endpoint terhapus dibersihkan (2026-12-18)
+
+- **Tests**: `verifyMFA` dead helper (`/api/v1/auth/verify-mfa`) dihapus dari `auth-helper.js`; guard kontrak menolak endpoint tersebut.
+- **Verifikasi**: focused test + `node --check`; hijau. Tanpa mutasi cluster.
+
 ## k6 README diselaraskan ke Tekton dan runner aktual (2026-12-18)
 
 - **Docs**: runner fiktif `run-all-baseline-tests.sh` dan blok GitHub Actions diganti `unified-baseline-runner.js`/`k6-load-test`; kontribusi memakai `SERVICES` map.

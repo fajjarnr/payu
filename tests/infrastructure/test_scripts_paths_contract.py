@@ -507,6 +507,7 @@ class ScriptPathsContractTest(unittest.TestCase):
         helper = (folder / "lib" / "auth-helper.js").read_text(encoding="utf-8")
         self.assertIn("protocol/openid-connect/token", helper)
         self.assertIn("id_token", helper)
+        self.assertNotIn("/api/v1/auth/verify-mfa", helper)
         local = (folder / "local-crud-e2e.js").read_text(encoding="utf-8")
         self.assertIn("protocol/openid-connect/token", local)
         self.assertIn("id_token", local)

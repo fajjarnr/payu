@@ -37,42 +37,6 @@ export function login(userIndex = 0) {
   };
 }
 
-/**
- * Verify MFA (simplified - returns mock token for testing)
- */
-export function verifyMFA(tempToken, userIndex = 0) {
-  // For baseline testing, we use a mock approach
-  // In real scenario, this would submit OTP
-  const payload = {
-    tempToken: tempToken,
-    otpCode: '123456' // Mock OTP
-  };
-
-  const randomIp = `13.104.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`;
-  const response = http.post(
-    `${BASE_URLS.gateway}/api/v1/auth/verify-mfa`,
-    JSON.stringify(payload),
-    { headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': randomIp } }
-  );
-
-  const success = check(response, {
-    'MFA verify: status 200': (r) => r.status === 200
-  });
-
-  if (!success) {
-    console.warn('MFA verify failed, using temp token');
-    return { token: tempToken, userId: `user-${userIndex}` };
-  }
-
-  const parsedBody = JSON.parse(response.body);
-  const body = parsedBody.data || parsedBody;
-  return {
-    token: body.accessToken || body.access_token || body.token,
-    refreshToken: body.refreshToken || body.refresh_token,
-    userId: body.userId || (body.user && body.user.id)
-  };
-}
-
 export function registerUser(uniqueId) {
   const payload = {
     username: `testuser_${uniqueId}`,

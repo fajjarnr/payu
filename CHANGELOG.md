@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (k6 baseline removed dead MFA endpoint helper - 2026-12-18)
+
+- **`tests/performance/k6-baseline/lib/auth-helper.js`**: fungsi `verifyMFA` yang memanggil endpoint terhapus `/api/v1/auth/verify-mfa` (MFA deferred ADR-0023) dihapus; helper kini hanya memuat login Keycloak OIDC, register, profile, refresh, logout.
+- **Kontrak & verifikasi**: assertion `test_k6_baseline_uses_keycloak_protocol_endpoint` menolak endpoint MFA terhapus; `node --check` + fokus test hijau. Tanpa mutasi cluster.
+
 ### Fixed (k6 READMEs updated for Tekton CI and existing runner - 2026-12-18)
 
 - **`tests/performance/k6-baseline/README.md`**: hapus referensi runner fiktif `run-all-baseline-tests.sh` (tidak ada di tree); arahkan ke `unified-baseline-runner.js` + `SERVICES` map; blok GitHub Actions diganti panduan Tekton `k6-load-test`.
