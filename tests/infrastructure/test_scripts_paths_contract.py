@@ -499,6 +499,21 @@ class ScriptPathsContractTest(unittest.TestCase):
                      '@Path("/payments/{paymentReferenceNo}/refund")', '@Path("/data")'):
             self.assertIn(path, resource)
 
+    def test_ojk_audit_has_dated_stack_errata(self):
+        self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
+        self.assertIn("<version>4.1.0</version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
+        self.assertIn("<version>3.33.3</version>", (REPO_ROOT / "backend" / "gateway-service" / "pom.xml").read_text(encoding="utf-8"))
+        self.assertIn("<keycloak.version>26.0.12</keycloak.version>", (REPO_ROOT / "backend" / "auth-service" / "pom.xml").read_text(encoding="utf-8"))
+        text = (REPO_ROOT / "docs" / "compliance" / "OJK_BI_REGULATORY_AUDIT.md").read_text(encoding="utf-8")
+        self.assertIn("Java 21, Spring Boot 3.4.x", text)
+        marker = "## Errata 2026-12-18"
+        self.assertIn(marker, text)
+        errata = text.split(marker, 1)[1]
+        self.assertIn("Java 25", errata)
+        self.assertIn("Spring Boot 4.1.0", errata)
+        self.assertIn("Quarkus 3.33.x", errata)
+        self.assertIn("Keycloak 26", errata)
+
     def test_billing_service_docs_match_spring_boot_pom(self):
         pom = (REPO_ROOT / "backend" / "billing-service" / "pom.xml").read_text(encoding="utf-8")
         self.assertIn("spring-boot-starter-web", pom)

@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (OJK/BI audit doc gets dated technology stack errata - 2026-12-18)
+
+- **`docs/compliance/OJK_BI_REGULATORY_AUDIT.md`**: menambahkan `Errata 2026-12-18` untuk §2.1: stack aktual Java 25 / Spring Boot 4.1.0, Quarkus 3.33.x, Keycloak 26.0.12, dengan sumber `pom.xml`/ARCHITECTURE; snapshot pengajuan 2026-01-23 dipertahankan.
+- **Kontrak & verifikasi**: `test_ojk_audit_has_dated_stack_errata` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (web README and agent guide framework versions corrected - 2026-12-18)
 
 - **`frontend/web-app/README.md`**: header/footer Next.js 16.3.3 + React 19.2.3 sesuai `package.json` (hapus Next.js 16.2.12/15).

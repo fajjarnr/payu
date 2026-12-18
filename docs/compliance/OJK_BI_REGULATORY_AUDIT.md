@@ -1073,3 +1073,9 @@ Q2 2026: Production Launch
 **Last Updated**: 23 January 2026
 **Next Review**: 23 April 2026 (Quarterly)
 **Document Owner**: PayU Compliance Team
+
+---
+
+## Errata 2026-12-18
+
+- **§2.1 Technology Stack (filed snapshot 2026-01-23)**: stack aktual saat ini Core Banking Java 25 / Spring Boot 4.1.0, API Gateway/Supporting Quarkus 3.33.x, dan Auth Service Keycloak 26.0.12; baris snapshot historis di atas dipertahankan sebagai catatan pengajuan. Sumber kebenaran versi ada di `backend/pom.xml`, `backend/gateway-service/pom.xml`, `backend/auth-service/pom.xml`, dan `docs/architecture/ARCHITECTURE.md`.

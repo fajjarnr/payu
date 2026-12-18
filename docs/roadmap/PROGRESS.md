@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## OJK/BI audit doc mendapat errata stack (2026-12-18)
+
+- **Docs**: Errata 2026-12-18 mencatat Java 25/Boot 4.1.0/Quarkus 3.33.x/Keycloak 26.0.12; snapshot audit lama tetap.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Web README dan agent guide versi framework diselaraskan (2026-12-18)
 
 - **Docs**: web-app README memakai Next.js 16.3.3/React 19.2.3; agent skills guide memakai Spring Boot 4.1 dan Next.js 16+.
