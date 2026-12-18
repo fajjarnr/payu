@@ -115,7 +115,7 @@ Jadi sub terpaket di file import itu wajib, bukan opsional:
 | admin | `fc1eafbb-ea56-4bde-8d16-7253297f4756` | `750e8400-e29b-41d4-a716-446655440005` |
 | backoffice | (tak dipin di git, UUID acak OK) | (tak ada) |
 
-Password keempatnya: `P@ssw0rd123`.
+Password keempatnya: `<DEV_SEED_PASSWORD>` (ambil dari env/secret dev — mis. `export DEV_SEED_PASSWORD=...`; jangan tulis literal di dokumen/repo).
 
 ### Perintah (snapshot historis live 2026-10-20, BUKAN live sandbox147)
 
@@ -132,6 +132,8 @@ export EXT_HOST="sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"   # br
 export ADMIN_U=$(oc get secret payu-keycloak-admin -n payu-sso -o jsonpath='{.data.username}' | base64 -d)
 export ADMIN_PW=$(oc get secret payu-keycloak-admin -n payu-sso -o jsonpath='{.data.password}' | base64 -d)
 # kredensial admin hanya dari Secret payu-keycloak-admin (jangan tulis literal di dokumen)
+# password seed user dari env/secret dev (jangan tulis literal di dokumen)
+export DEV_SEED_PASSWORD="${DEV_SEED_PASSWORD:?set dari env/secret dev}"   # customer1/2/admin/backoffice
 
 # 1) token master realm
 ADMIN_TOKEN=$(curl -skS -X POST "https://${EXT_HOST}/realms/master/protocol/openid-connect/token" \
@@ -153,6 +155,7 @@ curl -skS -X PUT "https://${EXT_HOST}/admin/realms/payu/users/profile" \
 # 4) create user dengan id terpaket + atribut accountId (id WAJIB diisi).
 #    RHBK 26.6 MENGABAIKAN field "id" pada POST /users (201 tapi sub acak!).
 #    Pin sub via partialImport (terbukti SIT 2026-10-22, L-491).
+#    Ganti <DEV_SEED_PASSWORD> dengan nilai env/secret dev sebelum menjalankan.
 curl -skS -X POST "https://${EXT_HOST}/admin/realms/payu/partialImport" \
   -H "Authorization: Bearer ${ADMIN_TOKEN}" -H "Content-Type: application/json" \
   -d '{"ifResourceExists":"OVERWRITE","users":[
@@ -162,7 +165,7 @@ curl -skS -X POST "https://${EXT_HOST}/admin/realms/payu/partialImport" \
      "attributes":{"phoneNumber":["+6281234567890"],"nik":["3201234567890001"],
                    "externalId":["EXT-CUST-001"],
                    "accountId":["750e8400-e29b-41d4-a716-446655440001"]},
-     "credentials":[{"type":"password","value":"P@ssw0rd123","temporary":false}],
+     "credentials":[{"type":"password","value":"<DEV_SEED_PASSWORD>","temporary":false}],
      "realmRoles":["USER","KYC_VERIFIED","PREMIUM"]}]}'
 # {"overwritten":1,...,"id":"8d177115-..."}. Ulangi untuk customer2 / admin
 # (id & atribut spt tabel di atas). Verifikasi: GET /users/<id> -> username cocok.
@@ -188,7 +191,7 @@ SECRET=$(oc get secret payu-keycloak-client-secrets -n payu-dev -o jsonpath='{.d
 TOKEN=$(curl -skS -X POST "https://${EXT_HOST}/realms/payu/protocol/openid-connect/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "grant_type=password" -d "client_id=payu-backend" -d "client_secret=${SECRET}" \
-  -d "username=customer1" -d "password=P@ssw0rd123" \
+  -d "username=customer1" -d "password=${DEV_SEED_PASSWORD}" \
   | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))")
 echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | python3 -c "
 import json,sys

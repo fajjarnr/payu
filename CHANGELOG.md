@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Dev seed runbook credential literal redaction — 2026-12-18)
+
+- **`docs/operations/runbooks/dev-seed.md` redaksi password seed**: literal password dev seed dihapus dan diganti placeholder `<DEV_SEED_PASSWORD>` serta env `${DEV_SEED_PASSWORD}` (di-export dari env/secret dev) pada deskripsi user, payload `partialImport`, dan perintah token customer1; errata live sandbox147 dan body teknis dipertahankan.
+- **Kontrak & verifikasi**: `test_dev_seed_runbook_live_status_and_no_secret_literals` di `test_services_doc_contract.py` ditambah guard ketiadaan literal `P@ssw0rd123` + keberadaan placeholder/env; `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 116 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (GATEWAY_ARCH live drift vs architecture target — 2026-12-18)
 
 - **`docs/roadmap/GATEWAY_ARCH.md` mencatat live drift sandbox147**: section `## ⚠️ Live Drift vs Architecture Target (sandbox147, 2026-12-18)` merangkum gap terverifikasi read-only (OCP 4.22.25; `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`; ArgoCD Applications/ApplicationSets kosong; Vault/VSO absen dengan ESO 3 pod di `external-secrets`; CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3` tanpa CR Sail Istio/IstioCNI dan 0 sidecar PayU; `APIManager` absen `DEPLOY-010`; `openshift-logging` absen; CRD Argo Rollouts ada tanpa controller/manifest `kind: Rollout`; tidak ada CRD/operator Litmus/Krkn). Pilar arsitektur tetap target normatif dan gap dilacak di TODOS.md; konten/pilar lama dipertahankan.

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Redaksi literal kredensial dev seed runbook (2026-12-18)
+
+- **`docs/operations/runbooks/dev-seed.md`**: literal password dev seed dihapus dan diganti placeholder `<DEV_SEED_PASSWORD>` + env `${DEV_SEED_PASSWORD}` (di-export dari env/secret dev) pada deskripsi user, payload `partialImport`, dan perintah token customer1. Errata live sandbox147 (OCP 4.22.25, host SSO/web-app, CNPG `payu-database-1/2/3`) dan body teknis dipertahankan.
+- **Kontrak & verifikasi**: `test_dev_seed_runbook_live_status_and_no_secret_literals` di `test_services_doc_contract.py` mem-pin ketiadaan literal `P@ssw0rd123` serta keberadaan placeholder/env. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 116 tests OK. Tanpa mutasi cluster.
+
 ## Live drift GATEWAY_ARCH vs target arsitektur ke sandbox147 (2026-12-18)
 
 - **`docs/roadmap/GATEWAY_ARCH.md`**: section `## ⚠️ Live Drift vs Architecture Target (sandbox147, 2026-12-18)` ditambahkan sebelum workflow 3scale untuk mencatat gap terverifikasi read-only terhadap target arsitektur: OCP 4.22.25; `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`; ArgoCD Applications/ApplicationSets kosong; Vault/VSO absen (ESO 3 pod Running di `external-secrets`); CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3` tanpa CR Sail Istio/IstioCNI dan 0 sidecar PayU; 3scale `APIManager` absen (`DEPLOY-010`); `openshift-logging` absen; CRD Argo Rollouts ada tanpa controller/manifest `kind: Rollout`; tidak ada CRD/operator Litmus/Krkn. Pilar arsitektur tetap target normatif, gap dilacak di TODOS.md, dan seluruh konten/pilar lama dipertahankan.
