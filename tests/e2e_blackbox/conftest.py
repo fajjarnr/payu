@@ -158,18 +158,9 @@ def auth_token(api):
     
     Also sets the token on the api client.
     """
-    response = api.post("/api/v1/auth/login", json={
-        "username": "customer1",
-        "password": "P@ssw0rd123",
-    })
-    if response.status_code in [401, 403, 429, 500, 502, 503, 504]:
-        pytest.skip(f"auth-service unavailable or login failed ({response.status_code})")
-    assert response.status_code == 200, f"Login failed: {response.text}"
-    body = response.json()
-    # Handle ApiResponse wrapper: {"success": true, "data": {"access_token": "..."}}
-    data = body.get("data", body) if isinstance(body, dict) else body
-    assert "access_token" in data, f"No access_token in response: {body}"
-    token = data["access_token"]
+    token = api.login_keycloak("customer1", "P@ssw0rd123")
+    if not token:
+        pytest.skip("auth-service unavailable or Keycloak login failed")
     api.set_token(token)
     return token
 

@@ -475,6 +475,23 @@ class ScriptPathsContractTest(unittest.TestCase):
         for token in ("TEST BLOCKED", "TEST TIMEOUT", "INVALID NIK TEST", "DECEASED PERSON"):
             self.assertIn(token, arch)
 
+    def test_blackbox_tests_use_keycloak_token_helper_not_removed_login(self):
+        folder = REPO_ROOT / "tests" / "e2e_blackbox"
+        for path in sorted(folder.glob("*.py")):
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                self.assertNotIn("/api/v1/auth/login", line,
+                                 f"{path.relative_to(REPO_ROOT)}:{number}")
+        client = (folder / "client.py").read_text(encoding="utf-8")
+        self.assertIn("def login_keycloak", client)
+        self.assertIn("protocol/openid-connect/token", client)
+        self.assertIn("id_token", client)
+        conftest = (folder / "conftest.py").read_text(encoding="utf-8")
+        self.assertIn("api.login_keycloak(", conftest)
+        for name in ("test_lending_flow.py", "test_partner_flow.py"):
+            self.assertIn("api.login_keycloak(", (folder / name).read_text(encoding="utf-8"))
+
     def test_active_scripts_do_not_call_removed_auth_login_endpoint(self):
         offenders = []
         for path in sorted((REPO_ROOT / "scripts").rglob("*.sh")):

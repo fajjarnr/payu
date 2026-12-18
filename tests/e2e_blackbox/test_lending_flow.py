@@ -6,27 +6,8 @@ fake = Faker()
 
 
 def get_admin_token(api):
-    """Helper to get an admin token for endpoints requiring ADMIN role.
-    
-    Uses a clean session without existing auth headers to avoid interfering
-    with the login request and tripping the circuit breaker.
-    """
-    import requests
-    session = requests.Session()
-    session.headers.update({"X-E2E-Test": "true"})
-    response = session.post(
-        f"{api.gateway_url}/api/v1/auth/login",
-        json={
-            "username": "admin",
-            "password": "P@ssw0rd123",  # pragma: allowlist secret
-        },
-        timeout=api.default_timeout
-    )
-    if response.status_code != 200:
-        return None
-    body = response.json()
-    data = body.get("data", body) if isinstance(body, dict) else body
-    return data.get("access_token")
+    """Get an admin token via Keycloak OIDC password grant (LOGIN-003)."""
+    return api.login_keycloak("admin", "P@ssw0rd123")  # pragma: allowlist secret
 
 
 @pytest.mark.lending

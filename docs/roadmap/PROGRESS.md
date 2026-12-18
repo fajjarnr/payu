@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Blackbox E2E auth via Keycloak token helper (2026-12-18)
+
+- **Tests**: `PayUClient.login_keycloak` menggantikan `/api/v1/auth/login` di conftest + lending/partner flow; OIDC token endpoint, id_token preferred.
+- **Verifikasi**: contract blackbox executable scan + `py_compile`; hijau. Tanpa mutasi cluster.
+
 ## Scripts aktif berhenti memanggil /auth/login yang dihapus (2026-12-18)
 
 - **Scripts**: crud-test/crud-full-test memakai `/api/v1/auth/validate` dengan token; seed-data verifikasi login via Keycloak `payu-backend` OIDC token.

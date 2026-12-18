@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Blackbox E2E auth uses Keycloak token helper - 2026-12-18)
+
+- **`tests/e2e_blackbox/client.py` + fixtures/tests**: menambahkan `PayUClient.login_keycloak` (token endpoint Keycloak `/realms/payu/protocol/openid-connect/token`, derivasi URL dari `KEYCLOAK_URL`/gateway host, prefer `id_token`) dan mengganti pemanggilan `/api/v1/auth/login` di `conftest.py`, `test_lending_flow.py`, `test_partner_flow.py` (dihapus LOGIN-003).
+- **Kontrak & verifikasi**: `test_blackbox_tests_use_keycloak_token_helper_not_removed_login` mem-scan baris executable blackbox + `py_compile` 4 file OK. Tanpa mutasi cluster.
+
 ### Fixed (Active scripts stop calling removed auth/login - 2026-12-18)
 
 - **`scripts/crud-test.sh` / `scripts/crud-full-test.sh`**: cek AUTH kini memakai `GET /api/v1/auth/validate` dengan Bearer token yang sudah diperoleh (bukan endpoint `/api/v1/auth/login` yang dihapus LOGIN-003).
