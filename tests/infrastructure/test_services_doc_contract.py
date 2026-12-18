@@ -2605,5 +2605,76 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("DEPLOY-010", todos)
 
 
+    def test_gateway_arch_live_drift_section_matches_repo(self):
+        # GATEWAY_ARCH.md is the architecture gap doc; its target/pillar
+        # sections stay normative while live sandbox147 gaps are recorded in
+        # one dated section (verified read-only oc, 2026-12-18).
+        path = REPO_ROOT / "docs" / "roadmap" / "GATEWAY_ARCH.md"
+        text = path.read_text(encoding="utf-8")
+        heading = "## ⚠️ Live Drift vs Architecture Target (sandbox147, 2026-12-18)"
+        self.assertIn(heading, text)
+        start = text.index(heading)
+        section = text[start:text.index("## 🚀 3scale API Management", start)]
+        for token in (
+            "OCP 4.22.25",
+            "`payu-dev` 32/32",
+            "`payu-sit`/`payu-uat`/`payu-preprod` 33/33",
+            "`payu` (prod) 0/0",
+            "DEPLOY-ENV-001",
+            "Applications/ApplicationSets kosong",
+            "Vault/VSO",
+            "ESO",
+            "3 pod",
+            "external-secrets",
+            "servicemeshoperator.v2.6.7",
+            "kiali-operator.v2.33.3",
+            "Sail",
+            "IstioCNI",
+            "0 sidecar PayU",
+            "APIManager",
+            "DEPLOY-010",
+            "openshift-logging",
+            "rollouts.argoproj.io",
+            "kind: Rollout",
+            "Litmus/Krkn",
+            "target normatif",
+            "TODOS.md",
+        ):
+            self.assertIn(token, section, token)
+        # Pillars/body preserved: the drift note must not weaken or delete
+        # the normative architecture sections.
+        for token in (
+            "## 🎯 Visi: PayU sebagai Payment Gateway",
+            "## 🔑 Gap Kritis yang HARUS Diisi untuk Gateway Role",
+            "## 🟢 Arsitektur yang Sudah Tepat",
+            "## 🏗️ Target Integration Architecture",
+            "## 📋 Roadmap Integrasi",
+            "## ⚠️ Deferred Chaos Gaps — Single Shared Cluster (2026-12-18)",
+            "## 🚀 3scale API Management — Deployment Workflow",
+        ):
+            self.assertIn(token, text, token)
+        # Premise guards: roadmap gates and manifests named by the section
+        # exist, and the "no Rollout manifests" claim still holds statically.
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
+        self.assertIn("DEPLOY-ENV-001", todos)
+        self.assertIn("DEPLOY-010", todos)
+        three_scale = (REPO_ROOT / "infrastructure" / "platform" / "api-management"
+                       / "3scale")
+        self.assertTrue((three_scale / "apimanager.yaml").is_file(),
+                        "3scale APIManager manifest missing")
+        self.assertIn("kind: APIManager",
+                      (three_scale / "apimanager.yaml").read_text(encoding="utf-8"))
+        self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "mesh").is_dir())
+        self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "chaos"
+                         / "litmus-chaos-engines.yaml").is_file())
+        rollout_manifests = [
+            str(p.relative_to(REPO_ROOT))
+            for p in (REPO_ROOT / "infrastructure").rglob("*.yaml")
+            if "kind: Rollout" in p.read_text(encoding="utf-8", errors="ignore")
+        ]
+        self.assertEqual([], rollout_manifests,
+                         "Rollout manifests now exist; update live drift section")
+
+
 if __name__ == "__main__":
     unittest.main()

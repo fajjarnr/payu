@@ -242,6 +242,23 @@ Yang sudah ada dan relevan untuk payment gateway:
 - **RBAC confinement**: Litmus/Krkn resource permissions are namespace Role/RoleBinding; `ClusterRole chaos-scc` grants SCC `use` only; `kraken-chaos` has read-only cluster pod/namespace watch plus namespace-scoped write Role; Cerberus keeps read-only `cluster-reader`.
 - **Pipeline chaos params reconciled (2026-12-18)**: master and 30 per-service Tekton pipelines plus both `litmus-gate-task`/`kraken-gate-task` copies now point `KUSTOMIZE_DIR` at `infrastructure/platform/chaos/overlays/payu-sit` with `CHAOSENGINE_NAME: payu-sit-chaos` and `infrastructure/platform/chaos/overlays/payu-preprod` with `JOB_NAME: kraken-run`, matching the declared ChaosEngine/Job; `scripts/chaos-verify.sh` dry-runs the same overlays. Pinned by `tests/infrastructure/test_chaos_safety_contract.py`; no live chaos was run (no Litmus/Krkn operators or CRDs; single shared cluster). sit/uat/preprod are live (33/33 deployment Ready each, 2026-12-18), while `payu` (prod) remains 0 deployments and ArgoCD Applications are absent in sandbox147, so promotion is blocked at `payu` (`DEPLOY-ENV-001`).
 
+## ⚠️ Live Drift vs Architecture Target (sandbox147, 2026-12-18)
+
+Bagian ini mencatat gap terverifikasi antara target arsitektur di dokumen ini dan kondisi live cluster `sandbox147` per 2026-12-18. **Pilar arsitektur di dokumen ini (GAP/SIMP/target diagram/roadmap) tetap target normatif**; gap live tidak menurunkan target, dan pelacakannya ada di [`TODOS.md`](./TODOS.md) (gate `DEPLOY-ENV-001`, `DEPLOY-010`, dll.).
+
+| Area | Target di dokumen | Live sandbox147 (2026-12-18) | Gap / tracker |
+| :--- | :--- | :--- | :--- |
+| Cluster & workload | Environment dev/sit/uat/preprod/prod | OCP 4.22.25; `payu-dev` 32/32 deployment Ready; `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready; `payu` (prod) 0/0 | Prod terblokir `DEPLOY-ENV-001` |
+| GitOps | ArgoCD Applications/ApplicationSets | `openshift-gitops` ada, tetapi Applications/ApplicationSets kosong | Belum ada sinkronisasi GitOps live |
+| Secrets | Vault/VSO | Namespace `vault` NotFound (Vault/VSO absen); secret live lewat ESO, 3 pod Running di `external-secrets` | Vault/VSO belum ter-deploy |
+| Service mesh | PayU mesh + mTLS (`infrastructure/platform/mesh`) | CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3` Succeeded; tidak ada CR Sail `Istio`/`IstioCNI`, 0 sidecar PayU | Manifest mesh repo belum diterapkan live |
+| API Management | 3scale APIcast/APIManager | `APIManager` tidak ada di `payu-api-management` | Ter-gate `DEPLOY-010` (backing-store/Vault secrets) |
+| Logging | Logging/Loki stack | `openshift-logging`/`ClusterLogging` tidak tersedia | Logging belum ter-deploy |
+| Progressive delivery | Argo Rollouts | CRD `rollouts.argoproj.io` ada, tanpa controller dan tanpa manifest `kind: Rollout` di repo | Rollout belum diaktifkan |
+| Chaos | Litmus/Krkn live di non-prod | Tidak ada CRD/operator Litmus/Krkn; 0 eksekusi chaos live | Deferred chaos gaps di atas |
+
+Catatan verifikasi: fakta live di atas adalah pembacaan read-only `oc` tanggal 2026-12-18 (tanpa mutasi cluster); premise statis (gate di TODOS, manifest 3scale/APIManager, manifest mesh/chaos, ketiadaan manifest Rollout) dipin di `tests/infrastructure/test_services_doc_contract.py`.
+
 ## 🚀 3scale API Management — Deployment Workflow
 > ⚠️ **Status 2026-12-18: cluster sandbox147 (OCP 4.22.25, upgrade 4.18.59 → 4.22.25 selesai; worker MCP `Updated=True 5/5`, 8 node Ready) bootstrap parsial — `payu-dev` 32/32 deployment Ready (Playwright chromium full gate 464/464 passed/13.5m di 4.22.25), namespace `payu-api-management` ada, tetapi APIManager 3scale tetap undeployed/gated `DEPLOY-010`.** Bagian 3scale di bawah adalah snapshot cluster lama (tervalidasi 2026-06-13 pada cluster 4.22), BUKAN runbook live. 3scale ter-gate `DEPLOY-010` (menunggu external backing-store/Vault secrets — lihat TODOS.md). Manifest tetap di repo (`infrastructure/platform/api-management/3scale/*`) tetapi undeployed. Kredensial/user_key historis di section ini telah diredaksi (nilai lama sudah tidak live; redaksi tidak mempurge git history).
 
