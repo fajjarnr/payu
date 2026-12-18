@@ -167,7 +167,7 @@
     "budgetOver": "Melebihi",
     "quickActionsTitle": "Aksi cepat",
     "quickActionsSubtitle": "Akses cepat ke fitur favorit Anda",
-    "quickActionsDragHint": "Seret untuk mengatur ulang",
+    "quickActionsDragHint": "Ubah urutan aksi",
     "viewAllAnalytics": "Lihat Semua Analitik",
     "manageBudgets": "Kelola Anggaran",
     "primaryBalance": "Saldo utama",
@@ -1558,6 +1558,8 @@
     }
   },
   "lending": {
+    "historyTitle": "Riwayat Transaksi PayLater",
+    "historyEmpty": "Belum ada transaksi PayLater",
     "creditScoreProgress": "Skor Kredit",
     "limitUsageProgress": "Penggunaan Limit",
     "title": "Lending",

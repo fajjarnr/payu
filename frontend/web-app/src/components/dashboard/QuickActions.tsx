@@ -8,7 +8,6 @@ import {
   Wallet,
   CreditCard,
   Smartphone,
-  GripVertical,
   Users,
 } from "@/components/icons";
 import { useTranslations } from "next-intl";
@@ -173,7 +172,7 @@ export default function QuickActions({
         {isEditMode && (
           <Card className="animate-receipt-unfold" size="small" style={{ backgroundColor: "var(--ant-color-primary-bg)" }} role="status" aria-live="polite">
             <Space size={12}>
-              <GripVertical style={{ width: 20, height: 20 }} aria-hidden="true" />
+              <ArrowRightLeft style={{ width: 20, height: 20 }} aria-hidden="true" />
               <Text type="secondary" style={{ fontSize: 12 }}>
                 {t("quickActionsDragHint")} - Gunakan tombol panah atau tombol
                 naik/turun untuk mengatur ulang
@@ -274,8 +273,8 @@ function QuickActionItem({
       >
         {isEditMode && (
           <div style={{ position: "absolute", top: 16, right: 16 }}>
-            <GripVertical style={{ width: 20, height: 20, color: "var(--ant-color-text-tertiary)" }} aria-hidden="true" />
-            <span className="sr-only">Drag untuk mengatur ulang</span>
+            <ArrowRightLeft style={{ width: 20, height: 20, color: "var(--ant-color-text-tertiary)" }} aria-hidden="true" />
+            <span className="sr-only">Gunakan tombol naik atau turun untuk mengatur ulang</span>
           </div>
         )}
         <div

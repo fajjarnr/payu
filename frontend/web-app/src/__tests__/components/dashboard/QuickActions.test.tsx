@@ -61,7 +61,7 @@ describe('QuickActions', () => {
 
     expect(screen.getByText('Selesai')).toBeInTheDocument();
     // Use getAllByText since the drag hint appears in the status message
-    expect(screen.getAllByText(/Drag untuk mengatur ulang/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Gunakan tombol naik atau turun untuk mengatur ulang/).length).toBeGreaterThan(0);
   });
 
   it('should show drag hint in edit mode', () => {

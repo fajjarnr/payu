@@ -17,6 +17,7 @@ import {
   Plus,
   FileText,
   TrendingUp,
+  History,
 } from "@/components/icons";
 import {
   Button,
@@ -841,9 +842,22 @@ export default function LendingPage() {
                     style={{ marginTop: 16, width: "100%" }}
                   >
                     <Typography.Title level={2} style={{ marginBottom: 0 }}>
-                      Riwayat Transaksi PayLater
+                      {t("historyTitle")}
                     </Typography.Title>
                     <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 24, overflow: "hidden" }}>
+                      {payLaterStats.transactions.length === 0 ? (
+                        <Flex
+                          vertical
+                          align="center"
+                          justify="center"
+                          style={{ padding: "32px 24px", textAlign: "center" }}
+                        >
+                          <History style={{ fontSize: 48, opacity: 0.2 }} />
+                          <Typography.Text strong type="secondary">
+                            {t("historyEmpty")}
+                          </Typography.Text>
+                        </Flex>
+                      ) : (
                       <div>
                         {payLaterStats.transactions.map((txn) => (
                           <div
@@ -932,6 +946,7 @@ export default function LendingPage() {
                           </div>
                         ))}
                       </div>
+                      )}
                     </Card>
                   </Space>
                 </Space>
