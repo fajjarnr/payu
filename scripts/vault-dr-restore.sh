@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Vault DR Restore Script for PayU Lab
-# Usage: ./scripts/vault-dr-restore.sh
+# Usage: VAULT_TOKEN=<token> ./scripts/vault-dr-restore.sh
 #
 # Simulates disaster recovery for Vault in dev mode (inmem storage).
 # After Vault pod restart, all secrets are lost. This script re-seeds them.
@@ -8,9 +8,9 @@
 set -euo pipefail
 
 NAMESPACE="payu-dev"
+VAULT_TOKEN="${VAULT_TOKEN:?set VAULT_TOKEN from approved secret}"
 VAULT_POD=$(oc get pods -n "$NAMESPACE" -l app.kubernetes.io/name=vault -o jsonpath='{.items[0].metadata.name}')
 VAULT_ADDR="http://127.0.0.1:8200"
-VAULT_TOKEN="payu-root-token-2026-lab"
 
 echo "=== PayU Vault DR Restore ==="
 echo "Namespace: $NAMESPACE"

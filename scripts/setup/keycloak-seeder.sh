@@ -3,17 +3,17 @@
 
 set -e
 
-KEYCLOAK_URL="https://keycloak-dev.payu.fajjjar.my.id"
-ADMIN_USER="admin"
-ADMIN_PASS="EONue7dM1Zx4_Q=="
-REALM="payu"
+KEYCLOAK_URL="${KEYCLOAK_URL:-http://localhost:8099}"
+ADMIN_USER="${KEYCLOAK_ADMIN_USERNAME:-admin}"
+ADMIN_PASS="${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD from approved secret}"
+REALM="${KEYCLOAK_REALM:-payu}"
 
 echo "=========================================="
 echo "PayU Keycloak User Seeder"
 echo "=========================================="
 
 echo "Getting admin access token..."
-ADMIN_TOKEN=$(curl -s -X POST "${KEYCLOAK_URL}/auth/realms/master/protocol/openid-connect/token" \
+ADMIN_TOKEN=$(curl -s -X POST "${KEYCLOAK_URL}/realms/master/protocol/openid-connect/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "username=${ADMIN_USER}" \
   -d "password=${ADMIN_PASS}" \
@@ -37,13 +37,13 @@ create_user() {
     echo ""
     echo "Creating user: $username"
 
-    USER_ID=$(curl -s -X GET "${KEYCLOAK_URL}/auth/admin/realms/${REALM}/users?username=${username}" \
+    USER_ID=$(curl -s -X GET "${KEYCLOAK_URL}/admin/realms/${REALM}/users?username=${username}" \
       -H "Authorization: Bearer ${ADMIN_TOKEN}" \
       -H "Content-Type: application/json" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
 
     if [ -n "$USER_ID" ]; then
         echo "  User $username already exists (ID: $USER_ID)"
-        curl -s -X PUT "${KEYCLOAK_URL}/auth/admin/realms/${REALM}/users/${USER_ID}/reset-password" \
+        curl -s -X PUT "${KEYCLOAK_URL}/admin/realms/${REALM}/users/${USER_ID}/reset-password" \
           -H "Authorization: Bearer ${ADMIN_TOKEN}" \
           -H "Content-Type: application/json" \
           -d "{\"type\":\"password\",\"value\":\"${password}\",\"temporary\":false}"
@@ -51,20 +51,20 @@ create_user() {
         return
     fi
 
-    USER_ID=$(curl -s -X POST "${KEYCLOAK_URL}/auth/admin/realms/${REALM}/users" \
+    USER_ID=$(curl -s -X POST "${KEYCLOAK_URL}/admin/realms/${REALM}/users" \
       -H "Authorization: Bearer ${ADMIN_TOKEN}" \
       -H "Content-Type: application/json" \
       -d "{\"username\":\"${username}\",\"email\":\"${email}\",\"firstName\":\"${firstname}\",\"lastName\":\"${lastname}\",\"enabled\":true,\"emailVerified\":true}" | grep -o '"id":"[^"]*"' | cut -d'"' -f4)
 
     if [ -z "$USER_ID" ]; then
         # Get user ID after creation
-        USER_ID=$(curl -s -X GET "${KEYCLOAK_URL}/auth/admin/realms/${REALM}/users?username=${username}" \
+        USER_ID=$(curl -s -X GET "${KEYCLOAK_URL}/admin/realms/${REALM}/users?username=${username}" \
           -H "Authorization: Bearer ${ADMIN_TOKEN}" \
           -H "Content-Type: application/json" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
     fi
 
     if [ -n "$USER_ID" ]; then
-        curl -s -X PUT "${KEYCLOAK_URL}/auth/admin/realms/${REALM}/users/${USER_ID}/reset-password" \
+        curl -s -X PUT "${KEYCLOAK_URL}/admin/realms/${REALM}/users/${USER_ID}/reset-password" \
           -H "Authorization: Bearer ${ADMIN_TOKEN}" \
           -H "Content-Type: application/json" \
           -d "{\"type\":\"password\",\"value\":\"${password}\",\"temporary\":false}"

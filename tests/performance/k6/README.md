@@ -65,8 +65,8 @@ k6 run stress-test.js
 | Service | Endpoint | Purpose |
 |:--------|:---------|:--------|
 | Gateway | `/actuator/health` | Gateway health check |
-| Keycloak | `/auth/realms/payu/.well-known/openid-configuration` | OIDC discovery |
-| Keycloak | `/auth/realms/payu/protocol/openid-connect/token` | Authentication |
+| Keycloak | `/realms/payu/.well-known/openid-configuration` | OIDC discovery |
+| Keycloak | `/realms/payu/protocol/openid-connect/token` | Authentication |
 | Account | `/api/v1/accounts/actuator/health` | Account service health |
 | Wallet | `/api/v1/wallets/actuator/health` | Wallet service health |
 | Transaction | `/api/v1/transactions/actuator/health` | Transaction service health |
@@ -88,8 +88,8 @@ Based on DORA Elite metrics:
 Override base URLs:
 
 ```bash
-export GATEWAY_URL=https://gateway-dev.payu.fajjjar.my.id
-export KEYCLOAK_URL=https://keycloak-dev.payu.fajjjar.my.id
+export GATEWAY_URL=https://<gateway-route-host> # or in-cluster http://gateway-service:8080
+export KEYCLOAK_URL=https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
 
 k6 run -e GATEWAY_URL=$GATEWAY_URL -e KEYCLOAK_URL=$KEYCLOAK_URL smoke-test.js
 ```

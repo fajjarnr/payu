@@ -12,6 +12,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Hardcoded credential literals in helper scripts — 2026-12-18)
+
+- **`scripts/setup/keycloak-seeder.sh`**: hardcoded admin password literal dihapus; kini wajib env `KEYCLOAK_ADMIN_PASSWORD` (fail-fast), URL/user/realm dapat di-override via `KEYCLOAK_URL` (default `http://localhost:8099`), `KEYCLOAK_ADMIN_USERNAME`, `KEYCLOAK_REALM`; seluruh path Keycloak 26 `/auth/realms`/`/auth/admin/realms` dikoreksi ke `/realms`/`/admin/realms` dan host lama dihapus.
+- **`scripts/vault-dr-restore.sh`**: literal token dihapus dan diganti env wajib `VAULT_TOKEN` yang dievaluasi sebelum `oc get pods`; usage header diperbarui.
+- **`tests/performance/k6/README.md`**: endpoint OIDC `/auth/realms/payu/...` dikoreksi ke `/realms/payu/...`; contoh env memakai host SSO sandbox147 live dan placeholder gateway (tanpa host dev fajjjar yang mati).
+- **Kontrak & verifikasi**: `tests/infrastructure/test_secret_hygiene_contract.py` mem-pin ketiadaan literal kredensial di scripts/tests/infra/docs, kontrak env fail-fast (subprocess), path Keycloak 26, dan README k6. `python3 -m unittest tests.infrastructure.test_secret_hygiene_contract tests.infrastructure.test_scripts_paths_contract tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 127 tests OK; `bash -n` kedua script OK. Tanpa mutasi cluster.
+
 ### Fixed (Moved scripts computed wrong repo root; skills registry incomplete — 2026-12-18)
 
 - **Root path bug pasca refactor `scripts/<group>/`**: `pre-commit-check.sh`, `validate-skills.sh`, `setup-dev.sh`, `seed-data.sh`, `setup.sh` (`setup_project`), serta `build-all-podman.sh`/`build-service-podman.sh`/`scan-images-podman.sh` kini menghitung `PROJECT_ROOT`/`ROOT_DIR` ke root repo (`../..`), bukan `scripts/`; `build-service-podman.sh` menunjuk `infrastructure/local/quadlet`. Usage/help path di scripts setup/validation/testing/podman disinkronkan ke subdirektorinya.

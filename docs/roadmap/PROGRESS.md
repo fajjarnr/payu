@@ -1,5 +1,12 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Redaksi literal kredensial script helper + path Keycloak 26 (2026-12-18)
+
+- **`scripts/setup/keycloak-seeder.sh`**: kredensial admin hardcoded diganti env wajib `KEYCLOAK_ADMIN_PASSWORD` + override URL/user/realm; path `/auth/realms`/`/auth/admin/realms` dikoreksi ke `/realms`/`/admin/realms`; host lama dihapus.
+- **`scripts/vault-dr-restore.sh`**: literal token diganti env wajib `VAULT_TOKEN` (fail-fast sebelum `oc get pods`).
+- **`tests/performance/k6/README.md`**: path OIDC dan contoh env disinkronkan ke Keycloak 26/sandbox147.
+- **Verifikasi**: `test_secret_hygiene_contract.py` (4 test) + 127 tests kontrak OK, `bash -n` OK. Tanpa mutasi cluster.
+
 ## Fix root path scripts pasca refactor subdirektori + registry skills (2026-12-18)
 
 - **Scripts**: 8 script di `scripts/setup|validation|podman|testing` memakai `PROJECT_ROOT`/`ROOT_DIR` `../..` yang benar; validator `scripts/validation/validate-skills.sh` dipanggil hook pre-commit; path quadlet podman ke `infrastructure/local/quadlet`; usage/help path diperbarui.
