@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift KUBERNETES_MCP_GUIDE ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/KUBERNETES_MCP_GUIDE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope panduan sebagai prosedur setup operator opsional yang belum diterapkan di live sandbox147. Verified live: `oc get ns mcp` → NotFound, tidak ada ServiceAccount `mcp-viewer`/ClusterRoleBinding `mcp-viewer-cluster-reader`, dan `~/.kube/mcp-viewer.kubeconfig` belum ada. Script `scripts/setup-kubernetes-mcp.sh` dan `scripts/cleanup-kubernetes-mcp.sh` ada di repo (mengelola namespace `mcp` dan `cluster-reader`); jangan asumsikan MCP server sudah terkonfigurasi. Body prosedur dipertahankan.
+- **Kontrak & verifikasi**: `test_kubernetes_mcp_guide_live_errata_and_scripts_match_repo` di `test_services_doc_contract.py` mem-pin errata live scope, keberadaan kedua script, premise guard default namespace `mcp` + `cluster-reader` + `mcp-viewer.kubeconfig`, dan kelestarian body. Tanpa mutasi cluster.
+
 ## Doc drift ONBOARDING guide ke live sandbox147 + path/credential (2026-12-18)
 
 - **`docs/guides/ONBOARDING.md`**: blok `Status live sandbox147 (2026-12-18)` di top mencatat deployment live OpenShift sandbox147 (`payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33, `payu` prod 0/0 blocked `DEPLOY-ENV-001`, route dev web `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`) dan men-scope Podman Compose/`localhost:*` sebagai local development (BUKAN target validasi deployment). Path fiktif `./scripts/{verify-env,setup,setup-dev}.sh` dikoreksi ke `./scripts/setup/{verify-env,setup,setup-dev}.sh`; kredensial lokal literal `P@ssw0rd123` dihapus, diarahkan ke output script setup (lokal) dan Secret `payu-keycloak-admin` di Vault (live). Body onboarding dipertahankan.

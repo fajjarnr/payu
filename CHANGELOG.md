@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Kubernetes MCP guide live drift — 2026-12-18)
+
+- **`docs/operations/KUBERNETES_MCP_GUIDE.md` disinkronkan ke repo dan live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope panduan sebagai prosedur setup operator opsional yang belum diterapkan — live sandbox147 belum memiliki namespace `mcp` (`oc get ns mcp` → NotFound), ServiceAccount `mcp-viewer`/ClusterRoleBinding `mcp-viewer-cluster-reader`, maupun `~/.kube/mcp-viewer.kubeconfig`; script `scripts/setup-kubernetes-mcp.sh` dan `scripts/cleanup-kubernetes-mcp.sh` ada di repo dan dapat dijalankan operator bila MCP diinginkan. Body prosedur setup dan konfigurasi tooling dipertahankan. Pin kontrak `test_kubernetes_mcp_guide_live_errata_and_scripts_match_repo` ditambahkan.
 ### Fixed (Onboarding guide live scope + path/credential drift — 2026-12-18)
 
 - **`docs/guides/ONBOARDING.md` disinkronkan ke repo dan live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top mencatat deployment live OpenShift sandbox147 (`payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33, `payu` prod 0/0 blocked `DEPLOY-ENV-001`, route dev `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`) dan men-scope Podman Compose + `localhost:*` sebagai local development (BUKAN target validasi deployment). Path script fiktif `./scripts/{verify-env,setup,setup-dev}.sh` dikoreksi ke `./scripts/setup/...`; kredensial lokal literal `P@ssw0rd123` dihapus dan diarahkan ke output script setup untuk lokal / Secret `payu-keycloak-admin` di Vault untuk live. Body onboarding dipertahankan. Pin kontrak `test_onboarding_guide_live_scope_paths_and_no_credential_literals` ditambahkan.

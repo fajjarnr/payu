@@ -1,5 +1,7 @@
 # Kubernetes & OpenShift MCP Server Integration Guide
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** panduan ini adalah prosedur setup operator **opsional** dan **belum diterapkan** di live sandbox147. Namespace `mcp` tidak ada (`oc get ns mcp` → NotFound), ServiceAccount `mcp-viewer`/ClusterRoleBinding `mcp-viewer-cluster-reader` belum dibuat, dan `~/.kube/mcp-viewer.kubeconfig` belum tersedia. Script `scripts/setup-kubernetes-mcp.sh` dan `scripts/cleanup-kubernetes-mcp.sh` ada di repo dan dapat dijalankan operator bila MCP diinginkan; jangan asumsikan MCP server sudah terkonfigurasi. Body prosedur dipertahankan sebagai panduan setup.
+
 > Guide for integrating Red Hat's **`kubernetes-mcp-server`** with OpenShift 4.19+ and AI assistant environments (**Antigravity**, **Codex**, **OpenCode**, and **VS Code**).
 
 ## Architecture Overview

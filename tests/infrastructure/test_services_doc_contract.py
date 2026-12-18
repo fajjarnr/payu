@@ -1355,5 +1355,47 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("http://localhost:3001", text)
         self.assertIn("frontend/web-app", text)
 
+
+    def test_kubernetes_mcp_guide_live_errata_and_scripts_match_repo(self):
+        # KUBERNETES_MCP_GUIDE.md is an optional operator setup procedure.
+        # Live sandbox147 has no namespace mcp / mcp-viewer SA / CRB and no
+        # mcp-viewer kubeconfig; the setup and cleanup scripts exist.
+        path = REPO_ROOT / "docs" / "operations" / "KUBERNETES_MCP_GUIDE.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(
+            "# Kubernetes & OpenShift MCP Server Integration Guide"))
+        top = text[:text.index("## Architecture Overview")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("opsional", top)
+        self.assertIn("belum diterapkan", top)
+        self.assertIn("oc get ns mcp", top)
+        self.assertIn("NotFound", top)
+        self.assertIn("~/.kube/mcp-viewer.kubeconfig", top)
+        self.assertIn("jangan asumsikan MCP server sudah terkonfigurasi", top)
+        for rel in (
+            "scripts/setup-kubernetes-mcp.sh",
+            "scripts/cleanup-kubernetes-mcp.sh",
+        ):
+            self.assertIn(rel, top)
+            self.assertTrue((REPO_ROOT / rel).is_file(), rel)
+        # Premise guard: scripts still manage the mcp namespace and
+        # cluster-reader ClusterRole, matching the documented procedure.
+        setup = (REPO_ROOT / "scripts" / "setup-kubernetes-mcp.sh").read_text(
+            encoding="utf-8")
+        self.assertIn('NAMESPACE="${1:-mcp}"', setup)
+        self.assertIn("cluster-reader", setup)
+        self.assertIn("mcp-viewer.kubeconfig", setup)
+        cleanup = (REPO_ROOT / "scripts" / "cleanup-kubernetes-mcp.sh").read_text(
+            encoding="utf-8")
+        self.assertIn('NAMESPACE="${1:-mcp}"', cleanup)
+        self.assertIn("cluster-reader", cleanup)
+        self.assertIn("mcp-viewer.kubeconfig", cleanup)
+        # Body preserved: setup and tooling configuration remain.
+        self.assertIn("## 1. Quick Setup Script", text)
+        self.assertIn("## 2. Configuration Across AI Assistive Tooling", text)
+        self.assertIn("kubernetes-mcp-server@latest", text)
+        self.assertIn("cluster-reader", text)
+
+
 if __name__ == "__main__":
     unittest.main()
