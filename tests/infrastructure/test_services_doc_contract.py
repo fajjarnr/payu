@@ -1883,6 +1883,29 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("redis:7.4-alpine", redis)
         self.assertIn("port: 11222", redis)
 
+    def test_active_guides_have_no_stale_fajjjar_domain(self):
+        # Active guides (LESSONS.md is historical) must not carry the old
+        # shared fajjjar.my.id domain in runnable examples.
+        guides = REPO_ROOT / "docs" / "guides"
+        active = sorted(
+            g for g in guides.glob("*.md") if g.name != "LESSONS.md"
+        )
+        self.assertTrue(active, "no active guide files found")
+        for path in active:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn(
+                "fajjjar.my.id", text, f"{path.name}: stale fajjjar.my.id"
+            )
+        onboarding = (guides / "ONBOARDING.md").read_text(encoding="utf-8")
+        self.assertIn(
+            'git config --global user.email "email.kamu@example.com"',
+            onboarding,
+        )
+        tdd = (guides / "TDD_QUICK_REFERENCE.md").read_text(encoding="utf-8")
+        self.assertIn(
+            '.isEqualTo("test@example.com")', tdd
+        )
+
     def test_partner_onboarding_runbook_live_errata_matches_repo(self):
         # Runbook describes target production dual-control onboarding; add dated
         # live scope noting prod payu is blocked while nonprod partner-service is

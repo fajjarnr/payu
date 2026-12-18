@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift domain lama di panduan aktif (2026-12-18)
+
+- **`docs/guides/ONBOARDING.md` & `docs/guides/TDD_QUICK_REFERENCE.md`**: contoh email domain lama `fajjjar.my.id` diganti placeholder `email.kamu@example.com` dan `test@example.com`; panduan aktif lain sudah bersih (hanya `LESSONS.md` historis yang memuat domain lama).
+- **Kontrak & verifikasi**: `test_active_guides_have_no_stale_fajjjar_domain` mem-pin seluruh `docs/guides/*.md` kecuali `LESSONS.md` bebas `fajjjar.my.id` dan kedua contoh pengganti. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 101 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift partner onboarding runbook ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/PARTNER_ONBOARDING_RUNBOOK.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope runbook sebagai dokumentasi fitur/runbook target production partner onboarding (dual-control maker-checker, SLO/SLA, dashboard Grafana `Partner Onboarding SLO`, eskalasi Telegram `payu-partner-checkers`/Wazuh/PagerDuty). Live sandbox147 OCP 4.22.25: `payu-dev` 32/32 Ready (termasuk `partner-service`), `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`. Fitur dual-control terverifikasi di source (`PartnerService`, `PartnerController`, `PartnerSlaScheduler`, `PartnerOnboardingMetrics`, `PartnerStatus`, migrasi `V21__dual_control_maker_checker.sql` dengan `chk_maker_checker`); contoh endpoint `http://partner-service/v1/partners`, dashboard Grafana, dan integrasi Telegram/PagerDuty adalah target/ilustratif per environment. Body runbook dipertahankan.

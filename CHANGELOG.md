@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Active guides stale domain examples — 2026-12-18)
+
+- **Contoh email domain lama di panduan aktif dihapus**: `docs/guides/ONBOARDING.md` (`git config --global user.email`) diganti `email.kamu@example.com`, dan `docs/guides/TDD_QUICK_REFERENCE.md` (`test@payu.fajjjar.my.id`) diganti `test@example.com`; tidak ada perubahan body lain.
+- **Kontrak & verifikasi**: `test_active_guides_have_no_stale_fajjjar_domain` di `test_services_doc_contract.py` mem-pin `docs/guides/*.md` (kecuali `LESSONS.md` yang historis) bebas `fajjjar.my.id` plus kedua contoh pengganti. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 101 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Partner onboarding runbook live drift — 2026-12-18)
 
 - **`docs/operations/PARTNER_ONBOARDING_RUNBOOK.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope runbook sebagai dokumentasi fitur/runbook target production partner onboarding (dual-control maker-checker, SLO/SLA, dashboard Grafana `Partner Onboarding SLO`, eskalasi Telegram `payu-partner-checkers` dan Wazuh/PagerDuty). Live sandbox147 OCP 4.22.25: `payu-dev` 32/32 Ready (termasuk `partner-service`), `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`. Fitur dual-control terverifikasi ada di source (`PartnerService`, `PartnerController`, `PartnerSlaScheduler`, `PartnerOnboardingMetrics`, `PartnerStatus`, migrasi `V21__dual_control_maker_checker.sql` dengan `chk_maker_checker`); contoh endpoint `http://partner-service/v1/partners`, dashboard Grafana, dan integrasi Telegram/PagerDuty ditandai target/ilustratif per environment. Body runbook dipertahankan.
