@@ -94,6 +94,9 @@ export default function DashboardLayout({
     if (searchOpen) {
       withViewTransition(() => flushSync(() => setSearchOpen(false)));
     }
+    if (pathname.endsWith("/transactions")) {
+      window.dispatchEvent(new CustomEvent("payu:transactions-search", { detail: query }));
+    }
     router.push(query ? `/transactions?q=${encodeURIComponent(query)}` : "/transactions");
   };
 

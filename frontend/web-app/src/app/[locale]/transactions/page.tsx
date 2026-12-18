@@ -172,10 +172,22 @@ export default function TransactionsPage() {
   const cancelTransaction = useCancelTransaction();
 
   useEffect(() => {
-    const query = new URLSearchParams(window.location.search).get('q');
-    if (!query) return;
-    const frame = requestAnimationFrame(() => setSearch(query));
-    return () => cancelAnimationFrame(frame);
+    const applyUrlQuery = () => {
+      const query = new URLSearchParams(window.location.search).get('q') ?? '';
+      setSearch(query);
+    };
+    const frame = requestAnimationFrame(applyUrlQuery);
+    const onInPageSearch = (event: Event) => {
+      const detail = (event as CustomEvent<unknown>).detail;
+      if (typeof detail === 'string') setSearch(detail);
+    };
+    window.addEventListener('payu:transactions-search', onInPageSearch);
+    window.addEventListener('popstate', applyUrlQuery);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('payu:transactions-search', onInPageSearch);
+      window.removeEventListener('popstate', applyUrlQuery);
+    };
   }, []);
 
   // Compute stats from actual transaction data
