@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import DashboardLayout from '@/components/DashboardLayout';
 import PageHeader from '@/components/PageHeader';
@@ -49,6 +52,28 @@ const typeConfig: Record<string, { labelKey: string; icon: typeof ArrowLeftRight
   BILL_PAYMENT: { labelKey: 'typeBillPayment', icon: ArrowUpRight },
   TOP_UP: { labelKey: 'typeTopUp', icon: ArrowDownLeft },
 };
+
+function highlightMatch(text: string, query: string): ReactNode {
+  const term = query.trim();
+  if (!term) return text;
+  const index = text.toLowerCase().indexOf(term.toLowerCase());
+  if (index < 0) return text;
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark
+        style={{
+          background: 'var(--ant-color-primary-bg)',
+          color: 'var(--ant-color-primary-text)',
+          padding: 0,
+        }}
+      >
+        {text.slice(index, index + term.length)}
+      </mark>
+      {text.slice(index + term.length)}
+    </>
+  );
+}
 
 // Helper to check if transaction is a credit (income) for current account
 const isCreditType = (type: string, t?: Transaction, currentAccountId?: string | null): boolean => {
@@ -110,6 +135,8 @@ function StatCard({ label, value, icon: Icon, tone = 'default', foot }: StatCard
       </div>
       <Typography.Title
         level={2}
+        key={typeof value === 'string' ? value : undefined}
+        className="animate-amount-settle"
         style={{ margin: '12px 0 0', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}
       >
         {value}
@@ -152,6 +179,14 @@ export default function TransactionsPage() {
     return haystack.includes(search.trim().toLowerCase());
   });
 
+  const applyFilters = (next: TransactionFilters) => {
+    withViewTransition(() => flushSync(() => setFilters(next)));
+  };
+
+  const changePage = (next: number) => {
+    withViewTransition(() => flushSync(() => setPage(next)));
+  };
+
   const handleCancelClick = (transaction: Transaction) => {
     setSelectedTransaction(transaction);
     setIsCancelDialogOpen(true);
@@ -163,8 +198,12 @@ export default function TransactionsPage() {
     try {
       await cancelTransaction.mutateAsync(selectedTransaction.id);
       toast.success(t('cancelSuccess'));
-      setIsCancelDialogOpen(false);
-      setSelectedTransaction(null);
+      withViewTransition(() =>
+        flushSync(() => {
+          setIsCancelDialogOpen(false);
+          setSelectedTransaction(null);
+        }),
+      );
     } catch {
       toast.error(t('cancelError'));
     }
@@ -216,10 +255,10 @@ export default function TransactionsPage() {
             </div>
             <div style={{ minWidth: 0 }}>
               <Typography.Text strong ellipsis={{ tooltip: transaction.description }} style={{ display: 'block', maxWidth: 220 }}>
-                {transaction.description}
+                {highlightMatch(transaction.description, search)}
               </Typography.Text>
               <Typography.Text type="secondary" className="font-mono text-xs">
-                {transaction.referenceNumber}
+                {highlightMatch(transaction.referenceNumber, search)}
               </Typography.Text>
             </div>
           </Space>
@@ -309,7 +348,7 @@ export default function TransactionsPage() {
                 <Button
                   type="text"
                   size="small"
-                  onClick={() => setFilters({})}
+                  onClick={() => applyFilters({})}
                   className="text-xs font-semibold"
                 >
                   {t('clearFilters')}
@@ -321,11 +360,11 @@ export default function TransactionsPage() {
                 menu={{
                   selectedKeys: filters.status ? [filters.status] : [],
                   items: [
-                    { key: 'all', label: t('allStatuses'), onClick: () => setFilters({ ...filters, status: undefined }) },
+                    { key: 'all', label: t('allStatuses'), onClick: () => applyFilters({ ...filters, status: undefined }) },
                     ...Object.keys(statusConfig).map((status) => ({
                       key: status,
                       label: t(statusConfig[status].labelKey),
-                      onClick: () => setFilters({ ...filters, status: status as TransactionStatus }),
+                      onClick: () => applyFilters({ ...filters, status: status as TransactionStatus }),
                     })),
                   ],
                 }}
@@ -344,11 +383,11 @@ export default function TransactionsPage() {
                 menu={{
                   selectedKeys: filters.type ? [filters.type] : [],
                   items: [
-                    { key: 'all', label: t('allTypes'), onClick: () => setFilters({ ...filters, type: undefined }) },
+                    { key: 'all', label: t('allTypes'), onClick: () => applyFilters({ ...filters, type: undefined }) },
                     ...Object.keys(typeConfig).map((type) => ({
                       key: type,
                       label: t(typeConfig[type].labelKey),
-                      onClick: () => setFilters({ ...filters, type: type as TransactionType }),
+                      onClick: () => applyFilters({ ...filters, type: type as TransactionType }),
                     })),
                   ],
                 }}
@@ -405,7 +444,11 @@ export default function TransactionsPage() {
                   { label: t('filterOut'), value: 'out' },
                 ]}
                 value={direction}
-                onChange={(value) => setDirection(value as 'all' | 'in' | 'out')}
+                onChange={(value) =>
+                  withViewTransition(() =>
+                    flushSync(() => setDirection(value as 'all' | 'in' | 'out')),
+                  )
+                }
               />
             </Col>
             <Col>
@@ -428,11 +471,12 @@ export default function TransactionsPage() {
             </Space>
           ) : (
             <>
-              <div className="hidden md:block">
+              <div className="hidden md:block" style={{ viewTransitionName: 'transactions-list' }}>
                 <Table<Transaction>
                   columns={columns}
                   dataSource={visibleTransactions}
                   rowKey="id"
+                  rowClassName={() => 'payu-participant-row'}
                   pagination={false}
                   loading={isLoading}
                   locale={{ emptyText: <Typography.Text type="secondary">{t('emptyTable')}</Typography.Text> }}
@@ -544,7 +588,7 @@ export default function TransactionsPage() {
                   <Row justify="space-between" align="middle">
                     <Button
                       size="small"
-                      onClick={() => setPage((p) => Math.max(0, p - 1))}
+                      onClick={() => changePage(Math.max(0, page - 1))}
                       disabled={page === 0}
                     >
                       {t('previousPage')}
@@ -554,7 +598,7 @@ export default function TransactionsPage() {
                     </Typography.Text>
                     <Button
                       size="small"
-                      onClick={() => setPage((p) => p + 1)}
+                      onClick={() => changePage(page + 1)}
                       disabled={!transactions || transactions.length < 20}
                     >
                       {t('nextPage')}
