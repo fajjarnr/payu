@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (LOKISTACK doc live drift — 2026-12-18)
+
+- **`LOKISTACK.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top mencatat logging stack belum di-deploy, namespace `openshift-logging` tidak ada (NotFound), tanpa pod Loki/Vector/ClusterLogging, dan manifests `infrastructure/platform/observability/logging/` adalah target (kustomization merender Namespace + OperatorGroup + Subscription, 3 objek). Tiga perintah fiktif `./scripts/deploy_lokistack.sh deploy|status|delete` diganti perintah terverifikasi `oc apply -k`/`oc get subscription,operatorgroup`/`oc delete -k` (atau `oc delete namespace openshift-logging`). Pin kontrak `test_lokistack_doc_live_status_and_commands_match_repo` ditambahkan.
 ### Fixed (Mesh mTLS runbook live drift — 2026-12-18)
 
 - **`SERVICE_MESH_MTLS_RUNBOOK.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top mencatat SM2 CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`, tidak ada resource `istios.sailoperator.io`/`istiocnis.sailoperator.io`, 0 pod `payu-dev` memakai sidecar `istio-proxy`, `PeerAuthentication`/`AuthorizationPolicy` `payu-dev` kosong, dan `istio-system` hanya pod SM2 data-science non-PayU + `PeerAuthentication/default` STRICT; klaim SM3/Sail live 2026-12-09, `TERAPPLIED`, OCP 5.0.4, dan host fajjjar di-scope sebagai snapshot historis; host dev diganti host sandbox147. Pin kontrak `test_service_mesh_runbook_live_status_matches_sandbox147` ditambahkan.

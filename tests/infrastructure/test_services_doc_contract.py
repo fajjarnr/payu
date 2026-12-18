@@ -934,5 +934,39 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertEqual(25, injected)
 
 
+    def test_lokistack_doc_live_status_and_commands_match_repo(self):
+        # Live sandbox147 has no openshift-logging namespace or Loki/Vector
+        # pods; the doc must carry a dated live status block and must not
+        # reference the nonexistent scripts/deploy_lokistack.sh.
+        path = REPO_ROOT / "docs" / "operations" / "LOKISTACK.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# LokiStack for Centralized Log Management"))
+        top = text[:text.index("## Overview")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("belum di-deploy", top)
+        self.assertIn("openshift-logging", top)
+        self.assertIn("NotFound", top)
+        self.assertIn("infrastructure/platform/observability/logging/", top)
+        self.assertIn("oc kustomize", top)
+        self.assertNotIn("deploy_lokistack.sh", text)
+        self.assertIn("oc apply -k infrastructure/platform/observability/logging", text)
+        self.assertIn("oc delete -k infrastructure/platform/observability/logging", text)
+        self.assertIn("oc get subscription,operatorgroup -n openshift-logging", text)
+        # Premise guard: the kustomization and manual-step manifests exist,
+        # while the referenced deploy script does not.
+        logging_dir = REPO_ROOT / "infrastructure" / "platform" / "observability" / "logging"
+        kustomization = (logging_dir / "kustomization.yaml").read_text(encoding="utf-8")
+        self.assertIn("logging-namespace.yaml", kustomization)
+        self.assertIn("logging-operator.yaml", kustomization)
+        self.assertIn("name: openshift-logging", (logging_dir / "logging-namespace.yaml").read_text(encoding="utf-8"))
+        op = (logging_dir / "logging-operator.yaml").read_text(encoding="utf-8")
+        self.assertIn("kind: OperatorGroup", op)
+        self.assertIn("kind: Subscription", op)
+        for name in ("lokistack.yaml", "clusterlogging.yaml", "clusterlogforwarder.yaml",
+                     "lokistack-storage-secret.yaml", "loki-alert-rules.yaml", "loki-route.yaml"):
+            self.assertTrue((logging_dir / name).is_file(), name)
+        self.assertFalse((REPO_ROOT / "scripts" / "deploy_lokistack.sh").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

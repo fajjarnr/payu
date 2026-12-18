@@ -1,5 +1,7 @@
 # LokiStack for Centralized Log Management
 
+> **Status live sandbox147 (2026-12-18):** logging stack **belum di-deploy**; namespace `openshift-logging` tidak ada (`oc get ns openshift-logging` → NotFound) dan tidak ada pod Loki/Vector/ClusterLogging. Manifests di `infrastructure/platform/observability/logging/` adalah target deployment; `kustomization.yaml` saat ini hanya merender Namespace + OperatorGroup + Subscription (`oc kustomize` → 3 objek), operator belum terpasang.
+
 ## Overview
 
 LokiStack is an OpenShift-native implementation of Loki, a horizontally-scalable, highly-available, multi-tenant log aggregation system inspired by Prometheus. This deployment provides centralized log management for the PayU Digital Banking Platform.
@@ -92,11 +94,11 @@ LokiStack is an OpenShift-native implementation of Loki, a horizontally-scalable
 export S3_ACCESS_KEY="your-access-key"
 export S3_SECRET_KEY="your-secret-key"
 
-# Deploy LokiStack
-./scripts/deploy_lokistack.sh deploy
+# Deploy logging namespace + operator subscription (namespace, OperatorGroup, Subscription)
+oc apply -k infrastructure/platform/observability/logging
 
-# Check status
-./scripts/deploy_lokistack.sh status
+# Check status (operator subscription/OperatorGroup)
+oc get subscription,operatorgroup -n openshift-logging
 ```
 
 ### Manual Deployment
@@ -411,11 +413,11 @@ pytest tests/infrastructure/test_lokistack.py --cov=. --cov-report=html
 ## Cleanup
 
 ```bash
-# Delete LokiStack
-./scripts/deploy_lokistack.sh delete
+# Delete LokiStack resources applied via kustomize
+oc delete -k infrastructure/platform/observability/logging
 
-# Or manually
-oc delete -f infrastructure/platform/observability/logging/
+# Or delete the whole logging namespace (also removes LokiStack/ClusterLogging CRs)
+oc delete namespace openshift-logging
 ```
 
 ## References
@@ -435,4 +437,4 @@ For issues or questions:
 
 ---
 
-**Last Updated:** January 23, 2026
+**Last Updated:** December 18, 2026

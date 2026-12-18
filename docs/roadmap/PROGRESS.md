@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift LOKISTACK ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/LOKISTACK.md`**: blok `Status live sandbox147 (2026-12-18)` ditambahkan — logging stack belum di-deploy, `oc get ns openshift-logging` NotFound, tanpa pod Loki/Vector/ClusterLogging; `infrastructure/platform/observability/logging/kustomization.yaml` terverifikasi merender Namespace + OperatorGroup + Subscription (3 objek). Perintah hilang `./scripts/deploy_lokistack.sh deploy|status|delete` diganti `oc apply -k infrastructure/platform/observability/logging`, `oc get subscription,operatorgroup -n openshift-logging`, dan `oc delete -k infrastructure/platform/observability/logging` / `oc delete namespace openshift-logging`; manual deployment & arsitektur dipertahankan.
+- **Kontrak & verifikasi**: `test_lokistack_doc_live_status_and_commands_match_repo` di `test_services_doc_contract.py` mem-pin errata, ketiadaan referensi `deploy_lokistack.sh`, perintah pengganti, dan premise guard manifest. Tanpa mutasi cluster.
+
 ## Doc drift runbook mesh mTLS ke live sandbox147 (2026-12-18)
 
 - **`SERVICE_MESH_MTLS_RUNBOOK.md`**: blok `Status live sandbox147 (2026-12-18)` men-scope klaim SM3/Sail/25 sidecar/OCP 5.0.4/host fajjjar 2026-12-09 sebagai snapshot historis; live memakai SM2 CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`, tanpa CR `Istio`/`IstioCNI` sailoperator, 0 istio-proxy di `payu-dev`, policy `payu-dev` kosong, `istio-system` hanya SM2 data-science + `PeerAuthentication/default` STRICT non-PayU. Host dev live `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`.
