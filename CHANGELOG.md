@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 - **`tests/contract/README.md`**: baris auth dan catatan CI diperbarui (`.github/workflows/contract-tests.yml` sudah dihapus; Tekton single CI source; verifier dijalankan manual via profile `contract-test`).
 - **`frontend/web-app/README.md`**: snippet auth lama `/api/v1/auth/login` + `mfa_token` diganti alur OIDC Authorization Code + PKCE BFF (`/api/auth/authorize`, `/api/auth/callback`, `/api/auth/refresh`, `/api/auth/logout`).
 - **Kontrak & verifikasi**: `test_contract_reference_copies_match_backend_sources` + `test_web_app_readme_documents_oidc_code_flow` merah dulu lalu hijau setelah fix; contract suite hijau. Tanpa mutasi cluster.
+- **`tests/contract/README.md`**: baris SNAP-BI menambahkan `snapBiV10PaymentExpiredTimestamp`; guard memastikan semua contract backend terdaftar.
 
 ### Fixed (Runbook KYC simulator URL audit note - 2026-12-18)
 

@@ -2,7 +2,7 @@
 
 ## Contract mirror dan README auth web-app diselaraskan (2026-12-18)
 
-- **Contracts**: mirror `tests/contract` exact-match dengan 12 contract backend; auth `loginUser` callback OIDC; README memakai alur BFF authorize/callback/refresh/logout, catatan CI workflow dihapus.
+- **Contracts**: mirror `tests/contract` exact-match dengan 12 contract backend; auth `loginUser` callback OIDC; README memakai alur BFF authorize/callback/refresh/logout, catatan CI workflow dihapus; seluruh contract termasuk `snapBiV10PaymentExpiredTimestamp` terdaftar.
 - **Verifikasi**: 2 test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
 
 ## Runbook mencatat live KYC simulator URL (2026-12-18)

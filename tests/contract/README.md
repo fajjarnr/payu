@@ -13,7 +13,7 @@ with a `contract-test` Maven profile that runs the generated `ContractVerifierTe
 | wallet-service | `getBalance` (200) | `getBalanceNotFound` (404) |
 | auth-service | `loginUser` (200 — OIDC callback code exchange) | `loginUserMissingCode` (400 — missing OIDC code) |
 | billing-service | `getPayment` (200) | `getPaymentNotFound` (404) |
-| partner-service (SNAP-BI) | — (butuh HMAC live) | `snapBiAuthTokenExpiredTimestamp` / `snapBiPaymentExpiredTimestamp` / `snapBiRefundExpiredTimestamp` (4002508) |
+| partner-service (SNAP-BI) | — (butuh HMAC live) | `snapBiAuthTokenExpiredTimestamp` / `snapBiPaymentExpiredTimestamp` / `snapBiRefundExpiredTimestamp` / `snapBiV10PaymentExpiredTimestamp` (4002508) |
 
 401 cases are exercised by the service security suites (QAMVP-014), not the
 verifier: `ContractVerifierBase` classes set a JWT principal and disable the

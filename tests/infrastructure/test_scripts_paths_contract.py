@@ -556,6 +556,8 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertNotIn("/api/v1/auth/login", auth_contract)
         readme = (mirror_root / "README.md").read_text(encoding="utf-8")
         self.assertIn("-Pcontract-test", readme)
+        for (_, filename) in backend_files:
+            self.assertIn(filename.removesuffix(".groovy"), readme)
         for ref in re.findall(r"\.github/workflows/[\w./-]+", readme):
             self.assertTrue((REPO_ROOT / ref).is_file(), f"tests/contract/README.md references missing {ref}")
 
