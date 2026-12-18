@@ -1,5 +1,5 @@
 # Backoffice Service
-Status: ⏳ Planned (Operational)
+Status: ✅ Implemented (Operational)
 
 Internal management portal for manual KYC review, fraud monitoring, and customer ops.
 

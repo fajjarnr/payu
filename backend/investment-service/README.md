@@ -1,5 +1,5 @@
 # Investment Service
-Status: ⏳ Planned (Phase 2)
+Status: ✅ Implemented (Phase 2)
 
 Service for managing Digital Deposits, Mutual Funds, and Digital Gold.
 

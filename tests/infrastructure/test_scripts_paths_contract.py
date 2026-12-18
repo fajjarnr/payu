@@ -59,6 +59,16 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertNotIn('"$PROJECT_ROOT/infrastructure/quadlet"', build_service)
         self.assertTrue((REPO_ROOT / "infrastructure/local/quadlet").is_dir())
 
+    def test_backend_readmes_do_not_mark_live_services_planned(self):
+        for name in ("backoffice-service", "investment-service", "partner-service"):
+            base = REPO_ROOT / "backend" / name
+            self.assertTrue((base / "pom.xml").is_file(), name)
+            self.assertTrue((base / "Containerfile").is_file(), name)
+            self.assertTrue(any((base / "src" / "main").rglob("*.java")), name)
+            readme = (base / "README.md").read_text(encoding="utf-8")
+            self.assertNotIn("Planned", readme, name)
+            self.assertIn("Implemented", readme, name)
+
     def test_backend_markdown_docs_do_not_reference_missing_mvnw(self):
         self.assertFalse(list((REPO_ROOT / "backend").rglob("mvnw")))
         markdowns = [p for p in (REPO_ROOT / "backend").rglob("*.md") if "target" not in p.parts]

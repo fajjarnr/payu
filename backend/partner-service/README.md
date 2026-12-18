@@ -1,5 +1,5 @@
 # Partner Service
-Status: ⏳ Planned (Ecosystem)
+Status: ✅ Implemented (Ecosystem)
 
 Open Banking gateway implementing SNAP BI standards for B2B integration.
 

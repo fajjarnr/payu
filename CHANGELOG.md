@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (implemented service READMEs no longer marked Planned - 2026-12-18)
+
+- **`backend/{backoffice,investment,partner}-service/README.md`**: status `⏳ Planned` → `✅ Implemented` setelah sumber, pom, Containerfile tersedia dan deployment non-prod ada.
+- **Kontrak & verifikasi**: `test_backend_readmes_do_not_mark_live_services_planned` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (ZAP automation uses Keycloak OAuth2 auth instead of removed login - 2026-12-18)
 
 - **`tests/security/zap-automation.yaml`**: authentication `json` ke `/api/v1/auth/login` (dihapus LOGIN-003) diganti `oauth2` password grant ke `${KEYCLOAK_URL}/realms/payu/protocol/openid-connect/token` (default `admin-cli`, scope `openid profile email`, `id_token`) + `sessionManagement: headers` `Authorization: Bearer {%json:id_token%}`; verification poll ke `/api/v1/auth/validate`.

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## README layanan implemented tidak lagi berstatus Planned (2026-12-18)
+
+- **Docs**: backoffice/investment/partner README status menjadi Implemented; guard kontrak memastikan pom/Containerfile/source tersedia.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## ZAP automation memakai Keycloak OAuth2 (2026-12-18)
 
 - **Tests**: `zap-automation.yaml` oauth2 password grant + header session `id_token`; endpoint login terhapus tidak lagi dipakai.
