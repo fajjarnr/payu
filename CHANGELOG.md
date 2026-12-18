@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Dev web-app live version drift — 2026-12-18)
+
+- **Header live status disinkronkan ke web-app dev `1.18.164`**: `docs/roadmap/TODOS.md`, `docs/roadmap/SERVICES.md`, dan `docs/operations/INFRASTRUCTURE_DEPLOYMENT.md` kini mencatat `payu-dev` web-app live `1.18.164` (bukti `/api/health` version `1.18.164`, tag `v1.18.164`, overlay dev `newTag` `1.18.164`), sementara klaim E2E 464/464 di-scope eksplisit sebagai hasil run pada web-app `1.18.163`; `Last Release` tetap `v1.18.163` karena sit/uat/preprod masih di `1.18.163`.
+- **Kontrak & verifikasi**: assertion baru di `test_header_cluster_status_matches_deployed_state`, `test_todos_header_matches_deployed_state`, dan `test_infrastructure_runbook_control_matches_live_cluster` mem-pin versi live + premise overlay dev (per-service dan root). `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 116 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Dev deployment runbook credential literal redaction — 2026-12-18)
 
 - **`docs/operations/INFRASTRUCTURE_DEPLOYMENT_DEV.md` redaksi password partner dev**: literal `partner_dev_secret_2026` dihapus dan diganti env `${PARTNER_DEV_PASSWORD}` (di-export dari env/secret dev, gagal bila unset) pada perintah `oc create secret payu-partner-user-credentials`; errata live sandbox147 dan body teknis dipertahankan.

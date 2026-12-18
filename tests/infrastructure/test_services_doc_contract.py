@@ -426,6 +426,11 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("bootstrap parsial", header)
         self.assertIn("belum ada workload PayU", header)
         self.assertIn("belum diterapkan", header)
+        self.assertIn("web-app live `1.18.164`", header)
+        dev_overlay = (
+            REPO_ROOT / "infrastructure" / "workloads" / "overlays" / "payu-dev" / "web-app" / "kustomization.yaml"
+        ).read_text(encoding="utf-8")
+        self.assertIn('newTag: "1.18.164"', dev_overlay)
 
     def test_notification_detail_matches_code(self):
         # SMS/Push providers default fail-closed (NONE); the REST path
@@ -589,8 +594,9 @@ class ServicesDocContractTest(unittest.TestCase):
         # SERVICES header): on the current sandbox147 cluster partial
         # bootstrap exists (OCP 4.22.25 control plane + worker MCP 5/5,
         # namespaces/operators/data-messaging present, 8 nodes Ready,
-        # payu-dev web-app 1.18.163 with Playwright 464/464, no PayU
-        # workloads in prod envs yet). Older cluster snapshots must stay
+        # payu-dev web-app live 1.18.164; Playwright 464/464 last run on
+        # web-app 1.18.163; no PayU workloads in prod envs yet).
+        # Older cluster snapshots must stay
         # demoted to dated historical notes, and PLAT-DRIFT-001 must carry errata.
         text = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
         header = "\n".join(text.splitlines()[:20])
@@ -606,6 +612,16 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("bootstrap parsial", header)
         self.assertIn("belum ada workload PayU", header)
         self.assertIn("| **Last Release** | `v1.18.163` (2026-12-17) |", header)
+        self.assertIn("web-app live `1.18.164`", header)
+        self.assertIn("pada web-app `1.18.163`", header)
+        dev_overlay = (
+            REPO_ROOT / "infrastructure" / "workloads" / "overlays" / "payu-dev" / "web-app" / "kustomization.yaml"
+        ).read_text(encoding="utf-8")
+        self.assertIn('newTag: "1.18.164"', dev_overlay)
+        root_overlay = (
+            REPO_ROOT / "infrastructure" / "workloads" / "overlays" / "payu-dev" / "kustomization.yaml"
+        ).read_text(encoding="utf-8")
+        self.assertIn('newTag: "1.18.164"', root_overlay)
         self.assertNotIn("v1.18.150", header)
         plat_drift = next(l for l in text.splitlines() if l.startswith("| PLAT-DRIFT-001"))
         self.assertIn("Errata 2026-12-13", plat_drift)
@@ -660,6 +676,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("17 failed", row)
         self.assertIn("belum ada workload PayU di `payu` (prod)", row)
         self.assertIn("`payu-sit`, `payu-uat`, `payu-preprod` bootstrapped 2026-12-18: 33/33 deployment Ready", row)
+        self.assertIn("web-app live `1.18.164`", row)
+        self.assertIn("pada web-app `1.18.163`", row)
         self.assertIn("worker autoscaling aktif: 3 MachineAutoscaler", row)
         self.assertIn("Service Mesh/ICT dan ArgoCD Application objects belum diterapkan", row)
         self.assertIn("0 sidecar `istio-proxy` di `payu-dev`", row)

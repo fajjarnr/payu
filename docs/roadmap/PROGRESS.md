@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Sinkronisasi versi live web-app dev `1.18.164` di header docs (2026-12-18)
+
+- **`docs/roadmap/TODOS.md` / `SERVICES.md` / `INFRASTRUCTURE_DEPLOYMENT.md`**: klaim present-tense `payu-dev` web-app `1.18.163` dikoreksi ke live `1.18.164` (verifikasi `/api/health` version `1.18.164`, tag `v1.18.164`, overlay dev `newTag` `1.18.164`); hasil E2E 464/464 tetap di-scope pada web-app `1.18.163` dan `Last Release` tetap `v1.18.163` (sit/uat/preprod masih `1.18.163`).
+- **Kontrak & verifikasi**: premise overlay dev (root + per-service) dan assertion versi live ditambahkan ke `test_services_doc_contract.py`; 116 tests OK. Tanpa mutasi cluster.
+
 ## Redaksi literal kredensial dev deployment runbook (2026-12-18)
 
 - **`docs/operations/INFRASTRUCTURE_DEPLOYMENT_DEV.md`**: literal `partner_dev_secret_2026` dihapus dan diganti env `${PARTNER_DEV_PASSWORD}` (di-export dari env/secret dev) pada perintah `oc create secret payu-partner-user-credentials`. Errata live sandbox147 dan body teknis dipertahankan.
