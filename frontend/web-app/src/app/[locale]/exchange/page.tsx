@@ -126,25 +126,35 @@ export default function ExchangePage() {
     estimateMutationRef.current = estimateMutation;
   }, [estimateMutation]);
 
+  const estimateRequestRef = useRef(0);
   useEffect(() => {
-    if (compareCurrency(amount, "0") > 0 && fromCurrency !== toCurrency) {
-      const timer = setTimeout(async () => {
-        try {
-          const result = await estimateMutationRef.current.mutateAsync({
-            fromCurrency,
-            toCurrency,
-            amount: parseCurrencyExact(amount),
-          });
-          setEstimatedAmount(result.toAmount);
-          setEstimateError(false);
-        } catch {
-          setEstimatedAmount(null);
-          setEstimateError(true);
-        }
-      }, 300);
-
-      return () => clearTimeout(timer);
+    const requestId = ++estimateRequestRef.current;
+    if (!(compareCurrency(amount, "0") > 0 && fromCurrency !== toCurrency)) {
+      return;
     }
+    const timer = setTimeout(async () => {
+      try {
+        const result = await estimateMutationRef.current.mutateAsync({
+          fromCurrency,
+          toCurrency,
+          amount: parseCurrencyExact(amount),
+        });
+        if (estimateRequestRef.current !== requestId) return;
+        setEstimatedAmount(result.toAmount);
+        setEstimateError(false);
+      } catch {
+        if (estimateRequestRef.current !== requestId) return;
+        setEstimatedAmount(null);
+        setEstimateError(true);
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      if (estimateRequestRef.current === requestId) {
+        estimateRequestRef.current += 1;
+      }
+    };
   }, [amount, fromCurrency, toCurrency]);
 
   // currencies match, reset the previous estimate during render (avoids the
