@@ -4,30 +4,24 @@ import { BASE_URLS, TEST_USERS, CHECKS } from '../config/baseline-config.js';
 
 export function login(userIndex = 0) {
   const user = TEST_USERS[userIndex % TEST_USERS.length];
-
+  const clientId = __ENV.E2E_KEYCLOAK_CLIENT_ID || 'admin-cli';
   const payload = {
+    grant_type: 'password',
+    client_id: clientId,
     username: user.username,
-    password: user.password
+    password: user.password,
+    scope: 'openid profile email'
   };
 
   const randomIp = `13.104.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`;
   const response = http.post(
-    `${BASE_URLS.gateway}/api/v1/auth/login`,
-    JSON.stringify(payload),
-    { headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': randomIp } }
+    `${BASE_URLS.keycloak}/realms/payu/protocol/openid-connect/token`,
+    payload,
+    { headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Forwarded-For': randomIp } }
   );
 
   const success = check(response, {
-    'login: status is 200 or 202': (r) => r.status === 200 || r.status === 202,
-    'login: response has token or mfaRequired': (r) => {
-      try {
-        const body = JSON.parse(r.body || '{}');
-        const data = body.data || body;
-        return !!(data.accessToken || data.access_token || data.mfa_required || data.mfaRequired || data.token);
-      } catch (e) {
-        return false;
-      }
-    }
+    'login: status is 200': (r) => r.status === 200
   });
 
   if (!success) {
@@ -35,18 +29,11 @@ export function login(userIndex = 0) {
     return null;
   }
 
-  const parsedBody = JSON.parse(response.body);
-  const body = parsedBody.data || parsedBody;
-
-  // Handle MFA flow
-  if (body.mfa_required || body.mfaRequired) {
-    return verifyMFA(body.mfa_token || body.tempToken || body.sessionId, userIndex);
-  }
-
+  const body = JSON.parse(response.body);
   return {
-    token: body.accessToken || body.access_token || body.token,
-    refreshToken: body.refreshToken || body.refresh_token,
-    userId: body.userId || body.id || (body.user && body.user.id)
+    token: body.id_token || body.access_token,
+    refreshToken: body.refresh_token,
+    userId: null
   };
 }
 

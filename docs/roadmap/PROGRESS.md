@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 baseline auth via Keycloak OIDC token (2026-12-18)
+
+- **Tests**: k6 baseline auth helper & local crud memakai endpoint token Keycloak + `id_token`; RUNBOOK diperbarui.
+- **Verifikasi**: contract + `node --check`; hijau. Tanpa mutasi cluster.
+
 ## Blackbox Keycloak client env E2E-scoped (2026-12-18)
 
 - **Tests**: helper memakai `E2E_KEYCLOAK_CLIENT_ID` default `admin-cli` dan `scope=openid profile email`; menghindari tabrakan `KEYCLOAK_CLIENT_ID=payu-backend` confidential.

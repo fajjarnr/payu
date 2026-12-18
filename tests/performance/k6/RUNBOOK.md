@@ -254,12 +254,13 @@ k6 run crud-load-test.js --out json=crud-results.json
 
 ### Verified Runtime Assumptions
 
-- CRUD scripts authenticate through the gateway (`/api/v1/auth/login`), not direct password-grant against Keycloak.
+- CRUD scripts authenticate via Keycloak OIDC password grant (`/realms/payu/protocol/openid-connect/token`); `POST /api/v1/auth/login` was removed by LOGIN-003.
 - CRUD scripts onboard dynamic users through `/api/v1/accounts/register` and use `auth/validate` `user_id` as the wallet/card identity.
 - Pocket financial operations always send `Idempotency-Key`.
 - Transfer scenarios are off by default because the current dev-cluster contract does not expose funded sender account IDs and recipient account numbers from standard onboarding alone.
 - When running inside `payu-dev` via an ephemeral pod or Job, set `GATEWAY_URL=http://gateway-service:8080` and label the pod `app.kubernetes.io/part-of=payu` so namespace NetworkPolicy allows access to PayU services.
 - The load and stress scripts warm up wallet readiness before counting CRUD assertions; transient `wallet not ready yet` polling during async provisioning is treated as precondition handling, not as a CRUD failure threshold.
+- Local/Keycloak auth URL can be set via `KEYCLOAK_URL`; `E2E_KEYCLOAK_CLIENT_ID` defaults to `admin-cli` (avoid confidential `KEYCLOAK_CLIENT_ID`).
 
 ### CRUD Metrics
 

@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (k6 baseline auth uses Keycloak OIDC token - 2026-12-18)
+
+- **`tests/performance/k6-baseline/lib/auth-helper.js`, `local-crud-e2e.js`, `tests/performance/k6/RUNBOOK.md`**: login tidak lagi memanggil `/api/v1/auth/login` (removed LOGIN-003); memakai Keycloak `/realms/payu/protocol/openid-connect/token` password grant `E2E_KEYCLOAK_CLIENT_ID` default `admin-cli` + `scope=openid profile email`, prefer `id_token`; RUNBOOK assumptions diperbarui.
+- **Kontrak & verifikasi**: `test_k6_baseline_uses_keycloak_protocol_endpoint` + `node --check` JS; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (Blackbox Keycloak client env scoped to E2E - 2026-12-18)
 
 - **`tests/e2e_blackbox/client.py`**: password grant memakai `E2E_KEYCLOAK_CLIENT_ID` (default `admin-cli`), bukan `KEYCLOAK_CLIENT_ID` global yang di `.env.example`/service adalah `payu-backend` confidential (tanpa secret -> invalid_client); `scope=openid profile email` tetap dikirim agar `id_token` tersedia.

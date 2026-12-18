@@ -495,6 +495,25 @@ class ScriptPathsContractTest(unittest.TestCase):
         for name in ("test_lending_flow.py", "test_partner_flow.py"):
             self.assertIn("api.login_keycloak(", (folder / name).read_text(encoding="utf-8"))
 
+    def test_k6_baseline_uses_keycloak_protocol_endpoint(self):
+        folder = REPO_ROOT / "tests" / "performance" / "k6-baseline"
+        for path in sorted(folder.rglob("*.js")):
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("*"):
+                    continue
+                self.assertNotIn("/api/v1/auth/login", line,
+                                 f"{path.relative_to(REPO_ROOT)}:{number}")
+        helper = (folder / "lib" / "auth-helper.js").read_text(encoding="utf-8")
+        self.assertIn("protocol/openid-connect/token", helper)
+        self.assertIn("id_token", helper)
+        local = (folder / "local-crud-e2e.js").read_text(encoding="utf-8")
+        self.assertIn("protocol/openid-connect/token", local)
+        self.assertIn("id_token", local)
+        runbook = (REPO_ROOT / "tests" / "performance" / "k6" / "RUNBOOK.md").read_text(encoding="utf-8")
+        self.assertNotIn("authenticate through the gateway (`/api/v1/auth/login`)", runbook)
+        self.assertIn("protocol/openid-connect/token", runbook)
+
     def test_active_scripts_do_not_call_removed_auth_login_endpoint(self):
         offenders = []
         for path in sorted((REPO_ROOT / "scripts").rglob("*.sh")):

@@ -6,6 +6,9 @@ import { Trend, Rate } from 'k6/metrics';
 
 // Local config
 const GATEWAY = __ENV.GATEWAY_URL || 'http://gateway-service:8080';
+const KEYCLOAK = __ENV.KEYCLOAK_URL || GATEWAY
+  .replace('gateway-service', 'payu-keycloak-service')
+  .replace('://gateway-', '://sso-');
 const ACCT_ID = __ENV.ACCOUNT_ID || '574e8801-a8da-4272-b6ff-493cd9b71685';
 
 // Local test user (customer1 with ADMIN/USER roles)
@@ -33,19 +36,22 @@ export const options = {
 };
 
 function getToken() {
-  const payload = JSON.stringify({
+  const payload = {
+    grant_type: 'password',
+    client_id: __ENV.E2E_KEYCLOAK_CLIENT_ID || 'admin-cli',
     username: TEST_USER.username,
     password: TEST_USER.password,
+    scope: 'openid profile email',
+  };
+  const resp = http.post(`${KEYCLOAK}/realms/payu/protocol/openid-connect/token`, payload, {
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   });
-  const resp = http.post(`${GATEWAY}/api/v1/auth/login`, payload, {
-    headers: { 'Content-Type': 'application/json' },
-  });
-  
+
   check(resp, { 'login: 200': (r) => r.status === 200 });
-  
+
   try {
     const body = JSON.parse(resp.body);
-    return body.data?.access_token || body.access_token || '';
+    return body.id_token || body.access_token || '';
   } catch { return ''; }
 }
 
