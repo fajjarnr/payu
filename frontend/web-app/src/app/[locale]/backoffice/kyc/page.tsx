@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import type { CSSProperties } from 'react';
+import { useMemo, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, BackofficeKycStatus } from '@/services';
 import type { KycReviewResponse } from '@/services';
@@ -11,6 +11,28 @@ import type { TableColumnsType } from 'antd';
 import PageHeader from '@/components/PageHeader';
 import StatCards from '../_components/StatCards';
 import PanelTitle from '../_components/PanelTitle';
+
+function highlightMatch(text: string, query: string): ReactNode {
+ const term = query.trim();
+ if (!term) return text;
+ const index = text.toLowerCase().indexOf(term.toLowerCase());
+ if (index < 0) return text;
+ return (
+  <>
+   {text.slice(0, index)}
+   <mark
+    style={{
+     background: 'var(--ant-color-primary-bg)',
+     color: 'var(--ant-color-primary-text)',
+     padding: 0,
+    }}
+   >
+    {text.slice(index, index + term.length)}
+   </mark>
+   {text.slice(index + term.length)}
+  </>
+ );
+}
 
 const labelStyle: CSSProperties = {
   fontSize: 12,
@@ -23,12 +45,25 @@ const labelStyle: CSSProperties = {
 export default function KycReviewsPage() {
  const [status, setStatus] = useState<string>('');
  const [page, setPage] = useState(0);
+ const [search, setSearch] = useState('');
 
   const { data: rawReviews, isLoading, isError } = useQuery({
    queryKey: ['kyc-reviews', status, page],
    queryFn: () => BackofficeService.getKycReviews(status || undefined, page),
   });
-  const reviews = Array.isArray(rawReviews) ? rawReviews : [];
+  const reviews = useMemo(
+   () => (Array.isArray(rawReviews) ? rawReviews : []),
+   [rawReviews],
+  );
+  const filteredReviews = useMemo(() => {
+   const term = search.trim().toLowerCase();
+   if (!term) return reviews;
+   return reviews.filter((review) =>
+    [review.fullName, review.userId, review.documentType, review.documentNumber, review.status].some(
+     (value) => (value ?? '').toLowerCase().includes(term),
+    ),
+   );
+  }, [reviews, search]);
   const pendingCount = reviews.filter((r) => r.status === BackofficeKycStatus.PENDING).length;
   const approvedCount = reviews.filter((r) => r.status === BackofficeKycStatus.APPROVED).length;
   const needsDocsCount = reviews.filter((r) => r.status === BackofficeKycStatus.REQUIRES_ADDITIONAL_INFO).length;
@@ -42,8 +77,8 @@ export default function KycReviewsPage() {
             {review.fullName.slice(0, 2).toUpperCase()}
           </Avatar>
           <Space orientation="vertical" size={0}>
-            <Typography.Text strong style={{ fontSize: 14 }}>{review.fullName}</Typography.Text>
-            <Typography.Text type="secondary" strong style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{review.userId}</Typography.Text>
+            <Typography.Text strong style={{ fontSize: 14 }}>{highlightMatch(review.fullName, search)}</Typography.Text>
+            <Typography.Text type="secondary" strong style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{highlightMatch(review.userId, search)}</Typography.Text>
           </Space>
         </Flex>
       ),
@@ -53,8 +88,8 @@ export default function KycReviewsPage() {
       title: 'Dokumen',
       render: (_, review) => (
         <Space orientation="vertical" size={0}>
-          <Typography.Text strong style={{ fontSize: 14 }}>{review.documentType}</Typography.Text>
-          <Typography.Text type="secondary" strong style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{review.documentNumber}</Typography.Text>
+          <Typography.Text strong style={{ fontSize: 14 }}>{highlightMatch(review.documentType, search)}</Typography.Text>
+          <Typography.Text type="secondary" strong style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{highlightMatch(review.documentNumber, search)}</Typography.Text>
         </Space>
       ),
     },
@@ -110,6 +145,9 @@ export default function KycReviewsPage() {
         <Input
           aria-label="Cari nasabah atau nomor dokumen"
           placeholder="Cari nasabah atau nomor dokumen..."
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          allowClear
           prefix={<Search style={{ fontSize: 16, color: 'var(--ant-color-text-secondary)' }} />}
           style={{ flex: 1, minWidth: 200 }}
         />
@@ -131,7 +169,7 @@ export default function KycReviewsPage() {
       <Table<KycReviewResponse>
         scroll={{ x: "max-content" }}
         columns={columns}
-        dataSource={reviews}
+        dataSource={filteredReviews}
         rowKey="id"
         pagination={false}
         loading={isLoading}
@@ -146,7 +184,9 @@ export default function KycReviewsPage() {
         >
           Sebelumnya
         </Button>
-        <Typography.Text type="secondary" strong style={labelStyle}>Halaman {page + 1}</Typography.Text>
+        <Typography.Text aria-live="polite" type="secondary" strong style={labelStyle}>
+          {search.trim() ? `${filteredReviews.length} dari ${reviews.length} review` : `Halaman ${page + 1}`}
+        </Typography.Text>
         <Button
           onClick={() => setPage(p => p + 1)}
           disabled={reviews.length < 20}
