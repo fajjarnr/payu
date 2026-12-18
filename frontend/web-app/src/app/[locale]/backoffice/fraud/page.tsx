@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { createLocaleHref } from '@/lib/navigation';
 import { withViewTransition } from '@/lib/motion';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, FraudCaseStatus, FraudRiskLevel } from '@/services';
@@ -106,7 +107,7 @@ function highlightMatch(text: string, query: string): ReactNode {
       title: 'Aksi',
       align: 'right',
       render: (_, c) => (
-        <Button href={`/backoffice/fraud/${c.id}`} type="text" size="small" icon={<Eye style={{ fontSize: 16 }} />} aria-label={`Detail kasus ${c.id}`}>
+        <Button href={createLocaleHref(`/backoffice/fraud/${c.id}`)} type="text" size="small" icon={<Eye style={{ fontSize: 16 }} />} aria-label={`Detail kasus ${c.id}`}>
           Detail
         </Button>
       ),

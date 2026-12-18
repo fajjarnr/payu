@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { createLocaleHref } from '@/lib/navigation';
 import { FileText, Lock } from '@/components/icons';
 import { Button, Card, Col, Empty, Flex, Row, Table, Tag, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
@@ -73,7 +74,7 @@ export default function BackofficeLegalPage() {
         title={t('legal.title')}
         subtitle={t('legal.subtitle')}
         actions={
-          <Button href="/legal/terms" size="small" type="link" icon={<FileText style={{ fontSize: 16 }} />}>
+          <Button href={createLocaleHref("/legal/terms")} size="small" type="link" icon={<FileText style={{ fontSize: 16 }} />}>
             {t('legal.publicTerms')}
           </Button>
         }
@@ -118,7 +119,7 @@ export default function BackofficeLegalPage() {
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 {t('legal.documentsNoneShown')}
               </Typography.Text>
-              <Button href="/backoffice/legal/privacy" type="link" size="small" icon={<Lock style={{ fontSize: 16 }} />}>
+              <Button href={createLocaleHref("/backoffice/legal/privacy")} type="link" size="small" icon={<Lock style={{ fontSize: 16 }} />}>
                 {t('legal.privacyPolicy')}
               </Button>
             </Flex>

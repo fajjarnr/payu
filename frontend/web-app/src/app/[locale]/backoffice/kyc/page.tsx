@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { createLocaleHref } from '@/lib/navigation';
 import { withViewTransition } from '@/lib/motion';
 import type { CSSProperties, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -120,7 +121,7 @@ export default function KycReviewsPage() {
       title: 'Aksi',
       align: 'right',
       render: (_, review) => (
-        <Button href={`/backoffice/kyc/${review.id}`} type="text" size="small" icon={<ChevronRight style={{ fontSize: 16 }} />} aria-label={`Review ${review.fullName}`}>
+        <Button href={createLocaleHref(`/backoffice/kyc/${review.id}`)} type="text" size="small" icon={<ChevronRight style={{ fontSize: 16 }} />} aria-label={`Review ${review.fullName}`}>
           Review
         </Button>
       ),

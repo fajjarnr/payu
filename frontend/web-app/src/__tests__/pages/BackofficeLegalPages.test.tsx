@@ -28,7 +28,7 @@ describe("backoffice legal screens", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /kebijakan privasi/i }).getAttribute("href"),
-    ).toBe("/backoffice/legal/privacy");
+    ).toBe("/id/backoffice/legal/privacy");
   });
 
   it("renders the privacy composition with honest empty sections", () => {

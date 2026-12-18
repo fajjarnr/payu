@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import { createLocaleHref } from '@/lib/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BackofficeService, CustomerCaseStatus } from '@/services';
 import { useParams } from 'next/navigation';
@@ -59,7 +60,9 @@ export default function CustomerCaseDetailPage() {
   return (
     <Space orientation="vertical" size={16}>
       <Typography.Text data-testid="not-found">Kasus tidak ditemukan</Typography.Text>
-      <Button href="/backoffice/customers">Kembali ke daftar</Button>
+      <Button href={createLocaleHref("/backoffice/customers")}>
+        Kembali ke daftar
+      </Button>
     </Space>
   );
  }

@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { createLocaleHref } from '@/lib/navigation';
 import { withViewTransition } from '@/lib/motion';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, CustomerCaseStatus, CustomerCasePriority } from '@/services';
@@ -101,7 +102,7 @@ export default function CustomerCasesPage() {
       title: 'Aksi',
       align: 'right',
       render: (_, c) => (
-        <Button href={`/backoffice/customers/${c.id}`} type="text" size="small" icon={<MessageSquare style={{ fontSize: 16 }} />} aria-label={`Buka tiket ${c.caseNumber}`}>
+        <Button href={createLocaleHref(`/backoffice/customers/${c.id}`)} type="text" size="small" icon={<MessageSquare style={{ fontSize: 16 }} />} aria-label={`Buka tiket ${c.caseNumber}`}>
           Buka
         </Button>
       ),

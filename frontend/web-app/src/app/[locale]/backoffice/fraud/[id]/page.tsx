@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BackofficeService, FraudCaseStatus } from '@/services';
 import { useParams } from 'next/navigation';
-import { useRouter } from '@/lib/navigation';
+import { useRouter, createLocaleHref } from '@/lib/navigation';
 import { Button, Card, Descriptions, Flex, Input, Space, Typography } from 'antd';
 import { CheckCircle2 } from '@/components/icons';
 import { LoadingState } from '@/components/LoadingState';
@@ -58,7 +58,9 @@ export default function FraudCaseDetailPage() {
   return (
     <Space orientation="vertical" size={16}>
       <Typography.Text data-testid="not-found">Kasus tidak ditemukan</Typography.Text>
-      <Button href="/backoffice/fraud">Kembali ke daftar</Button>
+      <Button href={createLocaleHref("/backoffice/fraud")}>
+        Kembali ke daftar
+      </Button>
     </Space>
   );
  }

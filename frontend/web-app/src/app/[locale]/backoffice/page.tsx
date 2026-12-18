@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 
-import { Link } from '@/lib/navigation';
+import { Link, createLocaleHref } from '@/lib/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Users, AlertTriangle, Headphones, FileText, ClipboardCheck, ArrowUpRight, Gift, Store, TrendingUp, RefreshCw, Loader2 } from '@/components/icons';
 import { BackofficeService, BackofficeKycStatus, FraudCaseStatus, CustomerCaseStatus } from '@/services';
@@ -84,7 +84,7 @@ export default function BackofficeDashboard() {
             >
               Refresh
             </Button>
-            <Button href="/backoffice/kyc" size="small" type="primary" icon={<Users style={{ fontSize: 16 }} />}>
+            <Button href={createLocaleHref("/backoffice/kyc")} size="small" type="primary" icon={<Users style={{ fontSize: 16 }} />}>
               Review KYC
             </Button>
           </Space>
@@ -187,7 +187,7 @@ export default function BackofficeDashboard() {
       <Card
         title={<PanelTitle title={t('dashboard.todayActivityTitle')} subtitle={t('dashboard.todayActivitySub')} />}
         extra={
-          <Button href="/backoffice/compliance" type="link" size="small">{t('dashboard.auditLogTitle')}</Button>
+          <Button href={createLocaleHref("/backoffice/compliance")} type="link" size="small">{t('dashboard.auditLogTitle')}</Button>
         }
         style={{ borderRadius: 24 }}
       >

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "@/lib/navigation";
+import { Link, createLocaleHref } from "@/lib/navigation";
 import { usePathname } from "@/lib/navigation";
 import {
   Users,
@@ -490,7 +490,7 @@ export default function BackofficeLayout({
               <ThemeToggle />
               <Button
                 type="text"
-                href="/notifications"
+                href={createLocaleHref("/notifications")}
                 icon={
                   <Bell
                     style={{
