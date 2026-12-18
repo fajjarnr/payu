@@ -31,6 +31,7 @@ import type { ScheduledTransfer } from '@/services/TransactionService';
 import { addCurrency, asMoney, formatCurrency, parseCurrencyExact } from '@/lib/currency';
 import { ON_BRAND, ON_LIME } from '@/theme/tokens';
 import { useAnimatedMoney, withViewTransition } from '@/lib/motion';
+import { notify as toast } from '@/lib/notify';
 
 const { Title, Text } = Typography;
 
@@ -194,11 +195,19 @@ export default function ScheduledTransfersPage() {
   };
 
   const handlePause = async (transfer: ScheduledTransfer) => {
-    await pauseTransfer.mutateAsync(transfer.id);
+    try {
+      await pauseTransfer.mutateAsync(transfer.id);
+    } catch {
+      toast.error(t('pauseError'));
+    }
   };
 
   const handleResume = async (transfer: ScheduledTransfer) => {
-    await resumeTransfer.mutateAsync(transfer.id);
+    try {
+      await resumeTransfer.mutateAsync(transfer.id);
+    } catch {
+      toast.error(t('resumeError'));
+    }
   };
 
   const STATUS_TAG: Record<string, { color: 'green' | 'orange' | 'red' | 'default' }> = {
