@@ -2207,6 +2207,57 @@ class ServicesDocContractTest(unittest.TestCase):
                     )
 
 
+
+    def test_security_policy_live_errata_matches_repo(self):
+        # SECURITY.md top table presented Feb-2026 audit scores/statuses as
+        # live compliance; scope them as historical audit snapshot and record
+        # live sandbox147 gaps (Vault/VSO, logging/Loki, 3scale APIManager,
+        # PayU mesh sidecars, chaos) plus prod gate DEPLOY-ENV-001.
+        path = REPO_ROOT / "docs" / "security" / "SECURITY.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# PayU Digital Banking Platform - Security Policy"))
+        top = text[:text.index("## Security Compliance Status")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33", top)
+        self.assertIn("`payu` (prod) 0/0", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("snapshot audit historis", top)
+        self.assertIn("bukan sertifikasi produksi live", top)
+        self.assertIn("Vault/VSO", top)
+        self.assertIn("ESO di `external-secrets`", top)
+        self.assertIn("logging/Loki", top)
+        self.assertIn("APIManager", top)
+        self.assertIn("DEPLOY-010", top)
+        self.assertIn("0 sidecar PayU", top)
+        self.assertIn("chaos", top)
+        # Body preserved: compliance score table and report references stay.
+        for token in (
+            "| **PCI-DSS v4.0** | 94/100 | Compliant |",
+            "| **UU PDP No. 27/2022** | 96/100 | Compliant |",
+            "| **OJK Regulations** | 95/100 | Compliant |",
+            "| **Overall** | **95/100** | **Compliant** |",
+            "## Compliance Reports",
+            "| Penetration Testing | Jan 2025 | Passed |",
+            "## Security Best Practices",
+            "**Document Owner**: Chief Information Security Officer",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: referenced audit report files exist and gates are real.
+        for rel in (
+            "docs/security/PCI-DSS-UU-PDP-AUDIT-REPORT.md",
+            "docs/security/PENTEST_REPORT.md",
+            "docs/security/audits/DATA_PROTECTION_AUDIT_2025-01-30.md",
+            "docs/compliance/OJK_BI_REGULATORY_AUDIT.md",
+        ):
+            self.assertTrue((REPO_ROOT / rel).is_file(), f"audit report missing: {rel}")
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
+        self.assertIn("DEPLOY-ENV-001", todos)
+        self.assertIn("DEPLOY-010", todos)
+        self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "mesh").is_dir())
+
+
     def test_pentest_schedule_live_errata_matches_repo(self):
         # PENTEST_SCHEDULE.md carried "Depends on OpenShift cluster restoration"
         # though live sandbox147 is OCP 4.22.25 with payu-preprod live; scope

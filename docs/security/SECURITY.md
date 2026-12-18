@@ -4,6 +4,8 @@
 > **Last Updated**: February 20, 2026
 > **Version**: 2.0
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** skor dan status kepatuhan di bawah (`PCI-DSS 94/100`, `UU PDP 96/100`, `OJK 95/100`, `Overall 95/100` — `Compliant`) serta status laporan (`Compliant`/`Passed`) adalah snapshot audit historis (laporan Feb 2026 / Jan 2025), bukan sertifikasi produksi live. Live OpenShift sandbox147 (OCP 4.22.25): `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`; Vault/VSO absen (secret live lewat ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU), dan tidak ada chaos. Sertifikasi prod masih menunggu gate; laporan dan tabel dipertahankan sebagai snapshot audit.
+
 ---
 
 ## Security Compliance Status

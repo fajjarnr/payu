@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift security policy ke live sandbox147 (2026-12-18)
+
+- **`docs/security/SECURITY.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope skor dan status kepatuhan (`PCI-DSS 94/100`, `UU PDP 96/100`, `OJK 95/100`, `Overall 95/100` — `Compliant`) serta status laporan (`Compliant`/`Passed`) sebagai snapshot audit historis, bukan sertifikasi produksi live. Verified live sandbox147 (OCP 4.22.25): `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`; Vault/VSO absen (`oc get ns vault` → NotFound; ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU; hanya `istio-system`/Authorino), dan tidak ada chaos. Tabel skor dan body laporan dipertahankan.
+- **Kontrak & verifikasi**: `test_security_policy_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, kelestarian body, keberadaan keempat file laporan audit, dan premise gate `DEPLOY-ENV-001`/`DEPLOY-010` di roadmap. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 110 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift security pentest scope docs absent (2026-12-18)
 
 - **`docs/security/PENTEST_SCHEDULE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` diperluas mencatat `docs/security/PENTEST_SCOPE_PREPROD.md` dan `docs/security/PENTEST_SCOPE_PROD.md` tidak ada di repo (target-only); kedua bullet `Scope document` ditandai `[target; belum ada di repo]`. Body jadwal, scope, CAB workflow, SLA, dan checklist dipertahankan.
