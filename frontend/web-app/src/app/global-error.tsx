@@ -23,8 +23,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
         style={{ backgroundColor: CANVAS_SOFT, color: INK }}
       >
         <div
-          className="max-w-md w-full rounded-2xl p-5 sm:p-6 lg:p-8 border shadow-2xl text-center relative overflow-hidden"
-          style={{ backgroundColor: lightTokens.colorBgContainer, borderColor: CANVAS_SOFT }}
+          className="animate-amount-settle max-w-md w-full rounded-2xl p-5 sm:p-6 lg:p-8 border shadow-2xl text-center relative overflow-hidden"
+          style={{ backgroundColor: lightTokens.colorBgContainer, borderColor: CANVAS_SOFT, viewTransitionName: "global-error-card" }}
         >
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-destructive/10 rounded-full blur-3xl" />
           <div
