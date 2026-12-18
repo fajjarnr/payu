@@ -27,7 +27,6 @@ import {
   Button,
   Card,
   Col,
-  List,
   Row,
   Space,
   Tabs,
@@ -535,10 +534,16 @@ export default function RewardsPage() {
                       {t("history")}
                     </Typography.Title>
                     <Card styles={{ body: { padding: 0 } }}>
-                      <List
-                        dataSource={recentPoints}
-                        renderItem={(point) => (
-                          <List.Item style={{ padding: 24 }}>
+                      <div>
+                        {recentPoints.map((point, index) => (
+                          <div
+                            key={`${point.date}-${index}`}
+                            className="payu-participant-row"
+                            style={{
+                              padding: 24,
+                              borderBottom: "1px solid var(--ant-color-border-secondary)",
+                            }}
+                          >
                             <Row
                               justify="space-between"
                               align="middle"
@@ -596,9 +601,9 @@ export default function RewardsPage() {
                                 {point.points}
                               </Typography.Text>
                             </Row>
-                          </List.Item>
-                        )}
-                      />
+                          </div>
+                        ))}
+                      </div>
                     </Card>
                   </Space>
                 </Space>
@@ -848,10 +853,16 @@ export default function RewardsPage() {
                       {t("cashbackHistory")}
                     </Typography.Title>
                     <Card styles={{ body: { padding: 0 } }}>
-                      <List
-                        dataSource={cashbackHistory}
-                        renderItem={(cb) => (
-                          <List.Item style={{ padding: 24 }}>
+                      <div>
+                        {cashbackHistory.map((cb, index) => (
+                          <div
+                            key={`${cb.merchant}-${cb.date}-${index}`}
+                            className="payu-participant-row"
+                            style={{
+                              padding: 24,
+                              borderBottom: "1px solid var(--ant-color-border-secondary)",
+                            }}
+                          >
                             <Row
                               justify="space-between"
                               align="middle"
@@ -921,9 +932,9 @@ export default function RewardsPage() {
                                 {formatCurrency(cb.amount)}
                               </Typography.Text>
                             </Row>
-                          </List.Item>
-                        )}
-                      />
+                          </div>
+                        ))}
+                      </div>
                     </Card>
                   </Space>
                 </Space>
