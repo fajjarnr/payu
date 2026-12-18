@@ -23,10 +23,10 @@ Config files:
 ### 3. Maven Execution
 ```bash
 # Service tests (local PostgreSQL)
-./mvnw test
+mvn test
 
 # Integration + resource tests (Docker)
-./mvnw test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest
+mvn test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest
 ```
 
 ## Test Categories

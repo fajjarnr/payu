@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Backoffice testing docs memakai mvn (2026-12-18)
+
+- **Docs**: 4 dokumen testing backoffice mengganti `./mvnw` dengan `mvn`; tidak ada wrapper Maven di repo.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Active guides dan PRD diselaraskan ke Java 25/Boot 4.1/Tekton (2026-12-18)
 
 - **Docs**: TDD reference, DR runbook, PRD stack rows, Java container strategy memakai Java 25/Boot 4.1/Quarkus 3.33 dan Tekton v1; referensi `./mvnw`/GitHub/GitLab snippet dihapus.

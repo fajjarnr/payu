@@ -27,21 +27,21 @@ src/test/java/id/payu/backoffice/
 Tests in `service/` packages are Spring Boot tests that require a PostgreSQL test database.
 - Use `@SpringBootTest` and `@ActiveProfiles("test")`
 - Configured by `src/test/resources/application-test.properties`
-- Run with: `./mvnw test`
+- Run with: `mvn test`
 
 ### 2. Integration Tests (Require Docker)
 Tests in `integration/` package validate end-to-end service logic.
 - Use `@IntegrationTest` + `@SpringBootTest`
 - Profile: `integrationtest`
 - Require Docker + PostgreSQL available
-- Run with: `./mvnw test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest`
+- Run with: `mvn test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest`
 
 ### 3. REST API Tests (Require Docker)
 Tests in `resource/` package validate REST endpoints with RestAssured.
 - Use `@IntegrationTest` + `@SpringBootTest(webEnvironment = RANDOM_PORT)`
 - Profile: `integrationtest`
 - Require Docker + PostgreSQL available
-- Run with: `./mvnw test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest`
+- Run with: `mvn test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest`
 
 ### 4. Architecture Tests
 The `ArchitectureTest` class uses ArchUnit and does not require a database.
@@ -62,19 +62,19 @@ The `ArchitectureTest` class uses ArchUnit and does not require a database.
 
 ```bash
 # Run service + architecture tests (requires local PostgreSQL)
-./mvnw test
+mvn test
 
 # Run integration + resource tests (requires Docker)
-./mvnw test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest
+mvn test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest
 
 # Run a specific test class
-./mvnw test -Dtest=CustomerCaseServiceTest
+mvn test -Dtest=CustomerCaseServiceTest
 
 # Run a specific test method
-./mvnw test -Dtest=CustomerCaseServiceTest#testCreateCustomerCase_Success
+mvn test -Dtest=CustomerCaseServiceTest#testCreateCustomerCase_Success
 
 # Run architecture tests only
-./mvnw test -Dtest=ArchitectureTest
+mvn test -Dtest=ArchitectureTest
 ```
 
 ## Prerequisites

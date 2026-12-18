@@ -59,6 +59,14 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertNotIn('"$PROJECT_ROOT/infrastructure/quadlet"', build_service)
         self.assertTrue((REPO_ROOT / "infrastructure/local/quadlet").is_dir())
 
+    def test_backend_markdown_docs_do_not_reference_missing_mvnw(self):
+        self.assertFalse(list((REPO_ROOT / "backend").rglob("mvnw")))
+        markdowns = [p for p in (REPO_ROOT / "backend").rglob("*.md") if "target" not in p.parts]
+        self.assertGreaterEqual(len(markdowns), 20)
+        for path in markdowns:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("./mvnw", text, str(path.relative_to(REPO_ROOT)))
+
     def test_active_guides_and_prd_match_java25_boot4_and_mvn(self):
         self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
         self.assertIn("<version>4.1.0</version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))

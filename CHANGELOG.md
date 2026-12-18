@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (backoffice testing docs use mvn instead of nonexistent mvnw - 2026-12-18)
+
+- **`backend/backoffice-service/{TESTING,INTEGRATION_TESTS,DOCKER_FIX_SUMMARY}.md` + `src/test/java/README_TESTS.md`**: ganti semua `./mvnw` dengan `mvn` sesuai repo tanpa Maven wrapper.
+- **Kontrak & verifikasi**: `test_backend_markdown_docs_do_not_reference_missing_mvnw` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (active guides and PRD aligned with Java 25 / Boot 4.1 / Tekton - 2026-12-18)
 
 - **`docs/guides/TDD_QUICK_REFERENCE.md`**: `./mvnw` → `mvn`, Quarkus dev `mvn quarkus:dev`; **`docs/operations/DISASTER_RECOVERY.md`**: Spring Boot 4.1 / Quarkus 3.33; **`docs/product/PRD.md`**: stack rows Java Spring Boot 4.1 (billing Spring Boot bukan Quarkus) dan Quarkus 3.33.

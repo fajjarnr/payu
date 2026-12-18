@@ -34,19 +34,19 @@ Architecture tests enforce layering rules.
 
 ```bash
 # Service + architecture tests (requires local PostgreSQL)
-./mvnw test
+mvn test
 
 # Integration + resource tests (requires Docker)
-./mvnw test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest
+mvn test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest
 
 # Run a specific class
-./mvnw test -Dtest=CustomerCaseServiceTest
+mvn test -Dtest=CustomerCaseServiceTest
 
 # Run a specific method
-./mvnw test -Dtest=CustomerCaseServiceTest#testCreateCustomerCase_Success
+mvn test -Dtest=CustomerCaseServiceTest#testCreateCustomerCase_Success
 
 # Architecture tests only
-./mvnw test -Dtest=ArchitectureTest
+mvn test -Dtest=ArchitectureTest
 ```
 
 ## Test Configuration

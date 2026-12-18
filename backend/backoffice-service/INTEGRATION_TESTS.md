@@ -24,10 +24,10 @@ The integration suite covers:
 cd backend/backoffice-service
 
 # Run integration tests (Docker-gated)
-./mvnw test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest
+mvn test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest
 
 # Run only the integration class
-./mvnw test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest -Dtest=BackofficeIntegrationTest
+mvn test -Ddocker.enabled=true -Dspring.profiles.active=integrationtest -Dtest=BackofficeIntegrationTest
 ```
 
 ## Requirements
