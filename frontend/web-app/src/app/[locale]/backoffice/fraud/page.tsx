@@ -2,6 +2,8 @@
 import { useTranslations } from 'next-intl';
 
 import { useMemo, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, FraudCaseStatus, FraudRiskLevel } from '@/services';
 import type { FraudCaseResponse } from '@/services';
@@ -50,6 +52,8 @@ function highlightMatch(text: string, query: string): ReactNode {
    () => (Array.isArray(rawCases) ? rawCases : []),
    [rawCases],
   );
+  const changePage = (next: number) =>
+    withViewTransition(() => flushSync(() => setPage(next)));
   const filteredCases = useMemo(() => {
    const term = search.trim().toLowerCase();
    if (!term) return cases;
@@ -128,6 +132,7 @@ function highlightMatch(text: string, query: string): ReactNode {
 
     {criticalCount > 0 ? (
       <Alert
+        className="animate-receipt-unfold"
         type="error"
         showIcon
         title={`${criticalCount} alert kritis`}
@@ -150,7 +155,9 @@ function highlightMatch(text: string, query: string): ReactNode {
           aria-label="Filter tingkat risiko"
           value={riskLevel || undefined}
           placeholder="Semua Risiko"
-          onChange={(value: string) => setRiskLevel(value ?? '')}
+          onChange={(value: string) =>
+            withViewTransition(() => flushSync(() => setRiskLevel(value ?? '')))
+          }
           style={{ minWidth: 176 }}
           options={[{ value: '', label: 'Semua Risiko' }, ...Object.values(FraudRiskLevel).map((s) => ({ value: s, label: s }))]}
         />
@@ -158,7 +165,9 @@ function highlightMatch(text: string, query: string): ReactNode {
           aria-label="Filter status"
           value={status || undefined}
           placeholder="Semua Status"
-          onChange={(value: string) => setStatus(value ?? '')}
+          onChange={(value: string) =>
+            withViewTransition(() => flushSync(() => setStatus(value ?? '')))
+          }
           style={{ minWidth: 176 }}
           options={[{ value: '', label: 'Semua Status' }, ...Object.values(FraudCaseStatus).map((s) => ({ value: s, label: s }))]}
         />
@@ -172,19 +181,22 @@ function highlightMatch(text: string, query: string): ReactNode {
       style={{ borderRadius: 24, height: '100%' }}
       styles={{ body: { padding: 0, overflow: 'hidden' } }}
     >
+      <div style={{ viewTransitionName: 'fraud-cases-list' }}>
       <Table<FraudCaseResponse>
         scroll={{ x: "max-content" }}
         columns={columns}
         dataSource={filteredCases}
         rowKey="id"
+        rowClassName={() => 'payu-participant-row'}
         pagination={false}
         loading={isLoading}
         locale={{ emptyText: isError ? 'Akses ditolak, hubungi administrator' : 'Tidak ada kasus ditemukan' }}
       />
+      </div>
       <Divider style={{ margin: 0 }} />
       <Flex align="center" justify="space-between" style={{ padding: '24px 32px' }}>
         <Button
-          onClick={() => setPage(p => Math.max(0, p - 1))}
+          onClick={() => changePage(Math.max(0, page - 1))}
           disabled={page === 0}
           icon={<ChevronLeft style={{ fontSize: 16 }} />}
         >
@@ -194,7 +206,7 @@ function highlightMatch(text: string, query: string): ReactNode {
           {search.trim() ? `${filteredCases.length} dari ${cases.length} kasus` : `Halaman ${page + 1}`}
         </Typography.Text>
         <Button
-          onClick={() => setPage(p => p + 1)}
+          onClick={() => changePage(page + 1)}
           disabled={cases.length < 20}
         >
           Selanjutnya <ChevronRight style={{ fontSize: 16 }} />
