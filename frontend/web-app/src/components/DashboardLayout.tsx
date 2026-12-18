@@ -31,6 +31,7 @@ import {
 } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import { useUIStore, useNotificationStore, useAuthStore } from "@/stores";
+import { useNotifications } from "@/hooks";
 import {
   Layout,
   Menu,
@@ -76,6 +77,7 @@ export default function DashboardLayout({
   const logoutMutation = useLogout();
   const mode = useUIStore((s) => s.theme);
   const unreadCount = useNotificationStore((s) => s.unreadCount);
+  const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const { token } = theme.useToken();
   const mounted = useSyncExternalStore(
     emptySubscribe,
@@ -118,6 +120,15 @@ export default function DashboardLayout({
   }, []);
 
   const user = useAuthStore((state) => state.user);
+  const { data: notificationsData } = useNotifications(user?.id ?? "");
+  useEffect(() => {
+    if (!user?.id) {
+      setUnreadCount(0);
+      return;
+    }
+    if (!Array.isArray(notificationsData)) return;
+    setUnreadCount(notificationsData.filter((notification) => !notification.readAt).length);
+  }, [notificationsData, setUnreadCount, user?.id]);
   const displayName = user?.fullName?.trim() || username;
   const initials =
     displayName
