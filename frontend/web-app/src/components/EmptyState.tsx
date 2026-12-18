@@ -22,6 +22,7 @@ export default function EmptyState({
   const { token } = theme.useToken();
   return (
     <div
+      className="animate-amount-settle"
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -36,7 +37,7 @@ export default function EmptyState({
         width: '100%',
       }}
     >
-      <div style={{ fontSize: 64, lineHeight: 1, color: token.colorTextSecondary }} aria-hidden="true">
+      <div className="animate-seal-lock" style={{ fontSize: 64, lineHeight: 1, color: token.colorTextSecondary }} aria-hidden="true">
         {icon ?? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={false} />}
       </div>
       <Typography.Title level={2} style={{ margin: 0 }}>

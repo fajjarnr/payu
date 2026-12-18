@@ -17,6 +17,7 @@ export function LoadingState({ variant = 'skeleton' }: LoadingStateProps) {
       <div
         role="status"
         aria-live="polite"
+        className="animate-fade-in"
         style={{
           display: 'flex',
           minHeight: '60vh',
@@ -37,6 +38,7 @@ export function LoadingState({ variant = 'skeleton' }: LoadingStateProps) {
     <div
       aria-busy="true"
       aria-live="polite"
+      className="animate-fade-in"
       style={{
         display: 'flex',
         flexDirection: 'column',
