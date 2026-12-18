@@ -5,9 +5,9 @@ PayU OpenAPI Contract Validation Script
 Compares implemented endpoints against OpenAPI documentation.
 
 Usage:
-    ./scripts/validate-openapi.py              # Full validation
-    ./scripts/validate-openapi.py --service account-service  # Single service
-    ./scripts/validate-openapi.py --summary    # Summary only
+    ./scripts/validation/validate-openapi.py              # Full validation
+    ./scripts/validation/validate-openapi.py --service account-service  # Single service
+    ./scripts/validation/validate-openapi.py --summary    # Summary only
 """
 
 import os

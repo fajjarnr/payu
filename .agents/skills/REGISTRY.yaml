@@ -83,3 +83,147 @@ skills:
     version: 2.0.0
     maturity: stable
     tags: [tools, bundling, scaffolding, vite]
+  - name: agent-owasp-compliance
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: antislop
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: antislop-code
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: antislop-copywriting
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: antislop-human
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: antislop-layoutmobile
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: antislop-pixel
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: antislop-ui
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: argocd-gitops
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: chaos-engineer
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: expo-dev-client
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: java-quarkus-development
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: java-springboot
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: java-testcontainers
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: kafka-configuration
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: kafka-development
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: kubernetes-specialist
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: migrate-spring-to-quarkus
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: nextjs-app-router-patterns
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: observability-and-instrumentation
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: owasp-top-10-testing
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: playwright-skill
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: postgresql-code-review
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: postgresql-optimization
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: postgresql-table-design
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: quarkus-native-and-container
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: quarkus-patterns
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: quarkus-security
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: quarkus-tdd
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: quarkus-update
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: quarkus-verification
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: redis-core
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: scaffold-quarkus-mcp-server
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: security-audit
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: security-review
+    version: 1.0.0
+    maturity: stable
+    tags: []
+  - name: stride-threat-modeling
+    version: 1.0.0
+    maturity: stable
+    tags: []

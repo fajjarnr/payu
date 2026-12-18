@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Fix root path scripts pasca refactor subdirektori + registry skills (2026-12-18)
+
+- **Scripts**: 8 script di `scripts/setup|validation|podman|testing` memakai `PROJECT_ROOT`/`ROOT_DIR` `../..` yang benar; validator `scripts/validation/validate-skills.sh` dipanggil hook pre-commit; path quadlet podman ke `infrastructure/local/quadlet`; usage/help path diperbarui.
+- **Registry**: `.agents/skills/REGISTRY.yaml` ditambah 36 entry (53 total) agar `validate-skills.sh` OK.
+- **Verifikasi**: `test_scripts_paths_contract.py` + 123 tests kontrak OK, `bash -n` semua script OK. Tanpa mutasi cluster.
+
 ## Path overlay chaos kanonik di preprod runbook (2026-12-18)
 
 - **`docs/operations/INFRASTRUCTURE_DEPLOYMENT_PREPROD.md`**: preflight kustomize legacy `platform/security/chaos/kraken` diganti `infrastructure/platform/chaos/overlays/payu-preprod`; catatan live ArgoCD Applications kosong ditambahkan tanpa menurunkan gate target.

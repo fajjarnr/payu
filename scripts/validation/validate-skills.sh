@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 REGISTRY_FILE="$ROOT_DIR/.agents/skills/REGISTRY.yaml"
 
 if [[ ! -f "$REGISTRY_FILE" ]]; then

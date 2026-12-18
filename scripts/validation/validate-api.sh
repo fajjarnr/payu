@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Validates OpenAPI specifications using Spectral.
-# Usage: ./scripts/validate-api.sh [options] [files...]
+# Usage: ./scripts/validation/validate-api.sh [options] [files...]
 
 set -e
 
@@ -51,22 +51,22 @@ FILES:
 
 EXAMPLES:
     # Validate all OpenAPI files in the project
-    ./scripts/validate-api.sh
+    ./scripts/validation/validate-api.sh
 
     # Validate specific files
-    ./scripts/validate-api.sh docs/openapi/account-api.yaml
+    ./scripts/validation/validate-api.sh docs/openapi/account-api.yaml
 
     # Validate with custom ruleset and JSON output
-    ./scripts/validate-api.sh -r custom-rules.yaml -f json docs/openapi/*.yaml
+    ./scripts/validation/validate-api.sh -r custom-rules.yaml -f json docs/openapi/*.yaml
 
     # Validate and save reports
-    ./scripts/validate-api.sh -o reports/ docs/openapi/*.yaml
+    ./scripts/validation/validate-api.sh -o reports/ docs/openapi/*.yaml
 
     # Watch mode for development
-    ./scripts/validate-api.sh -w docs/openapi/account-api.yaml
+    ./scripts/validation/validate-api.sh -w docs/openapi/account-api.yaml
 
     # Parallel validation with verbose output
-    ./scripts/validate-api.sh -p -v -j 8 docs/openapi/*.yaml
+    ./scripts/validation/validate-api.sh -p -v -j 8 docs/openapi/*.yaml
 
 EOF
 }
@@ -102,7 +102,7 @@ check_spectral() {
         echo "  yarn global add @stoplight/spectral-cli"
         echo ""
         echo "Or run this script with --install flag:"
-        echo "  ./scripts/validate-api.sh --install"
+        echo "  ./scripts/validation/validate-api.sh --install"
         exit 1
     fi
 

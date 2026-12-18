@@ -3,7 +3,7 @@
 # Purpose: Catch errors before they reach the repository
 #
 # Usage:
-#   1. Install: cp scripts/pre-commit-check.sh .git/hooks/pre-commit
+#   1. Install: cp scripts/validation/pre-commit-check.sh .git/hooks/pre-commit
 #   2. chmod +x .git/hooks/pre-commit
 #   3. Git will automatically run this before each commit
 
@@ -31,7 +31,7 @@ print_warning() {
     echo -e "${YELLOW}⚠ $1${NC}"
 }
 
-PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$PROJECT_ROOT"
 
 echo -e "${BLUE}"
@@ -62,11 +62,11 @@ print_success "POM files validated"
 
 print_header "Validating AI skills registry..."
 
-if [ -f "$PROJECT_ROOT/scripts/validate-skills.sh" ]; then
-    bash "$PROJECT_ROOT/scripts/validate-skills.sh"
+if [ -f "$PROJECT_ROOT/scripts/validation/validate-skills.sh" ]; then
+    bash "$PROJECT_ROOT/scripts/validation/validate-skills.sh"
     print_success "Skills registry validated"
 else
-    print_warning "Skill validator not found (scripts/validate-skills.sh)"
+    print_warning "Skill validator not found (scripts/validation/validate-skills.sh)"
 fi
 
 print_header "Checking compilation..."

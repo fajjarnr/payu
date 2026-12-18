@@ -4,10 +4,10 @@
 # Initializes test data across all services for development/testing.
 #
 # Usage:
-#   ./scripts/seed-data.sh              # Initialize all seed data
-#   ./scripts/seed-data.sh --keycloak  # Only Keycloak
-#   ./scripts/seed-data.sh --db        # Only database
-#   ./scripts/seed-data.sh --verify    # Verify seed data
+#   ./scripts/setup/seed-data.sh              # Initialize all seed data
+#   ./scripts/setup/seed-data.sh --keycloak  # Only Keycloak
+#   ./scripts/setup/seed-data.sh --db        # Only database
+#   ./scripts/setup/seed-data.sh --verify    # Verify seed data
 #
 
 set -e
@@ -162,7 +162,7 @@ verify_seed_data() {
 }
 
 main() {
-    cd "$(dirname "$0")/.."
+    cd "$(dirname "$0")/../.."
 
     case "${1:-all}" in
         --keycloak|-k)
@@ -178,7 +178,7 @@ main() {
             cat << EOF
 PayU Seed Data Initialization Script
 
-Usage: ./scripts/seed-data.sh [OPTION]
+Usage: ./scripts/setup/seed-data.sh [OPTION]
 
 Options:
   (none)      Initialize all seed data (Keycloak + Database)
@@ -188,9 +188,9 @@ Options:
   --help      Show this help message
 
 Examples:
-  ./scripts/seed-data.sh           # Initialize all
-  ./scripts/seed-data.sh --keycloak # Only Keycloak
-  ./scripts/seed-data.sh --verify   # Verify data
+  ./scripts/setup/seed-data.sh           # Initialize all
+  ./scripts/setup/seed-data.sh --keycloak # Only Keycloak
+  ./scripts/setup/seed-data.sh --verify   # Verify data
 EOF
             exit 0
             ;;

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Collection of useful Podman aliases to improve developer productivity
-# Usage: Source this file in your shell: source /home/ubuntu/payu/scripts/podman-aliases.sh
+# Usage: Source this file in your shell: source scripts/podman/podman-aliases.sh
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -184,7 +184,7 @@ dshow-aliases() {
     echo "  dclean-images → podman image prune -a -f"
     echo "  dclean-volumes → podman volume prune -f"
     echo ""
-    echo -e "${GREEN}Source this file to use aliases: source /home/ubuntu/payu/scripts/podman-aliases.sh${NC}"
+    echo -e "${GREEN}Source this file to use aliases: source scripts/podman/podman-aliases.sh${NC}"
 }
 
 dtop-cpu() {

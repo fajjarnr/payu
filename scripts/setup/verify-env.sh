@@ -4,10 +4,10 @@
 # Comprehensive health check for PayU development environment.
 #
 # Usage:
-#   ./scripts/verify-env.sh              # Full verification
-#   ./scripts/verify-env.sh --quick     # Quick check (services only)
-#   ./scripts/verify-env.sh --health    # Health endpoints only
-#   ./scripts/verify-env.sh --deps      # Dependencies only
+#   ./scripts/setup/verify-env.sh              # Full verification
+#   ./scripts/setup/verify-env.sh --quick     # Quick check (services only)
+#   ./scripts/setup/verify-env.sh --health    # Health endpoints only
+#   ./scripts/setup/verify-env.sh --deps      # Dependencies only
 #
 
 set -e
@@ -434,8 +434,8 @@ print_summary() {
         echo "Please fix the failed checks above."
         echo ""
         echo "Common fixes:"
-        echo "  • Missing tools:    Run ./scripts/setup.sh"
-        echo "  • Services down:    Run ./scripts/setup-dev.sh"
+        echo "  • Missing tools:    Run ./scripts/setup/setup.sh"
+        echo "  • Services down:    Run ./scripts/setup/setup-dev.sh"
         echo "  • Port conflicts:   Stop conflicting services"
         echo ""
         return 1
@@ -466,7 +466,7 @@ main() {
             cat << EOF
 PayU Environment Verification Script
 
-Usage: ./scripts/verify-env.sh [OPTION]
+Usage: ./scripts/setup/verify-env.sh [OPTION]
 
 Options:
   (none)      Full verification
@@ -476,8 +476,8 @@ Options:
   --help      Show this help message
 
 Examples:
-  ./scripts/verify-env.sh           # Full verification
-  ./scripts/verify-env.sh --quick   # Quick check
+  ./scripts/setup/verify-env.sh           # Full verification
+  ./scripts/setup/verify-env.sh --quick   # Quick check
 EOF
             exit 0
             ;;

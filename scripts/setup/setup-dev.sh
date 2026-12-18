@@ -2,13 +2,13 @@
 #
 # PayU Quick Start - Development Environment
 # Quick setup for developers who already have tools installed.
-# For full environment setup, run: ./scripts/setup.sh
+# For full environment setup, run: ./scripts/setup/setup.sh
 #
 # Usage:
-#   ./scripts/setup-dev.sh           # Quick start (build + start services)
-#   ./scripts/setup-dev.sh --verify  # Verify environment only
-#   ./scripts/setup-dev.sh --stop    # Stop all services
-#   ./scripts/setup-dev.sh --clean   # Clean and rebuild
+#   ./scripts/setup/setup-dev.sh           # Quick start (build + start services)
+#   ./scripts/setup/setup-dev.sh --verify  # Verify environment only
+#   ./scripts/setup/setup-dev.sh --stop    # Stop all services
+#   ./scripts/setup/setup-dev.sh --clean   # Clean and rebuild
 #
 
 set -e
@@ -30,7 +30,7 @@ print_success() { echo -e "${GREEN}✓ $1${NC}"; }
 print_error() { echo -e "${RED}✗ $1${NC}"; }
 print_warning() { echo -e "${YELLOW}⚠ $1${NC}"; }
 
-PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$PROJECT_ROOT"
 
 check_command() {
@@ -57,7 +57,7 @@ verify_prerequisites() {
 
     if [ "$all_good" = false ]; then
         echo ""
-        print_error "Missing prerequisites! Run: ./scripts/setup.sh"
+        print_error "Missing prerequisites! Run: ./scripts/setup/setup.sh"
         exit 1
     fi
 
@@ -288,7 +288,7 @@ show_help() {
     cat << EOF
 PayU Quick Start - Development Environment
 
-Usage: ./scripts/setup-dev.sh [OPTION]
+Usage: ./scripts/setup/setup-dev.sh [OPTION]
 
 Options:
   (none)      Quick start (verify + build + start)
@@ -302,11 +302,11 @@ Options:
   --help      Show this help message
 
 Examples:
-  ./scripts/setup-dev.sh           # Full quick start
-  ./scripts/setup-dev.sh --verify  # Check environment
-  ./scripts/setup-dev.sh --stop    # Stop services
+  ./scripts/setup/setup-dev.sh           # Full quick start
+  ./scripts/setup/setup-dev.sh --verify  # Check environment
+  ./scripts/setup/setup-dev.sh --stop    # Stop services
 
-For full environment setup: ./scripts/setup.sh
+For full environment setup: ./scripts/setup/setup.sh
 EOF
 }
 
@@ -333,7 +333,7 @@ main() {
             install_frontend_deps
             print_success "Build complete!"
             echo ""
-            echo "Run: ./scripts/setup-dev.sh --start"
+            echo "Run: ./scripts/setup/setup-dev.sh --start"
             ;;
         --start|-s)
             verify_prerequisites

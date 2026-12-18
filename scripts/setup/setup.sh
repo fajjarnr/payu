@@ -5,12 +5,12 @@
 # Supports: Ubuntu/Debian, macOS, dan RHEL/Fedora
 #
 # Usage:
-#   chmod +x setup.sh
-#   ./setup.sh              # Full install
-#   ./setup.sh --backend    # Backend only (Java, Maven, Python)
-#   ./setup.sh --frontend   # Frontend only (Node.js, npm)
-#   ./setup.sh --podman     # Podman only
-#   ./setup.sh --check      # Check installed versions
+#   chmod +x scripts/setup/setup.sh
+#   ./scripts/setup/setup.sh              # Full install
+#   ./scripts/setup/setup.sh --backend    # Backend only (Java, Maven, Python)
+#   ./scripts/setup/setup.sh --frontend   # Frontend only (Node.js, npm)
+#   ./scripts/setup/setup.sh --podman     # Podman only
+#   ./scripts/setup/setup.sh --check      # Check installed versions
 #
 # Requirements:
 #   - Java 21 (GraalVM CE or Temurin)
@@ -387,7 +387,7 @@ install_additional_tools() {
 setup_project() {
     print_section "Setting Up PayU Project"
 
-    PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
     cd "$PROJECT_ROOT"
 
     if [ ! -f .env ] && [ -f .env.example ]; then
@@ -644,7 +644,7 @@ main() {
             fi
             ;;
         --help|-h)
-            echo "Usage: ./setup.sh [OPTION]"
+            echo "Usage: ./scripts/setup/setup.sh [OPTION]"
             echo ""
             echo "Options:"
             echo "  (none)       Full installation (all components)"
@@ -683,7 +683,7 @@ main() {
             echo "Compose file:"
             echo "  infrastructure/local/podman/podman-compose.yml"
             echo ""
-            echo "For help: ./setup.sh --help"
+            echo "For help: ./scripts/setup/setup.sh --help"
             echo ""
             ;;
     esac

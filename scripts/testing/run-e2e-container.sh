@@ -1,7 +1,7 @@
 #!/bin/bash
 # PayU E2E Blackbox Test Runner (Container Environment)
 # Runs pytest-based API E2E tests against services running in Podman containers.
-# Usage: ./scripts/run-e2e-container.sh [test-type] [--no-infra] [--keep-up]
+# Usage: ./scripts/testing/run-e2e-container.sh [test-type] [--no-infra] [--keep-up]
 #
 # Test types: all, smoke, account, auth, transaction, wallet, investment,
 #   lending, backoffice, partner, promotion, support, compliance, fx, cms,

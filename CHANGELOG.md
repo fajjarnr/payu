@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Moved scripts computed wrong repo root; skills registry incomplete — 2026-12-18)
+
+- **Root path bug pasca refactor `scripts/<group>/`**: `pre-commit-check.sh`, `validate-skills.sh`, `setup-dev.sh`, `seed-data.sh`, `setup.sh` (`setup_project`), serta `build-all-podman.sh`/`build-service-podman.sh`/`scan-images-podman.sh` kini menghitung `PROJECT_ROOT`/`ROOT_DIR` ke root repo (`../..`), bukan `scripts/`; `build-service-podman.sh` menunjuk `infrastructure/local/quadlet`. Usage/help path di scripts setup/validation/testing/podman disinkronkan ke subdirektorinya.
+- **`.agents/skills/REGISTRY.yaml`**: 36 skill directory yang sudah ada dilengkapi entry-nya (total 53, selaras premise test guide; versi 3.3.0 tetap) sehingga `scripts/validation/validate-skills.sh` lolos dan pre-commit hook tidak gagal.
+- **Kontrak & verifikasi**: `tests/infrastructure/test_scripts_paths_contract.py` (root resolution, stale usage paths, premise file, eksekusi validator) + semua `bash -n` scripts OK. `python3 -m unittest tests.infrastructure.test_scripts_paths_contract tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 123 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Preprod runbook preflight referenced legacy Kraken path — 2026-12-18)
 
 - **`docs/operations/INFRASTRUCTURE_DEPLOYMENT_PREPROD.md`**: preflight `rtk oc kustomize infrastructure/platform/security/chaos/kraken` (legacy path) dikoreksi ke overlay kanonik `infrastructure/platform/chaos/overlays/payu-preprod` yang dipakai gate Tekton/script; ditambah catatan live sandbox147 bahwa ArgoCD Applications kosong (gate Argo sync-wait tetap target).
