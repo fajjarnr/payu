@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Portabilitas verify-pacts simulator + README biller-simulator (2026-12-18)
+
+- **Simulator comments**: 5 `verify-pacts.sh` tidak lagi hardcode `/home/ubuntu/payu`; blok CRC16 membaca `QRIS_PACT_DIR` env dari `SCRIPT_DIR/../qris-simulator`.
+- **Docs**: `backend/simulators/biller-simulator/README.md` ditambahkan (endpoint, header, seed, test) memperbaiki link broken `SERVICE_CATALOG.md`.
+- **Verifikasi**: `test_simulator_pact_scripts_portable_and_biller_docs_exist`; 6 tests scripts OK; `bash -n` verify-pacts OK. Tanpa mutasi cluster.
+
 ## Fix contoh validate-api + discovery gateway.json (2026-12-18)
 
 - **`scripts/validation/validate-api.sh`**: usage memakai `docs/openapi/gateway.json`/`*.json`; pattern `gateway*.json` ditambahkan. `docs/api/API_STANDARDS.md` quick start disinkronkan.

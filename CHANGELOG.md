@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Simulator pact scripts hardcoded path; biller-simulator README missing — 2026-12-18)
+
+- **`backend/simulators/*/verify-pacts.sh`** (5 files): glob `qris-simulator` pact di blok CRC16 masih hardcoded `/home/ubuntu/payu/...`; kini memakai `QRIS_PACT_DIR="$SCRIPT_DIR/../qris-simulator/src/test/resources/pacts"` lewat env (heredoc Python tetap quoted).
+- **`backend/simulators/biller-simulator/README.md`**: ditambahkan dokumentasi akurat (endpoint `/api/v1/biller/*`, header `X-Simulate`/`X-Idempotency-Key`, response code, seed accounts, `mvn quarkus:dev`/`mvn test`/`verify-pacts.sh`, config DB dev + H2 test) sehingga link SERVICE_CATALOG resolve.
+- **Kontrak & verifikasi**: `test_simulator_pact_scripts_portable_and_biller_docs_exist` memindai 5 script tanpa `/home/ubuntu`, mem-pin env/glob/heredoc, README + link catalog. `python3 -m unittest tests.infrastructure.test_scripts_paths_contract` — 6 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (validate-api examples pointed at missing spec and discovery missed gateway.json — 2026-12-18)
 
 - **`scripts/validation/validate-api.sh`**: contoh usage `docs/openapi/account-api.yaml` / `*.yaml` dikoreksi ke `docs/openapi/gateway.json` / `*.json`; pola default `gateway*.json` ditambahkan agar file generated Quarkus ikut terdeteksi.

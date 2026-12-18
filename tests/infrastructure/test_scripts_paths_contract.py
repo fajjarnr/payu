@@ -156,6 +156,25 @@ class ScriptPathsContractTest(unittest.TestCase):
         for name in ("backend", "backend/shared", "infrastructure"):
             self.assertTrue((REPO_ROOT / name).is_dir(), name)
 
+    def test_simulator_pact_scripts_portable_and_biller_docs_exist(self):
+        for path in sorted((REPO_ROOT / "backend" / "simulators").glob("*/verify-pacts.sh")):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("/home/ubuntu", text, str(path.relative_to(REPO_ROOT)))
+            self.assertIn('QRIS_PACT_DIR="$SCRIPT_DIR/../qris-simulator/src/test/resources/pacts"', text)
+            self.assertIn('os.path.join(os.environ["QRIS_PACT_DIR"], "*.json")', text)
+            self.assertNotIn("<<PY", text)  # quoted heredoc stays quoted
+        readme = REPO_ROOT / "backend" / "simulators" / "biller-simulator" / "README.md"
+        self.assertTrue(readme.is_file())
+        readme_text = readme.read_text(encoding="utf-8")
+        for token in ("/api/v1/biller/inquiry", "/api/v1/biller/pay", "/api/v1/biller/status/{referenceNumber}",
+                      "/api/v1/biller/health", "X-Simulate", "X-Idempotency-Key", "mvn test"):
+            self.assertIn(token, readme_text)
+        self.assertNotIn("./mvnw", readme_text)
+        catalog = (REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md").read_text(encoding="utf-8")
+        self.assertIn("[README.md](../../backend/simulators/biller-simulator/README.md)", catalog)
+        linked = (REPO_ROOT / "docs" / "architecture" / "../../backend/simulators/biller-simulator/README.md").resolve()
+        self.assertTrue(linked.is_file())
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

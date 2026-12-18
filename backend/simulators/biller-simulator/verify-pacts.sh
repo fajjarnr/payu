@@ -43,9 +43,9 @@ for f in "$PACT_DIR"/*.json; do
 done
 if [[ "$PROVIDER" == "qris-simulator" ]]; then
   echo "Checking QR EMVCo TLV CRC16 (ADR-0056)..."
-  python3 <<'PY'
-import json, glob
-for path in glob.glob("/home/ubuntu/payu/backend/simulators/qris-simulator/src/test/resources/pacts/*.json"):
+  QRIS_PACT_DIR="$SCRIPT_DIR/../qris-simulator/src/test/resources/pacts" python3 <<'PY'
+import json, glob, os
+for path in glob.glob(os.path.join(os.environ["QRIS_PACT_DIR"], "*.json")):
     data=json.load(open(path))
     for inter in data.get("interactions",[]):
         body=inter.get("response",{}).get("body",{})
