@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { withViewTransition } from "@/lib/motion";
 import { Link, usePathname, useRouter } from "@/lib/navigation";
@@ -84,10 +84,35 @@ export default function DashboardLayout({
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const openDrawer = () =>
     withViewTransition(() => flushSync(() => setDrawerOpen(true)));
   const openSearch = () =>
     withViewTransition(() => flushSync(() => setSearchOpen(true)));
+  const submitSearch = (value?: string) => {
+    const query = (value ?? searchQuery).trim();
+    if (searchOpen) {
+      withViewTransition(() => flushSync(() => setSearchOpen(false)));
+    }
+    router.push(query ? `/transactions?q=${encodeURIComponent(query)}` : "/transactions");
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") {
+        return;
+      }
+      event.preventDefault();
+      const input = document.getElementById("header-search") as HTMLInputElement | null;
+      if (input && input.offsetParent !== null) {
+        input.focus();
+      } else {
+        withViewTransition(() => flushSync(() => setSearchOpen(true)));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const user = useAuthStore((state) => state.user);
   const displayName = user?.fullName?.trim() || username;
@@ -397,6 +422,9 @@ export default function DashboardLayout({
                   data-testid="search-input"
                   placeholder="Pencarian cerdas..."
                   allowClear
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  onPressEnter={() => submitSearch()}
                   prefix={<Search className="h-4 w-4" aria-hidden="true" />}
                   suffix={
                     <kbd
@@ -559,6 +587,9 @@ export default function DashboardLayout({
             allowClear
             autoFocus
             className="w-full"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            onSearch={(value) => submitSearch(value)}
           />
         </Drawer>
 

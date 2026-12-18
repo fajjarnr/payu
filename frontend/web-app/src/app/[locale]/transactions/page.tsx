@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { withViewTransition } from '@/lib/motion';
 import type { ReactNode } from 'react';
@@ -165,6 +165,13 @@ export default function TransactionsPage() {
   const [direction, setDirection] = useState<'all' | 'in' | 'out'>('all');
   const [search, setSearch] = useState('');
   const cancelTransaction = useCancelTransaction();
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get('q');
+    if (!query) return;
+    const frame = requestAnimationFrame(() => setSearch(query));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   // Compute stats from actual transaction data
   const totalIn = transactions?.filter((t: Transaction) => isCreditType(t.type, t, accountId)).reduce((sum: string, t: Transaction) => addCurrency(sum, t.amount), '0') ?? '0';
