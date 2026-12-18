@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Fix verify_seed_data memakai env admin password fail-fast (2026-12-18)
+
+- **`scripts/setup/seed-data.sh`**: `verify_seed_data()` kini mewajibkan `${KEYCLOAK_ADMIN_PASSWORD:?...}` sebelum call curl token admin; menghapus ketergantungan pada `KEYCLOAK_ADMIN_PWD` yang tidak didefinisikan pada jalur `--verify`, dan validasi berada di luar pipeline agar `set -e` berhenti seketika.
+- **Verifikasi**: `test_e2e_crud_and_seed_scripts_require_env_credentials` mengiris `verify_seed_data()` dan mem-pin env fail-fast/no `KEYCLOAK_ADMIN_PWD`; `python3 -m unittest tests.infrastructure.test_secret_hygiene_contract` — 8 tests OK; `bash -n` OK. Tanpa mutasi cluster.
+
 ## Fix bentuk watch_url_routes Cerberus standalone (2026-12-18)
 
 - **`infrastructure/platform/security/chaos/kraken/cerberus-config.yaml`**: `watch_url_routes` dikonversi dari string datar ke list-of-lists (`- ["https://console..."]`) sesuai format `process_routes` dan overlay preprod; oauth route (403) dihapus.

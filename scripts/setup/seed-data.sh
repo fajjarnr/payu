@@ -120,13 +120,14 @@ seed_database() {
 
 verify_seed_data() {
     print_header "Verifying Seed Data"
+    local admin_password="${KEYCLOAK_ADMIN_PASSWORD:?ERROR: KEYCLOAK_ADMIN_PASSWORD must be set}"
 
     print_info "Verifying Keycloak users..."
     ADMIN_TOKEN=$(curl -s -X POST "$KEYCLOAK_URL/realms/master/protocol/openid-connect/token" \
         -H "Content-Type: application/x-www-form-urlencoded" \
         -d "client_id=admin-cli" \
         -d "username=admin" \
-        -d "password=$KEYCLOAK_ADMIN_PWD" \
+        -d "password=$admin_password" \
         -d "grant_type=password" | jq -r '.access_token')
 
     KEYCLOAK_USERS=$(curl -s -X GET "$KEYCLOAK_URL/admin/realms/payu/users?max=10" \

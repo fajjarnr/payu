@@ -231,6 +231,27 @@ class SecretHygieneContractTest(unittest.TestCase):
 
         seed = (REPO_ROOT / "scripts" / "setup" / "seed-data.sh").read_text(encoding="utf-8")
         self.assertIn("KEYCLOAK_TEST_USER_PASSWORD:?", seed)
+        self.assertIn("--verify|-v)", seed)
+        verify_fn = seed.split("verify_seed_data() {", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn("KEYCLOAK_ADMIN_PASSWORD:?", verify_fn)
+        self.assertNotIn("KEYCLOAK_ADMIN_PWD", verify_fn)
+        env = dict(os.environ)
+        env["POSTGRES_PASSWORD"] = "dummy"
+        env["KEYCLOAK_TEST_USER_PASSWORD"] = "dummy"
+        env["KEYCLOAK_URL"] = "http://127.0.0.1:1"
+        env.pop("KEYCLOAK_ADMIN_PASSWORD", None)
+        result = subprocess.run(
+            ["bash", str(REPO_ROOT / "scripts" / "setup" / "seed-data.sh"), "--verify"],
+            cwd=REPO_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("KEYCLOAK_ADMIN_PASSWORD", result.stderr)
+        self.assertNotIn("Verifying database records", result.stdout + result.stderr)
         readme = (REPO_ROOT / "scripts" / "e2e" / "README.md").read_text(encoding="utf-8")
         for token in ("E2E_CUSTOMER_PASSWORD", "KEYCLOAK_ADMIN_PASSWORD"):
             self.assertIn(token, readme)

@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (verify_seed_data read undefined admin password — 2026-12-18)
+
+- **`scripts/setup/seed-data.sh`**: `verify_seed_data()` mewajibkan env fail-fast `${KEYCLOAK_ADMIN_PASSWORD:?...}` sebelum call curl token admin (bukan variabel `KEYCLOAK_ADMIN_PWD` yang hanya di-set di `seed_keycloak()` sehingga `--verify` mengirim password kosong); validasi ditempatkan di luar pipeline agar `set -e` benar-benar berhenti.
+- **Kontrak & verifikasi**: assertion di `test_secret_hygiene_contract.py` mengiris blok `verify_seed_data()`, mewajibkan `KEYCLOAK_ADMIN_PASSWORD:?` dan menolak `KEYCLOAK_ADMIN_PWD`, dengan premise branch `--verify`; `bash -n` dan unit test kontrak terkait OK. Tanpa mutasi cluster.
+
 ### Fixed (Cerberus standalone config used bare-string watch_url_routes — 2026-12-18)
 
 - **`infrastructure/platform/security/chaos/kraken/cerberus-config.yaml`**: `watch_url_routes` diselaraskan dengan overlay preprod dan format Cerberus (`list-of-lists`): `- ["https://console-openshift-console..."]`; entri string datar (diiterasi per-huruf oleh `process_routes`, L-498) dan oauth route 403 dihapus.
