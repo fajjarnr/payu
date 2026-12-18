@@ -106,6 +106,55 @@ class ScriptPathsContractTest(unittest.TestCase):
             for token in legacy:
                 self.assertNotIn(token, text, f"{rel}: stale {token}")
 
+    def test_scripts_have_no_workstation_paths_and_zap_requires_env(self):
+        for path in (REPO_ROOT / "scripts").rglob("*"):
+            if not path.is_file() or path.suffix.lower() not in {".sh", ".py", ".md"}:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            self.assertNotIn("/home/ubuntu", text, str(path.relative_to(REPO_ROOT)))
+
+        rooted = (
+            "scripts/podman/build-push-podman.sh",
+            "scripts/security/audit-logger-verification.sh",
+            "scripts/security/check-encryption-config.sh",
+            "scripts/security/verify-pii-masking.sh",
+            "scripts/testing/qa-test-runner.sh",
+            "scripts/setup/verify_migrations.sh",
+        )
+        for rel in rooted:
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn('SCRIPT_DIR/../.." && pwd', text, rel)
+            self.assertIn("REPO_ROOT", text, rel)
+            self.assertTrue((REPO_ROOT / rel).is_file())
+
+        build_push = (REPO_ROOT / "scripts/podman/build-push-podman.sh").read_text(encoding="utf-8")
+        self.assertIn('BACKEND="$REPO_ROOT/backend"', build_push)
+        self.assertIn('REGISTRY="${1:-localhost}"', build_push)
+        self.assertNotIn("fajjjar", build_push)
+
+        for rel in (
+            "scripts/security/audit-logger-verification.sh",
+            "scripts/security/check-encryption-config.sh",
+            "scripts/security/verify-pii-masking.sh",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn('BACKEND_DIR="$REPO_ROOT/backend"', text, rel)
+        enc = (REPO_ROOT / "scripts/security/check-encryption-config.sh").read_text(encoding="utf-8")
+        self.assertIn('INFRA_DIR="$REPO_ROOT/infrastructure"', enc)
+
+        migrations = (REPO_ROOT / "scripts/setup/verify_migrations.sh").read_text(encoding="utf-8")
+        self.assertIn('SERVICES_ROOT="$REPO_ROOT/backend"', migrations)
+        self.assertIn('ls "$SERVICES_ROOT"', migrations)
+
+        zap = (REPO_ROOT / "scripts/security/zap-scan-script.sh").read_text(encoding="utf-8")
+        self.assertIn('TARGET_URL="${1:?', zap)
+        self.assertIn("ZAP_API_KEY:?", zap)
+        self.assertNotIn("fajjjar", zap)
+        self.assertNotIn("payu-zap-dev-" + "key-change-in-prod", zap)
+
+        for name in ("backend", "backend/shared", "infrastructure"):
+            self.assertTrue((REPO_ROOT / name).is_dir(), name)
+
 
 if __name__ == "__main__":
     unittest.main()

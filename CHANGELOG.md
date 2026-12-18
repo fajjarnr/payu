@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Remaining hardcoded workstation paths and ZAP credential default — 2026-12-18)
+
+- **`scripts/podman/build-push-podman.sh`, `scripts/security/{audit-logger-verification,check-encryption-config,verify-pii-masking}.sh`, `scripts/testing/qa-test-runner.sh`, `scripts/setup/verify_migrations.sh`**: semua path absolut `/home/ubuntu/payu/...` diganti `$REPO_ROOT` turunan `SCRIPT_DIR/../..`; `verify_migrations.sh` men-quote `$SERVICES_ROOT`; `build-push-podman.sh` default registry `localhost` (hapus host fajjjar mati).
+- **`scripts/security/zap-scan-script.sh`**: default target mati `staging-api.payu.fajjjar.my.id` dan default API key literal dihapus; `TARGET_URL` arg wajib dan `ZAP_API_KEY` wajib via env fail-fast.
+- **Kontrak & verifikasi**: `test_scripts_have_no_workstation_paths_and_zap_requires_env` memindai seluruh `scripts/` tanpa `/home/ubuntu`, pin root expression/assignments dan premise dir; `python3 -m unittest tests.infrastructure.test_scripts_paths_contract` — 3 tests OK; `bash -n` semua scripts OK. Tanpa mutasi cluster.
+
 ### Fixed (E2E scripts still pointed at retired fajjjar hosts — 2026-12-18)
 
 - **`scripts/e2e/env.sh`**: host default per env disinkronkan ke route live sandbox147 (`sso-dev/sit/uat/preprod` + `app-sit/uat/preprod`, web-app dev `payu-dev`) dan catatan default historis dikoreksi.

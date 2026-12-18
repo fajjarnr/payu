@@ -2,10 +2,12 @@
 # Build and push all PayU service images via Podman
 set -e
 
-REGISTRY="${1:-default-route-openshift-image-registry.apps.payu.ocp.fajjjar.my.id}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+REGISTRY="${1:-localhost}"
 NS="payu-dev"
 TAG="${2:-1.4.0}"
-BACKEND="/home/ubuntu/payu/backend"
+BACKEND="$REPO_ROOT/backend"
 
 # Java services (Spring Boot + Quarkus)
 JAVA_SERVICES=(

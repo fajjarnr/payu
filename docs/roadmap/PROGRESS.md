@@ -12,6 +12,11 @@
 - **Docs**: `CRUD_TESTS_GUIDE.md` errata live + repo-relative + `oc`; README/RUNBOOK mencantumkan env wajib.
 - **Verifikasi**: `test_secret_hygiene_contract.py` 6 tests OK. Tanpa mutasi cluster.
 
+## Portabilitas scripts: hapus path workstation + default ZAP literal (2026-12-18)
+
+- **Scripts**: 6 script lagi memakai `REPO_ROOT="$SCRIPT_DIR/../.."` (podman build-push, security audit/encryption/PII, qa-test-runner, verify_migrations); default registry `localhost`; ZAP `TARGET_URL` & `ZAP_API_KEY` fail-fast env, host lama dihapus.
+- **Verifikasi**: `test_scripts_have_no_workstation_paths_and_zap_requires_env`; 3 tests scripts paths OK; `bash -n` semua scripts OK. Tanpa mutasi cluster.
+
 ## Sinkronisasi host live sandbox147 di scripts/e2e (2026-12-18)
 
 - **`scripts/e2e/env.sh` + scripts/e2e/README.md**: host SSO/app dev/sit/uat/preprod diganti domain live `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; default `HOST` APIcast mati dikosongkan (wajib via env saat mode apicast; APIcast belum live `DEPLOY-010`).

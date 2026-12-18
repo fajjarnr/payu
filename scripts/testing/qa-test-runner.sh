@@ -4,6 +4,8 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -59,7 +61,7 @@ test_spring_service() {
     local service=$1
     echo -e "${BLUE}Testing: $service${NC}"
 
-    cd /home/ubuntu/payu/backend/$service
+    cd "$REPO_ROOT/backend/$service"
 
     if mvn test -q 2>&1; then
         local output=$(mvn test 2>&1 | grep -E "Tests run:" | tail -1)
@@ -89,7 +91,7 @@ test_quarkus_service() {
     local service=$1
     echo -e "${BLUE}Testing: $service (Quarkus)${NC}"
 
-    cd /home/ubuntu/payu/backend/$service
+    cd "$REPO_ROOT/backend/$service"
 
     # Quarkus uses ./mvnw
     if [ -f "./mvnw" ]; then
@@ -145,7 +147,7 @@ test_python_service() {
     local service=$1
     echo -e "${BLUE}Testing: $service (Python)${NC}"
 
-    cd /home/ubuntu/payu/backend/$service
+    cd "$REPO_ROOT/backend/$service"
 
     if [ -d ".venv" ]; then
         local output
@@ -179,7 +181,7 @@ test_shared_lib() {
     local lib=$1
     echo -e "${BLUE}Testing: shared/$lib (Spring Boot)${NC}"
 
-    cd /home/ubuntu/payu/backend/shared/$lib
+    cd "$REPO_ROOT/backend/shared/$lib"
 
     if mvn test -q 2>&1; then
         local output=$(mvn test 2>&1 | grep -E "Tests run:" | tail -1)
@@ -207,7 +209,7 @@ test_shared_lib() {
 
 echo -e "${YELLOW}Phase 1: Testing Spring Boot Services${NC}\n"
 for service in "${SPRING_BOOT_SERVICES[@]}"; do
-    if [ -d "/home/ubuntu/payu/backend/$service" ]; then
+    if [ -d "$REPO_ROOT/backend/$service" ]; then
         test_spring_service "$service"
     else
         echo -e "${YELLOW}Skipping $service (not found)${NC}\n"
@@ -216,7 +218,7 @@ done
 
 echo -e "${YELLOW}Phase 2: Testing Quarkus Services${NC}\n"
 for service in "${QUARKUS_SERVICES[@]}"; do
-    if [ -d "/home/ubuntu/payu/backend/$service" ]; then
+    if [ -d "$REPO_ROOT/backend/$service" ]; then
         test_quarkus_service "$service"
     else
         echo -e "${YELLOW}Skipping $service (not found)${NC}\n"
@@ -225,7 +227,7 @@ done
 
 echo -e "${YELLOW}Phase 3: Testing Python Services${NC}\n"
 for service in "${PYTHON_SERVICES[@]}"; do
-    if [ -d "/home/ubuntu/payu/backend/$service" ]; then
+    if [ -d "$REPO_ROOT/backend/$service" ]; then
         test_python_service "$service"
     else
         echo -e "${YELLOW}Skipping $service (not found)${NC}\n"
@@ -234,7 +236,7 @@ done
 
 echo -e "${YELLOW}Phase 4: Testing Shared Libraries${NC}\n"
 for lib in "${SHARED_LIBS[@]}"; do
-    if [ -d "/home/ubuntu/payu/backend/shared/$lib" ]; then
+    if [ -d "$REPO_ROOT/backend/shared/$lib" ]; then
         test_shared_lib "$lib"
     else
         echo -e "${YELLOW}Skipping shared/$lib (not found)${NC}\n"

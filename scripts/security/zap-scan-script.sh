@@ -1,15 +1,14 @@
 #!/bin/bash
 # OWASP ZAP Automated Scan Script for CI/CD
-# Usage: ./zap-scan-script.sh <target_url> <report_dir>
+# Usage: ./scripts/security/zap-scan-script.sh <target_url> [report_dir]
 
 set -e
 
-TARGET_URL="${1:-https://staging-api.payu.fajjjar.my.id}"
+TARGET_URL="${1:?usage: $0 <target_url> [report_dir]}"
 REPORT_DIR="${2:-target/zap-reports}"
 ZAP_PORT="${ZAP_PORT:-8080}"
 ZAP_HOST="${ZAP_HOST:-localhost}"
-# Dev only — set a strong, unique API key in production CI/CD secrets
-ZAP_API_KEY="${ZAP_API_KEY:-payu-zap-dev-key-change-in-prod}"
+ZAP_API_KEY="${ZAP_API_KEY:?ZAP_API_KEY must be set}"
 
 echo "Starting OWASP ZAP Security Scan against: ${TARGET_URL}"
 echo "Report directory: ${REPORT_DIR}"

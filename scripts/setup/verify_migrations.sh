@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 DB_CONTAINER="payu-postgres-verification"
 DB_USER="postgres"
 DB_PASS="postgres"
@@ -23,8 +25,8 @@ until podman exec $DB_CONTAINER pg_isready -U $DB_USER; do
   sleep 2
 done
 
-SERVICES_ROOT="backend"
-SERVICES=$(ls $SERVICES_ROOT)
+SERVICES_ROOT="$REPO_ROOT/backend"
+SERVICES=$(ls "$SERVICES_ROOT")
 
 FAILED_SERVICES=""
 
