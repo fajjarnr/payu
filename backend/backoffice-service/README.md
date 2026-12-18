@@ -4,6 +4,6 @@ Status: ⏳ Planned (Operational)
 Internal management portal for manual KYC review, fraud monitoring, and customer ops.
 
 ## Tech Stack
-- Java 21
-- Spring Boot 3.4
+- Java 25
+- Spring Boot 4.1
 - Architecture: Layered

@@ -10,8 +10,8 @@ The Account Service handles:
 - Profile Management
 
 ## Tech Stack
-- **Framework**: Spring Boot 3.4.1
-- **Language**: Java 21
+- **Framework**: Spring Boot 4.1.0
+- **Language**: Java 25
 - **Database**: PostgreSQL 16
 - **Messaging**: Apache Kafka
 - **Security**: OAuth2 Resource Server (JWT)
@@ -29,16 +29,16 @@ The Account Service handles:
 | `DB_URL` | `jdbc:postgresql://localhost:5432/account_db` | Database URL |
 | `KAFKA_BROKERS` | `localhost:9092` | Kafka Brokers |
 | `GATEWAY_URL` | `http://localhost:8080` | API Gateway URL (for Feign) |
-| `OIDC_ISSUER` | `http://localhost:8180/...` | Keycloak Issuer URI |
+| `OIDC_ISSUER` | `http://localhost:8099/realms/payu` | Keycloak Issuer URI |
 
 ## Running Locally
 
 ### Prerequisites
-- Java 21
+- Java 25
 - PostgreSQL
 - Kafka
 
 ### Start Service
 ```bash
-./mvnw spring-boot:run
+mvn spring-boot:run
 ```

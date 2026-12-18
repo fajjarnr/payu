@@ -14,8 +14,8 @@ FX Service menangani:
 
 | Component | Technology |
 |-----------|------------|
-| Language | Java 21 |
-| Framework | Spring Boot 3.4.1 |
+| Language | Java 25 |
+| Framework | Spring Boot 4.1.0 |
 | Database | PostgreSQL 16 |
 | Cache | Redis |
 

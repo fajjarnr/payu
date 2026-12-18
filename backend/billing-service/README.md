@@ -1,17 +1,20 @@
 # Billing Service
 
-> Quarkus Native service for bill payments (PLN, PDAM, Pulsa, etc.)
+> Spring Boot service for bill payments (PLN, PDAM, Pulsa, etc.)
 
 ## 🏗️ Architecture
 
-This service uses **Quarkus 3.x** with a simplified layered architecture:
+This service uses **Spring Boot 4.1.0** with a hexagonal layered architecture:
 
 ```
 src/main/java/id/payu/billing/
+├── adapter/            # External adapters
+├── application/        # Use cases / services
+├── config/             # Configuration
 ├── domain/             # Entities and business logic
-├── resource/           # REST endpoints
-├── client/             # External service clients (wallet-service)
-└── dto/                # Request/Response objects
+├── exception/          # Error handling
+├── infrastructure/     # Persistence/messaging infrastructure
+└── interfaces/         # REST endpoints and DTOs
 ```
 
 ## ✨ Features
@@ -25,26 +28,23 @@ src/main/java/id/payu/billing/
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| Java | 21 | Runtime |
-| Quarkus | 3.17.x | Framework (Native) |
-| Hibernate Panache | - | PostgreSQL ORM |
-| SmallRye Kafka | - | Event streaming |
-| SmallRye Fault Tolerance | - | Circuit breaker |
+| Java | 25 | Runtime |
+| Spring Boot | 4.1.0 | Framework |
+| Spring Data JPA | - | PostgreSQL ORM |
+| Spring Kafka | - | Event streaming |
+| Resilience4j | - | Circuit breaker |
 
 ## 🚀 Running Locally
 
 ```bash
-# Development mode (hot reload)
-./mvnw quarkus:dev
+# Development mode
+mvn spring-boot:run
 
 # Build JAR
-./mvnw package
-
-# Build Native
-./mvnw package -Pnative
+mvn package
 
 # Run tests
-./mvnw test
+mvn test
 ```
 
 ## 📦 API Endpoints

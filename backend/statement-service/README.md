@@ -14,8 +14,8 @@ Statement Service menangani:
 
 | Component | Technology |
 |-----------|------------|
-| Language | Java 21 |
-| Framework | Spring Boot 3.4.1 |
+| Language | Java 25 |
+| Framework | Spring Boot 4.1.0 |
 | PDF Library | Apache PDFBox 3.0.3 |
 | Database | PostgreSQL 16 |
 | Storage | S3-compatible (MinIO) |

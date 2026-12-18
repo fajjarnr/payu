@@ -197,6 +197,31 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertIn("/api/v1/auth/callback", readme)
         self.assertIn("mvn spring-boot:run", readme)
 
+    def test_backend_readmes_match_java25_framework_and_existing_mvn(self):
+        root = REPO_ROOT / "backend"
+        self.assertFalse(list(root.rglob("mvnw")))
+        self.assertIn("<version>4.1.0</version>", (root / "pom.xml").read_text(encoding="utf-8"))
+        for name in ("billing-service", "partner-service", "promotion-service"):
+            pom = (root / name / "pom.xml").read_text(encoding="utf-8")
+            self.assertIn("spring-boot-starter-web", pom, name)
+            self.assertNotIn("quarkus", pom.lower(), name)
+        for name in ("gateway-service", "notification-service"):
+            self.assertIn("<version>3.33.3</version>", (root / name / "pom.xml").read_text(encoding="utf-8"), name)
+        for readme in sorted(root.glob("*/README.md")):
+            text = readme.read_text(encoding="utf-8")
+            for stale in ("Java 21", "./mvnw", "Spring Boot 3.4", "Quarkus 3.17"):
+                self.assertNotIn(stale, text, f"{readme.relative_to(REPO_ROOT)}: {stale}")
+        for name in ("billing-service", "partner-service", "promotion-service"):
+            text = (root / name / "README.md").read_text(encoding="utf-8")
+            self.assertIn("Spring Boot", text, name)
+            self.assertNotIn("Quarkus", text, name)
+        for name in ("gateway-service", "notification-service"):
+            text = (root / name / "README.md").read_text(encoding="utf-8")
+            self.assertIn("Quarkus", text, name)
+            self.assertIn("3.33.x", text, name)
+        archunit = (root / "shared" / "archunit-starter" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Spring Boot 4.1+", archunit)
+
     def test_simulator_readmes_match_pom_ports_and_build_files(self):
         for name in ("bi-fast-simulator", "dukcapil-simulator", "qris-simulator", "va-simulator"):
             base = REPO_ROOT / "backend" / "simulators" / name

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Backend README diselaraskan ke Java 25 dan framework aktual (2026-12-18)
+
+- **Docs**: 12 service README + archunit-starter: Java 25, Spring Boot 4.1/Quarkus 3.33, billing/partner/promotion Spring Boot (bukan Quarkus), `mvn` tanpa wrapper.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## auth-service README diselaraskan ke pom dan OIDC (2026-12-18)
 
 - **Docs**: overview OIDC/PKCE, Spring Boot 4.1.0, Java 25, Keycloak 26, `KEYCLOAK_SERVER_URL=8099`/`payu-backend`, local run via `mvn` (tanpa `./mvnw`).

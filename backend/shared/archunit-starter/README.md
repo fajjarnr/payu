@@ -7,7 +7,7 @@ Shared ArchUnit module for enforcing Hexagonal Architecture (Ports and Adapters)
 - **Pre-defined Architecture Rules**: Ready-to-use rules for hexagonal architecture enforcement
 - **Base Test Class**: Extendable base class for easy integration
 - **Custom Conditions & Predicates**: Reusable components for advanced rule definitions
-- **Spring Boot Integration**: Seamless integration with Spring Boot 3.4+
+- **Spring Boot Integration**: Seamless integration with Spring Boot 4.1+
 
 ## Installation
 

@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (backend service READMEs aligned with Java 25 and frameworks - 2026-12-18)
+
+- **`backend/{account,backoffice,billing,cms,fx,gateway,investment,lending,notification,partner,promotion,statement}-service/README.md` + `archunit-starter/README.md`**: update Java 21→25, Spring Boot 3.4→4.1.0, Quarkus 3.17→3.33.x; billing/partner/promotion dideskripsikan sebagai Spring Boot 4.1.0 (bukan Quarkus); `./mvnw` diganti `mvn` (tidak ada Maven wrapper di repo); billing package tree & tech table disesuaikan dependency aktual.
+- **Kontrak & verifikasi**: `test_backend_readmes_match_java25_framework_and_existing_mvn` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (auth-service README matches pom and OIDC flow - 2026-12-18)
 
 - **`backend/auth-service/README.md`**: perbarui overview (OIDC Authorization Code + PKCE; password grant dihapus LOGIN-003), tech stack Spring Boot 4.1.0/Java 25/Keycloak 26, env `KEYCLOAK_SERVER_URL` default `http://localhost:8099` + `payu-backend`, dan local run `mvn spring-boot:run -Dspring-boot.run.profiles=dev` (bukan `./mvnw` yang tidak ada).

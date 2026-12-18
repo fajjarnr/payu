@@ -25,8 +25,8 @@ src/main/java/id/payu/notification/
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| Java | 21 | Runtime |
-| Quarkus | 3.17.x | Framework (Native) |
+| Java | 25 | Runtime |
+| Quarkus | 3.33.x | Framework (Native) |
 | Hibernate Panache | - | PostgreSQL ORM |
 | SmallRye Kafka | - | Event consumer |
 | Quarkus Mailer | - | Email sending |
@@ -35,13 +35,13 @@ src/main/java/id/payu/notification/
 
 ```bash
 # Development mode
-./mvnw quarkus:dev
+mvn quarkus:dev
 
 # Build
-./mvnw package
+mvn package
 
 # Run tests
-./mvnw test
+mvn test
 ```
 
 ## 📦 API Endpoints

@@ -2,8 +2,8 @@
 Service for Rewards, Cashback, Referral, and Loyalty Points.
 
 ## Tech Stack
-- Java 21
-- Quarkus 3.x
+- Java 25
+- Spring Boot 4.1.0
 - Architecture: Layered
 
 ## API Endpoints

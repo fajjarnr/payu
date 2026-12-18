@@ -1,6 +1,6 @@
 # PayU API Gateway
 
-> API Gateway service for PayU Digital Banking Platform built with Quarkus.
+> API Gateway service for PayU Digital Banking Platform built with Quarkus 3.33.x.
 
 ## Overview
 
@@ -96,7 +96,7 @@ The Gateway Service serves as the single entry point for all client applications
 
 ### Prerequisites
 
-- Java 21+
+- Java 25+
 - Maven 3.9+
 - Redis 7+ (for rate limiting)
 - Simulators running (optional)
@@ -112,13 +112,13 @@ docker run -d --name redis \
 ### Run in Development Mode
 
 ```bash
-./mvnw quarkus:dev
+mvn quarkus:dev
 ```
 
 ### Run Tests
 
 ```bash
-./mvnw test
+mvn test
 ```
 
 ## Configuration

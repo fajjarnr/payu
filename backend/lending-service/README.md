@@ -2,8 +2,8 @@
 Service for Loans, PayLater, and Credit Underwriting.
 
 ## Tech Stack
-- Java 21
-- Spring Boot 3.4
+- Java 25
+- Spring Boot 4.1
 - Architecture: Hexagonal
 
 ## Features
