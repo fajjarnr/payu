@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import { X, AlertTriangle, Info, AlertCircle } from '@/components/icons';
 import { useRouter } from '@/lib/navigation';
 import { useEmergencyAlerts } from '@/hooks';
@@ -88,7 +90,7 @@ export default function EmergencyAlert({
   const saveDismissedAlert = (alertId: string) => {
     const updated = new Set(dismissedAlerts);
     updated.add(alertId);
-    setDismissedAlerts(updated);
+    withViewTransition(() => flushSync(() => setDismissedAlerts(updated)));
 
     if (typeof window !== 'undefined') {
       try {
@@ -157,7 +159,8 @@ export default function EmergencyAlert({
           return (
             <div
               key={alert.id}
-              className={clickable ? 'payu-alert-row' : undefined}
+              className={clickable ? 'payu-alert-row payu-participant-row' : 'payu-participant-row'}
+              style={{ viewTransitionName: `emergency-alert-${alert.id}` }}
               // F-03: focusable ⟺ clickable — inert alerts stay out of the tab order.
               {...(clickable
                 ? {
