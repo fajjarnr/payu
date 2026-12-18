@@ -22,7 +22,7 @@ import { notify as toast } from "@/lib/notify";
 import { useAnimatedMoney, withViewTransition } from "@/lib/motion";
 import { useAuthStore } from "@/stores/authStore";
 import { useProcessQrisPayment, useTransactions } from "@/hooks";
-import { addCurrency, asMoney, formatCurrency } from "@/lib/currency";
+import { addCurrency, asMoney, compareCurrency, formatCurrency } from "@/lib/currency";
 import { INK_SURFACE, INK_SURFACE_SOFT, LIME_ACCENT, SAGE_ON_INK } from "@/theme/tokens";
 import {
   Button,
@@ -121,8 +121,10 @@ export default function QRISPage() {
     e.target.value = "";
   };
 
+  const hasValidAmount = Boolean(amount && compareCurrency(amount, "0") > 0);
+
   const handlePayQris = async () => {
-    if (!pendingScan || !amount) return;
+    if (!pendingScan || !hasValidAmount) return;
     try {
       await processQrisPayment.mutateAsync({
         qrCode: pendingScan,
@@ -545,7 +547,7 @@ export default function QRISPage() {
                       block
                       size="large"
                       style={{ marginTop: 16 }}
-                      disabled={!amount}
+                      disabled={!hasValidAmount}
                       onClick={() => setIsPayModalOpen(true)}
                       data-testid="qris-pay-button"
                     >
@@ -1039,7 +1041,7 @@ export default function QRISPage() {
           onOk={handlePayQris}
           okText={t("pay")}
           confirmLoading={processQrisPayment.isPending}
-          okButtonProps={{ disabled: !pendingScan || !amount }}
+          okButtonProps={{ disabled: !pendingScan || !hasValidAmount }}
           title={t("payTitle")}
         >
           <Form form={form} layout="vertical">
