@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Fix render mesh overlay payu-preprod (2026-12-18)
+
+- **`infrastructure/platform/mesh/overlays/payu-preprod/peer-authentication.yaml`**: `8080:` dikutip menjadi `"8080"` agar `oc kustomize` preprod overlay berhasil (sebelumnya error `map[interface {}]interface {}`). Overlay dev/uat sudah quoted.
+- **Verifikasi**: test render `test_mesh_overlays_render_and_port_level_mtls_keys_are_strings`; targeted + doc contract tests OK. Tanpa mutasi cluster.
+
 ## Errata 3scale di ARCHITECTURE §7.3 (2026-12-18)
 
 - **`docs/architecture/ARCHITECTURE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` men-scope klaim ACTIVE & ENFORCED/APIcast sebagai historis/target; live sandbox147 hanya operator 3scale di `payu-api-management`, tanpa APIManager/route, namespace `3scale` NotFound, gate `DEPLOY-010`.

@@ -217,6 +217,23 @@ class PayuDevIdentityContractTest(unittest.TestCase):
                 checked += 1
         self.assertGreaterEqual(checked, 30)
 
+    def test_mesh_overlays_render_and_port_level_mtls_keys_are_strings(self) -> None:
+        overlays = sorted((REPO_ROOT / "infrastructure" / "platform" / "mesh" / "overlays").iterdir())
+        self.assertIn("payu-preprod", {p.name for p in overlays})
+        ports = set()
+        for overlay in overlays:
+            if not (overlay / "peer-authentication.yaml").is_file():
+                continue
+            result = self.render(str(overlay.relative_to(REPO_ROOT)))
+            self.assertEqual(0, result.returncode, result.stderr)
+            for doc in load_rendered(result.stdout):
+                if doc.get("kind") != "PeerAuthentication":
+                    continue
+                for port in doc.get("spec", {}).get("portLevelMtls", {}):
+                    self.assertIsInstance(port, str, f"{overlay.name}: {doc['metadata']['name']} key {port!r}")
+                    ports.add(port)
+        self.assertIn("8080", ports)
+
     def test_dev_mesh_has_deny_by_default_authorization(self) -> None:
         # MESH-003: every meshed workload in payu-dev must sit behind a
         # namespace-wide deny-by-default AuthorizationPolicy. The policy is

@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (payu-preprod mesh overlay failed kustomize render — 2026-12-18)
+
+- **`infrastructure/platform/mesh/overlays/payu-preprod/peer-authentication.yaml`**: key `portLevelMtls` ditulis unquoted `8080:` sehingga YAML mem-parse int key dan `oc kustomize infrastructure/platform/mesh/overlays/payu-preprod` gagal (`json: unsupported type: map[interface {}]interface {}`); sekarang dikutip `"8080"` seperti overlay dev/uat.
+- **Kontrak & verifikasi**: test baru `test_mesh_overlays_render_and_port_level_mtls_keys_are_strings` di `test_payu_dev_identity_contract.py` me-render semua overlay mesh dengan `oc kustomize` + mem-pin key `portLevelMtls` string (premise `8080` hadir). `python3 -m unittest tests.infrastructure.test_payu_dev_identity_contract` + doc contract suites — semua OK. Tanpa mutasi cluster.
+
 ### Fixed (3scale architecture live claims scoped as historical/target — 2026-12-18)
 
 - **`docs/architecture/ARCHITECTURE.md` §7.3**: errata bertanggal `Status live sandbox147 (2026-12-18)` men-scope klaim `ACTIVE & ENFORCED` / public endpoint APIcast sebagai snapshot historis/target; live sandbox147: `payu-api-management` hanya operator 3scale, tidak ada APIManager yang di-apply, tidak ada route 3scale, namespace `3scale` NotFound, gate `DEPLOY-010`; aturan target prod APIcast-only tetap normatif.
