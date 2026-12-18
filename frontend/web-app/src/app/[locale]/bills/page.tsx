@@ -45,7 +45,7 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import { idempotencyKeyFor } from "@/lib/utils";
 import { notify as toast } from "@/lib/notify";
-import { addCurrency, asMoney, divideCurrency, formatCurrency, parseCurrencyExact } from "@/lib/currency";
+import { addCurrency, asMoney, compareCurrency, divideCurrency, formatCurrency, parseCurrencyExact } from "@/lib/currency";
 import { ON_PRIMARY } from "@/theme/tokens";
 
 type BillerIcon = React.ComponentType<{ style?: React.CSSProperties }>;
@@ -206,7 +206,7 @@ export default function BillsPage() {
       !selectedBiller ||
       !customerId ||
       !amount ||
-      parseCurrencyExact(amount) === "0"
+      compareCurrency(amount, "0") <= 0
     ) {
       toast.warning(t("fillAllFields"));
       return;

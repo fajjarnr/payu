@@ -60,6 +60,7 @@ import { notify as toast } from "@/lib/notify";
 import { useAnimatedMoney, withViewTransition } from "@/lib/motion";
 import {
   addCurrency,
+  compareCurrency,
   formatCurrency,
   parseCurrencyExact,
 } from "@/lib/currency";
@@ -109,6 +110,7 @@ export default function PocketsPage() {
     "SAVINGS",
   );
   const [amount, setAmount] = useState("");
+  const hasValidAmount = Boolean(amount && compareCurrency(amount, "0") > 0);
 
   const { data: pocketsData, isLoading: pocketsLoading } = usePockets();
   const { data: totalBalance } = usePocketsTotalBalance("IDR");
@@ -166,12 +168,7 @@ export default function PocketsPage() {
   };
 
   const handleCredit = async () => {
-    if (
-      !selectedPocketForAction ||
-      !amount ||
-      parseCurrencyExact(amount) === "0"
-    )
-      return;
+    if (!selectedPocketForAction || !hasValidAmount) return;
 
     try {
       await creditPocket.mutateAsync({
@@ -193,12 +190,7 @@ export default function PocketsPage() {
   };
 
   const handleDebit = async () => {
-    if (
-      !selectedPocketForAction ||
-      !amount ||
-      parseCurrencyExact(amount) === "0"
-    )
-      return;
+    if (!selectedPocketForAction || !hasValidAmount) return;
 
     try {
       await debitPocket.mutateAsync({
@@ -1672,7 +1664,7 @@ export default function PocketsPage() {
               <Button
                 type="primary"
                 onClick={handleCredit}
-                disabled={creditPocket.isPending || !amount}
+                disabled={creditPocket.isPending || !hasValidAmount}
               >
                 {creditPocket.isPending ? t("processing") : t("addFunds")}
               </Button>
@@ -1741,7 +1733,7 @@ export default function PocketsPage() {
               </Button>
               <Button
                 onClick={handleDebit}
-                disabled={debitPocket.isPending || !amount}
+                disabled={debitPocket.isPending || !hasValidAmount}
                 danger
                 type="primary"
               >
