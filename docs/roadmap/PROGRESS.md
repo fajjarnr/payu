@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Root README dan Backstage config memakai Boot 4.1 (2026-12-18)
+
+- **Docs/Config**: README core banking Boot 4.1 + Quarkus 3.33; Backstage comment dan PublicProductController comment Boot 4.1.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## DR runbook inventory diselaraskan ke SERVICE_CATALOG (2026-12-18)
 
 - **Docs**: 24 microservices + 5 simulators; guard menghitung section catalog (24/5).

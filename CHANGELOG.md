@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (root README, Backstage config, catalog comment aligned to Boot 4.1 - 2026-12-18)
+
+- **`README.md`**: Core Banking Spring Boot 4.1; Supporting Quarkus 3.33 dengan catatan billing-service Spring Boot 4.1.
+- **`infrastructure/platform/devportal/backstage/app-config.yaml`** + **`PublicProductController.java`** comment: Spring Boot 3.4 → 4.1.
+- **Kontrak & verifikasi**: `test_root_readme_backstage_and_catalog_comment_match_boot41` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (DR runbook service count matches service catalog - 2026-12-18)
 
 - **`docs/operations/DISASTER_RECOVERY.md`**: inventory `22 microservices` → `24 microservices + 5 simulators` (sesuai 24 service + 5 simulator section di `SERVICE_CATALOG.md`).

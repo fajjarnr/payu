@@ -88,6 +88,18 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertNotIn("./mvnw", text, str(path.relative_to(REPO_ROOT)))
         self.assertGreater(checked, 50)
 
+    def test_root_readme_backstage_and_catalog_comment_match_boot41(self):
+        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("Spring Boot 3.4", readme)
+        self.assertIn("Spring Boot 4.1", readme)
+        self.assertIn("Quarkus 3.33", readme)
+        backstage = (REPO_ROOT / "infrastructure" / "platform" / "devportal" / "backstage" / "app-config.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("Spring Boot 3.4", backstage)
+        self.assertIn("Spring Boot 4.1", backstage)
+        controller = (REPO_ROOT / "backend" / "product-catalog-service" / "src" / "main" / "java" / "id" / "payu" / "productcatalog" / "adapter" / "web" / "publics" / "PublicProductController.java").read_text(encoding="utf-8")
+        self.assertNotIn("Spring Boot 3.4", controller)
+        self.assertIn("Spring Boot 4.1", controller)
+
     def test_product_doc_and_templates_use_java25(self):
         product = (REPO_ROOT / "PRODUCT.md").read_text(encoding="utf-8")
         self.assertNotIn("Java 21", product)

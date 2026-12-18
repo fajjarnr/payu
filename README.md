@@ -35,8 +35,8 @@
 | Layer                   | Red Hat Product                    | Portable Alternative | Purpose |
 | ----------------------- | ---------------------------------- | -------------------- | ------- |
 | **Container Platform**  | OpenShift 4.22+                    | Kubernetes           | Container orchestration, auto-scaling |
-| **Core Banking**        | Red Hat Runtimes (Spring Boot 3.4) | Spring Boot          | Microservices framework (account, transaction, wallet) |
-| **Supporting Services** | Red Hat Build of Quarkus 3.x       | Quarkus              | Native-compiled services (gateway, billing, notification) |
+| **Core Banking**        | Red Hat Runtimes (Spring Boot 4.1) | Spring Boot          | Microservices framework (account, transaction, wallet) |
+| **Supporting Services** | Red Hat Build of Quarkus 3.33      | Quarkus              | Native-compiled services (gateway, notification); billing-service is Spring Boot 4.1 |
 | **API Management**      | Red Hat 3scale                     | Kong, Apigee         | Partner API gateway, rate limiting, developer portal |
 | **Identity & SSO**      | Red Hat Build of Keycloak (RHBK) v26 | Keycloak, Auth0    | OAuth2/OIDC, JWT token issuance, realm management |
 | **Event Streaming**     | AMQ Streams (Kafka)                | Apache Kafka         | Domain event bus, transactional outbox relay |

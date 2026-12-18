@@ -31,7 +31,7 @@ public class PublicProductController extends BaseController {
     /**
      * Get all active products.
      * BUG-BE-160 FIX: Explicitly map both "" and "/" to handle trailing slash
-     * in Spring Boot 3.4 PathPatternParser, preventing 404 on /products/.
+     * in Spring Boot 4.1 PathPatternParser, preventing 404 on /products/.
      */
     @GetMapping({"", "/"})
     public ResponseEntity<List<ProductResponse>> getActiveProducts() {

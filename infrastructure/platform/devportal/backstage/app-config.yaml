@@ -60,7 +60,7 @@ catalog:
   rules:
     - allow: [Component, System, API, Resource, Location, Group, User]
   locations:
-    # PayU Core Banking Services (Spring Boot 3.4)
+    # PayU Core Banking Services (Spring Boot 4.1)
     - type: url
       target: https://github.com/payu-org/payu/blob/main/backend/account-service/catalog-info.yaml
       rules:
