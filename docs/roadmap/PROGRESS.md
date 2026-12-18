@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+
+## Doc drift runbook DISASTER_RECOVERY ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/DISASTER_RECOVERY.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` men-scope runbook historis v2.0 (Crunchy PGO/Patroni, 12 path `scripts/dr-*.sh`) sebagai historis/ilustratif. Live memakai CloudNativePG (`cluster.postgresql.cnpg.io/payu-database`, 3 replica), `barman-cloud.cloudnative-pg.io` `enabled: false` di `infrastructure/platform/data/cnpg/cnpg-cluster.yaml` (bucket/secret `payu-backup-s3` belum ada), namespace `payu-drill` belum diterapkan (`dr-drill.yaml` promotion artifact), dan script DR aktual ada di `scripts/backup-dr/` (11 file). Ditambahkan peringatan larangan restore destruktif di cluster shared live.
+- **Kontrak & verifikasi**: `test_disaster_recovery_doc_live_errata_matches_repo` mem-pin errata, ketiadaan 12 legacy script, keberadaan 11 script `scripts/backup-dr/`, dan premise guard CNPG/barman/drill manifest. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` 84 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift LOKISTACK ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/LOKISTACK.md`**: blok `Status live sandbox147 (2026-12-18)` ditambahkan — logging stack belum di-deploy, `oc get ns openshift-logging` NotFound, tanpa pod Loki/Vector/ClusterLogging; `infrastructure/platform/observability/logging/kustomization.yaml` terverifikasi merender Namespace + OperatorGroup + Subscription (3 objek). Perintah hilang `./scripts/deploy_lokistack.sh deploy|status|delete` diganti `oc apply -k infrastructure/platform/observability/logging`, `oc get subscription,operatorgroup -n openshift-logging`, dan `oc delete -k infrastructure/platform/observability/logging` / `oc delete namespace openshift-logging`; manual deployment & arsitektur dipertahankan.

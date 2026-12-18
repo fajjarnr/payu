@@ -968,5 +968,80 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "scripts" / "deploy_lokistack.sh").exists())
 
 
+    def test_disaster_recovery_doc_live_errata_matches_repo(self):
+        # Live sandbox147 runs CloudNativePG payu-database (not Crunchy PGO /
+        # Patroni), barman-cloud WAL archiving stays disabled (no
+        # payu-backup-s3 bucket/secret), and the legacy scripts/dr-*.sh paths
+        # embedded in the historical v2.0 runbook do not exist. The doc must
+        # scope those snippets and point to the actual scripts/backup-dr/.
+        path = REPO_ROOT / "docs" / "operations" / "DISASTER_RECOVERY.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# PayU Digital Banking Platform - Disaster Recovery Runbook"))
+        top = text[:text.index("## Table of Contents")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("historis", top)
+        self.assertIn("CloudNativePG (CNPG)", top)
+        self.assertIn("`cluster.postgresql.cnpg.io/payu-database`", top)
+        self.assertIn("`barman-cloud.cloudnative-pg.io`", top)
+        self.assertIn("`enabled: false`", top)
+        self.assertIn("`payu-backup-s3`", top)
+        self.assertIn("Namespace `payu-drill` tidak ada", top)
+        self.assertIn("`scripts/dr-*.sh`", top)
+        self.assertIn("tidak ada di repo", top)
+        self.assertIn("historis/ilustratif", top)
+        self.assertIn("`scripts/backup-dr/`", top)
+        self.assertIn("Jangan jalankan restore destruktif pada cluster shared live", top)
+
+        legacy_scripts = [
+            "dr-postgres-primary-failure.sh",
+            "dr-postgres-full-restore.sh",
+            "dr-kafka-broker-failure.sh",
+            "dr-kafka-topic-recovery.sh",
+            "dr-vault-recovery.sh",
+            "dr-vso-sync-recovery.sh",
+            "dr-datagrid-recovery.sh",
+            "dr-keycloak-recovery.sh",
+            "dr-complete-platform-restore.sh",
+            "dr-test-postgres-failover.sh",
+            "dr-test-kafka-failover.sh",
+            "dr-test-complete-restore.sh",
+        ]
+        for name in legacy_scripts:
+            self.assertIn(name, top)
+            self.assertFalse((REPO_ROOT / "scripts" / name).exists(), name)
+
+        actual_scripts = [
+            "backup_postgres.sh",
+            "backup_restore_kafka.sh",
+            "backup_restore_redis.sh",
+            "dr-cnpg-failover-drill.sh",
+            "dr-cnpg-pitr-restore.sh",
+            "dr-test-kafka-failover.sh",
+            "dr-test-postgres-failover.sh",
+            "dr-verify-ledger-integrity.sh",
+            "restore_postgres.sh",
+            "run_backup.sh",
+            "verify_backup_restore.sh",
+        ]
+        backup_dir = REPO_ROOT / "scripts" / "backup-dr"
+        for name in actual_scripts:
+            self.assertTrue((backup_dir / name).is_file(), name)
+            self.assertIn(name, top)
+
+        # Premise guard: base CNPG manifests still carry payu-database and
+        # disabled barman-cloud, and the drill namespace manifest is an
+        # unapplied promotion artifact rather than a live namespace doc.
+        cnpg = (REPO_ROOT / "infrastructure" / "platform" / "data" / "cnpg"
+                / "cnpg-cluster.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: payu-database", cnpg)
+        self.assertIn("name: barman-cloud.cloudnative-pg.io", cnpg)
+        self.assertIn("enabled: false", cnpg)
+        self.assertIn("barmanObjectName: payu-database-backup", cnpg)
+        self.assertIn("payu-backup-s3", cnpg)
+        drill = (REPO_ROOT / "infrastructure" / "platform" / "security" / "vault"
+                 / "promotion" / "dr-drill.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: payu-drill", drill)
+
+
 if __name__ == "__main__":
     unittest.main()

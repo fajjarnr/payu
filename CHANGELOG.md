@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (DR runbook live drift — 2026-12-18)
+
+- **`DISASTER_RECOVERY.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope runbook historis v2.0 Crunchy PGO/Patroni sebagai historis/ilustratif; live memakai CloudNativePG (`cluster.postgresql.cnpg.io/payu-database`, 3 replica), plugin `barman-cloud.cloudnative-pg.io` `enabled: false` (bucket/secret `payu-backup-s3` belum ada), namespace `payu-drill` belum diterapkan, dan 12 path `scripts/dr-*.sh` tidak ada di repo. Script aktual diarahkan ke `scripts/backup-dr/` (11 file terverifikasi) dengan peringatan larangan restore destruktif di cluster shared live. Pin kontrak `test_disaster_recovery_doc_live_errata_matches_repo` ditambahkan (84 tests hijau).
 ### Fixed (LOKISTACK doc live drift — 2026-12-18)
 
 - **`LOKISTACK.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top mencatat logging stack belum di-deploy, namespace `openshift-logging` tidak ada (NotFound), tanpa pod Loki/Vector/ClusterLogging, dan manifests `infrastructure/platform/observability/logging/` adalah target (kustomization merender Namespace + OperatorGroup + Subscription, 3 objek). Tiga perintah fiktif `./scripts/deploy_lokistack.sh deploy|status|delete` diganti perintah terverifikasi `oc apply -k`/`oc get subscription,operatorgroup`/`oc delete -k` (atau `oc delete namespace openshift-logging`). Pin kontrak `test_lokistack_doc_live_status_and_commands_match_repo` ditambahkan.
