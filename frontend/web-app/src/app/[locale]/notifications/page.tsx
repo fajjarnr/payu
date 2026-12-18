@@ -101,9 +101,17 @@ export default function NotificationsPage() {
     withViewTransition(() => flushSync(() => setFilter(value)));
   };
 
-  const handleMarkAllRead = () => {
-    notifications.filter((n) => !n.read).forEach((n) => markRead.mutate(n.id));
-    toast.success(t("allMarkedRead"));
+  const handleMarkAllRead = async () => {
+    const unread = notifications.filter((n) => !n.read);
+    if (unread.length === 0) return;
+    const results = await Promise.allSettled(
+      unread.map((notification) => markRead.mutateAsync(notification.id)),
+    );
+    if (results.some((result) => result.status === "rejected")) {
+      toast.error(t("markAllReadFailed"));
+    } else {
+      toast.success(t("allMarkedRead"));
+    }
   };
 
   const removeNotification = (id: string) => setHidden((prev) => [...prev, id]);
@@ -248,7 +256,9 @@ export default function NotificationsPage() {
                 className={freshlyRead === n.id ? "payu-row-settle" : undefined}
                 onClick={() => {
                   if (!n.read) {
-                    markRead.mutate(n.id);
+                    markRead.mutate(n.id, {
+                      onError: () => toast.error(t("markReadFailed")),
+                    });
                     setFreshlyRead(n.id);
                     window.setTimeout(
                       () =>

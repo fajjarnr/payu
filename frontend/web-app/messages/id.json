@@ -941,6 +941,8 @@
     "historyCleared": "Riwayat notifikasi telah dibersihkan",
     "markAllRead": "Tandai dibaca",
     "markRead": "Tandai Dibaca",
+    "markReadFailed": "Gagal menandai notifikasi sebagai dibaca. Silakan coba lagi.",
+    "markAllReadFailed": "Gagal menandai semua notifikasi sebagai dibaca. Silakan coba lagi.",
     "notificationDeleted": "Notifikasi dihapus",
     "searchLabel": "Cari notifikasi",
     "searchPlaceholder": "Cari notifikasi...",
