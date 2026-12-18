@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (active guides and PRD aligned with Java 25 / Boot 4.1 / Tekton - 2026-12-18)
+
+- **`docs/guides/TDD_QUICK_REFERENCE.md`**: `./mvnw` → `mvn`, Quarkus dev `mvn quarkus:dev`; **`docs/operations/DISASTER_RECOVERY.md`**: Spring Boot 4.1 / Quarkus 3.33; **`docs/product/PRD.md`**: stack rows Java Spring Boot 4.1 (billing Spring Boot bukan Quarkus) dan Quarkus 3.33.
+- **`docs/guides/JAVA_CONTAINER_STRATEGY.md`**: contoh image `ubi9/openjdk-25-runtime:1.24-3`/Temurin 25, hapus snippet GitHub Actions/GitLab CI, pakai Tekton `apiVersion: tekton.dev/v1` + `maven-java25`.
+- **Kontrak & verifikasi**: `test_active_guides_and_prd_match_java25_boot4_and_mvn` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (setup scripts require Java 25 and Node 24 - 2026-12-18)
 
 - **`scripts/setup/setup.sh`**: `JAVA_VERSION=25`/`NODE_VERSION=24`, install package `temurin-25-jdk`/`java-25-openjdk`/`temurin@25`, Node check now enforces major ≥24.

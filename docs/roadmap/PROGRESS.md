@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Active guides dan PRD diselaraskan ke Java 25/Boot 4.1/Tekton (2026-12-18)
+
+- **Docs**: TDD reference, DR runbook, PRD stack rows, Java container strategy memakai Java 25/Boot 4.1/Quarkus 3.33 dan Tekton v1; referensi `./mvnw`/GitHub/GitLab snippet dihapus.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Setup scripts dan web README diselaraskan ke Java 25/Node 24 (2026-12-18)
 
 - **Tooling**: `setup.sh`/`verify-env.sh` memakai Java 25 dan Node 24; web-app README prerequisite Node 24+; pengecekan Node memakai major >=24.

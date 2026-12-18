@@ -59,6 +59,32 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertNotIn('"$PROJECT_ROOT/infrastructure/quadlet"', build_service)
         self.assertTrue((REPO_ROOT / "infrastructure/local/quadlet").is_dir())
 
+    def test_active_guides_and_prd_match_java25_boot4_and_mvn(self):
+        self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
+        self.assertIn("<version>4.1.0</version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
+        self.assertIn("<version>3.33.3</version>", (REPO_ROOT / "backend" / "gateway-service" / "pom.xml").read_text(encoding="utf-8"))
+        container = (REPO_ROOT / "backend" / "account-service" / "Containerfile").read_text(encoding="utf-8")
+        self.assertIn("ubi9/openjdk-25-runtime:1.24-3", container)
+        tdd = (REPO_ROOT / "docs" / "guides" / "TDD_QUICK_REFERENCE.md").read_text(encoding="utf-8")
+        self.assertNotIn("./mvnw", tdd)
+        self.assertIn("mvn test", tdd)
+        dr = (REPO_ROOT / "docs" / "operations" / "DISASTER_RECOVERY.md").read_text(encoding="utf-8")
+        self.assertNotIn("Spring Boot 3.4", dr)
+        self.assertNotIn("Quarkus 3.x", dr)
+        self.assertIn("Spring Boot 4.1", dr)
+        self.assertIn("Quarkus 3.33", dr)
+        prd = (REPO_ROOT / "docs" / "product" / "PRD.md").read_text(encoding="utf-8")
+        self.assertNotIn("Spring Boot 3.4", prd)
+        self.assertNotIn("Java Quarkus 3.x", prd)
+        self.assertIn("Java Spring Boot 4.1", prd)
+        self.assertIn("Java Quarkus 3.33", prd)
+        strategy = (REPO_ROOT / "docs" / "guides" / "JAVA_CONTAINER_STRATEGY.md").read_text(encoding="utf-8")
+        for stale in ("openjdk-21", "eclipse-temurin-21", "java-version: '21'", "GitHub Actions", "GitLab CI", "tekton.dev/v1beta1"):
+            self.assertNotIn(stale, strategy)
+        self.assertIn("ubi9/openjdk-25-runtime:1.24-3", strategy)
+        self.assertIn("tekton.dev/v1", strategy)
+        self.assertIn("maven-java25", strategy)
+
     def test_setup_scripts_and_web_readme_match_java25_node24(self):
         self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
         self.assertIn(">=24.0.0", (REPO_ROOT / "frontend" / "web-app" / "package.json").read_text(encoding="utf-8"))

@@ -22,12 +22,12 @@ Building Java applications (`mvn package`) inside a container is extremely resou
 
 ```dockerfile
 # Stage 1: Build (Heavy!)
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM maven:3.9-eclipse-temurin-25 AS builder
 COPY . .
 RUN mvn package  # <--- Downloads internet, no cache, slow!
 
 # Stage 2: Run
-FROM openjdk:21-slim
+FROM openjdk:25-slim
 COPY --from=builder /app/target/*.jar app.jar
 CMD ["java", "-jar", "app.jar"]
 ```
@@ -43,7 +43,7 @@ CMD ["java", "-jar", "app.jar"]
 
 ```dockerfile
 # Runtime Stage Only
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24-2
+FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24-3
 
 # Assumption: You already ran 'mvn package' on the host/runner
 COPY target/*.jar /deployments/app.jar
@@ -66,10 +66,10 @@ Ensure your `Containerfile` or `Dockerfile` looks like this (optimized for Red H
 
 ```dockerfile
 ####
-# Runtime stage - Using minimal UBI9 OpenJDK 21 runtime
+# Runtime stage - Using minimal UBI9 OpenJDK 25 runtime
 # Note: Expects pre-built JAR from host (mvn package must be run first)
 ####
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24-2
+FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24-3
 
 # ... Metadata Labels ...
 
@@ -96,55 +96,14 @@ podman build -t my-service:latest .
 
 ---
 
-## 🔄 CI/CD Pipeline Examples
+## 🔄 CI/CD Pipeline Example (Tekton / OpenShift Pipelines)
 
-How to implement this in modern CI/CD tools.
-
-### 🐙 GitHub Actions
-
-Separate the jobs or steps. Use `upload-artifact` to pass the JAR to the build step.
-
-```yaml
-jobs:
-  build-java:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          cache: 'maven' # Automatic caching!
-      
-      # Step 1: Build JAR
-      - run: mvn clean package -DskipTests
-      
-      # Persist JAR for next job
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-jar
-          path: target/*.jar
-
-  build-container:
-    needs: build-java
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: app-jar
-          path: target/
-          
-      # Step 2: Build Image (JAR is already in target/)
-      - run: docker build -t my-app .
-      - run: docker push my-app
-```
-
-### ⚓ Tekton / OpenShift Pipelines
+Tekton is the single CI source for PayU.
 
 In Tekton, we use a shared **Workspace** (PVC) to pass files between Tasks.
 
 ```yaml
-apiVersion: tekton.dev/v1beta1
+apiVersion: tekton.dev/v1
 kind: Pipeline
 spec:
   workspaces:
@@ -153,7 +112,7 @@ spec:
     # Task 1: Maven Build (Writes to source-dir/target)
     - name: maven-build
       taskRef:
-        name: maven
+        name: maven-java25
       workspaces:
         - name: source
           workspace: source-dir
@@ -173,33 +132,4 @@ spec:
         - name: DOCKERFILE
           value: ./Containerfile
         # Buildah sees the "target/" folder created by previous task
-```
-
-### 🦊 GitLab CI
-
-Use `artifacts` to pass the JAR.
-
-```yaml
-stages:
-  - build
-  - package
-
-maven-build:
-  stage: build
-  image: maven:3.9-eclipse-temurin-21
-  script:
-    - mvn package -DskipTests
-  cache:
-    paths:
-      - .m2/repository
-  artifacts:
-    paths:
-      - target/*.jar
-
-docker-build:
-  stage: package
-  image: docker:latest
-  script:
-    # target/*.jar is automatically restored by GitLab here
-    - docker build -t my-app .
 ```

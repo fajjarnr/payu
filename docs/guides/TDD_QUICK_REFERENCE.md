@@ -102,13 +102,13 @@ open target/site/jacoco/index.html
 ### Java (Quarkus)
 ```bash
 # Run all tests
-./mvnw test
+mvn test
 
 # Run specific test
-./mvnw test -Dtest=BillingServiceTest
+mvn test -Dtest=BillingServiceTest
 
-# Run in continuous mode
-./mvnw quarkus:test
+# Run in continuous dev mode
+mvn quarkus:dev
 ```
 
 ### Python (FastAPI)

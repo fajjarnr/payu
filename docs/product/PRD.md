@@ -344,13 +344,13 @@ PayU adalah platform digital banking modern yang memberikan pengalaman perbankan
 
 | Service | Technology | Domain |
 |---------|------------|--------|
-| `account-service` | Java Spring Boot 3.4 | User accounts, eKYC, multi-pocket (Hexagonal) |
-| `auth-service` | Java Spring Boot 3.4 + Red Hat SSO | Authentication, MFA, OAuth2 |
-| `transaction-service` | Java Spring Boot 3.4 | Transfers, BI-FAST, QRIS (Hexagonal) |
-| `wallet-service` | Java Spring Boot 3.4 | Balance management, ledger (Hexagonal) |
-| `billing-service` | Java Quarkus 3.x Native | Bill payments, top-ups |
-| `notification-service` | Java Quarkus 3.x Native | Push, SMS, Email notifications |
-| `gateway-service` | Java Quarkus 3.x Native | API Gateway, Rate Limiting, Circuit Breaker |
+| `account-service` | Java Spring Boot 4.1 | User accounts, eKYC, multi-pocket (Hexagonal) |
+| `auth-service` | Java Spring Boot 4.1 + Red Hat SSO | Authentication, MFA, OAuth2 |
+| `transaction-service` | Java Spring Boot 4.1 | Transfers, BI-FAST, QRIS (Hexagonal) |
+| `wallet-service` | Java Spring Boot 4.1 | Balance management, ledger (Hexagonal) |
+| `billing-service` | Java Spring Boot 4.1 | Bill payments, top-ups |
+| `notification-service` | Java Quarkus 3.33 Native | Push, SMS, Email notifications |
+| `gateway-service` | Java Quarkus 3.33 Native | API Gateway, Rate Limiting, Circuit Breaker |
 | `kyc-service` | Python FastAPI 3.12 | OCR, liveness detection ML (UBI-based) |
 | `analytics-service` | Python FastAPI 3.12 | User insights, ML recommendations (UBI-based) |
 
