@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Security sprint plan memakai Java 25 (2026-12-18)
+
+- **Docs**: Tech Stack Java 21+ → Java 25; errata historis dipertahankan.
+- **Verifikasi**: focused test merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## k6 account baseline memakai endpoint aktual (2026-12-18)
 
 - **Tests**: register `/register` + health `/public/health`; group profile/kyc dihapus.

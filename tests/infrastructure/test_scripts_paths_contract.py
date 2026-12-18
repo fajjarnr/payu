@@ -161,6 +161,9 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertIn("ubi9/openjdk-25-runtime:1.24-3", strategy)
         self.assertIn("tekton.dev/v1", strategy)
         self.assertIn("maven-java25", strategy)
+        sprint = (REPO_ROOT / "docs" / "security" / "2026-07-01-blockers-sprint-plan.md").read_text(encoding="utf-8")
+        self.assertNotIn("Java 21", sprint)
+        self.assertIn("Java 25", sprint)
 
     def test_setup_scripts_and_web_readme_match_java25_node24(self):
         self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))

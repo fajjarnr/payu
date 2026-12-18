@@ -11,7 +11,7 @@
 - 1 commit per task minimum (Conventional Commits, scope `security`)
 - Each phase ships behind failing test → minimal impl → green build
 
-**Tech Stack:** Java 21+ / Spring Boot 4.1.0, JUnit 5 + AssertJ, Quarkus (gateway), PostgreSQL 16, Flyway, Logback + LogstashEncoder, Vault, Kafka.
+**Tech Stack:** Java 25 / Spring Boot 4.1.0, JUnit 5 + AssertJ, Quarkus (gateway), PostgreSQL 16, Flyway, Logback + LogstashEncoder, Vault, Kafka.
 
 **Source of truth for gaps:** `docs/roadmap/TODOS.md` § Architecture Audit 2026-07-01, rows 19-34.
 

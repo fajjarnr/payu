@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (security sprint plan toolchain Java 25 - 2026-12-18)
+
+- **`docs/security/2026-07-01-blockers-sprint-plan.md`**: Tech Stack `Java 21+` → `Java 25` (errata historis tetap); guard `test_active_guides_and_prd_match_java25_boot4_and_mvn` diperluas.
+- **Kontrak & verifikasi**: focused test merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (k6 account baseline uses live account endpoints - 2026-12-18)
 
 - **`tests/performance/k6-baseline/core-services/account-service-crud.js`**: register pakai `/register`, health → `/public/health`, hapus group endpoint terhapus `/profile`, `/kyc`, `/kyc/status` beserta metric/helper mati.
