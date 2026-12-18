@@ -7,6 +7,7 @@ import { createLocaleHref } from "@/lib/navigation";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
 import CardVisual from "@/components/cards/CardVisual";
+import { notify as toast } from "@/lib/notify";
 import {
   Eye,
   EyeOff,
@@ -112,6 +113,25 @@ export default function CardsPage() {
       : 0;
   const dailyLimitPercent = Math.min(100, rawPercent);
 
+  const handleCreateCard = () => {
+    createCard.mutate(
+      {
+        accountId: authAccountId ?? "",
+        cardHolderName: cardOwner || "CARD HOLDER",
+        dailyLimit: asMoney("25000000.0000"),
+      },
+      { onError: () => toast.error(t("createCardError")) },
+    );
+  };
+
+  const handleToggleFreeze = () => {
+    if (!primaryCard?.id) return;
+    const mutation = isFrozen ? unfreezeCard : freezeCard;
+    mutation.mutate(primaryCard.id, {
+      onError: () => toast.error(t(isFrozen ? "unfreezeError" : "freezeError")),
+    });
+  };
+
   const handleOpenLimitModal = () => {
     if (cardsData && cardsData.length > 0) {
       if (updateCard.isError) updateCard.reset();
@@ -206,16 +226,10 @@ export default function CardsPage() {
                 {t("pageSubtitle")}
               </Typography.Text>
             </div>
-            <Button
-              type="primary"
-              onClick={() =>
-                createCard.mutate({
-                  accountId: authAccountId ?? "",
-                  cardHolderName: cardOwner || "CARD HOLDER",
-                  dailyLimit: asMoney("25000000.0000"),
-                })
-              }
-              disabled={createCard.isPending}
+              <Button
+                type="primary"
+                onClick={handleCreateCard}
+                disabled={createCard.isPending}
               icon={createCard.isPending ? <Loader2 spin /> : <Plus />}
             >
               {t("newCard")}
@@ -374,12 +388,8 @@ export default function CardsPage() {
                   <Button
                     icon={<Lock />}
                     disabled={!primaryCard?.id}
-                    onClick={() =>
-                      primaryCard?.id &&
-                      (isFrozen
-                        ? unfreezeCard.mutate(primaryCard.id)
-                        : freezeCard.mutate(primaryCard.id))
-                    }
+                    loading={freezeCard.isPending || unfreezeCard.isPending}
+                    onClick={handleToggleFreeze}
                   >
                     {isFrozen ? t("activate") : t("freeze")}
                   </Button>
