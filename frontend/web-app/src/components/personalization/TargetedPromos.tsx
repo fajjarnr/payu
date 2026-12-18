@@ -1,7 +1,9 @@
 'use client';
 
-import React from 'react';
-import { Tag as TagIcon, TrendingUp, Star, ArrowRight } from '@/components/icons';
+import React, { useState } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
+import { Tag as TagIcon, TrendingUp, Star, ArrowRight, CheckCircle } from '@/components/icons';
 import { useSegmentedOffers } from '@/hooks/useSegmentedOffers';
 import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/stores';
@@ -52,7 +54,7 @@ export default function TargetedPromos({ offerType, className, maxPromos = 2, pr
         type="error"
         showIcon
         className={className}
-        message={promosErrorMessage ?? t('loadError')}
+        title={promosErrorMessage ?? t('loadError')}
       />
     );
   }
@@ -101,7 +103,11 @@ function PromoItem({ promo }: PromoItemProps) {
   };
 
   return (
-    <Card size="small" style={{ borderRadius: 24, boxShadow: 'none' }}>
+    <Card
+      className="payu-participant-row"
+      size="small"
+      style={{ borderRadius: 24, boxShadow: 'none', viewTransitionName: `targeted-promo-${promo.id}` }}
+    >
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
         <div
           style={{
@@ -187,11 +193,12 @@ export function QuickPromoBanner({ className }: QuickPromoBannerProps) {
   const { token } = theme.useToken();
   const t = useTranslations('promos');
   const topPromo = cashbackOffers[0];
+  const [copied, setCopied] = useState(false);
 
   // R-06: a failed cashback fetch is not "no promo" — say so.
   if (error) {
     return (
-      <Alert type="error" showIcon className={className} message={t("loadError")} />
+      <Alert type="error" showIcon className={className} title={t("loadError")} />
     );
   }
 
@@ -206,6 +213,7 @@ export function QuickPromoBanner({ className }: QuickPromoBannerProps) {
         borderRadius: 24,
         background: `linear-gradient(to right, ${token.colorPrimary}, ${token.colorPrimaryActive})`,
         border: 'none',
+        viewTransitionName: 'quick-promo-banner',
       }}
       styles={{ body: { padding: 16 } }}
     >
@@ -236,11 +244,20 @@ export function QuickPromoBanner({ className }: QuickPromoBannerProps) {
               if (!topPromo.promoCode) return;
               try {
                 await navigator.clipboard.writeText(topPromo.promoCode);
+                withViewTransition(() => flushSync(() => setCopied(true)));
+                window.setTimeout(() => setCopied(false), 1800);
                 notify.success(t('codeCopied'));
               } catch {
                 notify.error(t('copyFailed'));
               }
             }}
+            icon={
+              copied ? (
+                <span className="animate-seal-lock" style={{ display: "inline-flex" }}>
+                  <CheckCircle style={{ height: 14, width: 14 }} aria-hidden="true" />
+                </span>
+              ) : undefined
+            }
             style={{ color: ON_PRIMARY, fontWeight: 600, fontSize: 12, letterSpacing: '0.05em' }}
           >
             {t("claim")}
