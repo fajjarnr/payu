@@ -262,6 +262,8 @@
     "nicknameOptional": "Nama panggilan (opsional)",
     "use": "Gunakan",
     "useFor": "Gunakan {name}",
+    "copyAccount": "Salin nomor rekening {name}",
+    "copiedAccount": "Nomor rekening tersalin",
     "delete": "Hapus {name}",
     "add": "Tambah Penerima",
     "added": "Penerima ditambahkan",

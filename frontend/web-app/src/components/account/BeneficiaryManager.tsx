@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Trash2, Building2, CreditCard, Plus } from '@/components/icons';
+import { Trash2, Building2, CreditCard, Plus, Copy, CheckCircle2 } from '@/components/icons';
 import { withViewTransition } from '@/lib/motion';
 import { useTranslations } from 'next-intl';
-import { Alert, Button, Card, Col, Divider, Empty, Input, List, Popconfirm, Row, Skeleton, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Col, Divider, Empty, Input, Popconfirm, Row, Skeleton, Space, Tag, Typography } from 'antd';
 
 import { useBeneficiaries, useCreateBeneficiary, useDeleteBeneficiary } from '@/hooks/useBeneficiaries';
 import { notify as toast } from '@/lib/notify';
@@ -41,6 +41,17 @@ export default function BeneficiaryManager({ accountId, onSelect }: BeneficiaryM
   const [nickname, setNickname] = useState('');
   const [errors, setErrors] = useState<Record<string,string>>({});
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const handleCopyAccount = async (id: string, number: string) => {
+    try {
+      await navigator.clipboard.writeText(number);
+      withViewTransition(() => flushSync(() => setCopiedId(id)));
+      toast.success(t('copiedAccount'));
+      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800);
+    } catch {
+      // Clipboard unavailable: number stays visible for manual copy.
+    }
+  };
   const validate = () => {
     const e: Record<string,string> = {};
     if (!bankCode.trim() || bankCode.length > 10) e.bankCode = t('errBankCode');
@@ -107,57 +118,79 @@ export default function BeneficiaryManager({ accountId, onSelect }: BeneficiaryM
           <Empty description={t('empty')} data-testid="beneficiary-empty" />
         ) : (
           <div role="list" aria-label={t('listLabel')} style={{ viewTransitionName: 'beneficiary-list' }}>
-          <List
-            dataSource={beneficiaries}
-            renderItem={(b) => (
-              <List.Item
+          {beneficiaries.map((b) => {
+            const displayName = b.nickname || b.accountName;
+            const copied = copiedId === b.id;
+            return (
+              <div
                 key={b.id}
                 role="listitem"
                 className="payu-participant-row"
                 data-testid={`beneficiary-${b.id}`}
-                actions={[
-                  ...(onSelect
-                    ? [<Button key="use" type="link" size="small" onClick={() => onSelect(b.accountNumber)} aria-label={t('useFor', { name: b.nickname || b.accountNumber })} data-testid={`beneficiary-select-${b.id}`}>{t('use')}</Button>]
-                    : []),
+                style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid var(--ant-color-border-secondary)' }}
+              >
+                <span style={{ width: 40, height: 40, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: 'var(--ant-color-primary-bg)', border: '1px solid var(--ant-color-border)', borderRadius: 12 }}>
+                  <CreditCard style={{ fontSize: 20, color: 'var(--ant-color-primary-text)' }} aria-hidden="true" />
+                </span>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <Space size={8} wrap>
+                    <Typography.Text strong ellipsis>{displayName}</Typography.Text>
+                    <Tag>{b.bankCode}</Tag>
+                  </Space>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                    <Typography.Text type="secondary" copyable={false}>{b.accountNumber}</Typography.Text>
+                    <Button
+                      type="text"
+                      size="small"
+                      onClick={() => handleCopyAccount(b.id, b.accountNumber)}
+                      aria-label={copied ? t('copiedAccount') : t('copyAccount', { name: displayName })}
+                      icon={
+                        copied ? (
+                          <span className="animate-seal-lock" style={{ display: 'inline-flex' }}>
+                            <CheckCircle2 style={{ fontSize: 16 }} aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <Copy style={{ fontSize: 16 }} aria-hidden="true" />
+                        )
+                      }
+                      style={{ minWidth: 44, minHeight: 44 }}
+                    />
+                  </div>
+                </div>
+                <Space size={4} style={{ flexShrink: 0 }}>
+                  {onSelect && (
+                    <Button
+                      type="link"
+                      size="small"
+                      onClick={() => onSelect(b.accountNumber)}
+                      aria-label={t('useFor', { name: displayName })}
+                      data-testid={`beneficiary-select-${b.id}`}
+                    >
+                      {t('use')}
+                    </Button>
+                  )}
                   <Popconfirm
-                    key="delete-confirm"
                     title={t('deleteConfirmTitle')}
-                    description={t('deleteConfirmDesc', { name: b.nickname || b.accountNumber })}
+                    description={t('deleteConfirmDesc', { name: displayName })}
                     okText={t('confirm')}
                     cancelText={t('cancel')}
                     okButtonProps={{ danger: true, loading: deletingId === b.id }}
                     onConfirm={() => handleDelete(b.id)}
                   >
                     <Button
-                      key="delete"
                       type="text"
                       danger
                       icon={<Trash2 style={{ fontSize: 16 }} />}
                       loading={deletingId === b.id}
-                      aria-label={t('delete', { name: b.nickname || b.accountNumber })}
+                      aria-label={t('delete', { name: displayName })}
                       data-testid={`beneficiary-delete-${b.id}`}
                       style={{ minWidth: 44, minHeight: 44 }}
                     />
-                  </Popconfirm>,
-                ]}
-              >
-                <List.Item.Meta
-                  avatar={
-                    <span style={{ width: 40, height: 40, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--ant-color-primary-bg)', border: '1px solid var(--ant-color-border)', borderRadius: 12 }}>
-                      <CreditCard style={{ fontSize: 20, color: 'var(--ant-color-primary-text)' }} aria-hidden="true" />
-                    </span>
-                  }
-                  title={
-                    <Space size={8}>
-                      <Typography.Text strong ellipsis>{b.nickname || b.accountName}</Typography.Text>
-                      <Tag>{b.bankCode}</Tag>
-                    </Space>
-                  }
-                  description={<Typography.Text type="secondary" copyable={false}>{b.accountNumber}</Typography.Text>}
-                />
-              </List.Item>
-            )}
-          />
+                  </Popconfirm>
+                </Space>
+              </div>
+            );
+          })}
           </div>
         )}
 
