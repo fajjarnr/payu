@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (API standards live errata — 2026-12-18)
+
+- **`docs/api/API_STANDARDS.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope tabel base URL `*.payu.fajjjar.my.id` dan pola `https://{environment}.payu.fajjjar.my.id/...` sebagai domain historis/target, mencatat live sandbox147 route `payu-dev` (web-app `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`, `analytics-ws`, `broker`), gateway publik `sit`/`uat`/`preprod` (`gateway-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`), dev gateway tidak di-route publik (via BFF/internal), dan `localhost:8080/api/v1` hanya local development; script `scripts/validation/validate-api.sh` ada di repo. Body standar dipertahankan.
+- **Kontrak & verifikasi**: `test_api_standards_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, kelestarian body, dan premise `scripts/validation/validate-api.sh` (`SPECTRAL_VERSION="6.14.2"`). `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 106 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Security pentest report stale domain — 2026-12-18)
 
 - **Contoh payload serangan `docs/security/PENTEST_REPORT.md` dibersihkan**: email `victim@payu.fajjjar.my.id` diganti `victim@example.com`; tidak ada perubahan body lain.

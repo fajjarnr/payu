@@ -2099,6 +2099,47 @@ class ServicesDocContractTest(unittest.TestCase):
         ):
             self.assertIn(token, text)
 
+    def test_api_standards_live_errata_matches_repo(self):
+        # API_STANDARDS.md base URL table carries the historical/target
+        # fajjjar.my.id domains; add dated live sandbox147 scope and pin the
+        # validate-api.sh premise plus preserved body.
+        path = REPO_ROOT / "docs" / "api" / "API_STANDARDS.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# API Standards & Guidelines"))
+        top = text[:text.index("## 📋 Overview")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("historis/target", top)
+        self.assertIn("payu.fajjjar.my.id", top)
+        self.assertIn(
+            "payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", top)
+        self.assertIn("analytics-ws", top)
+        self.assertIn("broker", top)
+        self.assertIn(
+            "gateway-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", top)
+        self.assertIn("dev gateway tidak di-route publik", top)
+        self.assertIn("localhost:8080/api/v1", top)
+        self.assertIn("local development", top)
+        self.assertIn("scripts/validation/validate-api.sh", top)
+        # Body preserved.
+        for token in (
+            "### Environment-Based URLs",
+            "https://api.dev.payu.fajjjar.my.id/api/v1",
+            "https://api.sit.payu.fajjjar.my.id/api/v1",
+            "https://api.uat.payu.fajjjar.my.id/api/v1",
+            "https://api.payu.fajjjar.my.id/api/v1",
+            "https://{environment}.payu.fajjjar.my.id/api/v{version}/{service}/{resource}[/{id}][/{sub-resource}]",
+            "## 📐 URL Naming Conventions",
+            "## 🎭 Idempotency",
+            "## ✅ API Validation (Spectral)",
+            "./scripts/validation/validate-api.sh",
+            "API Design Checklist",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: validation script exists and pins Spectral CLI.
+        script = REPO_ROOT / "scripts" / "validation" / "validate-api.sh"
+        self.assertTrue(script.is_file(), "validate-api.sh missing")
+        self.assertIn('SPECTRAL_VERSION="6.14.2"', script.read_text(encoding="utf-8"))
+
     def test_security_docs_have_no_stale_fajjjar_domain(self):
         # Pen test attack example carried the old shared domain placeholder.
         docs = sorted((REPO_ROOT / "docs" / "security").rglob("*.md"))

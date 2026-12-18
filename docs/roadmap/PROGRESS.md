@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift API standards ke live sandbox147 (2026-12-18)
+
+- **`docs/api/API_STANDARDS.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope tabel base URL `*.payu.fajjjar.my.id` dan format `https://{environment}.payu.fajjjar.my.id/...` sebagai domain historis/target. Live sandbox147: route `payu-dev` = web-app `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`, `analytics-ws`, `broker`; gateway publik `sit`/`uat`/`preprod` = `gateway-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; dev gateway tidak di-route publik (via BFF/internal); `http://localhost:8080/api/v1` hanya local development. Script `scripts/validation/validate-api.sh` ada di repo. Body standar dipertahankan.
+- **Kontrak & verifikasi**: `test_api_standards_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, kelestarian body, dan premise `scripts/validation/validate-api.sh` (`SPECTRAL_VERSION="6.14.2"`). `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 106 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift domain lama di laporan pentest (2026-12-18)
 
 - **`docs/security/PENTEST_REPORT.md`**: contoh payload login brute-force memakai domain lama `fajjjar.my.id`; diganti placeholder `victim@example.com` tanpa mengubah body laporan.

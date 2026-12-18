@@ -2,6 +2,8 @@
 
 > **REST API naming, versioning, error codes, and response format standards for PayU Platform**
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** Base URL table dan pola `https://{environment}.payu.fajjjar.my.id/...` di bawah adalah domain historis/target (bukan route live saat ini). Live OpenShift sandbox147: route `payu-dev` = web-app `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`, `analytics-ws`, dan `broker`; gateway publik untuk `sit`/`uat`/`preprod` = `gateway-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; dev gateway tidak di-route publik (diakses via BFF/internal). `http://localhost:8080/api/v1` hanya untuk local development. Script `scripts/validation/validate-api.sh` ada di repo. Body standar dipertahankan.
+
 ## 📋 Overview
 
 This document defines the API standards that all PayU services must follow to ensure consistency, predictability, and ease of integration.
