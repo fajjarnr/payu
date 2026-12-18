@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Sisa referensi mvnw di backend dibersihkan (2026-12-18)
+
+- **Tests**: komentar IntegrationTest.java + application-integrationtest.properties memakai `mvn`; guard kontrak memindai sumber/konfigurasi backend.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## OJK/BI audit doc mendapat errata stack (2026-12-18)
 
 - **Docs**: Errata 2026-12-18 mencatat Java 25/Boot 4.1.0/Quarkus 3.33.x/Keycloak 26.0.12; snapshot audit lama tetap.

@@ -67,6 +67,17 @@ class ScriptPathsContractTest(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("./mvnw", text, str(path.relative_to(REPO_ROOT)))
 
+    def test_backend_sources_and_configs_do_not_reference_missing_mvnw(self):
+        self.assertFalse(list((REPO_ROOT / "backend").rglob("mvnw")))
+        checked = 0
+        for path in (REPO_ROOT / "backend").rglob("*"):
+            if not path.is_file() or "target" in path.parts or path.suffix not in (".java", ".properties", ".yml", ".yaml"):
+                continue
+            checked += 1
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            self.assertNotIn("./mvnw", text, str(path.relative_to(REPO_ROOT)))
+        self.assertGreater(checked, 50)
+
     def test_active_guides_and_prd_match_java25_boot4_and_mvn(self):
         self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
         self.assertIn("<version>4.1.0</version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))

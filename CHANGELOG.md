@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (remaining backend mvnw references removed - 2026-12-18)
+
+- **`backend/backoffice-service/src/test/java/id/payu/backoffice/testutil/IntegrationTest.java` + `src/test/resources/application-integrationtest.properties`**: komentar `./mvnw` diganti `mvn`; guard kontrak kini memindai seluruh sumber/konfigurasi backend (Java/properties/YAML) selain markdown.
+- **Kontrak & verifikasi**: `test_backend_sources_and_configs_do_not_reference_missing_mvnw` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (OJK/BI audit doc gets dated technology stack errata - 2026-12-18)
 
 - **`docs/compliance/OJK_BI_REGULATORY_AUDIT.md`**: menambahkan `Errata 2026-12-18` untuk §2.1: stack aktual Java 25 / Spring Boot 4.1.0, Quarkus 3.33.x, Keycloak 26.0.12, dengan sumber `pom.xml`/ARCHITECTURE; snapshot pengajuan 2026-01-23 dipertahankan.

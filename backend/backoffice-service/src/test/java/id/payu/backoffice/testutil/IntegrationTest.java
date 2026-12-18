@@ -19,7 +19,7 @@ import java.lang.annotation.Target;
 @Documented
 @EnabledIfSystemProperty(named = "docker.enabled", matches = "true", disabledReason = """
         Integration tests require Docker to run PostgreSQL container.
-        Enable Docker tests by running: ./mvnw test -Ddocker.enabled=true
+        Enable Docker tests by running: mvn test -Ddocker.enabled=true
         """)
 public @interface IntegrationTest {
 }
