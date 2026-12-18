@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (3scale architecture live claims scoped as historical/target — 2026-12-18)
+
+- **`docs/architecture/ARCHITECTURE.md` §7.3**: errata bertanggal `Status live sandbox147 (2026-12-18)` men-scope klaim `ACTIVE & ENFORCED` / public endpoint APIcast sebagai snapshot historis/target; live sandbox147: `payu-api-management` hanya operator 3scale, tidak ada APIManager yang di-apply, tidak ada route 3scale, namespace `3scale` NotFound, gate `DEPLOY-010`; aturan target prod APIcast-only tetap normatif.
+- **Kontrak & verifikasi**: `test_architecture_docs_scope_historical_3scale_claims` mem-pin errata + premise manifest `apimanager.yaml` dan `DEPLOY-010` di TODOS. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 120 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Stale Flyway versions in runbook control row — 2026-12-18)
 
 - **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md` current-cluster row**: `Flyway account v27/wallet v39` (stale old-cluster fact) dikoreksi ke `Flyway account v115/wallet v125` sesuai live `payu-dev` CNPG (`payu_account` max V115, `payu_wallet` max V125) dan migration source tertinggi (`V115__profile_nik_blind_index.sql`, `V125__add_refund_reversal_signature.sql`).

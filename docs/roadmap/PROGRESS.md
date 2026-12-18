@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Errata 3scale di ARCHITECTURE §7.3 (2026-12-18)
+
+- **`docs/architecture/ARCHITECTURE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` men-scope klaim ACTIVE & ENFORCED/APIcast sebagai historis/target; live sandbox147 hanya operator 3scale di `payu-api-management`, tanpa APIManager/route, namespace `3scale` NotFound, gate `DEPLOY-010`.
+- **Verifikasi**: `test_architecture_docs_scope_historical_3scale_claims`; 120 tests OK. Tanpa mutasi cluster.
+
 ## Sinkronisasi Flyway dev di runbook control row (2026-12-18)
 
 - **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md`**: `Flyway account v27/wallet v39` dikoreksi ke `v115/wallet v125` (live `payu-dev`: `payu_account` max V115, `payu_wallet` max V125; cocok dengan migration source tertinggi).

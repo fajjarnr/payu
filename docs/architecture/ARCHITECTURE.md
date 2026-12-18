@@ -1288,7 +1288,9 @@ spec:
 
 ### 7.3 Red Hat 3scale API Management (Tier 1 Partner Gateway)
 
-> **Status**: **ACTIVE & ENFORCED**. The public OpenShift `Route` for `gateway-service` has been removed to eliminate backdoor bypasses of API keys, rate limits, and analytics. All public ingress (such as `/v1/partner/*` and `/api/v1/*`) is routed exclusively through 3scale APIcast, which forwards requests internally to `gateway-service`.
+> **Status live sandbox147 (2026-12-18) — ERRATA**: klaim `ACTIVE & ENFORCED` / public endpoint APIcast / dev exception di §7.3 adalah snapshot cluster lama atau target arsitektur, **BUKAN status live sandbox147**. Live sandbox147 (OCP 4.22.25, read-only `oc`): namespace `payu-api-management` hanya berisi operator 3scale (`threescale-operator-controller-manager-v2`), tidak ada APIManager yang di-apply (`No resources found`), tidak ada route 3scale, dan namespace `3scale` tidak ada (NotFound); APIManager tetap ter-gate `DEPLOY-010` (external backing-store/Vault secrets). Manifest `infrastructure/platform/api-management/3scale/apimanager.yaml` tetap ada di repo dan aturan target prod (APIcast-only, bukan mesh gateway) tetap normatif (lihat §7.3.7 caveat dan `docs/roadmap/GATEWAY_ARCH.md` live-drift section).
+>
+> **Status historis/target**: **ACTIVE & ENFORCED**. The public OpenShift `Route` for `gateway-service` has been removed to eliminate backdoor bypasses of API keys, rate limits, and analytics. All public ingress (such as `/v1/partner/*` and `/api/v1/*`) is routed exclusively through 3scale APIcast, which forwards requests internally to `gateway-service`.
 >
 > **Dev exception (2026-10-21, `payu-dev` only)**: 3scale **tidak** ter-deploy di `payu-dev`, jadi dev punya satu
 > jalur publik di shared domain `https://api-dev.apps.fajjjar.my.id/api/v1/*` → OpenShift shared router (TLS edge)

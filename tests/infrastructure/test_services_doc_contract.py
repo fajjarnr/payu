@@ -959,6 +959,23 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("0", mesh_sec)
         self.assertIn("sidecar `istio-proxy`", mesh_sec)
 
+    def test_architecture_docs_scope_historical_3scale_claims(self):
+        arch = (REPO_ROOT / "docs" / "architecture" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+        start = arch.index("### 7.3 Red Hat 3scale API Management")
+        end = arch.index("## 8. Infrastructure & DevOps", start)
+        section = arch[start:end]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", section)
+        self.assertIn("BUKAN status live sandbox147", section)
+        self.assertIn("payu-api-management", section)
+        self.assertIn("namespace `3scale` tidak ada", section)
+        self.assertIn("DEPLOY-010", section)
+        self.assertIn("Status historis/target", section)
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
+        self.assertIn("DEPLOY-010", todos)
+        manifest = REPO_ROOT / "infrastructure" / "platform" / "api-management" / "3scale" / "apimanager.yaml"
+        self.assertTrue(manifest.is_file())
+        self.assertIn("kind: APIManager", manifest.read_text(encoding="utf-8"))
+
     def test_infrastructure_runbook_kafka_source_matches_tree(self):
         path = REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md"
         text = path.read_text(encoding="utf-8")
