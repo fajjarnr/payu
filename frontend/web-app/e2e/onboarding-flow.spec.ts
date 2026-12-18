@@ -132,13 +132,13 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
 
   test('should display 3-step progress tracker', async ({ page }) => {
     // antd Steps items render .ant-steps-item inside the labelled nav.
-    const steps = page.locator('nav[aria-label="Registration Progress"] .ant-steps-item');
+    const steps = page.locator('nav[aria-label="Progres pendaftaran"] .ant-steps-item');
     await expect(steps).toHaveCount(3);
   });
 
   test('should have step 1 active initially', async ({ page }) => {
     // current={step-1} = 0 on step 1: exactly one process-status item.
-    const activeStep = page.locator('nav[aria-label="Registration Progress"] .ant-steps-item-process');
+    const activeStep = page.locator('nav[aria-label="Progres pendaftaran"] .ant-steps-item-process');
     await expect(activeStep).toHaveCount(1);
   });
 
@@ -146,7 +146,7 @@ test.describe('Onboarding Flow - Step 1: KYC Upload', () => {
     // auth.onboarding.steps labels: Verifikasi / Data diri / Selesai.
     // Scoped to the stepper nav: an unscoped 'Verifikasi' first-match
     // resolves to the hidden-on-mobile brand panel description.
-    const stepper = page.locator('nav[aria-label="Registration Progress"]');
+    const stepper = page.locator('nav[aria-label="Progres pendaftaran"]');
     await expect(stepper.getByText('Verifikasi')).toBeVisible({ timeout: 15000 });
     await expect(stepper.getByText('Data diri')).toBeVisible({ timeout: 15000 });
     await expect(stepper.getByText('Selesai')).toBeVisible({ timeout: 15000 });
@@ -340,7 +340,7 @@ test.describe('Onboarding Flow - Step 2: Profile Form', () => {
 
   test('should update progress indicator', async ({ page }) => {
     // antd Steps: at step 2 exactly one item carries the process status.
-    const activeStep = page.locator('nav[aria-label="Registration Progress"] .ant-steps-item-process');
+    const activeStep = page.locator('nav[aria-label="Progres pendaftaran"] .ant-steps-item-process');
     await expect(activeStep).toBeVisible();
   });
 

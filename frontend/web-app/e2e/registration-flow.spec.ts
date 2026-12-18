@@ -109,7 +109,7 @@ test.describe('Registration Flow - Responsive', () => {
 
     // Panel is lg-only (>=992px): hidden at mobile width, while the
     // step-1 upload heading remains visible.
-    await expect(page.locator('[aria-label="Branding"]')).not.toBeVisible();
+    await expect(page.locator('[aria-label="Informasi PayU"]')).not.toBeVisible();
     await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible({ timeout: 10000 });
   });
 });

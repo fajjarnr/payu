@@ -43,7 +43,7 @@ test.describe('Rewards Flow', () => {
   });
 
   test('should display points history section', async ({ authPage: page }) => {
-    await expect(page.getByText('Riwayat Poin')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Riwayat Poin' })).toBeVisible({ timeout: 10000 });
   });
 
   test('should switch to cashback tab', async ({ authPage: page }) => {
@@ -57,7 +57,7 @@ test.describe('Rewards Flow', () => {
   test('should display cashback history', async ({ authPage: page }) => {
     await page.getByRole('tab', { name: 'Cashback' }).click();
     await waitForAnimations(page);
-    await expect(page.getByText('Riwayat Cashback')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Riwayat Cashback' })).toBeVisible({ timeout: 10000 });
   });
 
   test('should display active promotions in cashback tab', async ({ authPage: page }) => {

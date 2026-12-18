@@ -210,9 +210,9 @@ test.describe('Settings Flow - Account Management', () => {
 
   test('should have sync profile button with proper styling', async ({ authPage: page }) => {
     const syncButton = page.locator('button:has-text("Simpan profil")');
-    // Primary antd button — assert state, not a Tailwind bg utility class.
+    // Primary antd button stays disabled until the form is dirty.
     await expect(syncButton).toBeVisible();
-    await expect(syncButton).toBeEnabled();
+    await expect(syncButton).toBeDisabled();
   });
 
   test('should have proper button layout', async ({ authPage: page }) => {

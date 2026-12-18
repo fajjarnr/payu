@@ -78,7 +78,7 @@ test.describe('KYC Onboarding Flow', () => {
     // scoped to the panel (feature texts also occur in form copy).
     // ("PayU Banking for your next chapter" is not a single rendered text
     // node at the tag — brand name and tagline live in separate spans.)
-    const panel = page.locator('[aria-label="Branding"]');
+    const panel = page.locator('[aria-label="Informasi PayU"]');
     await expect(panel.getByRole('heading', { name: 'Rekening dalam lima menit.', level: 2 })).toBeVisible();
     await expect(panel.getByText('Enkripsi end-to-end & biometrik')).toBeVisible();
     await expect(panel.getByText('Tanpa biaya admin bulanan')).toBeVisible();
@@ -98,14 +98,14 @@ test.describe('KYC Onboarding Flow', () => {
 
   test('should display step progress indicators', async ({ page }) => {
     // antd Steps titles inside the labelled nav (steps.identity/profile/complete).
-    const stepperNav = page.locator('nav[aria-label="Registration Progress"]');
+    const stepperNav = page.locator('nav[aria-label="Progres pendaftaran"]');
     await expect(stepperNav.getByText('Verifikasi', { exact: true })).toBeVisible();
     await expect(stepperNav.getByText('Data diri', { exact: true })).toBeVisible();
     await expect(stepperNav.getByText('Selesai', { exact: true })).toBeVisible();
   });
 
   test('should have first step active initially', async ({ page }) => {
-    const stepperNav = page.locator('nav[aria-label="Registration Progress"]');
+    const stepperNav = page.locator('nav[aria-label="Progres pendaftaran"]');
     await expect(stepperNav.locator('.ant-steps-item-process')).toHaveCount(1);
   });
 
@@ -128,7 +128,7 @@ test.describe('KYC Flow - Step Navigation', () => {
     await uploadKtpAndContinue(page);
 
     // Stepper state transition: step 1 finished, step 2 processing.
-    const stepperNav = page.locator('nav[aria-label="Registration Progress"]');
+    const stepperNav = page.locator('nav[aria-label="Progres pendaftaran"]');
     await expect(stepperNav.locator('.ant-steps-item-finish')).toHaveCount(1);
     await expect(stepperNav.locator('.ant-steps-item-process')).toHaveCount(1);
   });

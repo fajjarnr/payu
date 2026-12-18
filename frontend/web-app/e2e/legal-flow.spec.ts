@@ -18,12 +18,12 @@ test.describe('Terms and Conditions Page', () => {
   });
 
   test('should display all 6 sections', async ({ authPage: page }) => {
-    await expect(page.getByText('1. Penerimaan Ketentuan')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('2. Deskripsi Layanan')).toBeVisible();
-    await expect(page.getByText('3. Tanggung Jawab Pengguna')).toBeVisible();
-    await expect(page.getByText('4. Privasi dan Keamanan')).toBeVisible();
-    await expect(page.getByText('5. Batasan Tanggung Jawab')).toBeVisible();
-    await expect(page.getByText('6. Perubahan Ketentuan')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '1. Penerimaan Ketentuan', level: 2 })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: '2. Deskripsi Layanan', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '3. Tanggung Jawab Pengguna', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '4. Privasi dan Keamanan', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '5. Batasan Tanggung Jawab', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '6. Perubahan Ketentuan', level: 2 })).toBeVisible();
   });
 
   test('should display section content', async ({ authPage: page }) => {
@@ -49,12 +49,12 @@ test.describe('Privacy Policy Page', () => {
   });
 
   test('should display all 6 sections', async ({ authPage: page }) => {
-    await expect(page.getByText('1. Pengumpulan Informasi')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('2. Penggunaan Informasi')).toBeVisible();
-    await expect(page.getByText('3. Keamanan Data')).toBeVisible();
-    await expect(page.getByText('4. Berbagi Informasi')).toBeVisible();
-    await expect(page.getByText('5. Hak Pengguna')).toBeVisible();
-    await expect(page.getByText('6. Kepatuhan Regulasi')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '1. Pengumpulan Informasi', level: 2 })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: '2. Penggunaan Informasi', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '3. Keamanan Data', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '4. Berbagi Informasi', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '5. Hak Pengguna', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '6. Kepatuhan Regulasi', level: 2 })).toBeVisible();
   });
 
   test('should display section content', async ({ authPage: page }) => {

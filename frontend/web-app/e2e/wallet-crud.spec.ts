@@ -53,7 +53,7 @@ test.describe('Wallet CRUD Operations', () => {
       await authPage.getByRole('button', { name: /Pocket baru/ }).first().click();
 
       await expect(authPage.getByText('Nama Kantong')).toBeVisible();
-      await expect(authPage.getByText('Target Dana (Opsional)')).toBeVisible();
+      await expect(authPage.getByText('Target Dana (Opsional)').first()).toBeVisible();
       await expect(authPage.getByText('Tipe Kantong')).toBeVisible();
 
       await expect(authPage.getByPlaceholder('Contoh: Dana Darurat, Liburan')).toBeVisible();
