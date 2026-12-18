@@ -214,6 +214,13 @@ export default async function LandingPage() {
           from { opacity: 0; transform: translateY(16px); }
           to { opacity: 1; transform: translateY(0); }
         }
+        @keyframes payu-mkt-hero-in {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .payu-mkt-hero-enter {
+          animation: payu-mkt-hero-in 520ms var(--ease-arrive, cubic-bezier(0.16, 1, 0.3, 1)) both;
+        }
         @supports (animation-timeline: view()) {
           .payu-mkt-reveal {
             animation: payu-mkt-reveal-in linear both;
@@ -222,7 +229,8 @@ export default async function LandingPage() {
           }
         }
         @media (prefers-reduced-motion: reduce) {
-          .payu-mkt-reveal {
+          .payu-mkt-reveal,
+          .payu-mkt-hero-enter {
             animation: none;
             opacity: 1;
             transform: none;
@@ -275,17 +283,24 @@ export default async function LandingPage() {
               </em>
             </h1>
             <p
+              className="payu-mkt-hero-enter"
               style={{
                 margin: "20px 0 0",
                 maxWidth: "52ch",
                 fontSize: "clamp(16px, 1.3vw, 18px)",
                 color: "var(--ant-color-text-secondary)",
                 textWrap: "pretty",
+                animationDelay: "70ms",
               }}
             >
               {t("hero.subtitle")}
             </p>
-            <Flex wrap justify="center" style={{ marginTop: 28 }}>
+            <Flex
+              wrap
+              justify="center"
+              className="payu-mkt-hero-enter"
+              style={{ marginTop: 28, animationDelay: "130ms" }}
+            >
               <Button
                 href={"/onboarding"}
                 type="primary"
@@ -299,6 +314,7 @@ export default async function LandingPage() {
               </Button>
             </Flex>
             <p
+              className="payu-mkt-hero-enter"
               style={{
                 margin: "14px 0 0",
                 display: "inline-flex",
@@ -306,6 +322,7 @@ export default async function LandingPage() {
                 gap: 7,
                 fontSize: 13,
                 color: "var(--ant-color-text-tertiary)",
+                animationDelay: "180ms",
               }}
             >
               <span aria-hidden="true" style={{ display: "inline-flex", width: 14, height: 14 }}>
@@ -314,7 +331,10 @@ export default async function LandingPage() {
               {t("hero.note")}
             </p>
 
-            <div style={{ width: "min(560px, 100%)", marginTop: "clamp(32px, 4vw, 48px)" }}>
+            <div
+              className="payu-mkt-hero-enter"
+              style={{ width: "min(560px, 100%)", marginTop: "clamp(32px, 4vw, 48px)", animationDelay: "230ms" }}
+            >
               <ConverterCard />
             </div>
           </div>
