@@ -875,6 +875,12 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("legacy/template", rule9)
         self.assertIn("Zero chaos in production", rule9)
 
+        rule10 = next(l for l in rules.splitlines() if l.startswith("10. "))
+        self.assertIn("gateway-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", rule10)
+        self.assertIn("spec.port.targetPort", rule10)
+        self.assertNotIn("gateway-sit.apps.fajjjar.my.id", rule10)
+        self.assertNotIn("gateway-sit.apps.fajjjar.my.id", rules)
+
         rule11 = next(l for l in rules.splitlines() if l.startswith("11. "))
         for env in ("payu-dev", "payu-sit", "payu-uat", "payu-preprod"):
             self.assertIn(env, rule11)

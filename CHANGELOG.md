@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed (Infra runbook GitOps/HPA/chaos drift — 2026-12-18)
 
 - **`INFRASTRUCTURE_DEPLOYMENT.md` disinkronkan ke live sandbox147**: Change mode + Rule 7 kini membedakan bootstrap langsung overlay (tanpa ArgoCD Application/ApplicationSet objects di `openshift-gitops`) dari target ApplicationSet automated sync; Rule 9 mencatat overlay chaos kanonik `infrastructure/platform/chaos/overlays/payu-sit` (`payu-sit-chaos`) dan `payu-preprod` (`kraken-run`) dengan path `security/chaos/*` sebagai legacy/template; Rule 11 mencatat HPA/PDB production-only by base, dev/sit/uat delete semua app HPA/PDB, preprod mempertahankan hanya `partner-service-hpa` (3–10) + `partner-service-pdb` (`minAvailable: 2`) per PARTNER-PROD-007. Pin kontrak `test_infrastructure_runbook_rules_match_live_gitops_hpa_chaos` ditambahkan (81 tests hijau).
+- **Rule 10 SIT gateway host disinkronkan ke live sandbox147**: `INFRASTRUCTURE_DEPLOYMENT.md` Rule 10 kini memakai host Route live `gateway-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (bukan `gateway-sit.apps.fajjjar.my.id`; snapshot historis §8 tidak diubah); kontrak `test_infrastructure_runbook_rules_match_live_gitops_hpa_chaos` mem-pin host dan catatan `spec.port.targetPort`.
 
 ### Fixed (Chaos pipeline params — 2026-12-18)
 
