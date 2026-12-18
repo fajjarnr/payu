@@ -5,6 +5,7 @@
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
+import CardVisual from "@/components/cards/CardVisual";
 import {
   Eye,
   EyeOff,
@@ -43,7 +44,6 @@ import {
 } from "@/hooks";
 import { useAuthStore } from "@/stores/authStore";
 import { asMoney, formatCurrency, parseCurrencyExact } from "@/lib/currency";
-import { CARD_ART_GRADIENT, ON_BRAND } from "@/theme/tokens";
 import type { VirtualCard } from "@/services/WalletService";
 
 // Extended card properties that may come from backend but aren't in the base interface yet
@@ -72,6 +72,7 @@ export default function CardsPage() {
   const ta = useTranslations("accounts");
   const [showFullDetails, setShowFullDetails] = useState(false);
   const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
+  const [flippedCardId, setFlippedCardId] = useState<string | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedCard, setSelectedCard] = useState<VirtualCard | null>(null);
   const [limitForm, setLimitForm] = useState({
@@ -228,74 +229,36 @@ export default function CardsPage() {
                 return (
                   <Col xs={24} md={12} lg={8} key={card.id}>
                     <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-                      <div
-                        style={{
-                          width: "100%",
-                          aspectRatio: "1.586 / 1",
-                          borderRadius: 24,
-                          background: CARD_ART_GRADIENT,
-                          overflow: "hidden",
-                        }}
-                      >
-                        <Flex
-                          vertical
-                          justify="space-between"
-                          style={{ height: "100%", padding: 24, color: ON_BRAND }}
-                        >
-                          <Flex justify="space-between" align="flex-start">
-                            <Flex align="center" gap={8}>
-                              <span
-                                aria-hidden="true"
-                                style={{ fontWeight: 700, fontSize: 20 }}
-                              >
-                                U
-                              </span>
-                              <Typography.Text style={{ color: ON_BRAND, fontSize: 18, fontWeight: 600 }}>
-                                PayU
-                              </Typography.Text>
-                            </Flex>
-                            <Typography.Text style={{ color: ON_BRAND, fontSize: 12, fontWeight: 600 }}>
-                              {cardType}
-                            </Typography.Text>
-                          </Flex>
-                          <Typography.Text
-                            style={{
-                              color: ON_BRAND,
-                              fontSize: 20,
-                              fontWeight: 700,
-                              letterSpacing: "0.2em",
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            {showFullDetails && isPrimary
-                              ? cardNumber
-                              : `•••• •••• •••• ${last4}`}
-                          </Typography.Text>
-                          <Flex justify="space-between" align="flex-end">
-                            <Space orientation="vertical" size={0}>
-                              <Typography.Text style={{ color: ON_BRAND, fontSize: 10, textTransform: "uppercase" }}>
-                                {t("cardOwnerLabel")}
-                              </Typography.Text>
-                              <Typography.Text style={{ color: ON_BRAND, fontSize: 12, fontWeight: 600, textTransform: "uppercase" }}>
-                                {holder}
-                              </Typography.Text>
-                            </Space>
-                            <Space orientation="vertical" size={0} align="end">
-                              <Typography.Text style={{ color: ON_BRAND, fontSize: 10, textTransform: "uppercase" }}>
-                                {t("cardExpiryLabel")}
-                              </Typography.Text>
-                              <Typography.Text style={{ color: ON_BRAND, fontSize: 12, fontWeight: 600 }}>
-                                {isPrimary ? cardExpiry : card.expiryDate ?? "--/--"}
-                              </Typography.Text>
-                            </Space>
-                          </Flex>
-                        </Flex>
-                      </div>
+                      <CardVisual
+                        number={isPrimary ? cardNumber : number}
+                        last4={last4}
+                        holder={holder}
+                        expiry={isPrimary ? cardExpiry : card.expiryDate ?? "--/--"}
+                        cardType={cardType}
+                        showFullDetails={showFullDetails && isPrimary}
+                        frozen={card.status === "FROZEN"}
+                        flipped={flippedCardId === card.id}
+                        ownerLabel={t("cardOwnerLabel")}
+                        expiryLabel={t("cardExpiryLabel")}
+                        backTitle={t("cardBackTitle")}
+                      />
                       <Card style={{ height: "100%" }}>
                         <Flex justify="space-between" align="center" gap={8} wrap>
                           <Tag variant="filled" color={card.status === "ACTIVE" ? "success" : "default"} style={{ marginInlineEnd: 0 }}>
                             {card.status === "ACTIVE" ? t("active") : t("inactive")}
                           </Tag>
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={<RefreshCw />}
+                            aria-pressed={flippedCardId === card.id}
+                            aria-label={t("flipCardAria")}
+                            onClick={() =>
+                              setFlippedCardId(flippedCardId === card.id ? null : card.id)
+                            }
+                          >
+                            {t("flipCard")}
+                          </Button>
                           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                             {t("limitSummary", { amount: (Number(card.dailyLimit ?? "0") / 1000000).toFixed(1) })}
                           </Typography.Text>

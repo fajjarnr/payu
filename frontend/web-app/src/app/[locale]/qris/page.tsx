@@ -2,10 +2,12 @@
 
 import React, { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { flushSync } from "react-dom";
 import DashboardLayout from "@/components/DashboardLayout";
 import {
   QrCode,
   Camera,
+  CheckCircle,
   History,
   Image as ImageIcon,
   ShieldCheck,
@@ -16,6 +18,7 @@ import {
 } from "@/components/icons";
 import PageHeader from "@/components/PageHeader";
 import { notify as toast } from "@/lib/notify";
+import { useAnimatedMoney, withViewTransition } from "@/lib/motion";
 import { useAuthStore } from "@/stores/authStore";
 import { useProcessQrisPayment, useTransactions } from "@/hooks";
 import { addCurrency, asMoney, formatCurrency } from "@/lib/currency";
@@ -53,6 +56,12 @@ export default function QRISPage() {
   const [pendingScan, setPendingScan] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
+  const [receipt, setReceipt] = useState<{
+    qrCode: string;
+    amount: string;
+    at: string;
+  } | null>(null);
+  const animatedAmount = useAnimatedMoney(amount || "0");
   const [form] = Form.useForm();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const { token } = theme.useToken();
@@ -119,10 +128,25 @@ export default function QRISPage() {
         amount: asMoney(amount),
         accountId: accountId ?? "",
       });
+      const paid = {
+        qrCode: pendingScan,
+        amount,
+        at: new Date().toLocaleString(bcp47Locale, {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
       toast.success(t("paymentProcessing"));
-      setPendingScan(null);
-      setAmount("");
-      setIsPayModalOpen(false);
+      withViewTransition(() => {
+        flushSync(() => {
+          setReceipt(paid);
+          setPendingScan(null);
+          setAmount("");
+          setIsPayModalOpen(false);
+        });
+      });
       form.resetFields();
     } catch {
       toast.error(t("paymentFailed"));
@@ -292,11 +316,14 @@ export default function QRISPage() {
                           position: "absolute",
                           inset: 0,
                           borderRadius: 12,
-                          border: `2px dashed ${isScanning ? token.colorPrimaryText : token.colorBorder}`,
+                          border: `2px dashed ${isScanning || pendingScan ? token.colorPrimaryText : token.colorBorder}`,
                           transition: "all 0.7s",
-                          backgroundColor: isScanning ? token.colorPrimaryBg : token.colorFillQuaternary,
+                          backgroundColor: isScanning || pendingScan ? token.colorPrimaryBg : token.colorFillQuaternary,
                         }}
                       />
+                      {isScanning && !pendingScan && (
+                        <span className="qris-sweep" aria-hidden="true" />
+                      )}
                       <div
                         className="qris-scan-ring"
                         style={{
@@ -368,6 +395,8 @@ export default function QRISPage() {
                           borderTop: `4px solid ${token.colorPrimaryText}`,
                           borderLeft: `4px solid ${token.colorPrimaryText}`,
                           borderRadius: "12px 0 0 0",
+                          transition: "transform var(--duration-slow) var(--ease-arrive)",
+                          transform: pendingScan ? "translate(8px, 8px) scale(0.88)" : undefined,
                         }}
                       />
                       <div
@@ -380,6 +409,8 @@ export default function QRISPage() {
                           borderTop: `4px solid ${token.colorPrimaryText}`,
                           borderRight: `4px solid ${token.colorPrimaryText}`,
                           borderRadius: "0 12px 0 0",
+                          transition: "transform var(--duration-slow) var(--ease-arrive)",
+                          transform: pendingScan ? "translate(-8px, 8px) scale(0.88)" : undefined,
                         }}
                       />
                       <div
@@ -392,6 +423,8 @@ export default function QRISPage() {
                           borderBottom: `4px solid ${token.colorPrimaryText}`,
                           borderLeft: `4px solid ${token.colorPrimaryText}`,
                           borderRadius: "0 0 0 12px",
+                          transition: "transform var(--duration-slow) var(--ease-arrive)",
+                          transform: pendingScan ? "translate(8px, -8px) scale(0.88)" : undefined,
                         }}
                       />
                       <div
@@ -404,6 +437,8 @@ export default function QRISPage() {
                           borderBottom: `4px solid ${token.colorPrimaryText}`,
                           borderRight: `4px solid ${token.colorPrimaryText}`,
                           borderRadius: "0 0 12px 0",
+                          transition: "transform var(--duration-slow) var(--ease-arrive)",
+                          transform: pendingScan ? "translate(-8px, -8px) scale(0.88)" : undefined,
                         }}
                       />
                     </div>
@@ -463,7 +498,12 @@ export default function QRISPage() {
                         fontVariantNumeric: "tabular-nums",
                       }}
                     >
-                      {formatCurrency(amount || "0", { locale: bcp47Locale })}
+                      <span aria-hidden="true">
+                        {formatCurrency(animatedAmount || "0", { locale: bcp47Locale })}
+                      </span>
+                      <span className="sr-only">
+                        {formatCurrency(amount || "0", { locale: bcp47Locale })}
+                      </span>
                     </div>
                     <div
                       role="group"
@@ -740,13 +780,100 @@ export default function QRISPage() {
                   </Space>
                 </Card>
 
-                {/* My QR Card: Wise card-feature-dark — ink fill, lime text. */}
+                {receipt ? (
+                  <Card
+                    role="status"
+                    aria-live="polite"
+                    style={{
+                      backgroundColor: INK_SURFACE,
+                      color: LIME_ACCENT,
+                      position: "relative",
+                      overflow: "hidden",
+                      viewTransitionName: "qris-personal",
+                    }}
+                  >
+                    <div style={{ position: "relative", zIndex: 10, textAlign: "center" }}>
+                      <div
+                        className="animate-seal-lock"
+                        style={{
+                          width: 80,
+                          height: 80,
+                          margin: "0 auto 20px",
+                          borderRadius: "50%",
+                          background: "rgba(159, 232, 112, 0.16)",
+                          display: "grid",
+                          placeItems: "center",
+                        }}
+                      >
+                        <CheckCircle style={{ width: 36, height: 36, color: LIME_ACCENT }} />
+                      </div>
+                      <Typography.Title level={2} style={{ marginBottom: 4, color: LIME_ACCENT }}>
+                        {t("paidTitle")}
+                      </Typography.Title>
+                      <Typography.Text
+                        style={{ color: SAGE_ON_INK, display: "block", marginBottom: 20 }}
+                      >
+                        {t("paidSubtitle")}
+                      </Typography.Text>
+                      <div
+                        className="animate-amount-settle"
+                        style={{
+                          fontVariantNumeric: "tabular-nums",
+                          fontSize: 28,
+                          fontWeight: 700,
+                          color: LIME_ACCENT,
+                          marginBottom: 20,
+                        }}
+                      >
+                        {formatCurrency(receipt.amount, { locale: bcp47Locale })}
+                      </div>
+                      <div
+                        style={{
+                          background: INK_SURFACE_SOFT,
+                          borderRadius: 16,
+                          padding: 16,
+                          textAlign: "left",
+                          marginBottom: 20,
+                        }}
+                      >
+                        <Typography.Text
+                          style={{ display: "block", fontSize: 12, color: SAGE_ON_INK }}
+                        >
+                          {t("paidMerchant")}
+                        </Typography.Text>
+                        <Typography.Text
+                          strong
+                          style={{ display: "block", color: LIME_ACCENT, marginBottom: 12, wordBreak: "break-all" }}
+                        >
+                          {`${receipt.qrCode.slice(0, 28)}${receipt.qrCode.length > 28 ? "…" : ""}`}
+                        </Typography.Text>
+                        <Typography.Text
+                          style={{ display: "block", fontSize: 12, color: SAGE_ON_INK }}
+                        >
+                          {t("paidTime")}
+                        </Typography.Text>
+                        <Typography.Text strong style={{ color: LIME_ACCENT }}>
+                          {receipt.at}
+                        </Typography.Text>
+                      </div>
+                      <Button
+                        type="primary"
+                        block
+                        size="large"
+                        onClick={() => setReceipt(null)}
+                      >
+                        {t("payAgain")}
+                      </Button>
+                    </div>
+                  </Card>
+                ) : (
                 <Card
                   style={{
                     backgroundColor: INK_SURFACE,
                     color: LIME_ACCENT,
                     position: "relative",
                     overflow: "hidden",
+                    viewTransitionName: "qris-personal",
                   }}
                 >
                   <div style={{ position: "relative", zIndex: 10 }}>
@@ -847,6 +974,7 @@ export default function QRISPage() {
                     </Button>
                   </div>
                 </Card>
+                )}
 
                 {/* Daily Limit Card */}
                 <Card

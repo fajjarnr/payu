@@ -4,7 +4,8 @@
 
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { useAnimatedNumber, useAnimatedMoney } from "@/lib/motion";
 import DashboardLayout from "@/components/DashboardLayout";
 import {
   TrendingUp,
@@ -49,6 +50,11 @@ export default function AnalyticsPage() {
   // Canvas-rendered charts cannot resolve CSS var() colors, so the palette is
   // explicit and theme-aware (src/lib/chart-palette.ts, measured per surface).
   const palette = chartPalette(isDark);
+  const [barsIn, setBarsIn] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setBarsIn(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const restData =
     cashFlow || trends
       ? {
@@ -108,6 +114,16 @@ export default function AnalyticsPage() {
     incomeForRatio > 0
       ? Math.round((Number(analyticsData.monthlySavings) / incomeForRatio) * 100)
       : 0;
+  const expensesDisplay = useAnimatedMoney(String(analyticsData.totalExpenses), {
+    fromZero: true,
+  });
+  const incomeDisplay = useAnimatedMoney(String(analyticsData.totalIncome), {
+    fromZero: true,
+  });
+  const savingsRatioDisplay = Math.round(useAnimatedNumber(savingsRatio));
+  const transactionsDisplay = Math.round(
+    useAnimatedNumber(metrics?.totalTransactions ?? 0),
+  );
   const merchants = trends?.topMerchants ?? [];
   const breakdownData = analyticsData.spendingBreakdown.map((cat, i) => ({
     name: cat.label,
@@ -169,6 +185,7 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
               icon: TrendingDown,
               format: "currency",
               foot: t("vsPreviousPeriod"),
+              display: expensesDisplay,
             },
             {
               label: t("totalIncome"),
@@ -178,6 +195,7 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
               icon: TrendingUp,
               format: "currency",
               foot: t("vsPreviousPeriod"),
+              display: incomeDisplay,
             },
             {
               label: t("savingsRatio"),
@@ -187,6 +205,7 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
               icon: Activity,
               format: "percent",
               foot: t("fromIncome"),
+              display: savingsRatioDisplay,
             },
             {
               label: t("transactionsLabel"),
@@ -196,6 +215,7 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
               icon: ArrowUpRight,
               format: "count",
               foot: t("thisMonth"),
+              display: transactionsDisplay,
             },
           ].map((stat, i) => (
             <Col xs={24} sm={12} lg={6} key={i}>
@@ -240,11 +260,22 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {stat.format === "currency"
-                    ? formatCurrency(stat.amount)
-                    : stat.format === "percent"
-                      ? `${stat.amount}%`
-                      : stat.amount}
+                  {stat.format === "currency" ? (
+                    <>
+                      <span aria-hidden="true">{formatCurrency(stat.display)}</span>
+                      <span className="sr-only">{formatCurrency(stat.amount)}</span>
+                    </>
+                  ) : stat.format === "percent" ? (
+                    <>
+                      <span aria-hidden="true">{stat.display}%</span>
+                      <span className="sr-only">{stat.amount}%</span>
+                    </>
+                  ) : (
+                    <>
+                      <span aria-hidden="true">{stat.display}</span>
+                      <span className="sr-only">{stat.amount}</span>
+                    </>
+                  )}
                 </Typography.Title>
                 <Space size={8} align="center">
                   {stat.change !== 0 && (
@@ -316,7 +347,11 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
                 </Space>
               </Row>
 
-              <div style={{ height: 280, marginTop: 24 }}>
+              <div
+                key={`${trajectoryData.length}-${analyticsData.totalIncome}-${analyticsData.totalExpenses}`}
+                className="payu-chart-reveal"
+                style={{ height: 280, marginTop: 24 }}
+              >
                 <Column
                   data={trajectoryData.flatMap((d) => [
                     { day: d.day, type: t("inflow"), amount: Number(d.masuk) },
@@ -367,7 +402,11 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
                   justifyContent: "center",
                 }}
               >
-                <div style={{ width: "100%", height: "100%" }}>
+                <div
+                  key={`${breakdownData.length}-${analyticsData.totalExpenses}`}
+                  className="payu-chart-reveal"
+                  style={{ width: "100%", height: "100%" }}
+                >
                   <Pie
                     data={breakdownData.map((d) => ({
                       name: d.name,
@@ -493,8 +532,9 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
                   }}
                 >
                   <div
+                    className="payu-bar"
                     style={{
-                      width: `${cat.percentage}%`,
+                      width: barsIn ? `${cat.percentage}%` : "0%",
                       height: "100%",
                       background: cat.color,
                     }}

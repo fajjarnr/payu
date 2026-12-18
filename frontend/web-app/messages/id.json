@@ -668,7 +668,10 @@
     "operationAtm": "Tarik tunai",
     "operationAtmDescription": "ATM dan teller",
     "tagBlocked": "BLOKIR",
-    "cardTransactionsTitle": "Transaksi kartu"
+    "cardTransactionsTitle": "Transaksi kartu",
+    "flipCard": "Putar kartu",
+    "flipCardAria": "Putar kartu untuk melihat sisi belakang",
+    "cardBackTitle": "Keamanan kartu aktif"
   },
   "investments": {
     "title": "Investasi",
@@ -1584,7 +1587,12 @@
     "payNow": "Bayar sekarang",
     "balanceNote": "Pembayaran dipotong dari saldo utama.",
     "keypadAria": "Keypad nominal",
-    "keypadDelete": "Hapus"
+    "keypadDelete": "Hapus",
+    "paidTitle": "Pembayaran berhasil",
+    "paidSubtitle": "QRIS sudah dibayar dan dipotong dari saldo utama.",
+    "paidMerchant": "Merchant",
+    "paidTime": "Waktu pembayaran",
+    "payAgain": "Bayar lagi"
   },
   "promos": {
     "forYou": "Promo Untuk Anda",

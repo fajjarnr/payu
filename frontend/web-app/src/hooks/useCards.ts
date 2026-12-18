@@ -1,9 +1,22 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { MutationPresets } from '@/lib/mutation-config';
 import WalletService from '@/services/WalletService';
-import type { CreateCardRequest } from '@/services/WalletService';
+import type { CreateCardRequest, VirtualCard } from '@/services/WalletService';
+
+async function patchCardStatus(
+  qc: QueryClient,
+  cardId: string,
+  status: VirtualCard['status'],
+) {
+  await qc.cancelQueries({ queryKey: ['cards'] });
+  const snapshots = qc.getQueriesData<VirtualCard[]>({ queryKey: ['cards'] });
+  qc.setQueriesData<VirtualCard[]>({ queryKey: ['cards'] }, (old) =>
+    old?.map((card) => (card.id === cardId ? { ...card, status } : card)),
+  );
+  return snapshots;
+}
 
 export function useCards(accountId?: string) {
   return useQuery({
@@ -39,7 +52,11 @@ export function useFreezeCard() {
   return useMutation({
     mutationFn: (cardId: string) => WalletService.freezeCard(cardId),
     ...MutationPresets.nonFinancial,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['cards'] }); },
+    onMutate: (cardId) => patchCardStatus(qc, cardId, 'FROZEN'),
+    onError: (_error, _cardId, snapshots) => {
+      snapshots?.forEach(([key, data]) => qc.setQueryData(key, data));
+    },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['cards'] }); },
   });
 }
 
@@ -48,7 +65,11 @@ export function useUnfreezeCard() {
   return useMutation({
     mutationFn: (cardId: string) => WalletService.unfreezeCard(cardId),
     ...MutationPresets.nonFinancial,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['cards'] }); },
+    onMutate: (cardId) => patchCardStatus(qc, cardId, 'ACTIVE'),
+    onError: (_error, _cardId, snapshots) => {
+      snapshots?.forEach(([key, data]) => qc.setQueryData(key, data));
+    },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['cards'] }); },
   });
 }
 
