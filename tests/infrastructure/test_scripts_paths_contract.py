@@ -298,6 +298,50 @@ class ScriptPathsContractTest(unittest.TestCase):
             pyproject = (REPO_ROOT / "backend" / service / "pyproject.toml").read_text(encoding="utf-8")
             self.assertIn('pythonpath = ["src"]', pyproject, service)
 
+    def test_architecture_simulator_endpoints_match_resources(self):
+        arch = (REPO_ROOT / "docs" / "architecture" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+        start = arch.index("## 13. External Service Simulators")
+        section = arch[start:arch.index("\n## 14.", start)]
+        subsections = {}
+        for idx, name in enumerate(("1 BI-FAST", "2 Dukcapil", "3 QRIS", "4 Biller", "5 VA")):
+            marker = f"### 13.{name}"
+            begin = section.index(marker)
+            end = section.find("### 13.", begin + 1)
+            subsections[name] = section[begin:end if end != -1 else len(section)]
+
+        expected = {
+            "1 BI-FAST": ("/api/v1/inquiry", "/api/v1/transfer", "/api/v1/status/{referenceNumber}",
+                          "/api/v1/pacs002/{referenceNumber}", "/api/v1/health"),
+            "2 Dukcapil": ("/api/v1/verify", "/api/v1/match-photo", "/api/v1/nik/{nik}", "/api/v1/health"),
+            "3 QRIS": ("/api/v1/generate", "/api/v1/pay", "/api/v1/status/{qrId}", "/api/v1/health"),
+            "4 Biller": ("/api/v1/biller/inquiry", "/api/v1/biller/pay",
+                         "/api/v1/biller/status/{referenceNumber}", "/api/v1/biller/health"),
+            "5 VA": ("/api/v1/va/register", "/api/v1/va/inquiry", "/api/v1/va/pay",
+                     "/api/v1/va/{vaNumber}", "/api/v1/health"),
+        }
+        for key, paths in expected.items():
+            for path in paths:
+                self.assertIn(path, subsections[key], key)
+        for forbidden in ("/webhook/callback",):
+            self.assertNotIn(forbidden, subsections["1 BI-FAST"])
+            self.assertNotIn(forbidden, subsections["3 QRIS"])
+        self.assertNotIn("/api/v1/billers/", subsections["4 Biller"])
+        for forbidden in ("/api/v1/generate", "/api/v1/payment", "/api/v1/status/"):
+            self.assertNotIn(forbidden, subsections["5 VA"])
+
+        sources = {
+            "bi-fast-simulator": "BiFastResource.java",
+            "dukcapil-simulator": "DukcapilResource.java",
+            "qris-simulator": "QrisResource.java",
+            "biller-simulator": "BillerResource.java",
+            "va-simulator": "VaSimulatorResource.java",
+        }
+        for service, filename in sources.items():
+            src = list((REPO_ROOT / "backend" / "simulators" / service).rglob(filename))
+            self.assertEqual(1, len(src), service)
+            text = src[0].read_text(encoding="utf-8")
+            self.assertIn('@Path("/health")', text, service)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

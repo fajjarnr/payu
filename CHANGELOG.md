@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (ARCHITECTURE simulator endpoints match resources - 2026-12-18)
+
+- **`docs/architecture/ARCHITECTURE.md` §13**: endpoint simulator diselaraskan ke resource aktual — BiFast `/api/v1/pacs002/{referenceNumber}` + `/api/v1/health` (hapus `/webhook/callback`), QRIS `/api/v1/status/{qrId}` + `/api/v1/health`, Dukcapil `/api/v1/health`, Biller `/api/v1/biller/{inquiry,pay,status/{referenceNumber},health}` (sebelumnya `/api/v1/billers/*`), VA `/api/v1/va/{register,inquiry,pay}` + `/api/v1/va/{vaNumber}` + `/api/v1/health` (sebelumnya `/generate|payment|status`).
+- **Kontrak & verifikasi**: `test_architecture_simulator_endpoints_match_resources` mem-pin per-subsection paths dan menolak path stale; premis file resource Java + `@Path("/health")` dicek. Tanpa mutasi cluster.
+
 ### Fixed (Live nonprod kyc-service DUKCAPIL_URL rollout - 2026-12-18)
 
 - **Live rollout**: `kyc-service` in `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod` reconciled from `http://dukcapil-simulator:8091/api/v1` to `http://dukcapil-simulator:8080/api/v1`; each rollout Ready 1/1, env verified 8080, and `GET http://kyc-service:8080/health` via gateway pod returned `200`. `payu-sit`/`payu-uat`/`payu-preprod` image digests preserved (`sha256:d992f6ec...`).

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## ARCHITECTURE simulator endpoints diselaraskan ke resource (2026-12-18)
+
+- **Docs**: §13 BiFast/Dukcapil/QRIS/Biller/VA endpoint lists dikoreksi sesuai `@Path` resource aktual; path webhook callback palsu dan VA generate/payment/status dihapus.
+- **Verifikasi**: `test_architecture_simulator_endpoints_match_resources`; contract tests hijau. Tanpa mutasi cluster.
+
 ## Live rollout kyc-service DUKCAPIL_URL 8080 (2026-12-18)
 
 - **Nonprod**: apply `payu-dev` kyc overlay + patch env `payu-sit`/`payu-uat`/`payu-preprod` (digest image dipertahankan); semua rollout `1/1 Ready`, env `http://dukcapil-simulator:8080/api/v1`, health `200`.

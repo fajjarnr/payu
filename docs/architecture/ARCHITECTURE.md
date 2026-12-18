@@ -1851,17 +1851,18 @@ Testing Native Features (5% of time):
 ### 13.1 BI-FAST Simulator (8080)
 
 ```text
-bi-fast-simulator (Quarkus Native)
-├── POST /api/v1/inquiry          → Account inquiry (name, bank)
-├── POST /api/v1/transfer         → Initiate transfer
-├── GET  /api/v1/status/{ref}     → Check transfer status
-└── POST /webhook/callback        → Async notification
+bi-fast-simulator (Quarkus)
+├── POST /api/v1/inquiry                      → Account inquiry (name, bank)
+├── POST /api/v1/transfer                     → Initiate transfer
+├── GET  /api/v1/status/{referenceNumber}     → Check transfer status
+├── GET  /api/v1/pacs002/{referenceNumber}    → Get PACS.002 status payload
+└── GET  /api/v1/health                       → Health check
 
 Features:
 • Configurable network latency (50-500ms)
 • Random failure simulation (5% default)
 • Test bank accounts database
-• Webhook callback simulation
+• Outbound webhook callback posting
 ```
 
 **Test Bank Accounts:**
@@ -1876,10 +1877,11 @@ Features:
 ### 13.2 Dukcapil Simulator (8080)
 
 ```text
-dukcapil-simulator (Quarkus Native)
+dukcapil-simulator (Quarkus)
 ├── POST /api/v1/verify           → NIK verification
 ├── POST /api/v1/match-photo      → Face matching (KTP vs Selfie)
-└── GET  /api/v1/nik/{nik}        → Get citizen data
+├── GET  /api/v1/nik/{nik}        → Get citizen data
+└── GET  /api/v1/health           → Health check
 
 Features:
 • Test NIK database (valid/invalid)
@@ -1900,11 +1902,11 @@ Features:
 ### 13.3 QRIS Simulator (8080)
 
 ```text
-qris-simulator (Quarkus Native)
+qris-simulator (Quarkus)
 ├── POST /api/v1/generate         → Generate QR code
 ├── POST /api/v1/pay              → Simulate payment
-├── GET  /api/v1/status/{id}      → Check payment status
-└── POST /webhook/callback        → Payment notification
+├── GET  /api/v1/status/{qrId}    → Check payment status
+└── GET  /api/v1/health           → Health check
 
 Features:
 • QR code generation (PNG/Base64)
@@ -1916,10 +1918,11 @@ Features:
 ### 13.4 Biller Simulator (8080)
 
 ```text
-biller-simulator (Quarkus Native)
-├── POST /api/v1/billers/inquiry  → Bill inquiry (PLN/PDAM)
-├── POST /api/v1/billers/payment  → Execute bill payment
-└── GET  /api/v1/billers/status   → Check payment status
+biller-simulator (Quarkus)
+├── POST /api/v1/biller/inquiry               → Bill inquiry (PLN/PDAM)
+├── POST /api/v1/biller/pay                   → Execute bill payment
+├── GET  /api/v1/biller/status/{referenceNumber} → Check payment status
+└── GET  /api/v1/biller/health                → Health check
 
 Features:
 • Support for PLN, PDAM, Telco, and E-wallet
@@ -1930,10 +1933,12 @@ Features:
 ### 13.5 VA Simulator (8080)
 
 ```text
-va-simulator (Quarkus Native)
-├── POST /api/v1/generate         → Create virtual account
-├── POST /api/v1/payment          → Simulate VA payment
-└── GET  /api/v1/status/{va}      → Check VA status
+va-simulator (Quarkus)
+├── POST /api/v1/va/register      → Register virtual account
+├── POST /api/v1/va/inquiry       → Inquire VA status
+├── POST /api/v1/va/pay           → Simulate VA payment
+├── GET  /api/v1/va/{vaNumber}    → Get VA details
+└── GET  /api/v1/health           → Health check
 
 Features:
 • Dynamic VA generation
