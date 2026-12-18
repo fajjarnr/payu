@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift security pentest scope docs absent (2026-12-18)
+
+- **`docs/security/PENTEST_SCHEDULE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` diperluas mencatat `docs/security/PENTEST_SCOPE_PREPROD.md` dan `docs/security/PENTEST_SCOPE_PROD.md` tidak ada di repo (target-only); kedua bullet `Scope document` ditandai `[target; belum ada di repo]`. Body jadwal, scope, CAB workflow, SLA, dan checklist dipertahankan.
+- **Kontrak & verifikasi**: `test_pentest_schedule_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin catatan errata, penanda kedua bullet, dan premise ketiadaan kedua file scope di repo. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 109 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift security pentest schedule ke live sandbox147 (2026-12-18)
 
 - **`docs/security/PENTEST_SCHEDULE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope jadwal sebagai schedule template/target-only. Verified live: OCP 4.22.25, `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 blocked `DEPLOY-ENV-001`; target `payu-preprod` sudah live, tetapi belum ada pen test dieksekusi dan kontrak provider PCI-DSS certified masih pending. Klaim stale ketergantungan pada pemulihan cluster dihapus; body jadwal, scope, CAB workflow, SLA, dan checklist dipertahankan.

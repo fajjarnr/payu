@@ -2226,6 +2226,15 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("no tests executed", top)
         self.assertIn("provider", top)
         self.assertIn("pending", top)
+        # Scope docs are target-only links absent from repo; errata notes it
+        # and both bullets carry the target marker.
+        self.assertIn("PENTEST_SCOPE_PREPROD.md` dan `docs/security/PENTEST_SCOPE_PROD.md` tidak ada di repo", top)
+        self.assertEqual(text.count("[target; belum ada di repo]"), 2)
+        for scope_name in ("PENTEST_SCOPE_PREPROD.md", "PENTEST_SCOPE_PROD.md"):
+            self.assertFalse(
+                (REPO_ROOT / "docs" / "security" / scope_name).exists(),
+                f"{scope_name}: scope doc now exists; update schedule errata",
+            )
         self.assertNotIn("cluster restoration", text)
         # Body preserved: schedule, scope, CAB, SLA, checklist remain.
         for token in (
