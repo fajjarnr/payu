@@ -2099,5 +2099,19 @@ class ServicesDocContractTest(unittest.TestCase):
         ):
             self.assertIn(token, text)
 
+    def test_security_docs_have_no_stale_fajjjar_domain(self):
+        # Pen test attack example carried the old shared domain placeholder.
+        docs = sorted((REPO_ROOT / "docs" / "security").rglob("*.md"))
+        self.assertTrue(docs, "no security docs found")
+        for path in docs:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn(
+                "fajjjar.my.id", text, f"{path.name}: stale fajjjar.my.id"
+            )
+        pentest = (REPO_ROOT / "docs" / "security" / "PENTEST_REPORT.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('"email":"victim@example.com"', pentest)
+
 if __name__ == "__main__":
     unittest.main()

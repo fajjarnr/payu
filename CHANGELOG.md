@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Security pentest report stale domain — 2026-12-18)
+
+- **Contoh payload serangan `docs/security/PENTEST_REPORT.md` dibersihkan**: email `victim@payu.fajjjar.my.id` diganti `victim@example.com`; tidak ada perubahan body lain.
+- **Kontrak & verifikasi**: `test_security_docs_have_no_stale_fajjjar_domain` di `test_services_doc_contract.py` mem-pin seluruh `docs/security/**/*.md` bebas `fajjjar.my.id` dan email pengganti. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 105 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Agent skills guide live errata — 2026-12-18)
 
 - **`docs/guides/AGENT_SKILLS_GUIDE.md` disinkronkan ke repo aktual**: blok `Status repo/live sandbox147 (2026-12-18) — ERRATA` di top men-scope panduan Januari 2026 (v3.0.0, 17 skills) sebagai snapshot historis, mencatat aktual `.agents/skills/REGISTRY.yaml` version `3.3.0` last_updated `2026-08-21`, 53 direktori skill di `.agents/skills/`, struktur `.agents/` aktual (`agents/`, `skills/`, `workflows/`, `resources/`, `rules/`, `package.json`, `package-lock.json`, `node_modules/`), ketiadaan `.agents/commands/` dan `.agents/settings.json`, serta `.claude` sebagai satu symlink ke `.agents` (bukan sub-symlink per-direktori). Body panduan dipertahankan.

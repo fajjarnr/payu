@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift domain lama di laporan pentest (2026-12-18)
+
+- **`docs/security/PENTEST_REPORT.md`**: contoh payload login brute-force memakai domain lama `fajjjar.my.id`; diganti placeholder `victim@example.com` tanpa mengubah body laporan.
+- **Kontrak & verifikasi**: `test_security_docs_have_no_stale_fajjjar_domain` mem-pin seluruh `docs/security/**/*.md` bebas `fajjjar.my.id` dan keberadaan `victim@example.com`. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 105 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift Litmus compatibility guide ke live sandbox147 (2026-12-18)
 
 - **`docs/guides/LITMUS_CHAOS_OPENSHIFT_COMPATIBILITY.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope laporan `2026-05-02` (OCP 4.22.6, CRI-O 1.33.10) sebagai bukti historis cluster sebelumnya; live sandbox147 OCP 4.22.25 tanpa CRD `chaosengines.litmuschaos.io` (NotFound), tanpa namespace/pod `litmus`, dan tanpa eksekusi Litmus/Krkn live, sehingga helper experiment tidak boleh dijalankan di shared cluster. Body laporan dan path SCC `infrastructure/platform/security/litmus/scc.yaml` dipertahankan.
