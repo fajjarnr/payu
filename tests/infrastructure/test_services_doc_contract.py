@@ -1973,5 +1973,44 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("PENDING_APPROVAL", status)
         self.assertIn("REJECTED", status)
 
+    def test_incident_response_live_errata_matches_repo(self):
+        # Incident response doc claimed alerting "OCP destroyed"; live sandbox147
+        # is OCP 4.22.25 with built-in Alertmanager Ready but no PagerDuty/Slack
+        # integration configured. Pin the dated errata and the manifest premise.
+        path = REPO_ROOT / "docs" / "operations" / "INCIDENT_RESPONSE.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Incident Severity & Escalation Framework"))
+        top = text[:text.index("## Severity Levels")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("openshift-monitoring/main", top)
+        self.assertIn("2/2 Ready", top)
+        self.assertIn("No PagerDuty/Opsgenie/Slack/status-page integration is configured", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33", top)
+        self.assertIn("`payu` 0/0", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("target-only until configured", top)
+        self.assertNotIn("OCP destroyed", text)
+        self.assertNotIn("no alerting integration active", text)
+        # Body preserved.
+        for token in (
+            "## Severity Levels",
+            "## Escalation Path",
+            "## P1 Triggers (Auto-Escalate)",
+            "## P2 Triggers (Escalate to Service Owner)",
+            "## Communication Channels",
+            "## Postmortem Template",
+            "## On-Call Rotation",
+            "Configure PagerDuty/Opsgenie service + rotation schedule",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: repo PagerDuty manifest exists and is placeholder-only.
+        manifest = (REPO_ROOT / "infrastructure" / "platform" / "observability"
+                    / "monitoring" / "alerts"
+                    / "pagerduty-integration.yaml").read_text(encoding="utf-8")
+        self.assertIn("kind: ConfigMap", manifest)
+        self.assertIn("YOUR_PAGERDUTY_SERVICE_KEY", manifest)
+
 if __name__ == "__main__":
     unittest.main()

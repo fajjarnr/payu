@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Incident response live errata — 2026-12-18)
+
+- **`docs/operations/INCIDENT_RESPONSE.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat OCP 4.22.25 live dengan built-in Alertmanager `openshift-monitoring/main` 2/2 Ready, tanpa integrasi PagerDuty/Opsgenie/Slack/status-page terkonfigurasi (manifest repo `pagerduty-integration.yaml` hanya placeholder), serta live nonprod `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, dan `payu` (prod) 0/0 blocked `DEPLOY-ENV-001`. Klaim `(OCP destroyed)`/`no alerting integration active` diganti status akurat; kanal komunikasi, eskalasi, dan rotasi on-call di-scope target-only hingga dikonfigurasi. Body dipertahankan.
+- **Kontrak & verifikasi**: `test_incident_response_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, ketiadaan klaim `OCP destroyed`, kelestarian body, dan premise manifest PagerDuty (`kind: ConfigMap`, placeholder `YOUR_PAGERDUTY_SERVICE_KEY`). `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 102 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Active guides stale domain examples — 2026-12-18)
 
 - **Contoh email domain lama di panduan aktif dihapus**: `docs/guides/ONBOARDING.md` (`git config --global user.email`) diganti `email.kamu@example.com`, dan `docs/guides/TDD_QUICK_REFERENCE.md` (`test@payu.fajjjar.my.id`) diganti `test@example.com`; tidak ada perubahan body lain.

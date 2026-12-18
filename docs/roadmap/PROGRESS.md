@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift incident response ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/INCIDENT_RESPONSE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat OCP 4.22.25 live dengan Alertmanager `openshift-monitoring/main` 2/2 Ready, tanpa integrasi PagerDuty/Opsgenie/Slack/status-page terkonfigurasi (manifest repo masih placeholder), dan live nonprod `payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33, `payu` prod 0/0 blocked `DEPLOY-ENV-001`. Klaim `(OCP destroyed)` dikoreksi; kanal/eskalasi/on-call di-scope target-only. Body dipertahankan.
+- **Kontrak & verifikasi**: `test_incident_response_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, ketiadaan `OCP destroyed`, premise manifest `pagerduty-integration.yaml`, dan kelestarian body. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 102 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift domain lama di panduan aktif (2026-12-18)
 
 - **`docs/guides/ONBOARDING.md` & `docs/guides/TDD_QUICK_REFERENCE.md`**: contoh email domain lama `fajjjar.my.id` diganti placeholder `email.kamu@example.com` dan `test@example.com`; panduan aktif lain sudah bersih (hanya `LESSONS.md` historis yang memuat domain lama).

@@ -2,6 +2,8 @@
 
 > INFRA-020 / READY-051 — PayU Digital Banking Platform
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** Live sandbox147 runs OCP 4.22.25 with built-in Alertmanager `openshift-monitoring/main` 2/2 Ready (`alertmanager-main-0`/`alertmanager-main-1` Running). No PagerDuty/Opsgenie/Slack/status-page integration is configured (no matching secret/configmap applied in `openshift-monitoring`; repo manifest `infrastructure/platform/observability/monitoring/alerts/pagerduty-integration.yaml` is target-only with placeholder `YOUR_PAGERDUTY_SERVICE_KEY`), so the escalation path, communication channels, and on-call rotation below are target-only until configured. Live nonprod: `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready; prod `payu` 0/0 blocked `DEPLOY-ENV-001`.
+
 ## Severity Levels
 
 | Level | Name | Description | Response Time | Resolution Time |
@@ -75,4 +77,4 @@ Every P1 incident requires a postmortem within 24 hours:
 - **Secondary**: Service owner (account-service → wallet-service → transaction-service → gateway-service, weekly rotation)
 - **Escalation**: Engineering Lead → CTO
 
-> ⚠️ **Action Required**: Configure PagerDuty/Opsgenie service + rotation schedule. Current state: document only — no alerting integration active (OCP destroyed).
+> ⚠️ **Action Required**: Configure PagerDuty/Opsgenie service + rotation schedule. Current state: document only — no PagerDuty/Opsgenie/Slack/status-page integration active; the OCP 4.22.25 cluster and built-in Alertmanager `openshift-monitoring/main` (2/2 Ready) are live, and the repo manifest carries placeholder keys only.
