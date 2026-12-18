@@ -5,13 +5,13 @@ authoritative sources live in each provider's
 `src/test/resources/contracts/` (service poms bind `spring-cloud-contract-maven-plugin`
 with a `contract-test` Maven profile that runs the generated `ContractVerifierTest`).
 
-## Contracts (2026-08-13)
+## Contracts (2026-12-18)
 
 | Service | Happy path | Error case (RFC 9457 `application/problem+json`) |
 | :--- | :--- | :--- |
 | transaction-service | `createTransfer` (201) | `createTransferInvalidAmount` (400 — validation) |
 | wallet-service | `getBalance` (200) | `getBalanceNotFound` (404) |
-| auth-service | `loginUser` (200) | `loginUserMissingCode` (400 — validation) |
+| auth-service | `loginUser` (200 — OIDC callback code exchange) | `loginUserMissingCode` (400 — missing OIDC code) |
 | billing-service | `getPayment` (200) | `getPaymentNotFound` (404) |
 | partner-service (SNAP-BI) | — (butuh HMAC live) | `snapBiAuthTokenExpiredTimestamp` / `snapBiPaymentExpiredTimestamp` / `snapBiRefundExpiredTimestamp` (4002508) |
 
@@ -36,6 +36,6 @@ mvn -B -f backend/pom.xml -pl transaction-service -am test \
 # Wallet / auth: same command with the respective service id
 ```
 
-CI: `.github/workflows/contract-tests.yml` runs the verifier for the three
-services on push/PR touching contracts, poms, or the workflow. Requires
+GitHub Actions workflows were removed (Tekton is the single CI source), so run
+the provider-side verifier manually with the Maven commands above. Requires
 Rest Assured ≥ 5.5.7 (Spring 7 compatibility — see parent `pom.xml`).

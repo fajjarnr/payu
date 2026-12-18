@@ -3,16 +3,17 @@ package contracts.auth
 import org.springframework.cloud.contract.spec.Contract
 
 Contract.make {
-    description "Should authenticate user and return token"
+    description "Should exchange OIDC authorization code with PKCE verifier and return token"
     request {
         method POST()
-        url "/api/v1/auth/login"
+        url "/api/v1/auth/callback"
         headers {
             header("Content-Type", "application/json")
         }
         body([
-            username: $(anyNonBlankString()),
-            password: $(anyNonBlankString())
+            code: $(anyNonBlankString()),
+            codeVerifier: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._",
+            redirectUri: $(anyNonBlankString())
         ])
     }
     response {
@@ -27,6 +28,10 @@ Contract.make {
                 refresh_token: $(anyNonBlankString()),
                 token_type: "Bearer",
                 expires_in: $(anyPositiveInt())
+            ],
+            meta: [
+                requestId: $(anyNonBlankString()),
+                timestamp: $(anyNonBlankString())
             ]
         ])
     }

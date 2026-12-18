@@ -13,11 +13,12 @@ Contract.make {
             header("X-Idempotency-Key", $(anyUuid()))
         }
         body([
-            sourceAccountId: $(anyUuid()),
-            destinationAccountId: $(anyUuid()),
-            amount: $(anyPositiveInt()),
+            senderAccountId: $(c("550e8400-e29b-41d4-a716-446655440000"), p(anyUuid())),
+            recipientAccountNumber: "1234567890",
+            amount: 50000.00,
             currency: "IDR",
-            description: $(anyNonBlankString())
+            description: $(c("Test internal transfer"), p(anyNonBlankString())),
+            type: "INTERNAL_TRANSFER"
         ])
     }
     response {
@@ -29,9 +30,13 @@ Contract.make {
             success: true,
             data: [
                 transactionId: $(anyUuid()),
+                referenceNumber: $(anyNonBlankString()),
                 status: "PENDING",
-                amount: fromRequest().body('$.amount'),
-                currency: "IDR"
+                fee: $(c(regex('[0-9]+(\\\\.[0-9]{1,2})?')))
+            ],
+            meta: [
+                requestId: $(anyNonBlankString()),
+                timestamp: $(anyNonBlankString())
             ]
         ])
     }

@@ -533,6 +533,40 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertIn("realms/payu/protocol/openid-connect/token", seed)
         self.assertIn("clients?clientId=payu-backend", seed)
 
+    def test_contract_reference_copies_match_backend_sources(self):
+        backend_root = REPO_ROOT / "backend"
+        backend_files = {}
+        for path in sorted(backend_root.glob("*/src/test/resources/contracts/*.groovy")):
+            service = path.relative_to(backend_root).parts[0]
+            backend_files[(service, path.name)] = path
+        mirror_root = REPO_ROOT / "tests" / "contract"
+        mirror_files = {}
+        for path in sorted(mirror_root.glob("*/*.groovy")):
+            mirror_files[(path.parent.name, path.name)] = path
+        self.assertGreaterEqual(len(backend_files), 10)
+        self.assertEqual(sorted(mirror_files), sorted(backend_files))
+        for key, backend_path in backend_files.items():
+            self.assertEqual(
+                mirror_files[key].read_text(encoding="utf-8"),
+                backend_path.read_text(encoding="utf-8"),
+                f"tests/contract mirror drifted from {backend_path.relative_to(REPO_ROOT)}",
+            )
+        auth_contract = mirror_files[("auth-service", "loginUser.groovy")].read_text(encoding="utf-8")
+        self.assertIn('url "/api/v1/auth/callback"', auth_contract)
+        self.assertNotIn("/api/v1/auth/login", auth_contract)
+        readme = (mirror_root / "README.md").read_text(encoding="utf-8")
+        self.assertIn("-Pcontract-test", readme)
+        for ref in re.findall(r"\.github/workflows/[\w./-]+", readme):
+            self.assertTrue((REPO_ROOT / ref).is_file(), f"tests/contract/README.md references missing {ref}")
+
+    def test_web_app_readme_documents_oidc_code_flow(self):
+        readme = (REPO_ROOT / "frontend" / "web-app" / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("/api/v1/auth/login", readme)
+        self.assertNotIn("mfa_token", readme)
+        for route in ("authorize", "callback", "refresh", "logout"):
+            self.assertIn(f"/api/auth/{route}", readme)
+            self.assertTrue((REPO_ROOT / "frontend" / "web-app" / "src" / "app" / "api" / "auth" / route / "route.ts").is_file())
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

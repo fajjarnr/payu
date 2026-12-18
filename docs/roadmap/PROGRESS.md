@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Contract mirror dan README auth web-app diselaraskan (2026-12-18)
+
+- **Contracts**: mirror `tests/contract` exact-match dengan 12 contract backend; auth `loginUser` callback OIDC; README memakai alur BFF authorize/callback/refresh/logout, catatan CI workflow dihapus.
+- **Verifikasi**: 2 test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Runbook mencatat live KYC simulator URL (2026-12-18)
 
 - **Docs**: Critical Drift Notes mencatat `kyc-service` `DUKCAPIL_URL=8080` di 4 nonprod + digest preservation.

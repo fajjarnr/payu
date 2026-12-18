@@ -123,18 +123,17 @@ const balance = await apiClient.get('/api/v1/accounts/balance');
 
 ### Authentication
 
-Uses **Keycloak OAuth2**:
+Uses **Keycloak OIDC Authorization Code + PKCE** (`LOGIN-003`); the browser never posts credentials or handles raw tokens:
 
 ```typescript
-// Login flow
-const login = async (username: string, password: string) => {
-  const response = await fetch('/api/v1/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
-  // Returns: { success, data: { mfa_token, ... } }
-};
+// Start OIDC authorization-code + PKCE flow (sets short-lived httpOnly state/PKCE cookies)
+window.location.href = '/api/auth/authorize';
+
+// Keycloak redirects back to /api/auth/callback, which exchanges the one-time code
+// server-side using the PKCE verifier and sets the session cookies.
+// Renew or end the session through the BFF:
+await fetch('/api/auth/refresh', { method: 'POST' });
+await fetch('/api/auth/logout', { method: 'POST' });
 ```
 
 ---

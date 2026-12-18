@@ -6,7 +6,7 @@ Contract.make {
     description "Should return wallet balance for valid account ID"
     request {
         method GET()
-        url regex("/api/v1/wallets/[a-f0-9\\-]+/balance")
+        url "/api/v1/wallets/550e8400-e29b-41d4-a716-446655440000/balance"
         headers {
             header("Authorization", "Bearer {{token}}")
             header("Content-Type", "application/json")
@@ -20,11 +20,15 @@ Contract.make {
         body([
             success: true,
             data: [
-                accountId: $(anyNonBlankString()),
+                accountId: "550e8400-e29b-41d4-a716-446655440000",
                 balance: $(anyNumber()),
                 availableBalance: $(anyNumber()),
                 reservedBalance: $(anyNumber()),
                 currency: "IDR"
+            ],
+            meta: [
+                requestId: $(anyNonBlankString()),
+                timestamp: $(anyNonBlankString())
             ]
         ])
     }
