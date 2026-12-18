@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (seed-data pointed at nonexistent realm export path — 2026-12-18)
+
+- **`scripts/setup/seed-data.sh`**: path payload `-d @infrastructure/keycloak/payu-realm-export.json` (tidak ada) dikoreksi ke `infrastructure/platform/identity/keycloak/payu-realm-export.json`; script `cd` ke root repo di `main()` sehingga path relatif valid.
+- **Kontrak & verifikasi**: assertion di `test_secret_hygiene_contract.py` mem-pin path baru, menolak path lama, dan premise file realm export ada. `python3 -m unittest tests.infrastructure.test_secret_hygiene_contract` — 8 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (verify_seed_data read undefined admin password — 2026-12-18)
 
 - **`scripts/setup/seed-data.sh`**: `verify_seed_data()` mewajibkan env fail-fast `${KEYCLOAK_ADMIN_PASSWORD:?...}` sebelum call curl token admin (bukan variabel `KEYCLOAK_ADMIN_PWD` yang hanya di-set di `seed_keycloak()` sehingga `--verify` mengirim password kosong); validasi ditempatkan di luar pipeline agar `set -e` benar-benar berhenti.

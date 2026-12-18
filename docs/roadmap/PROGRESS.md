@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Fix path realm export di seed-data.sh (2026-12-18)
+
+- **`scripts/setup/seed-data.sh`**: payload realm creation menunjuk `infrastructure/platform/identity/keycloak/payu-realm-export.json` (file ada), bukan path lama `infrastructure/keycloak/...` yang tak ada.
+- **Verifikasi**: assertion path + premise di `test_secret_hygiene_contract.py`; 8 tests OK. Tanpa mutasi cluster.
+
 ## Fix verify_seed_data memakai env admin password fail-fast (2026-12-18)
 
 - **`scripts/setup/seed-data.sh`**: `verify_seed_data()` kini mewajibkan `${KEYCLOAK_ADMIN_PASSWORD:?...}` sebelum call curl token admin; menghapus ketergantungan pada `KEYCLOAK_ADMIN_PWD` yang tidak didefinisikan pada jalur `--verify`, dan validasi berada di luar pipeline agar `set -e` berhenti seketika.

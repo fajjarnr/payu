@@ -69,7 +69,7 @@ seed_keycloak() {
         curl -s -X POST "$KEYCLOAK_URL/admin/realms" \
             -H "Authorization: Bearer $ADMIN_TOKEN" \
             -H "Content-Type: application/json" \
-            -d @infrastructure/keycloak/payu-realm-export.json > /dev/null
+            -d @infrastructure/platform/identity/keycloak/payu-realm-export.json > /dev/null
         print_success "Realm created"
     else
         print_info "Realm 'payu' already exists"

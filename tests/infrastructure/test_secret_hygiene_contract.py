@@ -231,6 +231,12 @@ class SecretHygieneContractTest(unittest.TestCase):
 
         seed = (REPO_ROOT / "scripts" / "setup" / "seed-data.sh").read_text(encoding="utf-8")
         self.assertIn("KEYCLOAK_TEST_USER_PASSWORD:?", seed)
+        self.assertIn("infrastructure/platform/identity/keycloak/payu-realm-export.json", seed)
+        self.assertNotIn("@infrastructure/keycloak/payu-realm-export.json", seed)
+        self.assertTrue(
+            (REPO_ROOT / "infrastructure" / "platform" / "identity" / "keycloak"
+             / "payu-realm-export.json").is_file()
+        )
         self.assertIn("--verify|-v)", seed)
         verify_fn = seed.split("verify_seed_data() {", 1)[1].split("\n}\n", 1)[0]
         self.assertIn("KEYCLOAK_ADMIN_PASSWORD:?", verify_fn)
