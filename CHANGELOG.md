@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Runbook KYC simulator URL audit note - 2026-12-18)
+
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md`**: menambahkan baris Critical Drift Notes audit live `DUKCAPIL_URL=http://dukcapil-simulator:8080/api/v1` untuk `kyc-service` di empat namespace non-prod beserta status rollout Ready/health 200 dan preservasi digest SIT/UAT/preprod.
+- **Kontrak & verifikasi**: contract suite runbook hijau. Tanpa mutasi cluster.
+
 ### Fixed (k6 crud-load-test-short auth comment - 2026-12-18)
 
 - **`tests/performance/k6/crud-load-test-short.js`**: komentar verified flow diperbarui ke session validation via Keycloak OIDC token + `/api/v1/auth/validate` (bukan endpoint login yang dihapus).

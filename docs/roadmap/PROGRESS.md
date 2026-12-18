@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Runbook mencatat live KYC simulator URL (2026-12-18)
+
+- **Docs**: Critical Drift Notes mencatat `kyc-service` `DUKCAPIL_URL=8080` di 4 nonprod + digest preservation.
+- **Verifikasi**: contract suite hijau. Tanpa mutasi cluster.
+
 ## k6 crud-load-test-short auth comment dikoreksi (2026-12-18)
 
 - **Tests**: komentar verified flow memakai Keycloak OIDC token + `/api/v1/auth/validate`.

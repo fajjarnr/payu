@@ -74,6 +74,7 @@ Current state differs from older docs:
 | API management | `infrastructure/platform/api-management/` | Operator/policy only by default; `APIManager` is gated until external backing-store and Vault secrets exist |
 | Workloads | `infrastructure/workloads/overlays/<env>/` | Use environment overlays, not workload base directly |
 | Operator CSV caveat (audit 2026-12-18) | live `oc get csv -A` / `oc get og -n cert-manager-operator` | Core operators CNPG, AMQ Streams, AMQ Broker, RHBK, ESO, 3scale, compliance `Succeeded`; dua CSV `Failed`: `cert-manager-operator.v1.20.1` (namespace `cert-manager-operator` punya dua OperatorGroup: `cert-manager-operator` + `cert-manager-operator-og`; duplicate OG live-only, tidak ada di manifest) dan `openshift-gitops-operator.v1.21.11` (`InterOperatorGroupOwnerConflict` dengan Subscription lama `gitops-1.16` di `openshift-operators`). |
+| KYC simulator URL (audit 2026-12-18) | live `kyc-service` Deployment di `payu-dev`/`payu-sit`/`payu-uat`/`payu-preprod` | `DUKCAPIL_URL=http://dukcapil-simulator:8080/api/v1`; rollout tiap env Ready 1/1 dan `GET http://kyc-service:8080/health` 200; digest image SIT/UAT/preprod dipertahankan saat patch. |
 
 ### Current platform constraints
 
