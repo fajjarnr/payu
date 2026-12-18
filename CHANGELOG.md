@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (k6 crud-load-test-short auth comment - 2026-12-18)
+
+- **`tests/performance/k6/crud-load-test-short.js`**: komentar verified flow diperbarui ke session validation via Keycloak OIDC token + `/api/v1/auth/validate` (bukan endpoint login yang dihapus).
+- **Kontrak & verifikasi**: assertion comment di `test_k6_baseline_uses_keycloak_protocol_endpoint` + `node --check`; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (k6 baseline auth uses Keycloak OIDC token - 2026-12-18)
 
 - **`tests/performance/k6-baseline/lib/auth-helper.js`, `local-crud-e2e.js`, `tests/performance/k6/RUNBOOK.md`**: login tidak lagi memanggil `/api/v1/auth/login` (removed LOGIN-003); memakai Keycloak `/realms/payu/protocol/openid-connect/token` password grant `E2E_KEYCLOAK_CLIENT_ID` default `admin-cli` + `scope=openid profile email`, prefer `id_token`; RUNBOOK assumptions diperbarui.

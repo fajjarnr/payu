@@ -513,6 +513,9 @@ class ScriptPathsContractTest(unittest.TestCase):
         runbook = (REPO_ROOT / "tests" / "performance" / "k6" / "RUNBOOK.md").read_text(encoding="utf-8")
         self.assertNotIn("authenticate through the gateway (`/api/v1/auth/login`)", runbook)
         self.assertIn("protocol/openid-connect/token", runbook)
+        short_script = (REPO_ROOT / "tests" / "performance" / "k6" / "crud-load-test-short.js").read_text(encoding="utf-8")
+        self.assertNotIn("Session validation via /api/v1/auth/login", short_script)
+        self.assertIn("Session validation via Keycloak OIDC token", short_script)
 
     def test_active_scripts_do_not_call_removed_auth_login_endpoint(self):
         offenders = []

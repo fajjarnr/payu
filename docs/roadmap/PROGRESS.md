@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 crud-load-test-short auth comment dikoreksi (2026-12-18)
+
+- **Tests**: komentar verified flow memakai Keycloak OIDC token + `/api/v1/auth/validate`.
+- **Verifikasi**: contract + `node --check`; hijau. Tanpa mutasi cluster.
+
 ## k6 baseline auth via Keycloak OIDC token (2026-12-18)
 
 - **Tests**: k6 baseline auth helper & local crud memakai endpoint token Keycloak + `id_token`; RUNBOOK diperbarui.

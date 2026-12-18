@@ -1,6 +1,6 @@
 // Verified flow:
 // - Account onboarding via /api/v1/accounts/register
-// - Session validation via /api/v1/auth/login + /api/v1/auth/validate
+// - Session validation via Keycloak OIDC token + /api/v1/auth/validate
 // - Wallet readiness via /api/v1/wallets/{accountId}/balance
 // - Pocket CRUD lifecycle
 // - Card CRUD lifecycle
