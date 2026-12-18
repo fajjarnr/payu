@@ -1227,6 +1227,9 @@
       "redirect": "Mengalihkan ke halaman login...",
       "openAccount": "Buka rekening",
       "openAccountLead": "Gratis, tanpa biaya admin bulanan.",
+      "progressLabel": "Progres pendaftaran",
+      "brandingLabel": "Informasi PayU",
+      "processing": "Memproses...",
       "branding": {
         "quote": "Rekening dalam lima menit.",
         "desc": "Verifikasi identitas sekali, nikmati seluruh layanan PayU.",

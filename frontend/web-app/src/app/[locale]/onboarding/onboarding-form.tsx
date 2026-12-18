@@ -207,7 +207,7 @@ export default function OnboardingForm() {
           position: "relative",
           overflow: "hidden",
         }}
-        aria-label="Branding"
+        aria-label={t("brandingLabel")}
       >
         <div
           style={{
@@ -465,7 +465,7 @@ export default function OnboardingForm() {
           </Row>
 
           {/* Progress Steps */}
-          <nav style={{ marginBottom: 24 }} aria-label="Registration Progress">
+          <nav style={{ marginBottom: 24 }} aria-label={t("progressLabel")}>
             <Steps
               current={step - 1}
               items={[
@@ -916,7 +916,7 @@ export default function OnboardingForm() {
                   color: token.colorPrimaryText,
                   margin: "16px auto 0",
                 }}
-                aria-label="Processing..."
+                aria-label={t("processing")}
               />
               <Link
                 href="/login"

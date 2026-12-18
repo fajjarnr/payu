@@ -332,7 +332,7 @@ export default function MerchantDashboard() {
               <Space orientation="vertical" size={8} style={{ width: '100%' }}>
                 <Typography.Text strong style={labelStyle}>{t('publicKey')}</Typography.Text>
                 <Input.TextArea
-                  aria-label="Public key"
+                  aria-label={t('publicKey')}
                   readOnly
                   rows={4}
                   value={partner.publicKey || t('noPublicKey')}
