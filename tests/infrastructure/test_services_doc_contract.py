@@ -1768,5 +1768,120 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("PAYU_CACHE_HOTROD_SERVER_LIST", dev_cache)
         self.assertIn("value: hotrod", dev_cache)
 
+    def test_webhook_handling_guide_live_errata_matches_repo(self):
+        # Guide calls webhook idempotency "Redis-based" and points at generic
+        # framework classes; add dated live errata scoping Redis to legacy/RESP
+        # naming, recording the actual api-commons package and cache topology,
+        # and preserve the historical body/examples.
+        path = REPO_ROOT / "docs" / "guides" / "WEBHOOK_HANDLING.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Webhook Handling Framework"))
+        top = text[:text.index("## Overview")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod`", top)
+        self.assertIn("33/33", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("legacy", top)
+        self.assertIn("RESP", top)
+        self.assertIn("local development", top)
+        self.assertIn("backend/shared/api-commons/src/main/java/id/payu/api/common/webhook/", top)
+        self.assertIn("id.payu.api.common.webhook", top)
+        for name in ("WebhookHandler", "WebhookVerifier", "WebhookProcessor",
+                     "WebhookConfig", "WebhookProcessingException",
+                     "WebhookValidationException"):
+            self.assertIn(name, top)
+        self.assertIn("DistributedAtomicCache", top)
+        self.assertIn("OutboxService", top)
+        self.assertIn("HotRodDistributedCacheServiceImpl", top)
+        self.assertIn("DistributedCacheIdempotencyRepository", top)
+        self.assertIn("IdempotencyAutoConfiguration", top)
+        self.assertIn("payu-cache", top)
+        self.assertIn("payu-cache-resp", top)
+        self.assertIn("quay.io/infinispan/server:16.2.1", top)
+        self.assertIn("redis:7.4-alpine", top)
+        self.assertIn("11222", top)
+        # Body preserved: original sections, security model, and examples remain.
+        for token in (
+            "## Architecture",
+            "## Security Features",
+            "## Quick Start",
+            "## Core Components",
+            "## Best Practices",
+            "## Troubleshooting",
+            "## API Reference",
+            "Redis-based idempotency keys",
+            'HMAC-SHA256(timestamp + "." + payload)',
+            "MessageDigest.isEqual()",
+            "webhook-events",
+            "### 4. Create REST Endpoint",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: webhook framework classes live in api-commons and
+        # carry the behavior the errata names.
+        webhook_src = (REPO_ROOT / "backend" / "shared" / "api-commons"
+                       / "src" / "main" / "java" / "id" / "payu" / "api"
+                       / "common" / "webhook")
+        for name in ("WebhookHandler.java", "WebhookVerifier.java",
+                     "WebhookProcessor.java", "WebhookConfig.java",
+                     "WebhookProcessingException.java",
+                     "WebhookValidationException.java"):
+            self.assertTrue((webhook_src / name).is_file(), name)
+        handler = (webhook_src / "WebhookHandler.java").read_text(
+            encoding="utf-8")
+        self.assertIn("public interface WebhookHandler", handler)
+        verifier = (webhook_src / "WebhookVerifier.java").read_text(
+            encoding="utf-8")
+        self.assertIn('HMAC_ALGORITHM = "HmacSHA256"', verifier)
+        self.assertIn('timestamp + "." + payload', verifier)
+        self.assertIn("MessageDigest.isEqual", verifier)
+        processor = (webhook_src / "WebhookProcessor.java").read_text(
+            encoding="utf-8")
+        self.assertIn("private final DistributedAtomicCache distributedCache",
+                      processor)
+        self.assertIn('KEY_PREFIX = "webhook:"', processor)
+        self.assertIn("outboxService.createEvent", processor)
+        # Premise guard: shared HTTP idempotency uses the distributed-cache
+        # repository (also wired over the same distributed cache).
+        idem_src = (REPO_ROOT / "backend" / "shared" / "api-commons"
+                    / "src" / "main" / "java" / "id" / "payu" / "commons"
+                    / "idempotency")
+        repo_path = idem_src / "DistributedCacheIdempotencyRepository.java"
+        self.assertTrue(repo_path.is_file())
+        repo_text = repo_path.read_text(encoding="utf-8")
+        self.assertIn("implements IdempotencyRepository", repo_text)
+        self.assertIn("distributedCache.putString", repo_text)
+        autoconfig = (idem_src / "IdempotencyAutoConfiguration.java").read_text(
+            encoding="utf-8")
+        self.assertIn("new DistributedCacheIdempotencyRepository", autoconfig)
+        # Premise guard: cache-starter primary implementation is Hot Rod, the
+        # dev-cache component selects it, and repo manifests carry the live
+        # payu-dev cache topology.
+        hotrod = (REPO_ROOT / "backend" / "shared" / "cache-starter"
+                  / "src" / "main" / "java" / "id" / "payu" / "cache"
+                  / "service" / "HotRodDistributedCacheServiceImpl.java").read_text(
+            encoding="utf-8")
+        self.assertIn("extends DistributedCacheService", hotrod)
+        self.assertIn("RemoteCacheManager", hotrod)
+        dev_cache = (REPO_ROOT / "infrastructure" / "workloads" / "overlays"
+                     / "payu-dev" / "components" / "dev-cache"
+                     / "kustomization.yaml").read_text(encoding="utf-8")
+        self.assertIn("PAYU_CACHE_HOTROD", dev_cache)
+        self.assertIn("PAYU_CACHE_HOTROD_SERVER_LIST", dev_cache)
+        self.assertIn("value: hotrod", dev_cache)
+        data_dev = (REPO_ROOT / "infrastructure" / "platform" / "data"
+                    / "overlays" / "dev")
+        infinispan = (data_dev / "infinispan-standalone.yaml").read_text(
+            encoding="utf-8")
+        self.assertIn("name: payu-cache", infinispan)
+        self.assertIn("quay.io/infinispan/server:16.2.1", infinispan)
+        self.assertIn("port: 11222", infinispan)
+        redis = (data_dev / "redis-standalone.yaml").read_text(
+            encoding="utf-8")
+        self.assertIn("name: payu-cache-resp", redis)
+        self.assertIn("redis:7.4-alpine", redis)
+        self.assertIn("port: 11222", redis)
+
 if __name__ == "__main__":
     unittest.main()
