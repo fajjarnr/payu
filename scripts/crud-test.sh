@@ -67,9 +67,9 @@ echo "Token: ${TOKEN:0:20}..."
 echo ""
 
 echo "=== AUTH ==="
-RESP=$(curl -s -X POST "${GATEWAY}/api/v1/auth/login" -H "Content-Type: application/json" -d "{\"username\":\"customer1\",\"password\":\"${E2E_CUSTOMER_PASSWORD}\"}" 2>/dev/null)
-SUCCESS=$(echo "$RESP" | python3 -c "import sys,json;print(json.load(sys.stdin).get('success','false'))" 2>/dev/null)
-echo "POST /api/v1/auth/login -> ${SUCCESS}"
+RESP=$(curl -s -X GET "${GATEWAY}/api/v1/auth/validate" -H "Authorization: Bearer $TOKEN" 2>/dev/null)
+VALID=$(echo "$RESP" | python3 -c "import sys,json;print(json.load(sys.stdin).get('data',{}).get('valid','false'))" 2>/dev/null)
+echo "GET /api/v1/auth/validate -> ${VALID}"
 
 echo ""
 echo "=== READ ==="

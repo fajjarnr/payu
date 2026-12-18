@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Scripts aktif berhenti memanggil /auth/login yang dihapus (2026-12-18)
+
+- **Scripts**: crud-test/crud-full-test memakai `/api/v1/auth/validate` dengan token; seed-data verifikasi login via Keycloak `payu-backend` OIDC token.
+- **Verifikasi**: contract executable scan + `bash -n` 3 scripts; hijau. Tanpa mutasi cluster.
+
 ## API Portal E2E script decoupled from auth env (2026-12-18)
 
 - **Script**: `scripts/e2e/api-portal.sh` memakai default/validasi inline `PAYU_ENV`, tidak source `env.sh`; probe read-only berjalan tanpa password.

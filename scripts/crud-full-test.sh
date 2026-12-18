@@ -54,8 +54,8 @@ for p in "/api/v1/accounts" "/api/v1/accounts/lookup?phone=08123456789"; do
 done
 
 echo "=== AUTH ==="
-code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${GATEWAY}/api/v1/auth/login" -H "Content-Type: application/json" -d "{\"username\":\"customer1\",\"password\":\"${E2E_CUSTOMER_PASSWORD}\"}")
-check "$code"; printf "%-6s %-55s %s\n" "POST" "/api/v1/auth/login" "$code"
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $TOKEN" "${GATEWAY}/api/v1/auth/validate")
+check "$code"; printf "%-6s %-55s %s\n" "GET" "/api/v1/auth/validate" "$code"
 
 echo "=== WALLET ==="
 for p in "/api/v1/wallets" "/api/v1/wallets/${ACCT}/balance" "/api/v1/wallets/${ACCT}/ledger" "/api/v1/wallets/${ACCT}/transactions" "/api/v1/cards" "/api/v1/wallets/chart-of-accounts"; do

@@ -475,6 +475,22 @@ class ScriptPathsContractTest(unittest.TestCase):
         for token in ("TEST BLOCKED", "TEST TIMEOUT", "INVALID NIK TEST", "DECEASED PERSON"):
             self.assertIn(token, arch)
 
+    def test_active_scripts_do_not_call_removed_auth_login_endpoint(self):
+        offenders = []
+        for path in sorted((REPO_ROOT / "scripts").rglob("*.sh")):
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                if "/api/v1/auth/login" in line:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}:{number}")
+        self.assertEqual([], offenders)
+        for rel in ("scripts/crud-test.sh", "scripts/crud-full-test.sh"):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("/api/v1/auth/validate", text, rel)
+        seed = (REPO_ROOT / "scripts" / "setup" / "seed-data.sh").read_text(encoding="utf-8")
+        self.assertIn("realms/payu/protocol/openid-connect/token", seed)
+        self.assertIn("clients?clientId=payu-backend", seed)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

@@ -151,14 +151,22 @@ verify_seed_data() {
     print_info "Testing API access..."
 
     TEST_USER_PWD="${KEYCLOAK_TEST_USER_PASSWORD:?set KEYCLOAK_TEST_USER_PASSWORD from approved secret}"
-    LOGIN_RESPONSE=$(curl -s -X POST "$GATEWAY_URL/api/v1/auth/login" \
-        -H "Content-Type: application/json" \
-        -d "{\"username\":\"customer1\",\"password\":\"$TEST_USER_PWD\"}")
+    CLIENT_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" \
+        "$KEYCLOAK_URL/admin/realms/payu/clients?clientId=payu-backend" | jq -r '.[0].id // empty')
+    CLIENT_SECRET=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" \
+        "$KEYCLOAK_URL/admin/realms/payu/clients/$CLIENT_ID/client-secret" | jq -r '.value // empty')
+    LOGIN_RESPONSE=$(curl -s -X POST "$KEYCLOAK_URL/realms/payu/protocol/openid-connect/token" \
+        -H "Content-Type: application/x-www-form-urlencoded" \
+        -d "client_id=payu-backend" \
+        -d "client_secret=$CLIENT_SECRET" \
+        -d "grant_type=password" \
+        -d "username=customer1" \
+        -d "password=$TEST_USER_PWD")
 
     if echo "$LOGIN_RESPONSE" | jq -e '.access_token' > /dev/null 2>&1; then
-        print_success "customer1 login: WORKING"
+        print_success "customer1 OIDC login: WORKING"
     else
-        print_error "customer1 login: FAILED"
+        print_error "customer1 OIDC login: FAILED"
     fi
 }
 

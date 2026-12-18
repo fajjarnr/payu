@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Active scripts stop calling removed auth/login - 2026-12-18)
+
+- **`scripts/crud-test.sh` / `scripts/crud-full-test.sh`**: cek AUTH kini memakai `GET /api/v1/auth/validate` dengan Bearer token yang sudah diperoleh (bukan endpoint `/api/v1/auth/login` yang dihapus LOGIN-003).
+- **`scripts/setup/seed-data.sh`**: verifikasi login customer1 memakai OIDC token endpoint Keycloak (`payu-backend` client secret diambil via Admin API `clients?clientId=payu-backend` + `/client-secret`), bukan `/api/v1/auth/login`.
+- **Kontrak & verifikasi**: `test_active_scripts_do_not_call_removed_auth_login_endpoint` memindai baris executable `scripts/**/*.sh` + premise replacement; `bash -n` ketiga script OK. Tanpa mutasi cluster.
+
 ### Fixed (api-portal E2E script decoupled from auth env - 2026-12-18)
 
 - **`scripts/e2e/api-portal.sh`**: tidak lagi source `env.sh`; memakai default/validasi inline `PAYU_ENV` sehingga probe health/OpenAPI read-only berjalan tanpa `E2E_CUSTOMER_PASSWORD`.
