@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderWithIntl } from '@/__tests__/utils/test-utils';
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { vi } from 'vitest';
 import { ArrowRightLeft, QrCode } from '@/components/icons';
@@ -94,6 +94,43 @@ describe('QuickActions', () => {
 
     expect(onReorder).toHaveBeenCalledTimes(1);
     expect(onReorder.mock.calls[0][0].map((a: { id: string }) => a.id)).toEqual(['qris', 'transfer']);
+  });
+
+  it('persists and restores reordered quick actions', async () => {
+    const store = new Map<string, string>();
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, String(value));
+        },
+        removeItem: (key: string) => {
+          store.delete(key);
+        },
+        clear: () => store.clear(),
+        key: (index: number) => Array.from(store.keys())[index] ?? null,
+        get length() {
+          return store.size;
+        },
+      },
+    });
+    const { unmount } = renderWithIntl(<QuickActions actions={mockActions} />);
+
+    fireEvent.click(screen.getByLabelText('Edit urutan aksi cepat'));
+    fireEvent.click(screen.getByLabelText('Pindahkan Transfer ke bawah'));
+
+    expect(JSON.parse(localStorage.getItem('payu.quick-actions.order.v1') ?? 'null')).toEqual([
+      'qris',
+      'transfer',
+    ]);
+    unmount();
+
+    renderWithIntl(<QuickActions actions={mockActions} />);
+    await waitFor(() => {
+      expect(screen.getAllByTestId(/^quick-action-/)[0]).toHaveAttribute('href', '/qris');
+    });
+    localStorage.clear();
   });
 
   it('should have no accessibility violations', async () => {

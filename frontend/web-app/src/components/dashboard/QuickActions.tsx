@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { withViewTransition } from "@/lib/motion";
 import {
@@ -91,6 +91,37 @@ const defaultActions: QuickAction[] = [
   },
 ];
 
+const QUICK_ACTIONS_ORDER_KEY = "payu.quick-actions.order.v1";
+
+function readStoredOrder(actions: QuickAction[], maxActions: number): QuickAction[] {
+  const base = actions.slice(0, maxActions);
+  if (typeof window === "undefined") return base;
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(QUICK_ACTIONS_ORDER_KEY) ?? "null");
+    if (!Array.isArray(parsed) || parsed.length === 0) return base;
+    const byId = new Map(base.map((action) => [action.id, action]));
+    const ordered = parsed
+      .filter((id): id is string => typeof id === "string")
+      .map((id) => byId.get(id))
+      .filter((action): action is QuickAction => Boolean(action));
+    const seen = new Set(ordered.map((action) => action.id));
+    return [...ordered, ...base.filter((action) => !seen.has(action.id))].slice(0, maxActions);
+  } catch {
+    return base;
+  }
+}
+
+function writeStoredOrder(items: QuickAction[]) {
+  try {
+    window.localStorage.setItem(
+      QUICK_ACTIONS_ORDER_KEY,
+      JSON.stringify(items.map((action) => action.id)),
+    );
+  } catch {
+    // Storage unavailable: keep the in-memory order.
+  }
+}
+
 export default function QuickActions({
   actions = defaultActions,
   maxActions = 6,
@@ -101,20 +132,26 @@ export default function QuickActions({
   const [items, setItems] = useState(actions.slice(0, maxActions));
   const [isEditMode, setIsEditMode] = useState(false);
 
-  const moveItem = (id: string, dir: -1 | 1) => {
-    withViewTransition(() =>
-      flushSync(() =>
-        setItems((prev) => {
-          const idx = prev.findIndex((item) => item.id === id);
-          const next = idx + dir;
-          if (idx < 0 || next < 0 || next >= prev.length) return prev;
-          const newItems = [...prev];
-          [newItems[idx], newItems[next]] = [newItems[next], newItems[idx]];
-          onReorder?.(newItems);
-          return newItems;
-        }),
-      ),
+  useEffect(() => {
+    const next = readStoredOrder(actions, maxActions);
+    // Read saved order after mount so server and first client render match.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setItems((prev) =>
+      prev.length === next.length && prev.every((item, index) => item.id === next[index].id)
+        ? prev
+        : next,
     );
+  }, [actions, maxActions]);
+
+  const moveItem = (id: string, dir: -1 | 1) => {
+    const idx = items.findIndex((item) => item.id === id);
+    const next = idx + dir;
+    if (idx < 0 || next < 0 || next >= items.length) return;
+    const newItems = [...items];
+    [newItems[idx], newItems[next]] = [newItems[next], newItems[idx]];
+    writeStoredOrder(newItems);
+    withViewTransition(() => flushSync(() => setItems(newItems)));
+    onReorder?.(newItems);
   };
 
   const toggleEditMode = () =>
