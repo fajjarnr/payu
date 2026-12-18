@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## API Portal E2E script decoupled from auth env (2026-12-18)
+
+- **Script**: `scripts/e2e/api-portal.sh` memakai default/validasi inline `PAYU_ENV`, tidak source `env.sh`; probe read-only berjalan tanpa password.
+- **Verifikasi**: contract test + live `payu-dev` health/live/openapi 200; `bash -n` OK. Tanpa mutasi cluster.
+
 ## Simulators health script decoupled from auth env (2026-12-18)
 
 - **Script**: `scripts/e2e/simulators.sh` no longer sources `env.sh`; inline `PAYU_ENV` default/validation removes `E2E_CUSTOMER_PASSWORD` requirement for read-only health probes.

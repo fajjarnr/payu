@@ -287,6 +287,31 @@ class SecretHygieneContractTest(unittest.TestCase):
         self.assertIn("unknown PAYU_ENV=payu-bogus", result.stderr)
         self.assertNotIn("E2E_CUSTOMER_PASSWORD", result.stderr)
 
+    def test_api_portal_e2e_script_decoupled_from_auth_env(self):
+        path = REPO_ROOT / "scripts" / "e2e" / "api-portal.sh"
+        text = path.read_text(encoding="utf-8")
+        self.assertNotIn("env.sh", text)
+        self.assertNotIn("E2E_CUSTOMER_PASSWORD", text)
+        self.assertNotIn("E2E_SECRET_FILE", text)
+        self.assertIn('PAYU_ENV="${PAYU_ENV:-payu-dev}"', text)
+        for env_name in ("payu-dev", "payu-sit", "payu-uat", "payu-preprod"):
+            self.assertIn(env_name, text)
+        env = dict(os.environ)
+        env.pop("E2E_CUSTOMER_PASSWORD", None)
+        env["PAYU_ENV"] = "payu-bogus"
+        result = subprocess.run(
+            ["bash", str(path)],
+            cwd=REPO_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("unknown PAYU_ENV=payu-bogus", result.stderr)
+        self.assertNotIn("E2E_CUSTOMER_PASSWORD", result.stderr)
+
     def test_e2e_env_uses_live_sandbox147_hosts(self):
         env_sh = (REPO_ROOT / "scripts" / "e2e" / "env.sh").read_text(encoding="utf-8")
         for host in (

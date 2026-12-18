@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (api-portal E2E script decoupled from auth env - 2026-12-18)
+
+- **`scripts/e2e/api-portal.sh`**: tidak lagi source `env.sh`; memakai default/validasi inline `PAYU_ENV` sehingga probe health/OpenAPI read-only berjalan tanpa `E2E_CUSTOMER_PASSWORD`.
+- **Kontrak & verifikasi**: `test_api_portal_e2e_script_decoupled_from_auth_env`; live read-only `payu-dev` T1 Health 200, T2 Live 200, T3 OpenAPI 200 tanpa password; `bash -n` OK. Tanpa mutasi cluster.
+
 ### Fixed (simulators health script decoupled from auth env - 2026-12-18)
 
 - **`scripts/e2e/simulators.sh`**: tidak lagi source `env.sh` (yang mewajibkan `E2E_CUSTOMER_PASSWORD`); `PAYU_ENV` default `payu-dev` + validasi inline `payu-dev|payu-sit|payu-uat|payu-preprod`, sehingga health probe read-only simulator/lending dapat dijalankan tanpa password.
