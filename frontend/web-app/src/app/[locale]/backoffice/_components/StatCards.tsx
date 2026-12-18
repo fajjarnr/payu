@@ -68,6 +68,8 @@ export default function StatCards({ stats }: { stats: StatItem[] }) {
                   </span>
                 </Flex>
                 <div
+                  key={stat.value}
+                  className="animate-amount-settle"
                   style={{
                     fontSize: 28,
                     fontWeight: 600,

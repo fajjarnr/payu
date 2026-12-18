@@ -2,6 +2,8 @@
 import { useTranslations } from 'next-intl';
 
 import { useMemo, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, CustomerCaseStatus, CustomerCasePriority } from '@/services';
 import type { CustomerCaseResponse } from '@/services';
@@ -46,6 +48,8 @@ export default function CustomerCasesPage() {
    queryFn: () => BackofficeService.getCustomerCases(status || undefined, priority || undefined, page),
   });
   const cases = useMemo(() => (Array.isArray(rawCases) ? rawCases : []), [rawCases]);
+  const changePage = (next: number) =>
+    withViewTransition(() => flushSync(() => setPage(next)));
   const filteredCases = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return cases;
@@ -136,7 +140,9 @@ export default function CustomerCasesPage() {
             aria-label="Filter prioritas"
             value={priority || undefined}
             placeholder="Semua Prioritas"
-            onChange={(value: string) => setPriority(value ?? '')}
+            onChange={(value: string) =>
+              withViewTransition(() => flushSync(() => setPriority(value ?? '')))
+            }
             style={{ minWidth: 176 }}
             options={[{ value: '', label: 'Semua Prioritas' }, ...Object.values(CustomerCasePriority).map((s) => ({ value: s, label: s }))]}
           />
@@ -144,7 +150,9 @@ export default function CustomerCasesPage() {
             aria-label="Filter status"
             value={status || undefined}
             placeholder="Semua Status"
-            onChange={(value: string) => setStatus(value ?? '')}
+            onChange={(value: string) =>
+              withViewTransition(() => flushSync(() => setStatus(value ?? '')))
+            }
             style={{ minWidth: 176 }}
             options={[{ value: '', label: 'Semua Status' }, ...Object.values(CustomerCaseStatus).map((s) => ({ value: s, label: s }))]}
           />
@@ -158,19 +166,22 @@ export default function CustomerCasesPage() {
         style={{ borderRadius: 24 }}
         styles={{ body: { padding: 0, overflow: 'hidden' } }}
       >
+        <div style={{ viewTransitionName: 'customer-cases-list' }}>
         <Table<CustomerCaseResponse>
           scroll={{ x: "max-content" }}
           columns={columns}
           dataSource={filteredCases}
           rowKey="id"
+          rowClassName={() => 'payu-participant-row'}
           pagination={false}
           loading={isLoading}
           locale={{ emptyText: isError ? 'Akses ditolak, hubungi administrator' : 'Tidak ada tiket ditemukan' }}
         />
+        </div>
         <Divider style={{ margin: 0 }} />
         <Flex align="center" justify="space-between" style={{ padding: '24px 32px' }}>
           <Button
-            onClick={() => setPage(p => Math.max(0, p - 1))}
+            onClick={() => changePage(Math.max(0, page - 1))}
             disabled={page === 0}
             icon={<ChevronLeft style={{ fontSize: 16 }} />}
           >
@@ -180,7 +191,7 @@ export default function CustomerCasesPage() {
             {search.trim() ? `${filteredCases.length} dari ${cases.length} tiket` : `Halaman ${page + 1}`}
           </Typography.Text>
           <Button
-            onClick={() => setPage(p => p + 1)}
+            onClick={() => changePage(page + 1)}
             disabled={cases.length < 20}
           >
             Selanjutnya <ChevronRight style={{ fontSize: 16 }} />
