@@ -586,6 +586,25 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertIn(f"/api/auth/{route}", readme)
             self.assertTrue((REPO_ROOT / "frontend" / "web-app" / "src" / "app" / "api" / "auth" / route / "route.ts").is_file())
 
+    def test_performance_docs_match_module_layout_and_tekton_ci(self):
+        root = REPO_ROOT / "tests" / "performance"
+        self.assertTrue((root / "Containerfile").is_file())
+        self.assertTrue((root / "run-performance-tests.sh").is_file())
+        self.assertFalse((root / "build.gradle").exists())
+        self.assertFalse((root / "docker-compose.yml").exists())
+        task = (REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "tasks" / "maven-java21-task.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: maven-java25", task)
+        for name in ("README.md", "QUICK_START.md", "IMPLEMENTATION_SUMMARY.md"):
+            text = (root / name).read_text(encoding="utf-8")
+            for stale in (
+                "build.gradle", "./gradlew", "docker-compose", "Dockerfile",
+                ".github/workflows", "GitLab CI", "GitHub Actions", "Java 21",
+            ):
+                self.assertNotIn(stale, text, f"{name}: {stale}")
+            self.assertIn("Tekton", text, name)
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Containerfile", readme)
+
     def test_web_app_readme_npm_scripts_exist(self):
         package = json.loads((REPO_ROOT / "frontend" / "web-app" / "package.json").read_text(encoding="utf-8"))
         scripts = set(package["scripts"])

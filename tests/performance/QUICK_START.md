@@ -3,7 +3,7 @@
 ## Prerequisites
 
 ```bash
-# Check Java version (requires Java 21)
+# Check Java version (requires Java 25)
 java -version
 
 # Check Maven version
@@ -51,32 +51,10 @@ mvn gatling:test -Pbalance
 mvn gatling:test -DbaseUrl=https://api.payu.fajjjar.my.id
 ```
 
-### Option 3: Using Gradle
+### Option 3: k6 Suites
 
-```bash
-# Run all services simulation
-./gradlew gatlingRun
-
-# Run individual simulations
-./gradlew runLoginSimulation
-./gradlew runTransferSimulation
-./gradlew runQRISPaymentSimulation
-./gradlew runBalanceQuerySimulation
-./gradlew runAllServicesSimulation
-```
-
-### Option 4: Using Docker
-
-```bash
-# Build and run
-docker-compose up gatling
-
-# Run with monitoring (Grafana + Prometheus)
-docker-compose --profile monitoring up
-
-# Run specific simulation
-docker-compose run -e SIMULATION=id.payu.simulations.LoginSimulation gatling
-```
+The k6 load and per-service baseline suites live in `k6/` and `k6-baseline/`;
+see `k6/README.md` and `k6-baseline/README.md`.
 
 ## Test Scenarios
 
@@ -131,13 +109,11 @@ pkill -f gatling
 
 ## CI/CD Integration
 
-```yaml
-# GitHub Actions
-- name: Run Performance Tests
-  run: |
-    cd tests/performance
-    mvn gatling:test
-```
+Tekton is the single CI source. In namespace `payu-cicd`, use the
+`maven-java25` Task (`infrastructure/platform/cicd/tekton/tasks/maven-java21-task.yaml`)
+with `SUBDIRECTORY=tests/performance` and `GOALS=["gatling:test"]`; the
+repository `source` workspace supplies the sources and receives
+`target/gatling/results/`.
 
 ## Support
 

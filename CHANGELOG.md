@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (performance module docs match actual layout and Tekton CI - 2026-12-18)
+
+- **`tests/performance/{README,QUICK_START,IMPLEMENTATION_SUMMARY}.md`**: hapus referensi fiktif `build.gradle`/`./gradlew`/`docker-compose`/`Dockerfile`, GitHub/GitLab CI snippet, dan Java 21; doc kini memakai `Containerfile`, `run-performance-tests.sh`, k6 suites, Java 25, serta Tekton `maven-java25` Task (`SUBDIRECTORY=tests/performance`, `GOALS=["gatling:test"]`).
+- **Kontrak & verifikasi**: `test_performance_docs_match_module_layout_and_tekton_ci` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (web-app README commands and Husky hooks match package config - 2026-12-18)
 
 - **`frontend/web-app/README.md`**: ganti perintah fiktif `npm run lint:fix`/`format`/`lint-staged` dengan script aktual (`test:watch`, `test:coverage`, `test:ui`, `test:e2e:ui`, `lint`, `type-check`); unit test disebut Vitest + Testing Library; Git Hooks sekarang akurat sesuai `.husky/pre-commit` (`npx --no -- lint-staged`) dan `.husky/commit-msg` (commitlint).

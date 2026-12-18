@@ -11,9 +11,7 @@ Comprehensive performance load testing infrastructure has been successfully crea
 ```
 tests/performance/
 ├── pom.xml                                    # Maven build configuration
-├── build.gradle                               # Gradle build configuration
-├── Dockerfile                                 # Docker image for Gatling
-├── docker-compose.yml                         # Docker Compose orchestration
+├── Containerfile                              # Gatling container image
 ├── run-performance-tests.sh                   # Convenience script (executable)
 ├── .gitignore                                 # Git ignore rules
 ├── README.md                                  # Comprehensive documentation
@@ -131,15 +129,9 @@ mvn gatling:test
 mvn gatling:test -Plogin
 ```
 
-### Option 3: Gradle
+### k6 Suites
 ```bash
-./gradlew gatlingRun
-./gradlew runLoginSimulation
-```
-
-### Option 4: Docker
-```bash
-docker-compose up gatling
+# See k6/README.md and k6-baseline/README.md for the k6 load and baseline suites
 ```
 
 ## Reports
@@ -150,22 +142,11 @@ docker-compose up gatling
 
 ## CI/CD Integration
 
-### GitHub Actions Example
-```yaml
-- name: Run Performance Tests
-  run: |
-    cd tests/performance
-    mvn gatling:test
-```
-
-### GitLab CI Example
-```yaml
-performance-test:
-  stage: performance
-  script:
-    - cd tests/performance
-    - mvn gatling:test
-```
+Tekton is the single CI source. In namespace `payu-cicd`, use the
+`maven-java25` Task (`infrastructure/platform/cicd/tekton/tasks/maven-java21-task.yaml`)
+with `SUBDIRECTORY=tests/performance` and `GOALS=["gatling:test"]`; the
+repository `source` workspace supplies the sources and receives
+`target/gatling/results/`.
 
 ## Environment Configuration
 
@@ -188,11 +169,10 @@ performance-test:
 ## Key Technologies
 
 - **Gatling 3.11.5**: Load testing framework
-- **Scala 2.13.14**: Simulation language
-- **Maven 3.9+**: Build tool (primary)
-- **Gradle 8.x**: Alternative build tool
-- **Docker**: Containerization support
-- **Java 21**: Runtime environment
+- **Scala 2.13.17**: Simulation language
+- **Maven 3.9+**: Build tool
+- **Containerfile**: Gatling container image
+- **Java 25**: Runtime environment
 
 ## Best Practices Implemented
 

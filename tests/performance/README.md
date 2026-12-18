@@ -33,7 +33,7 @@ This test suite simulates realistic load patterns on the PayU platform with mult
 
 ## Prerequisites
 
-1. **Java 21** installed and configured
+1. **Java 25** installed and configured
 2. **Maven 3.9+** installed
 3. Target services running and accessible
 4. Test data prepared in `src/test/resources/data/`
@@ -43,6 +43,10 @@ This test suite simulates realistic load patterns on the PayU platform with mult
 ```
 tests/performance/
 ├── pom.xml                                           # Maven configuration
+├── Containerfile                                     # Gatling container image
+├── run-performance-tests.sh                          # Convenience runner script
+├── k6/                                               # k6 load/CRUD suite (see k6/README.md)
+├── k6-baseline/                                      # k6 per-service baseline suite (see its README)
 ├── README.md                                         # This file
 ├── src/
 │   └── test/
@@ -213,54 +217,13 @@ For larger loads, increase heap size:
 
 ## CI/CD Integration
 
-### GitHub Actions Example
+### Tekton CI
 
-```yaml
-name: Performance Tests
-
-on:
-  schedule:
-    - cron: '0 2 * * *'  # Run daily at 2 AM
-  workflow_dispatch:
-
-jobs:
-  performance-test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Set up JDK 21
-        uses: actions/setup-java@v3
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-      - name: Run Performance Tests
-        run: |
-          cd tests/performance
-          mvn gatling:test
-      - name: Upload Results
-        uses: actions/upload-artifact@v3
-        with:
-          name: gatling-results
-          path: tests/performance/target/gatling/results/
-```
-
-### GitLab CI Example
-
-```yaml
-performance-test:
-  stage: performance
-  image: maven:3.9-eclipse-temurin-21
-  script:
-    - cd tests/performance
-    - mvn gatling:test
-  artifacts:
-    paths:
-      - tests/performance/target/gatling/results/
-    expire_in: 1 week
-  only:
-    - schedules
-    - main
-```
+Tekton is the single CI source. In namespace `payu-cicd`, the `maven-java25`
+Task in `infrastructure/platform/cicd/tekton/tasks/maven-java21-task.yaml` runs
+Maven goals in a repository `source` workspace. For Gatling, pass
+`SUBDIRECTORY=tests/performance` and `GOALS=["gatling:test"]`; reports are
+written under `target/gatling/results/` in that workspace.
 
 ## Best Practices
 

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Performance module docs diselaraskan ke layout aktual (2026-12-18)
+
+- **Docs**: hapus Gradle/Docker Compose/Dockerfile/GitHub+GitLab CI/Java 21 yang tidak ada; pakai Containerfile, skrip runner, k6 suites, Java 25, Tekton `maven-java25`.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## web-app README perintah dan Husky hooks diselaraskan (2026-12-18)
 
 - **Docs**: perintah `npm run` yang tidak ada dihapus/diganti script aktual; unit test Vitest; pre-commit/commit-msg hook sesuai `.husky`.
