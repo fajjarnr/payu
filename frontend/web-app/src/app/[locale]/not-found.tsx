@@ -27,9 +27,10 @@ export default function NotFoundPage() {
         justifyContent: 'center',
         padding: 24,
         background: 'var(--ant-color-bg-layout)',
+        viewTransitionName: 'not-found-panel',
       }}
     >
-      <div style={{ width: '100%', maxWidth: 460, textAlign: 'center' }}>
+      <div className="animate-amount-settle" style={{ width: '100%', maxWidth: 460, textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em' }}>PayU</span>
@@ -48,6 +49,7 @@ export default function NotFoundPage() {
 
         <div
           aria-hidden="true"
+          className="animate-amount-settle"
           style={{
             fontSize: 'clamp(4rem, 12vw, 7rem)',
             fontWeight: 600,
