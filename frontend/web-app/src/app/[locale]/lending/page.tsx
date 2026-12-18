@@ -30,7 +30,6 @@ import {
   Divider,
   Typography,
   Tag,
-  List,
   Progress,
   theme,
 } from "antd";
@@ -845,12 +844,16 @@ export default function LendingPage() {
                       Riwayat Transaksi PayLater
                     </Typography.Title>
                     <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 24, overflow: "hidden" }}>
-                      <List
-                        dataSource={payLaterStats.transactions}
-                        renderItem={(txn) => (
-                          <List.Item
+                      <div>
+                        {payLaterStats.transactions.map((txn) => (
+                          <div
                             key={txn.id}
                             data-testid={`transaction-${txn.id}`}
+                            className="payu-participant-row"
+                            style={{
+                              padding: "16px 24px",
+                              borderBottom: "1px solid var(--ant-color-border-secondary)",
+                            }}
                           >
                             <Row
                               justify="space-between"
@@ -926,9 +929,9 @@ export default function LendingPage() {
                                 </Typography.Text>
                               </div>
                             </Row>
-                          </List.Item>
-                        )}
-                      />
+                          </div>
+                        ))}
+                      </div>
                     </Card>
                   </Space>
                 </Space>
