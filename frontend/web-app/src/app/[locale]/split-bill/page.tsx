@@ -195,6 +195,7 @@ export default function SplitBillPage() {
             { accountId: "", accountNumber: "", accountName: "" },
           ]);
         },
+        onError: () => toast.error(t("createError")),
       },
     );
   };
@@ -711,15 +712,18 @@ export default function SplitBillPage() {
                     <Button
                       size="small"
                       onClick={() =>
-                        addParticipant.mutate({
-                          id: bill.id,
-                          participant: {
-                            accountId: "",
-                            accountName: t("defaultParticipantName"),
-                            amountOwed: divideCurrency(bill.totalAmount, 2),
-                            status: "PENDING",
-                          } as SplitBillParticipant,
-                        })
+                        addParticipant.mutate(
+                          {
+                            id: bill.id,
+                            participant: {
+                              accountId: "",
+                              accountName: t("defaultParticipantName"),
+                              amountOwed: divideCurrency(bill.totalAmount, 2),
+                              status: "PENDING",
+                            } as SplitBillParticipant,
+                          },
+                          { onError: () => toast.error(t("addParticipantError")) },
+                        )
                       }
                     >
                       <UserPlus style={{ marginRight: 4 }} /> {t("addParticipant")}
@@ -728,14 +732,22 @@ export default function SplitBillPage() {
                       <Button
                         size="small"
                         type="primary"
-                        onClick={() => activateBill.mutate(bill.id)}
+                        onClick={() =>
+                          activateBill.mutate(bill.id, {
+                            onError: () => toast.error(t("activateError")),
+                          })
+                        }
                       >
                         {t("activateButton")}
                       </Button>
                     )}
                     <Button
                       size="small"
-                      onClick={() => settleBill.mutate(bill.id)}
+                      onClick={() =>
+                        settleBill.mutate(bill.id, {
+                          onError: () => toast.error(t("settleError")),
+                        })
+                      }
                     >
                       {t("settleButton")}
                     </Button>
