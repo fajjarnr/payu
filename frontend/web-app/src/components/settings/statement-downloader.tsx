@@ -222,14 +222,14 @@ export default function StatementDownloader() {
               type="success"
               showIcon
               role="status"
-              message={t('generator.successLabel')}
+              title={t('generator.successLabel')}
               description={success}
             />
           )}
 
           {/* Error Message — generation only; list/download errors belong to the history card */}
           {error?.scope === 'generator' && (
-            <Alert type="error" showIcon message={t('generator.errorLabel')} description={error.message} />
+            <Alert type="error" showIcon title={t('generator.errorLabel')} description={error.message} />
           )}
 
           {/* Generator Form */}
@@ -306,12 +306,12 @@ export default function StatementDownloader() {
             <Alert
               type="error"
               showIcon
-              message={t('history.errorLoad')}
+              title={t('history.errorLoad')}
               action={<Button size="small" onClick={() => loadStatements(0)}>{t('history.retry')}</Button>}
             />
           )}
           {error?.scope === 'download' && (
-            <Alert type="error" showIcon message={error.message} />
+            <Alert type="error" showIcon title={error.message} />
           )}
 
           {isLoading ? (

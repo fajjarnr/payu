@@ -470,7 +470,7 @@ export default function ExchangePage() {
                         <Alert
                           type="error"
                           showIcon
-                          message={t("exchangeRateError")}
+                          title={t("exchangeRateError")}
                           action={
                             <Button
                               type="link"
@@ -574,7 +574,7 @@ export default function ExchangePage() {
                       type="error"
                       showIcon
                       style={{ marginTop: 24 }}
-                      message={t("exchangeRateError")}
+                      title={t("exchangeRateError")}
                       action={
                         <Button size="small" onClick={() => setEstimateError(false)}>
                           {t("exchangeTryAgain")}
@@ -644,13 +644,13 @@ export default function ExchangePage() {
                       <Alert
                         type="info"
                         showIcon
-                        message={t("exchangeSelectDifferentCurrenciesAlert")}
+                        title={t("exchangeSelectDifferentCurrenciesAlert")}
                       />
                     ) : (
                       <Alert
                         type="info"
                         showIcon
-                        message={t("exchangeInformation")}
+                        title={t("exchangeInformation")}
                         description={
                           <ul
                             style={{
@@ -951,7 +951,7 @@ export default function ExchangePage() {
                   <Alert
                     type="error"
                     showIcon
-                    message={t("exchangeHistoryError")}
+                    title={t("exchangeHistoryError")}
                     action={
                       <Button size="small" onClick={() => void refetchConversions()}>
                         {t("exchangeTryAgain")}

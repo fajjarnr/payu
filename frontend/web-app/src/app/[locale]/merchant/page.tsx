@@ -142,7 +142,7 @@ export default function MerchantDashboard() {
               <Alert
                 type="error"
                 showIcon
-                message={t('loadError')}
+                title={t('loadError')}
                 action={
                   <Button size="small" onClick={() => void fetchPartner()}>
                     {t('retry')}

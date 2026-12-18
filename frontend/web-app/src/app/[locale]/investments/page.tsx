@@ -154,7 +154,7 @@ export default function InvestmentsPage() {
                   type="error"
                   showIcon
                   style={{ marginTop: 12 }}
-                  message={t('accountLoadError')}
+                  title={t('accountLoadError')}
                   action={
                     <Button size="small" onClick={() => void refetchAccount()}>
                       {t('retry')}

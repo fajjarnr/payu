@@ -450,7 +450,7 @@ export default function CardsPage() {
                 <Alert
                   type="error"
                   showIcon
-                  message={t("limitUpdateError")}
+                  title={t("limitUpdateError")}
                 />
               )}
 
@@ -552,7 +552,7 @@ export default function CardsPage() {
                 <Alert
                   type="error"
                   showIcon
-                  message={t("deleteCardError")}
+                  title={t("deleteCardError")}
                 />
               )}
 

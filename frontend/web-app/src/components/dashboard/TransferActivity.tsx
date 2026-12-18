@@ -327,7 +327,7 @@ export default function TransferActivity({
               type="error"
               showIcon
               data-testid="transfer-error"
-              message={t("transferLoadError")}
+              title={t("transferLoadError")}
               action={
                 <Button size="small" onClick={() => refetch()}>
                   {t("retryAction")}
