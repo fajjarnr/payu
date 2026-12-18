@@ -5,6 +5,8 @@
 > **Owner**: Platform Engineering Team
 > **Status**: Mandatory
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** live `payu-dev` has **118** `KafkaTopic` resources (`oc get kafkatopics -n payu-dev`) whose event-type segments are **hyphenated** — e.g. `payu.wallet.balance-changed.v1` (`WalletEventPublisherAdapter`) and `payu.account.user-created.v1` (`KafkaUserEventPublisherAdapter`) — with `.dlq` suffix (e.g. `payu.wallet.balance-changed.v1.dlq`). Dotted examples below (`payu.wallet.balance.changed.v1`, `payu.account.created.v1`) are historical/illustrative and not live topics. Live outbox publishing serializes CloudEvents JSON with Jackson `ObjectMapper` (`OutboxPublisher`), not Avro; sandbox147 has no Confluent Schema Registry/Avro pods, so Section 3 (Avro/Schema Registry) is target guidance, not deployed live. Body preserved as target convention.
+
 ---
 
 ## Table of Contents
@@ -31,7 +33,7 @@ payu.<domain>.<event-type>.<version>
 |-----------|-------------|-------|
 | `payu` | Organization prefix | Always lowercase, static |
 | `<domain>` | Business domain / service | lowercase, hyphen-separated |
-| `<event-type>` | Event classification | lowercase, dot-separated action |
+| `<event-type>` | Event classification | lowercase, hyphen-separated action |
 | `<version>` | Schema version (v1, v2, etc) | v{N} format, starts at v1 |
 
 ### 1.2 Domain Mapping
@@ -52,6 +54,8 @@ payu.<domain>.<event-type>.<version>
 | Analytics Service | `analytics` | Events for data warehouse |
 
 ### 1.3 Topic Examples by Service
+
+> **Note (2026-12-18):** Dotted topic names below are illustrative/historical examples, not live inventory; live sandbox147 uses hyphenated event-type segments (see top ERRATA).
 
 #### Wallet Service
 

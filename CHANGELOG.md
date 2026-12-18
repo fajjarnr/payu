@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Kafka topic standards live drift — 2026-12-18)
+
+- **`docs/operations/KAFKA_TOPIC_STANDARDS.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat live `payu-dev` 118 `KafkaTopic` dengan event-type hyphen (`payu.wallet.balance-changed.v1`, `payu.account.user-created.v1`, suffix `.dlq`) dan contoh bertitik (`payu.wallet.balance.changed.v1`, `payu.account.created.v1`) sebagai historis/ilustratif bukan topik live; outbox-starter live men-serialisasi CloudEvents JSON via Jackson `ObjectMapper`, dan tidak ada pod Confluent Schema Registry/Avro sehingga Bagian 3 (Avro/Schema Registry) adalah target guidance. Aturan §1.1 `<event-type>` diubah ke lowercase hyphen-separated dan catatan §1.3 menandai contoh bertitik. Pin kontrak `test_kafka_topic_standards_live_errata_and_rules_match_source` ditambahkan (premise source + DLQ config).
 ### Fixed (Kubernetes MCP guide live drift — 2026-12-18)
 
 - **`docs/operations/KUBERNETES_MCP_GUIDE.md` disinkronkan ke repo dan live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope panduan sebagai prosedur setup operator opsional yang belum diterapkan — live sandbox147 belum memiliki namespace `mcp` (`oc get ns mcp` → NotFound), ServiceAccount `mcp-viewer`/ClusterRoleBinding `mcp-viewer-cluster-reader`, maupun `~/.kube/mcp-viewer.kubeconfig`; script `scripts/setup-kubernetes-mcp.sh` dan `scripts/cleanup-kubernetes-mcp.sh` ada di repo dan dapat dijalankan operator bila MCP diinginkan. Body prosedur setup dan konfigurasi tooling dipertahankan. Pin kontrak `test_kubernetes_mcp_guide_live_errata_and_scripts_match_repo` ditambahkan.

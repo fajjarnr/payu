@@ -1397,5 +1397,64 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("cluster-reader", text)
 
 
+    def test_kafka_topic_standards_live_errata_and_rules_match_source(self):
+        # KAFKA_TOPIC_STANDARDS.md described dot-separated event-type
+        # segments but live sandbox147 has 118 KafkaTopic resources with
+        # hyphenated names, and outbox-starter publishes CloudEvents JSON
+        # via Jackson (no Avro/Schema Registry deployed). Dated errata
+        # scopes the dotted examples and Section 3 as target guidance.
+        path = REPO_ROOT / "docs" / "operations" / "KAFKA_TOPIC_STANDARDS.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(
+            "# Kafka Topic Naming Convention & Schema Registry Standards"))
+        top = text[:text.index("## Table of Contents")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("118", top)
+        self.assertIn("KafkaTopic", top)
+        self.assertIn("hyphenated", top)
+        self.assertIn("payu.wallet.balance-changed.v1", top)
+        self.assertIn("payu.account.user-created.v1", top)
+        self.assertIn("payu.wallet.balance-changed.v1.dlq", top)
+        self.assertIn("historical/illustrative and not live topics", top)
+        self.assertIn("CloudEvents JSON", top)
+        self.assertIn("ObjectMapper", top)
+        self.assertIn("no Confluent Schema Registry/Avro pods", top)
+        self.assertIn("target guidance, not deployed live", top)
+        # Section 1.1 rule now matches live hyphenated names.
+        self.assertIn("lowercase, hyphen-separated action", text)
+        self.assertNotIn("lowercase, dot-separated action", text)
+        # Section 1.3 carries the illustrative/historical note.
+        start13 = text.index("### 1.3 Topic Examples by Service")
+        section13 = text[start13:text.index("#### ", start13)]
+        self.assertIn("illustrative/historical examples, not live inventory", section13)
+        self.assertIn("hyphenated event-type segments", section13)
+        # No-phantom topic guard from loop 198 stays absent.
+        self.assertNotIn("portfolio.rebalanced", text)
+        # Source premise: adapters emit hyphenated topics, not dotted ones.
+        wallet = (REPO_ROOT / "backend" / "wallet-service" / "src" / "main"
+                  / "java" / "id" / "payu" / "wallet" / "adapter" / "messaging"
+                  / "WalletEventPublisherAdapter.java").read_text(
+                      encoding="utf-8", errors="ignore")
+        self.assertIn('"payu.wallet.balance-changed.v1"', wallet)
+        self.assertNotIn("payu.wallet.balance.changed.v1", wallet)
+        account = (REPO_ROOT / "backend" / "account-service" / "src" / "main"
+                   / "java" / "id" / "payu" / "account" / "adapter" / "messaging"
+                   / "KafkaUserEventPublisherAdapter.java").read_text(
+                       encoding="utf-8", errors="ignore")
+        self.assertIn('"payu.account.user-created.v1"', account)
+        self.assertNotIn("payu.account.created.v1", account)
+        outbox = (REPO_ROOT / "backend" / "shared" / "outbox-starter" / "src"
+                  / "main" / "java" / "id" / "payu" / "outbox" / "publisher"
+                  / "OutboxPublisher.java").read_text(
+                      encoding="utf-8", errors="ignore")
+        self.assertIn("CloudEventEnvelope", outbox)
+        self.assertIn("OUTBOX_MAPPER.writeValueAsString(envelope)", outbox)
+        self.assertIn("ObjectMapper", outbox)
+        notif = (REPO_ROOT / "backend" / "notification-service" / "src" / "main"
+                 / "resources" / "application.yml").read_text(
+                     encoding="utf-8", errors="ignore")
+        self.assertIn("dead-letter-queue.topic: payu.wallet.balance-changed.v1.dlq", notif)
+
+
 if __name__ == "__main__":
     unittest.main()

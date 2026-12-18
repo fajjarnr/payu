@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift KAFKA_TOPIC_STANDARDS ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/KAFKA_TOPIC_STANDARDS.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat 118 `KafkaTopic` live di `payu-dev` dengan segmen event-type hyphen (`payu.wallet.balance-changed.v1`, `payu.account.user-created.v1`, suffix `.dlq`); contoh bertitik (`payu.wallet.balance.changed.v1`, `payu.account.created.v1`) di-scope sebagai historis/ilustratif dan bukan topik live. Live outbox-starter men-serialisasi CloudEvents JSON via Jackson `ObjectMapper`, tanpa pod Confluent Schema Registry/Avro, sehingga Bagian 3 adalah target guidance. Aturan §1.1 `<event-type>` diubah ke lowercase hyphen-separated dan catatan §1.3 ditambahkan; body dipertahankan.
+- **Kontrak & verifikasi**: `test_kafka_topic_standards_live_errata_and_rules_match_source` di `test_services_doc_contract.py` mem-pin errata top, aturan §1.1, catatan §1.3, premise source (adapter hyphen + `OutboxPublisher` CloudEvents/`ObjectMapper` + DLQ notification), dan guard topik hantu `portfolio.rebalanced`. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` 93 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift KUBERNETES_MCP_GUIDE ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/KUBERNETES_MCP_GUIDE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope panduan sebagai prosedur setup operator opsional yang belum diterapkan di live sandbox147. Verified live: `oc get ns mcp` → NotFound, tidak ada ServiceAccount `mcp-viewer`/ClusterRoleBinding `mcp-viewer-cluster-reader`, dan `~/.kube/mcp-viewer.kubeconfig` belum ada. Script `scripts/setup-kubernetes-mcp.sh` dan `scripts/cleanup-kubernetes-mcp.sh` ada di repo (mengelola namespace `mcp` dan `cluster-reader`); jangan asumsikan MCP server sudah terkonfigurasi. Body prosedur dipertahankan.
