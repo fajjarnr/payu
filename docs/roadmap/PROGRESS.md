@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift runbook mesh mTLS ke live sandbox147 (2026-12-18)
+
+- **`SERVICE_MESH_MTLS_RUNBOOK.md`**: blok `Status live sandbox147 (2026-12-18)` men-scope klaim SM3/Sail/25 sidecar/OCP 5.0.4/host fajjjar 2026-12-09 sebagai snapshot historis; live memakai SM2 CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`, tanpa CR `Istio`/`IstioCNI` sailoperator, 0 istio-proxy di `payu-dev`, policy `payu-dev` kosong, `istio-system` hanya SM2 data-science + `PeerAuthentication/default` STRICT non-PayU. Host dev live `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`.
+- **Kontrak & verifikasi**: `test_service_mesh_runbook_live_status_matches_sandbox147` di `test_services_doc_contract.py` mem-pin fakta errata, menolak `terverifikasi live 2026-12-09`, dan men-scope baris TERAPPLIED/OCP 5.0.4 ke historis; premise guard memastikan manifest repo masih SM3/Sail dan 25 anotasi inject base. Tanpa mutasi cluster.
+
 ## Doc drift runbook GitOps/HPA/PDB/chaos ke live sandbox147 (2026-12-18)
 
 - **`INFRASTRUCTURE_DEPLOYMENT.md` Change mode + Execution Rules 7/9/11**: Change mode dan Rule 7 kini menyatakan live sandbox147 di-bootstrap via direct overlay apply (`oc apply -k`) dan `openshift-gitops` belum punya ArgoCD Application/ApplicationSet; automated sync hanya berlaku untuk target ApplicationSet setelah app-of-apps diterapkan (sync window/approval prod tetap gate). Rule 9 memuat overlay chaos kanonik `infrastructure/platform/chaos/overlays/payu-sit` (`payu-sit-chaos`) dan `payu-preprod` (`kraken-run`), path `security/chaos/*` ditandai legacy/template, zero chaos prod tetap. Rule 11 menyatakan HPA/PDB production-only by base; `payu-dev`/`payu-sit`/`payu-uat` delete semua app HPA/PDB, `payu-preprod` hanya mempertahankan `partner-service-hpa` (min 3/max 10) + `partner-service-pdb` (`minAvailable: 2`) per PARTNER-PROD-007; verifikasi `rtk oc get hpa,pdb -n payu-<env>`.

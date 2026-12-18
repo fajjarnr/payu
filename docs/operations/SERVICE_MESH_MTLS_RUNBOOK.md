@@ -7,6 +7,8 @@
 > Kiali) dan konteks arsitektur di `docs/architecture/DEVSECOPS_ARCHITECTURE.md`.
 > Keputusan mTLS-via-Istio (aplikasi tetap PLAINTEXT): ADR-0037.
 
+> **Status live sandbox147 (2026-12-18)**: Mesh PayU **belum diterapkan** di `payu-dev`. Live cluster masih SM2: CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`; resource `istios.sailoperator.io`/`istiocnis.sailoperator.io` tidak ada; `oc get peerauthentication,authorizationpolicy -n payu-dev` kosong; **0 pod `payu-dev` memakai sidecar `istio-proxy`** (32 deployment Ready tanpa injeksi). `istio-system` hanya berisi pod SM2 data-science non-PayU (`istiod-data-science-smcp`, ingress/egress gateway) + `PeerAuthentication/default` STRICT (bukan milik PayU). Semua klaim verifikasi live 2026-12-09 / TERAPPLIED / OCP 5.0.4 dan host lama (`*.apps.payu.ocp.fajjjar.my.id`, `api-dev.apps.fajjjar.my.id`) di bawah adalah **snapshot historis, BUKAN status live sandbox147**. Host dev live: `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` / `api-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`. **Jangan deploy/restart mesh PayU sampai keputusan versi SM (SM2 vs SM3) selesai.**
+
 ## 1. Arsitektur yang ter-deploy
 
 | Komponen | Bentuk | Bukti/identitas |
@@ -17,7 +19,7 @@
 | Console | CR `Kiali` + `OSSMConsole` (`base/kiali.yaml`, di luar kustomisasi base) | Perlu subscription `kiali-ossm` (sudah terinstall dari foundation) |
 | Policy per env | `PeerAuthentication` + `DestinationRule` + `AuthorizationPolicy` namespace-scoped | `mesh/overlays/<env>/` — **tidak ada** policy mesh-wide di `istio-system` (sengaja, lihat §5) |
 
-**Model injection Istio 1.30 / SM 3.4 (penting, terverifikasi live 2026-12-09):**
+**Model injection Istio 1.30 / SM 3.4 (penting; snapshot historis verifikasi 2026-12-09, bukan status live sandbox147):**
 proxy disuntikkan sebagai **native sidecar** — muncul di `spec.initContainers`
 (`istio-validation` + `istio-proxy` dengan `restartPolicy: Always`), bukan di
 `spec.containers`. Pod meshed berstatus `2/2` (app + native proxy). Jangan
@@ -30,7 +32,7 @@ native sidecar). Admin Envoy dapat diakses dari container aplikasi:
 
 **Siapa yang meshed:** workload dengan anotasi
 `sidecar.istio.io/inject: "true"` di `infrastructure/workloads/base/<svc>/kustomization.yaml`
-— **25 deployment** di `payu-dev`. Sengaja **tidak** meshed: 5 simulator
+— 25 file `kustomization.yaml` di `infrastructure/workloads/base` (snapshot historis 2026-12-09: 25 deployment meshed di `payu-dev`; live 2026-12-18: 0). Sengaja **tidak** meshed: 5 simulator
 (`bi-fast`, `biller`, `dukcapil`, `qris`, `va`) dan pod data/platform
 (CNPG, Kafka, cache, broker) — tidak di-restart paksa untuk mesh; endpoint
 tanpa sidecar dilayani auto-mTLS passthrough (lihat §4).
@@ -77,9 +79,10 @@ oc apply -k infrastructure/platform/mesh/telemetry
 oc apply -f infrastructure/platform/mesh/base/kiali.yaml
 ```
 
-atau sekaligus via skrip kanonik (step 1–4 dev; step 3 ingress **belum**
-dipakai di cluster OCP 5.0.4 baru — host Route-nya masih domain lama
-`api-dev.apps.fajjjar.my.id`, lihat §7):
+atau sekaligus via skrip kanonik (step 1–4 dev; snapshot historis OCP
+5.0.4: step 3 ingress **belum** dipakai — host Route saat itu masih
+domain lama `api-dev.apps.fajjjar.my.id`, lihat §7; host live kini
+`api-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`):
 
 ```bash
 scripts/mesh/deploy.sh -e dev            # semua step dev
@@ -92,7 +95,7 @@ hanya ditegakkan proxy; pod lama tanpa sidecar tidak terpengaruh. Pod baru
 setelah restart langsung lahir di bawah posture target — tidak ada jendela
 pod meshed-tanpa-policy.
 
-## 4. Posture per environment (sumber: file overlay, terverifikasi 2026-12-09)
+## 4. Posture per environment (sumber: file overlay; snapshot historis verifikasi 2026-12-09, bukan status live)
 
 | Env | Overlay | Mode | Catatan |
 |---|---|---|---|
@@ -102,7 +105,7 @@ pod meshed-tanpa-policy.
 | `payu-preprod` | `overlays/payu-preprod/` | STRICT + `edge-plaintext-8080` | |
 | `payu` (prod) | `overlays/payu/` | STRICT | Repo-only sampai bootstrap prod |
 
-Perilaku campuran yang **diharapkan** (bukan bug), terverifikasi live:
+Perilaku campuran yang **diharapkan** (bukan bug) — snapshot historis verifikasi 2026-12-09 (bukan status live sandbox147):
 
 - Meshed → meshed: mTLS wajib (STRICT). Plaintext dari pod non-mesh ke pod
   meshed **ditolak** (koneksi reset, `curl` exit 56).
@@ -154,18 +157,18 @@ oc exec -n payu-dev deploy/<simulator> -- curl -sk http://<svc-meshed>:8080/actu
 oc exec -n payu-dev deploy/<svc> -c app -- curl -sk http://payu-keycloak-service.payu-sso:8080/realms/payu/.well-known/openid-configuration  # meshed->plain: 200
 
 # Service tetap sehat di belakang mesh
-curl -sk -o /dev/null -w '%{http_code}\n' https://payu-dev.apps.payu.ocp.fajjjar.my.id/id   # web route: 200
+curl -sk -o /dev/null -w '%{http_code}\n' https://payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/id   # web route: 200
 scripts/deployment/verify-deployment.sh   # NAMESPACE=payu-dev
 ```
 
-Bukti penerapan pertama di cluster baru (OCP 5.0.4, 2026-12-09): control
+**Snapshot historis penerapan pertama** di cluster baru (snapshot historis OCP 5.0.4, 2026-12-09; bukan status live sandbox147): control
 plane `Healthy` v1.30.5; 25 pod native-sidecar; ketiga uji perilaku di atas
 lulus (200 / reset / 200); telemetry `payu-mesh-sidecars`+
 `payu-mesh-istiod` ter-apply.
 
 ## 7. Deviasi & gap yang diketahui
 
-- **Ingress mesh (step 3) TERAPPLIED di cluster OCP 5.0.4 (2026-12-09)** setelah
+- **Snapshot historis — Ingress mesh (step 3) TERAPPLIED di cluster OCP 5.0.4 (2026-12-09; bukan status live sandbox147)** setelah
   repoint dari domain lama: host Route + HTTPRoute kini
   `api-dev.apps.payu.ocp.fajjjar.my.id`, dan NetworkPolicy router kini
   memfilter label `deployment-ingresscontroller: default` (cluster ini tidak
@@ -175,7 +178,7 @@ lulus (200 / reset / 200); telemetry `payu-mesh-sidecars`+
   `gateway-service` (tembus router→gateway→service via mTLS), path simulator
   publik → **403 RBAC** (`deny-public-simulator-paths` bekerja),
   `/q/openapi` → 404 (endpoint manajemen tidak terekspos).
-- **Kiali console TERAPPLIED (2026-12-09)**: `oc apply -f mesh/base/kiali.yaml`
+- **Snapshot historis — Kiali console TERAPPLIED (2026-12-09; bukan status live sandbox147)**: `oc apply -f mesh/base/kiali.yaml`
   → CR `Running=True Successful=True`, deployment `kiali` rolled out, Route
   `kiali-istio-system.apps.payu.ocp.fajjjar.my.id` admitted (200; 503 sesaat
   saat propagasi endpoint adalah normal), `/api` dan `/healthz` 200 via

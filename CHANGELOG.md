@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Mesh mTLS runbook live drift — 2026-12-18)
+
+- **`SERVICE_MESH_MTLS_RUNBOOK.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top mencatat SM2 CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`, tidak ada resource `istios.sailoperator.io`/`istiocnis.sailoperator.io`, 0 pod `payu-dev` memakai sidecar `istio-proxy`, `PeerAuthentication`/`AuthorizationPolicy` `payu-dev` kosong, dan `istio-system` hanya pod SM2 data-science non-PayU + `PeerAuthentication/default` STRICT; klaim SM3/Sail live 2026-12-09, `TERAPPLIED`, OCP 5.0.4, dan host fajjjar di-scope sebagai snapshot historis; host dev diganti host sandbox147. Pin kontrak `test_service_mesh_runbook_live_status_matches_sandbox147` ditambahkan.
 ### Fixed (Infra runbook GitOps/HPA/chaos drift — 2026-12-18)
 
 - **`INFRASTRUCTURE_DEPLOYMENT.md` disinkronkan ke live sandbox147**: Change mode + Rule 7 kini membedakan bootstrap langsung overlay (tanpa ArgoCD Application/ApplicationSet objects di `openshift-gitops`) dari target ApplicationSet automated sync; Rule 9 mencatat overlay chaos kanonik `infrastructure/platform/chaos/overlays/payu-sit` (`payu-sit-chaos`) dan `payu-preprod` (`kraken-run`) dengan path `security/chaos/*` sebagai legacy/template; Rule 11 mencatat HPA/PDB production-only by base, dev/sit/uat delete semua app HPA/PDB, preprod mempertahankan hanya `partner-service-hpa` (3–10) + `partner-service-pdb` (`minAvailable: 2`) per PARTNER-PROD-007. Pin kontrak `test_infrastructure_runbook_rules_match_live_gitops_hpa_chaos` ditambahkan (81 tests hijau).

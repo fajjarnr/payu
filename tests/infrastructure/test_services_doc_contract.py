@@ -892,5 +892,47 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("11. HPA is production-only. The `payu-dev` overlay removes", text)
 
 
+    def test_service_mesh_runbook_live_status_matches_sandbox147(self):
+        # Live sandbox147 runs SM2 CSV servicemeshoperator.v2.6.7 +
+        # kiali-operator.v2.33.3 and has no PayU mesh applied; the
+        # 2026-12-09 SM3/Sail live claims are historical snapshots.
+        path = REPO_ROOT / "docs" / "operations" / "SERVICE_MESH_MTLS_RUNBOOK.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Runbook"))
+        top = text[:text.index("## 1.")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("servicemeshoperator.v2.6.7", top)
+        self.assertIn("kiali-operator.v2.33.3", top)
+        self.assertIn("`istios.sailoperator.io`/`istiocnis.sailoperator.io` tidak ada", top)
+        self.assertIn("`oc get peerauthentication,authorizationpolicy -n payu-dev` kosong", top)
+        self.assertIn("0 pod `payu-dev` memakai sidecar `istio-proxy`", top)
+        self.assertIn("PeerAuthentication/default", top)
+        self.assertIn("snapshot historis", top)
+        self.assertIn("BUKAN status live", top)
+        self.assertIn("payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", top)
+        self.assertIn("api-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", top)
+        self.assertIn("Jangan deploy/restart mesh PayU sampai keputusan versi SM", top)
+        self.assertNotIn("terverifikasi live 2026-12-09", text)
+        for line in text.splitlines():
+            if "TERAPPLIED" in line:
+                self.assertTrue("historis" in line.lower(), line)
+            if "OCP 5.0.4" in line:
+                self.assertTrue("historis" in line.lower(), line)
+        # Premise guard: repo manifests still target SM3/Sail, so the live
+        # SM2 mismatch noted by the errata is real; 25 is the base overlay
+        # annotation contract, not live sidecar count.
+        subs = (REPO_ROOT / "infrastructure" / "foundation" / "cluster-operators"
+                / "subscriptions.yaml").read_text(encoding="utf-8")
+        self.assertIn("servicemeshoperator3", subs)
+        mesh = (REPO_ROOT / "infrastructure" / "platform" / "mesh" / "base"
+                / "service-mesh.yaml").read_text(encoding="utf-8")
+        self.assertIn("sailoperator.io", mesh)
+        injected = sum(
+            1 for k in (REPO_ROOT / "infrastructure" / "workloads" / "base").rglob("kustomization.yaml")
+            if 'sidecar.istio.io/inject: "true"' in k.read_text(encoding="utf-8", errors="ignore")
+        )
+        self.assertEqual(25, injected)
+
+
 if __name__ == "__main__":
     unittest.main()
