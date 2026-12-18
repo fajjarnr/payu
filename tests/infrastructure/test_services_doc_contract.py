@@ -683,6 +683,18 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("infrastructure/platform/security/litmus/scc.yaml", compat)
         self.assertNotIn("infrastructure/platform/chaos/litmus-scc.yaml", compat)
 
+    def test_infrastructure_runbook_podman_command_services_exist(self):
+        runbook = (REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md").read_text(encoding="utf-8")
+        line = next(l for l in runbook.splitlines()
+                    if "podman compose -f infrastructure/local/podman/podman-compose.yml up -d" in l)
+        services = line.split("up -d", 1)[1].split()
+        compose = (REPO_ROOT / "infrastructure" / "local" / "podman" / "podman-compose.yml").read_text(encoding="utf-8")
+        self.assertGreaterEqual(len(services), 4)
+        for service in services:
+            self.assertRegex(compose, rf"(?m)^  {re.escape(service)}:$", service)
+        self.assertNotIn("artemis", services)
+        self.assertIn("payu-broker-hdls-svc", services)
+
     def test_infrastructure_runbook_control_matches_live_cluster(self):
         # Shared MOP Document Control is a present-tense sync line:
         # keep it on the live sandbox147 state (4.22.25, worker MCP 5/5,

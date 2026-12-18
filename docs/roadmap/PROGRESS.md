@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Runbook podman compose service name dikoreksi (2026-12-18)
+
+- **Docs**: `artemis` -> `payu-broker-hdls-svc` sesuai compose + manage-podman CORE.
+- **Verifikasi**: `test_infrastructure_runbook_podman_command_services_exist`; contract tests hijau. Tanpa mutasi cluster.
+
 ## Simulator seed tables diselaraskan ke DataInitializer (2026-12-18)
 
 - **Docs**: ARCHITECTURE + README BI-FAST/Dukcapil/QRIS/Biller memakai nama, status, dan baris seed exact.

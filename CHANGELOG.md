@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Runbook podman compose core service name - 2026-12-18)
+
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md`**: command `podman compose ... up -d` mengganti service fiktif `artemis` dengan `payu-broker-hdls-svc` sesuai `infrastructure/local/podman/podman-compose.yml` dan `manage-podman.sh` CORE list.
+- **Kontrak & verifikasi**: `test_infrastructure_runbook_podman_command_services_exist` mem-pin semua service di command terhadap deklarasi compose; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (Simulator seed tables match DataInitializer - 2026-12-18)
 
 - **`docs/architecture/ARCHITECTURE.md` + simulator README**: seed rows diselaraskan ke initializer aktual — BI-FAST nama uppercase `TEST BLOCKED`/`TEST TIMEOUT`; Dukcapil `INVALID NIK TEST` + `3201234567890007 DECEASED PERSON`; QRIS `MCH998 Test Suspended Merchant`; Biller dipecah per provider dengan nama exact `TELKOMSEL/XL/INDOSAT PREPAID` dan `GOPAY/OVO/DANA/LINKAJA USER`.
