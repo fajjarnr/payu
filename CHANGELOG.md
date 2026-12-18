@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (SERVICES.md biller/VA simulator sections - 2026-12-18)
+
+- **`docs/roadmap/SERVICES.md`**: menambahkan bagian `22. biller-simulator` dan `23. va-simulator` (Port 8080) di Service Details agar kelima simulator terwakili, dengan endpoint/response-code/callback-signing aktual dari resource/README.
+- **Kontrak & verifikasi**: `test_service_details_list_all_five_simulators` mem-pin 5 heading + premise `EXPOSE 8080` serta endpoint kunci; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (Simulator README webhook sample URLs - 2026-12-18)
 
 - **`backend/simulators/{bi-fast,qris}-simulator/README.md`**: contoh `webhookUrl` tidak lagi menunjuk ke endpoint `/webhook/*` simulator sendiri; BI-FAST memakai callback transaction-service lokal `http://localhost:8003/api/v1/transactions/interbank/callback`, QRIS memakai placeholder merchant eksternal `https://merchant.example.com/webhooks/qris`.

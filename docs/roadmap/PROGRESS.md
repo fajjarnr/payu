@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## SERVICES simulator sections lengkap 5/5 (2026-12-18)
+
+- **Docs**: section biller & VA ditambahkan ke Service Details dengan endpoint dan fitur aktual.
+- **Verifikasi**: `test_service_details_list_all_five_simulators`; contract tests hijau. Tanpa mutasi cluster.
+
 ## Simulator README webhook sample URLs (2026-12-18)
 
 - **Docs**: contoh webhookUrl BI-FAST diarahkan ke callback transaction-service lokal; QRIS ke placeholder merchant; token `/webhook/*` palsu dihapus.

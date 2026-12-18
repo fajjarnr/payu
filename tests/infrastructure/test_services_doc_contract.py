@@ -150,6 +150,30 @@ class ServicesDocContractTest(unittest.TestCase):
         start = text.index("## Service Details")
         return text[start:text.index("## Testing Infrastructure", start)]
 
+    def test_service_details_list_all_five_simulators(self):
+        span = self._service_details_span()
+        sim_span = span[span.index("### External Service Simulators"):]
+        for heading in (
+            "#### 19. bi-fast-simulator (Port 8080)",
+            "#### 20. dukcapil-simulator (Port 8080)",
+            "#### 21. qris-simulator (Port 8080)",
+            "#### 22. biller-simulator (Port 8080)",
+            "#### 23. va-simulator (Port 8080)",
+        ):
+            self.assertIn(heading, sim_span)
+        for name in ("bi-fast-simulator", "dukcapil-simulator", "qris-simulator",
+                     "biller-simulator", "va-simulator"):
+            containerfile = (REPO_ROOT / "backend" / "simulators" / name / "Containerfile").read_text(encoding="utf-8")
+            self.assertIn("EXPOSE 8080", containerfile, name)
+        biller_span = sim_span[sim_span.index("#### 22. biller-simulator"):sim_span.index("#### 23. va-simulator")]
+        for path in ("/api/v1/biller/inquiry", "/api/v1/biller/pay",
+                     "/api/v1/biller/status/{referenceNumber}", "/api/v1/biller/health"):
+            self.assertIn(path, biller_span)
+        va_span = sim_span[sim_span.index("#### 23. va-simulator"):]
+        for path in ("/api/v1/va/register", "/api/v1/va/inquiry", "/api/v1/va/pay",
+                     "/api/v1/va/{vaNumber}", "/api/v1/health"):
+            self.assertIn(path, va_span)
+
     def test_service_details_have_no_rotting_unit_counts(self):
         # Loop 200: Service Details bullets carried exact unit-test counts
         # (128/82/142) that no longer match the tree and rot by construction.

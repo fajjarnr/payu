@@ -321,6 +321,27 @@
 - ✅ Test Merchants (Food & Beverage, Electronics, Health, etc.)
 - ✅ Health Checks & Prometheus Metrics
 
+#### 22. biller-simulator (Port 8080)
+
+- ✅ Biller Inquiry endpoint (`POST /api/v1/biller/inquiry`)
+- ✅ Bill Payment endpoint (`POST /api/v1/biller/pay`)
+- ✅ Payment Status endpoint (`GET /api/v1/biller/status/{referenceNumber}`)
+- ✅ Health endpoint (`GET /api/v1/biller/health`)
+- ✅ Seeded PLN, PDAM, Telkom, BPJS, Telco, and e-wallet test billers
+- ✅ Header simulation `X-Simulate` (rate-limit/5xx/timeout/blocked) + deterministic response codes
+- ✅ Health Checks & Prometheus Metrics
+
+#### 23. va-simulator (Port 8080)
+
+- ✅ VA Registration endpoint (`POST /api/v1/va/register`)
+- ✅ VA Inquiry endpoint (`POST /api/v1/va/inquiry`)
+- ✅ VA Payment endpoint (`POST /api/v1/va/pay`)
+- ✅ VA Detail endpoint (`GET /api/v1/va/{vaNumber}`)
+- ✅ Health endpoint (`GET /api/v1/health`)
+- ✅ Header simulation `X-Simulate` + deterministic response codes
+- ✅ Callback signing (`PAYU_CALLBACK_SIGNATURE_SECRET`, `VA_CALLBACK_URL`)
+- ✅ Health Checks & Prometheus Metrics
+
 ---
 
 ## Testing Infrastructure
