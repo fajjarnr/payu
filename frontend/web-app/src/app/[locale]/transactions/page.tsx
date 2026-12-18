@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { withViewTransition } from '@/lib/motion';
+import { createLocaleHref } from '@/lib/navigation';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -379,7 +380,7 @@ export default function TransactionsPage() {
           subtitle={t('pageSubtitle')}
           actions={
             <Space size={8} wrap>
-              <Button type="text" size="small" href="/statements" icon={<Download style={{ width: 16, height: 16 }} />}>
+              <Button type="text" size="small" href={createLocaleHref("/statements")} icon={<Download style={{ width: 16, height: 16 }} />}>
                 {t('export')}
               </Button>
               {(filters.status || filters.type) && (

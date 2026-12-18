@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { flushSync } from "react-dom";
+import { createLocaleHref } from "@/lib/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import {
   QrCode,
@@ -182,7 +183,7 @@ export default function QRISPage() {
             title={t("title")}
             subtitle={t("subtitle")}
             actions={
-              <Button href="/pockets" type="text" size="small">
+              <Button href={createLocaleHref("/pockets")} type="text" size="small">
                 <Wallet style={{ width: 16, height: 16, marginRight: 6 }} />
                 {t("mainBalance")}
               </Button>

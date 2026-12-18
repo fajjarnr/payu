@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import React, { useEffect, useState } from "react";
 import { useAnimatedNumber, useAnimatedMoney } from "@/lib/motion";
+import { createLocaleHref } from "@/lib/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import {
   TrendingUp,
@@ -157,7 +158,7 @@ const merchantColumns: TableColumnsType<MerchantRow> = [
           <Space size={16}>
             <Button
               type="text"
-              href="/statements"
+              href={createLocaleHref("/statements")}
               icon={<Download style={{ width: 16, height: 16 }} />}
             >
               {t("download")}

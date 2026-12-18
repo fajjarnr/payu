@@ -3,6 +3,7 @@
 /* eslint-disable no-restricted-syntax -- display percentage uses Number for chart width, not Money arithmetic (ADR-0047 display only) */
 
 import React, { useState } from "react";
+import { createLocaleHref } from "@/lib/navigation";
 import { useTranslations } from "next-intl";
 import DashboardLayout from "@/components/DashboardLayout";
 import CardVisual from "@/components/cards/CardVisual";
@@ -422,7 +423,7 @@ export default function CardsPage() {
                   </Typography.Text>
                 </div>
               </Flex>
-              <Button href="/settings" type="primary" size="large">
+              <Button href={createLocaleHref("/settings")} type="primary" size="large">
                 {t("upgradeNow")}
               </Button>
             </Flex>

@@ -7,6 +7,7 @@ import { Button, Card, Flex, Input } from "antd";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { prefersReducedMotion, useAnimatedNumber, withViewTransition } from "@/lib/motion";
+import { createLocaleHref } from "@/lib/navigation";
 
 /** Demo rate used by the hero simulation; the live converter is /exchange. */
 const DEMO_RATE = 16_250;
@@ -212,7 +213,7 @@ export function ConverterCard() {
       <Flex align="center" justify="space-between" gap={12} style={{ marginTop: 12 }}>
         <span style={{ fontSize: 13, color: "var(--ant-color-text-secondary)" }}>{t("converter.foot")}</span>
         <Button
-          href="/exchange"
+          href={createLocaleHref("/exchange")}
           size="small"
           style={{
             height: 44,

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/lib/navigation";
+import { Link, createLocaleHref } from "@/lib/navigation";
 import {
   Search,
   MoreHorizontal,
@@ -233,7 +233,7 @@ export default function TransferActivity({
               {QUICK_CATEGORIES.map((item) => (
                 <Col span={6} key={item.id}>
                   <Button
-                    href={item.href}
+                    href={createLocaleHref(item.href)}
                     data-testid={`quick-transfer-category-${item.id}`}
                     type="text"
                     style={{ height: "auto", width: "100%", padding: 8, minHeight: 44 }}
@@ -609,7 +609,7 @@ export default function TransferActivity({
                 <Button
                   type="link"
                   size="small"
-                  href="/transactions"
+                  href={createLocaleHref("/transactions")}
                   data-testid="view-full-history-button"
                   icon={<ArrowRight style={{ width: 16, height: 16 }} />}
                   style={{

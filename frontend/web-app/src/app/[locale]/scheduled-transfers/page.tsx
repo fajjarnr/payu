@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { flushSync } from "react-dom";
+import { createLocaleHref } from "@/lib/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import PageHeader from "@/components/PageHeader";
 import {
@@ -302,7 +303,7 @@ export default function ScheduledTransfersPage() {
           title={t("title")}
           subtitle={t("subtitle")}
           actions={
-            <Button href="/transfer" type="primary" size="small">
+            <Button href={createLocaleHref("/transfer")} type="primary" size="small">
               <Plus style={{ marginRight: 8 }} /> {t('newSchedule')}
             </Button>
           }
@@ -368,7 +369,7 @@ export default function ScheduledTransfersPage() {
                   description={
                     <Space orientation="vertical" size={8}>
                       <Text type="secondary">{t('emptyTitle')}</Text>
-                      <Button href="/transfer" type="primary" size="small">{t('emptyAction')}</Button>
+                      <Button href={createLocaleHref("/transfer")} type="primary" size="small">{t('emptyAction')}</Button>
                     </Space>
                   }
                 />

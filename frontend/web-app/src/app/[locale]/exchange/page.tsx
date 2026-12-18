@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
+import { createLocaleHref } from "@/lib/navigation";
 import type { CSSProperties } from "react";
 import {
   Alert,
@@ -257,7 +258,7 @@ export default function ExchangePage() {
           </div>
           <Button
             type="text"
-            href="/transactions"
+            href={createLocaleHref("/transactions")}
             icon={<Clock style={{ width: 16, height: 16 }} />}
           >
             {tx("history")}
@@ -1115,7 +1116,7 @@ export default function ExchangePage() {
                   </Typography.Text>
                   <Button
                     ghost
-                    href="/support"
+                    href={createLocaleHref("/support")}
                     // Ghost default text is white (1.99:1 on the lime fill);
                     // ink labels clear AA on the primary surface.
                     style={{ color: ON_PRIMARY, borderColor: ON_PRIMARY }}

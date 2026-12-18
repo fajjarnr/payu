@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { flushSync } from "react-dom";
+import { createLocaleHref } from "@/lib/navigation";
 import { useTranslations } from "next-intl";
 import { withViewTransition } from "@/lib/motion";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -353,7 +354,7 @@ export default function SecurityPage() {
               </Col>
               <Col xs={24} lg={8}>
                 <Button
-                  href="/support"
+                  href={createLocaleHref("/support")}
                   block
                   style={{
                     height: 56,

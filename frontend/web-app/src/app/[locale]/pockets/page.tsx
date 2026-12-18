@@ -4,6 +4,7 @@
 
 import React, { useState } from "react";
 import { flushSync } from "react-dom";
+import { createLocaleHref } from "@/lib/navigation";
 import {
   Plus,
   Target,
@@ -872,7 +873,7 @@ export default function PocketsPage() {
                   <Typography.Title level={2} style={{ marginBottom: 0 }}>
                     {t("nearestTargets")}
                   </Typography.Title>
-                  <Button href="/investments" type="link">{t("managePortfolio")}</Button>
+                  <Button href={createLocaleHref("/investments")} type="link">{t("managePortfolio")}</Button>
                 </Flex>
 
                 <Row gutter={[16, 16]}>
@@ -1163,7 +1164,7 @@ export default function PocketsPage() {
                     </div>
                   )}
                   <div style={{ marginTop: "auto", paddingTop: 24 }}>
-                    <Button href="/statements" block>{t("viewStatement")}</Button>
+                    <Button href={createLocaleHref("/statements")} block>{t("viewStatement")}</Button>
                   </div>
                 </Card>
               </Space>
@@ -1444,7 +1445,7 @@ export default function PocketsPage() {
                   {t("wealthDescription")}
                 </Typography.Text>
               </Space>
-              <Button href="/investments" type="primary" size="large">
+              <Button href={createLocaleHref("/investments")} type="primary" size="large">
                 {t("exploreMarketplace")}
               </Button>
             </Flex>

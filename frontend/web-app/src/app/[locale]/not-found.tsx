@@ -6,6 +6,7 @@ import { BRAND_HOVER, DARK_BRAND_HOVER } from '@/theme/tokens';
 import { useUIStore } from '@/stores';
 import { Button, Space, Typography } from 'antd';
 import DashboardLayout from '@/components/DashboardLayout';
+import { createLocaleHref } from '@/lib/navigation';
 import { usesAppShell } from '@/lib/app-shell-routes';
 
 /**
@@ -69,10 +70,10 @@ export default function NotFoundPage() {
         </Typography.Paragraph>
 
         <Space size={12} wrap style={{ justifyContent: 'center' }}>
-          <Button href="/dashboard" type="primary" size="large">
+          <Button href={createLocaleHref("/dashboard")} type="primary" size="large">
             {t('backDashboard')}
           </Button>
-          <Button href="/" size="large">
+          <Button href={createLocaleHref("/")} size="large">
             {t('backHome')}
           </Button>
         </Space>
