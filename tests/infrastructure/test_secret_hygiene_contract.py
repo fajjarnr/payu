@@ -1,4 +1,4 @@
-"""Static + fail-fast contract for credential redaction in scripts."""
+"""Static + fail-fast contract for credential redaction in helper scripts."""
 
 import os
 import subprocess
@@ -13,7 +13,15 @@ VAULT_SECRET = "payu-root-" + "token-2026-lab"
 
 class SecretHygieneContractTest(unittest.TestCase):
     def test_redacted_literals_absent_from_repo_docs_scripts(self):
-        roots = ("scripts", "tests/infrastructure", "infrastructure", "docs/operations", "docs/guides", "docs/roadmap", "docs/architecture")
+        roots = (
+            "scripts",
+            "tests/infrastructure",
+            "infrastructure",
+            "docs/operations",
+            "docs/guides",
+            "docs/roadmap",
+            "docs/architecture",
+        )
         offenders = []
         for root_name in roots:
             root = REPO_ROOT / root_name
@@ -35,28 +43,64 @@ class SecretHygieneContractTest(unittest.TestCase):
     def test_keycloak_seeder_requires_env_and_uses_current_paths(self):
         path = REPO_ROOT / "scripts" / "setup" / "keycloak-seeder.sh"
         text = path.read_text(encoding="utf-8")
-        self.assertIn("KEYCLOAK_ADMIN_PASSWORD:?", text)
-        self.assertIn("KEYCLOAK_URL:-http://localhost:8099", text)
-        self.assertIn("KEYCLOAK_ADMIN_USERNAME:-admin", text)
-        self.assertIn("KEYCLOAK_REALM:-payu", text)
-        self.assertIn("/realms/master/protocol/openid-connect/token", text)
-        self.assertIn("/admin/realms/${REALM}/users", text)
-        self.assertNotIn("/auth/realms", text)
-        self.assertNotIn("/auth/admin/realms", text)
-        self.assertNotIn("keycloak-dev.payu.fajjjar.my.id", text)
+        for token in (
+            "KEYCLOAK_ADMIN_PASSWORD:?",
+            "KEYCLOAK_CUSTOMER_PASSWORD:?",
+            "KEYCLOAK_ADMIN_USER_PASSWORD:?",
+            "KEYCLOAK_URL:-http://localhost:8099",
+            "KEYCLOAK_ADMIN_USERNAME:-admin",
+            "KEYCLOAK_REALM:-payu",
+            "/realms/master/protocol/openid-connect/token",
+            "/admin/realms/${REALM}/users",
+        ):
+            self.assertIn(token, text)
+        for forbidden in (
+            "password123",
+            "admin123",
+            "Login Credentials:",
+            "/auth/realms",
+            "/auth/admin/realms",
+            "keycloak-dev.payu.fajjjar.my.id",
+        ):
+            self.assertNotIn(forbidden, text)
+        for line in text.splitlines():
+            if line.lstrip().startswith("echo"):
+                self.assertNotIn("$PASSWORD", line)
+                self.assertNotIn("${PASSWORD}", line)
 
-        env = {k: v for k, v in os.environ.items() if k != "KEYCLOAK_ADMIN_PASSWORD"}
-        result = subprocess.run(
-            ["bash", str(path)],
-            cwd=REPO_ROOT,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        )
+        def run_without(env_overrides):
+            env = dict(os.environ)
+            for key, value in env_overrides.items():
+                if value is None:
+                    env.pop(key, None)
+                else:
+                    env[key] = value
+            return subprocess.run(
+                ["bash", str(path)],
+                cwd=REPO_ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+
+        result = run_without({"KEYCLOAK_ADMIN_PASSWORD": None})
         self.assertNotEqual(0, result.returncode)
         self.assertIn("KEYCLOAK_ADMIN_PASSWORD", result.stderr)
+
+        result = run_without({"KEYCLOAK_ADMIN_PASSWORD": "fixture-admin", "KEYCLOAK_CUSTOMER_PASSWORD": None})
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("KEYCLOAK_CUSTOMER_PASSWORD", result.stderr)
+
+        result = run_without({
+            "KEYCLOAK_ADMIN_PASSWORD": "fixture-admin",
+            "KEYCLOAK_CUSTOMER_PASSWORD": "fixture-customer",
+            "KEYCLOAK_ADMIN_USER_PASSWORD": None,
+        })
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("KEYCLOAK_ADMIN_USER_PASSWORD", result.stderr)
+        self.assertNotIn("fixture-admin", result.stdout + result.stderr)
 
     def test_vault_dr_restore_requires_env_before_cluster_call(self):
         path = REPO_ROOT / "scripts" / "vault-dr-restore.sh"
@@ -77,6 +121,33 @@ class SecretHygieneContractTest(unittest.TestCase):
         )
         self.assertNotEqual(0, result.returncode)
         self.assertIn("VAULT_TOKEN", result.stderr)
+
+    def test_k6_runbook_is_scoped_and_uses_repo_relative_live_paths(self):
+        path = REPO_ROOT / "tests" / "performance" / "k6" / "RUNBOOK.md"
+        text = path.read_text(encoding="utf-8")
+        top = text[:text.index("## Status")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("BUKAN status live", top)
+        for forbidden in (
+            "/auth/realms",
+            "gateway-dev.payu.fajjjar.my.id",
+            "/home/ubuntu/payu",
+            "customer1/password123",
+            "/actuator/health",
+        ):
+            self.assertNotIn(forbidden, text)
+        for token in (
+            "/realms/payu/.well-known/openid-configuration",
+            "/realms/payu/protocol/openid-connect/token",
+            "/q/health",
+            "sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "KEYCLOAK_CUSTOMER_PASSWORD",
+            "infrastructure/local/podman/containers/manage-podman.sh",
+        ):
+            self.assertIn(token, text)
+        self.assertTrue((REPO_ROOT / "infrastructure" / "local" / "podman" / "containers"
+                         / "manage-podman.sh").is_file())
+        self.assertTrue((REPO_ROOT / "tests" / "performance" / "k6" / "config.local.js").is_file())
 
     def test_k6_readme_uses_live_sso_paths(self):
         path = REPO_ROOT / "tests" / "performance" / "k6" / "README.md"

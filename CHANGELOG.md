@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Follow-up credential redaction + k6 runbook live scope — 2026-12-18)
+
+- **`scripts/setup/keycloak-seeder.sh`**: password demo hardcoded (`password123`/`admin123`) dihapus dan diganti env wajib fail-fast `KEYCLOAK_CUSTOMER_PASSWORD` + `KEYCLOAK_ADMIN_USER_PASSWORD` (dievaluasi sebelum call `curl` apa pun); output tidak lagi mencetak kredensial login, hanya nama user.
+- **`tests/performance/k6/RUNBOOK.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` men-scope snapshot lama (status cluster menunggu provision/Podman belum terpasang) sebagai historis; path OIDC `/auth/realms/payu/...` dikoreksi ke `/realms/payu/...`, host dev fajjjar mati diganti placeholder `<gateway-route-host>` + host SSO sandbox147, path absolut workstation diganti repo-relative, `manage-podman.sh` tetap path repo aktual (`infrastructure/local/podman/containers/manage-podman.sh`), dan baris kredensial customer1 merujuk env seeder.
+- **Kontrak & verifikasi**: `tests/infrastructure/test_secret_hygiene_contract.py` diperluas (fail-fast env customer, tidak ada literal password/cetak kredensial di seeder, kontrak RUNBOOK live scope/path). `python3 -m unittest tests.infrastructure.test_secret_hygiene_contract` — 5 tests OK; `bash -n scripts/setup/keycloak-seeder.sh` OK. Tanpa mutasi cluster.
+
 ### Fixed (Hardcoded credential literals in helper scripts — 2026-12-18)
 
 - **`scripts/setup/keycloak-seeder.sh`**: hardcoded admin password literal dihapus; kini wajib env `KEYCLOAK_ADMIN_PASSWORD` (fail-fast), URL/user/realm dapat di-override via `KEYCLOAK_URL` (default `http://localhost:8099`), `KEYCLOAK_ADMIN_USERNAME`, `KEYCLOAK_REALM`; seluruh path Keycloak 26 `/auth/realms`/`/auth/admin/realms` dikoreksi ke `/realms`/`/admin/realms` dan host lama dihapus.

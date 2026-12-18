@@ -1,5 +1,7 @@
 # K6 Load Testing Execution Runbook
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** blok "Status Saat Ini" (OpenShift Endpoint menunggu cluster provision, Podman Local tidak terpasang), host dev fajjjar lama, path OIDC dengan prefix `/auth`, dan path absolut workstation di bawah adalah snapshot historis, BUKAN status live. Live sandbox147 (OCP 4.22.25): `payu-dev` 32/32 deployment Ready; gateway dev hanya internal `http://gateway-service:8080` (route gateway publik ada di sit/uat/preprod `gateway-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`); Keycloak live `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` dengan OIDC Keycloak 26 `/realms/payu/...` (tanpa prefix `/auth`). Stack Podman lokal ada di `infrastructure/local/podman/containers/manage-podman.sh` untuk local development saja, bukan target deployment. Semua `cd` di bawah dijalankan relatif dari root repo.
+
 ## Status Saat Ini
 - **K6**: ✅ Installed (v1.6.1)
 - **OpenShift Endpoint**: ⏳ Waiting for cluster provision
@@ -14,7 +16,9 @@
 Jalankan setelah cluster OpenShift ready:
 
 ```bash
-cd /home/ubuntu/payu/tests/performance/k6
+export GATEWAY_URL=https://<gateway-route-host>   # atau http://gateway-service:8080 in-cluster
+export KEYCLOAK_URL=https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
+cd tests/performance/k6
 
 # 1. Smoke Test (1 user, 30 detik)
 k6 run smoke-test.js
@@ -31,15 +35,14 @@ k6 run stress-test.js --out json=stress-results.json
 Jalankan setelah Podman terinstall dan infrastructure running:
 
 ```bash
-# 1. Start infrastructure + app stack (tests hit gateway, account, wallet)
-cd /home/ubuntu/payu
+# 1. Start infrastructure + app stack dari root repo (tests hit gateway, account, wallet)
 infrastructure/local/podman/containers/manage-podman.sh apps
 
 # 2. Tunggu health check
 sleep 60
 
 # 3. Run tests dengan config local
-cd /home/ubuntu/payu/tests/performance/k6
+cd tests/performance/k6
 
 # Copy config local ke config.js (backup dulu)
 cp config.js config.openshift.js
@@ -66,9 +69,9 @@ cp config.openshift.js config.js
 | Purpose | Verifikasi platform accessible |
 
 **Endpoints Tested:**
-- Gateway health: `/actuator/health`
-- Keycloak OIDC: `/auth/realms/payu/.well-known/openid-configuration`
-- Keycloak Token: `/auth/realms/payu/protocol/openid-connect/token`
+- Gateway health: `/q/health`
+- Keycloak OIDC: `/realms/payu/.well-known/openid-configuration`
+- Keycloak Token: `/realms/payu/protocol/openid-connect/token`
 - Account Service: `/api/v1/accounts/public/health`
 - Wallet Service: `/api/v1/wallets/public/health`
 - Transaction Service: `/api/v1/transactions/public/health`
@@ -178,10 +181,10 @@ k6 run load-test.js --out json=results.json
 ### Issue: Endpoint unreachable
 ```bash
 # Test manual
-curl -v https://gateway-dev.payu.fajjjar.my.id/actuator/health
+curl -v https://<gateway-route-host>/q/health
 
 # Check DNS
-nslookup gateway-dev.payu.fajjjar.my.id
+nslookup <gateway-route-host>
 ```
 
 ### Issue: K6 not found
@@ -194,7 +197,7 @@ sudo apt-get install -y k6
 ```
 
 ### Issue: High error rate
-- Check Keycloak user exists: customer1/password123
+- Check Keycloak user exists: `customer1` (password dari env `KEYCLOAK_CUSTOMER_PASSWORD` yang dipakai `scripts/setup/keycloak-seeder.sh`; tidak dicetak)
 - Verify service health: `oc get pods -n payu-dev`
 - Check gateway logs: `oc logs -f deployment/gateway-service -n payu-dev`
 
@@ -230,7 +233,7 @@ Card:      READ (list) → CREATE (virtual card) → READ (details) → UPDATE (
 ### Run CRUD Tests
 
 ```bash
-cd /home/ubuntu/payu/tests/performance/k6
+cd tests/performance/k6
 
 # Quick CRUD smoke
 ./run-all-tests.sh --smoke

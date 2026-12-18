@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Redaksi kredensial seeder + scope live RUNBOOK k6 (2026-12-18)
+
+- **`scripts/setup/keycloak-seeder.sh`**: password customer/admin hardcoded diganti env wajib fail-fast `KEYCLOAK_CUSTOMER_PASSWORD` dan `KEYCLOAK_ADMIN_USER_PASSWORD` sebelum call cluster; output tidak mencetak password.
+- **`tests/performance/k6/RUNBOOK.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA`; path `/realms/payu/...`, host `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`/placeholder gateway, path repo-relative, referensi env seeder.
+- **Verifikasi**: `test_secret_hygiene_contract.py` (5 test) OK, `bash -n` seeder OK. Tanpa mutasi cluster.
+
 ## Redaksi literal kredensial script helper + path Keycloak 26 (2026-12-18)
 
 - **`scripts/setup/keycloak-seeder.sh`**: kredensial admin hardcoded diganti env wajib `KEYCLOAK_ADMIN_PASSWORD` + override URL/user/realm; path `/auth/realms`/`/auth/admin/realms` dikoreksi ke `/realms`/`/admin/realms`; host lama dihapus.

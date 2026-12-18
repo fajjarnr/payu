@@ -7,6 +7,8 @@ KEYCLOAK_URL="${KEYCLOAK_URL:-http://localhost:8099}"
 ADMIN_USER="${KEYCLOAK_ADMIN_USERNAME:-admin}"
 ADMIN_PASS="${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD from approved secret}"
 REALM="${KEYCLOAK_REALM:-payu}"
+CUSTOMER_PASSWORD="${KEYCLOAK_CUSTOMER_PASSWORD:?set KEYCLOAK_CUSTOMER_PASSWORD from approved secret}"
+ADMIN_USER_PASSWORD="${KEYCLOAK_ADMIN_USER_PASSWORD:?set KEYCLOAK_ADMIN_USER_PASSWORD from approved secret}"
 
 echo "=========================================="
 echo "PayU Keycloak User Seeder"
@@ -75,17 +77,14 @@ create_user() {
     fi
 }
 
-create_user "customer1" "customer1@payu.fajjjar.my.id" "Customer" "One" "password123"
-create_user "customer2" "customer2@payu.fajjjar.my.id" "Customer" "Two" "password123"
-create_user "admin" "admin@payu.fajjjar.my.id" "System" "Administrator" "admin123"
+create_user "customer1" "customer1@payu.fajjjar.my.id" "Customer" "One" "$CUSTOMER_PASSWORD"
+create_user "customer2" "customer2@payu.fajjjar.my.id" "Customer" "Two" "$CUSTOMER_PASSWORD"
+create_user "admin" "admin@payu.fajjjar.my.id" "System" "Administrator" "$ADMIN_USER_PASSWORD"
 
 echo ""
 echo "=========================================="
 echo "Test Users Created Successfully!"
 echo "=========================================="
 echo ""
-echo "Login Credentials:"
-echo "  Username: customer1 | Password: password123"
-echo "  Username: customer2 | Password: password123"
-echo "  Username: admin     | Password: admin123"
+echo "Users: customer1, customer2, admin (passwords from env, not printed)"
 echo "=========================================="
