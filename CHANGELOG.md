@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Stale Flyway versions in runbook control row — 2026-12-18)
+
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md` current-cluster row**: `Flyway account v27/wallet v39` (stale old-cluster fact) dikoreksi ke `Flyway account v115/wallet v125` sesuai live `payu-dev` CNPG (`payu_account` max V115, `payu_wallet` max V125) dan migration source tertinggi (`V115__profile_nik_blind_index.sql`, `V125__add_refund_reversal_signature.sql`).
+- **Kontrak & verifikasi**: `test_infrastructure_runbook_control_matches_live_cluster` mem-pin string baru + premise guard max numeric `V(\d+)__` dari direktori migration kedua service (115/125). `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 119 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Mesh live drift docs + Kafka manifest path — 2026-12-18)
 
 - **Mesh errata di `docs/architecture/ARCHITECTURE.md` §7.2, `DEVSECOPS_ARCHITECTURE.md` §4.5.2, `docs/roadmap/GATEWAY_ARCH.md` live-drift table, dan `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`**: klaim "LIVE/Sail/SM3/24 meshed/PeerAuthentication 4 env" di-scope sebagai snapshot cluster lama (`payu-drrpz`). Live sandbox147: SM2 CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`; SMCP OpenDataHub `data-science-smcp` (`istio-system`, 5/5 ComponentsReady) + SMMR `default` member tunggal `redhat-ods-applications-auth-provider` + `PeerAuthentication default` STRICT di `istio-system`; tidak ada CRD Sail `Istio`/`IstioCNI`; 0 sidecar `istio-proxy` dan 0 PeerAuthentication/AuthorizationPolicy di `payu-*` (manifest `infrastructure/platform/mesh` belum di-apply). Target normatif/ADR tetap utuh.

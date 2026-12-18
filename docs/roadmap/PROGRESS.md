@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Sinkronisasi Flyway dev di runbook control row (2026-12-18)
+
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md`**: `Flyway account v27/wallet v39` dikoreksi ke `v115/wallet v125` (live `payu-dev`: `payu_account` max V115, `payu_wallet` max V125; cocok dengan migration source tertinggi).
+- **Verifikasi**: premise guard max `V(\d+)__` di `test_infrastructure_runbook_control_matches_live_cluster`; 119 tests OK. Tanpa mutasi cluster.
+
 ## Koreksi drift docs mesh live + path manifest Kafka (2026-12-18)
 
 - **Mesh**: `ARCHITECTURE.md` §7.2, `DEVSECOPS_ARCHITECTURE.md` §4.5.2, `GATEWAY_ARCH.md` live-drift table, `SERVICE_MESH_MTLS_RUNBOOK.md` kini mencatat live sandbox147: SM2 CSV servicemeshoperator.v2.6.7 + kiali-operator.v2.33.3, SMCP OpenDataHub `data-science-smcp` (5/5 ComponentsReady) + SMMR `default` member `redhat-ods-applications-auth-provider` + `PeerAuthentication default` STRICT di `istio-system`, tidak ada CRD Sail, 0 sidecar/0 policy di `payu-*`; klaim Sail/SM3/24 meshed di-scope historis.

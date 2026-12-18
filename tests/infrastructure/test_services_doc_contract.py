@@ -678,6 +678,14 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("`payu-sit`, `payu-uat`, `payu-preprod` bootstrapped 2026-12-18: 33/33 deployment Ready", row)
         self.assertIn("web-app live `1.18.164`", row)
         self.assertIn("pada web-app `1.18.163`", row)
+        self.assertIn("Flyway account v115/wallet v125", row)
+        self.assertNotIn("Flyway account v27/wallet v39", row)
+        for svc, expected in (("account-service", 115), ("wallet-service", 125)):
+            mig = REPO_ROOT / "backend" / svc / "src" / "main" / "resources" / "db" / "migration"
+            self.assertTrue(mig.is_dir(), mig)
+            nums = [int(m.group(1)) for p in mig.glob("V*.sql")
+                    if (m := re.match(r"V(\d+)__", p.name))]
+            self.assertEqual(expected, max(nums), svc)
         self.assertIn("worker autoscaling aktif: 3 MachineAutoscaler", row)
         self.assertIn("Service Mesh/ICT dan ArgoCD Application objects belum diterapkan", row)
         self.assertIn("0 sidecar `istio-proxy` di `payu-dev`", row)
