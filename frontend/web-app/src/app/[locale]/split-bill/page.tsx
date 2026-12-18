@@ -45,6 +45,7 @@ import {
 } from "@/lib/currency";
 import type { SplitBillParticipant } from "@/services/TransactionService";
 import { ON_PRIMARY } from "@/theme/tokens";
+import { useAnimatedMoney } from "@/lib/motion";
 
 const { Title, Text } = Typography;
 
@@ -64,6 +65,10 @@ export default function SplitBillPage() {
   const [participants, setParticipants] = useState<
     Array<{ accountId: string; accountNumber: string; accountName: string }>
   >([{ accountId: "", accountNumber: "", accountName: "" }]);
+  const draftTotal = parseCurrencyExact(newBillAmount || "0");
+  const draftPerPerson = divideCurrency(draftTotal, participants.length || 1);
+  const animatedTotal = useAnimatedMoney(draftTotal);
+  const animatedPerPerson = useAnimatedMoney(draftPerPerson);
 
   const updateParticipant = (
     index: number,
@@ -448,7 +453,12 @@ export default function SplitBillPage() {
                   </Button>
                 </Row>
                 {participants.map((p, i) => (
-                  <Row key={i} gutter={[12, 12]} align="middle">
+                  <Row
+                    key={i}
+                    className="payu-participant-row"
+                    gutter={[12, 12]}
+                    align="middle"
+                  >
                     <Col xs={24} md={6}>
                       <Input
                         id={`splitbill-participant-accountId-${i}`}
@@ -526,7 +536,10 @@ export default function SplitBillPage() {
                   <Space orientation="vertical" size={8} style={{ width: "100%" }}>
                     <Row justify="space-between">
                       <Text type="secondary">{t("summaryTotalLabel")}</Text>
-                      <Text strong>{formatCurrency(parseCurrencyExact(newBillAmount || "0"), { locale: "id-ID" })}</Text>
+                      <Text strong>
+                        <span aria-hidden="true">{formatCurrency(animatedTotal, { locale: "id-ID" })}</span>
+                        <span className="sr-only">{formatCurrency(draftTotal, { locale: "id-ID" })}</span>
+                      </Text>
                     </Row>
                     <Row justify="space-between">
                       <Text type="secondary">{t("summaryParticipantsLabel")}</Text>
@@ -534,7 +547,18 @@ export default function SplitBillPage() {
                     </Row>
                     <Row justify="space-between">
                       <Text type="secondary">{t("summaryPerPersonLabel")}</Text>
-                      <Text strong>{formatCurrency(divideCurrency(parseCurrencyExact(newBillAmount || "0"), participants.length || 1), { locale: "id-ID" })}</Text>
+                      <Text strong>
+                        <span
+                          key={participants.length}
+                          className="animate-amount-settle"
+                          aria-hidden="true"
+                        >
+                          {formatCurrency(animatedPerPerson, { locale: "id-ID" })}
+                        </span>
+                        <span className="sr-only">
+                          {formatCurrency(draftPerPerson, { locale: "id-ID" })}
+                        </span>
+                      </Text>
                     </Row>
                   </Space>
                 </Card>
@@ -626,6 +650,7 @@ export default function SplitBillPage() {
                       {bill.participants.map((p) => (
                         <Row
                           key={p.id}
+                          className="payu-participant-row"
                           justify="space-between"
                           align="middle"
                           style={{
@@ -734,11 +759,12 @@ export default function SplitBillPage() {
             </Title>
             <Space orientation="vertical" size={16} style={{ width: "100%" }}>
               {settledBills.map((bill) => (
-                <Card key={bill.id} style={{ opacity: 0.8 }}>
+                <Card key={bill.id} className="animate-receipt-unfold" style={{ opacity: 0.8 }}>
                   <Row justify="space-between" align="middle" gutter={[16, 16]}>
                     <Col>
                       <Space size={16}>
                         <div
+                          className="animate-seal-lock"
                           style={{
                             width: 48,
                             height: 48,

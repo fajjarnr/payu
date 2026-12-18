@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "@/lib/navigation";
 import { usePathname } from "@/lib/navigation";
 import {
@@ -36,8 +36,10 @@ import {
   Input,
   Layout,
   Menu as AntMenu,
+  Modal,
   Space,
   Typography,
+  type InputRef,
 } from "antd";
 
 const GROUP_ORDER = ["OPERASIONAL", "KONTEN", "KEPATUHAN"];
@@ -55,6 +57,10 @@ export default function BackofficeLayout({
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [paletteActive, setPaletteActive] = useState(0);
+  const paletteInputRef = useRef<InputRef>(null);
 
   const navigation = [
     {
@@ -140,6 +146,49 @@ export default function BackofficeLayout({
       undefined,
     );
   const selectedKey = activeNav?.href ?? "/backoffice";
+
+  const openPalette = () => {
+    setPaletteQuery("");
+    setPaletteActive(0);
+    setPaletteOpen(true);
+  };
+  const closePalette = () => setPaletteOpen(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteQuery("");
+        setPaletteActive(0);
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const paletteItems = navigation.filter((item) => {
+    const query = paletteQuery.trim().toLowerCase();
+    if (!query) return true;
+    return (
+      item.name.toLowerCase().includes(query) ||
+      (GROUP_LABELS[item.group] ?? "").toLowerCase().includes(query)
+    );
+  });
+
+  const handlePaletteKeys = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setPaletteActive((index) => Math.min(index + 1, paletteItems.length - 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setPaletteActive((index) => Math.max(index - 1, 0));
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const target = paletteItems[paletteActive];
+      if (target) document.getElementById(`backoffice-palette-${target.href}`)?.click();
+    }
+  };
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -409,6 +458,10 @@ export default function BackofficeLayout({
                 aria-label="Cari halaman admin..."
                 placeholder="Cari halaman admin..."
                 className="payu-backoffice-search"
+                readOnly
+                value=""
+                onFocus={openPalette}
+                onClick={openPalette}
                 prefix={
                   <Search
                     style={{
@@ -477,6 +530,77 @@ export default function BackofficeLayout({
           {children}
         </Layout.Content>
       </Layout>
+      <Modal
+        open={paletteOpen}
+        onCancel={closePalette}
+        footer={null}
+        title="Navigasi cepat"
+        centered
+        width={560}
+        styles={{ body: { padding: 0 } }}
+        afterOpenChange={(open) => {
+          if (open) paletteInputRef.current?.focus();
+        }}
+      >
+        <div style={{ padding: "16px 16px 8px" }}>
+          <Input
+            ref={paletteInputRef}
+            autoFocus
+            aria-label="Cari halaman admin..."
+            placeholder="Cari halaman admin..."
+            prefix={<Search style={{ fontSize: 16 }} />}
+            value={paletteQuery}
+            onChange={(event) => {
+              setPaletteQuery(event.target.value);
+              setPaletteActive(0);
+            }}
+            onKeyDown={handlePaletteKeys}
+          />
+        </div>
+        <div
+          role="listbox"
+          aria-label="Halaman admin"
+          style={{ maxHeight: 360, overflowY: "auto", padding: "4px 8px 12px" }}
+        >
+          {paletteItems.length === 0 ? (
+            <Typography.Text type="secondary" style={{ display: "block", padding: 12 }}>
+              Tidak ada halaman yang cocok
+            </Typography.Text>
+          ) : (
+            paletteItems.map((item, index) => {
+              const active = index === paletteActive;
+              return (
+                <Link
+                  key={item.href}
+                  id={`backoffice-palette-${item.href}`}
+                  href={item.href}
+                  role="option"
+                  aria-selected={active}
+                  onMouseEnter={() => setPaletteActive(index)}
+                  onClick={closePalette}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    minHeight: 44,
+                    padding: "8px 12px",
+                    borderRadius: 12,
+                    background: active ? "var(--ant-color-primary-bg)" : "transparent",
+                    color: active ? "var(--ant-color-primary-text)" : "var(--ant-color-text)",
+                    fontWeight: active ? 600 : 400,
+                  }}
+                >
+                  <item.icon aria-hidden="true" style={{ fontSize: 18 }} />
+                  <span style={{ flex: 1 }}>{item.name}</span>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {GROUP_LABELS[item.group] ?? item.group}
+                  </Typography.Text>
+                </Link>
+              );
+            })
+          )}
+        </div>
+      </Modal>
       <MobileNav
         items={[
           { href: "/backoffice", icon: LayoutDashboard, label: "Command" },

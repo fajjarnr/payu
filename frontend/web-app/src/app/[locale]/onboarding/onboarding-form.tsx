@@ -31,8 +31,11 @@ import {
   AlertCircle,
 } from "@/components/icons";
 import { useState, useRef } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "@/lib/navigation";
+import { withViewTransition } from "@/lib/motion";
 
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { notify as toast } from "@/lib/notify";
 import { SkipLink } from "@/lib/a11y";
@@ -54,7 +57,15 @@ export default function OnboardingForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [ktpFile, setKtpFile] = useState<File | null>(null);
+  const [ktpPreview, setKtpPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!ktpPreview) return;
+    return () => URL.revokeObjectURL(ktpPreview);
+  }, [ktpPreview]);
+  const goToStep = (next: number) => {
+    withViewTransition(() => flushSync(() => setStep(next)));
+  };
   // Stable per-mount external ID — computed once via useState lazy initializer
   // (acceptable to the React 19 linter, unlike Date.now() in useRef or useMemo).
   const [stableExternalId] = useState(() => {
@@ -123,7 +134,7 @@ export default function OnboardingForm() {
       return res;
     },
     onSuccess: () => {
-      setStep(3);
+      withViewTransition(() => flushSync(() => setStep(3)));
       setTimeout(() => router.push("/login"), 2500);
     },
     onError: (error) => {
@@ -495,7 +506,11 @@ export default function OnboardingForm() {
           </Space>
 
           {step === 1 && (
-            <Space orientation="vertical" size={24} style={{ width: "100%" }}>
+            <Space
+              orientation="vertical"
+              size={24}
+              style={{ width: "100%", viewTransitionName: "onboarding-step" }}
+            >
               <div
                 style={{
                   display: "flex",
@@ -530,8 +545,10 @@ export default function OnboardingForm() {
                 style={{ display: "none" }}
                 aria-label="Unggah file"
                 onChange={(e) => {
-                  if (e.target.files?.[0]) {
-                    setKtpFile(e.target.files[0]);
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setKtpFile(file);
+                    setKtpPreview(URL.createObjectURL(file));
                   }
                 }}
               />
@@ -570,6 +587,34 @@ export default function OnboardingForm() {
                     aria-hidden="true"
                   />
                 </div>
+                {ktpPreview && (
+                  <div
+                    style={{
+                      position: "relative",
+                      width: "100%",
+                      maxWidth: 360,
+                      aspectRatio: "1.586 / 1",
+                      borderRadius: 16,
+                      overflow: "hidden",
+                      border: `1px solid ${token.colorBorder}`,
+                      background: token.colorBgContainer,
+                    }}
+                  >
+                    <Image
+                      src={ktpPreview}
+                      alt=""
+                      width={360}
+                      height={227}
+                      unoptimized
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    />
+                    <span className="payu-id-scan" aria-hidden="true" />
+                    <span className="payu-id-corner payu-id-corner--tl" aria-hidden="true" />
+                    <span className="payu-id-corner payu-id-corner--tr" aria-hidden="true" />
+                    <span className="payu-id-corner payu-id-corner--bl" aria-hidden="true" />
+                    <span className="payu-id-corner payu-id-corner--br" aria-hidden="true" />
+                  </div>
+                )}
                 <Space orientation="vertical" size={4}>
                   <Text strong>{t("step1.clickToUpload")}</Text>
                   <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
@@ -593,7 +638,7 @@ export default function OnboardingForm() {
                 type="primary"
                 block
                 size="large"
-                onClick={() => setStep(2)}
+                onClick={() => goToStep(2)}
                 disabled={!ktpFile}
               >
                 {t("step1.button")}{" "}
@@ -621,7 +666,11 @@ export default function OnboardingForm() {
           )}
 
           {step === 2 && (
-            <Space orientation="vertical" size={32} style={{ width: "100%" }}>
+            <Space
+              orientation="vertical"
+              size={32}
+              style={{ width: "100%", viewTransitionName: "onboarding-step" }}
+            >
               <div style={{ textAlign: "center" }}>
                 <Space orientation="vertical" size={8}>
                   <Title id="onboarding-title" level={3} style={{ margin: 0 }}>
@@ -803,7 +852,7 @@ export default function OnboardingForm() {
                     type="default"
                     htmlType="button"
                     size="large"
-                    onClick={() => setStep(1)}
+                    onClick={() => goToStep(1)}
                   >
                     {t("step2.backButton")}
                   </Button>
@@ -829,13 +878,21 @@ export default function OnboardingForm() {
             <Space
               orientation="vertical"
               size={16}
-              style={{ width: "100%", textAlign: "center", padding: "40px 0" }}
+              style={{
+                width: "100%",
+                textAlign: "center",
+                padding: "40px 0",
+                viewTransitionName: "onboarding-step",
+              }}
             >
               {/* F-08: the step change is the outcome — announce it. */}
               <span role="status" aria-live="polite" className="sr-only">
                 {t("step3.title")}
               </span>
-              <div style={{ ...iconTile(96), margin: "0 auto" }}>
+              <div
+                className="animate-seal-lock"
+                style={{ ...iconTile(96), margin: "0 auto" }}
+              >
                 <CheckCircle2 style={{ width: 48, height: 48 }} />
               </div>
               <Space orientation="vertical" size={8}>

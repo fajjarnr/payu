@@ -111,10 +111,26 @@ export function useSettleSplitBill() {
   return useMutation({
     mutationFn: (id: string) => TransactionService.settleSplitBill(id),
     ...MutationPresets.financial,
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: ['split-bills'] });
+      const snapshots = qc.getQueriesData<Array<Record<string, unknown>>>({ queryKey: ['split-bills'] });
+      qc.setQueriesData<Array<Record<string, unknown>>>({ queryKey: ['split-bills'] }, (old) =>
+        Array.isArray(old)
+          ? old.map((bill) => (bill.id === id ? { ...bill, status: 'SETTLED' } : bill))
+          : old,
+      );
+      return snapshots;
+    },
+    onError: (_error, _id, snapshots) => {
+      snapshots?.forEach(([key, data]) => qc.setQueryData(key, data));
+    },
     onSuccess: () => { 
       qc.invalidateQueries({ queryKey: ['split-bills'] }); 
       qc.invalidateQueries({ queryKey: ['wallet-balance'] });
       qc.invalidateQueries({ queryKey: ['transactions'] });
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['split-bills'] });
     },
   });
 }
