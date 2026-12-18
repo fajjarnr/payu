@@ -360,7 +360,7 @@ export default function ScheduledTransfersPage() {
             >
               {isLoading ? (
                 <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
-                  <Loader2 style={{ width: 32, height: 32, animation: 'spin 1s linear infinite', color: token.colorPrimaryText }} />
+                  <Loader2 className="animate-spin" style={{ width: 32, height: 32, color: token.colorPrimaryText }} />
                 </div>
               ) : transfers.length === 0 ? (
                 <Empty
@@ -627,7 +627,7 @@ export default function ScheduledTransfersPage() {
             <Col>
               <Button type="primary" onClick={handleUpdate} disabled={updateTransfer.isPending}>
                 {updateTransfer.isPending ? (
-                  <Loader2 style={{ width: 16, height: 16, marginRight: 8, animation: 'spin 1s linear infinite' }} />
+                  <Loader2 className="animate-spin" style={{ width: 16, height: 16, marginRight: 8 }} />
                 ) : null}
                 {t('saveChanges')}
               </Button>
@@ -666,7 +666,7 @@ export default function ScheduledTransfersPage() {
                 disabled={cancelTransfer.isPending}
               >
                 {cancelTransfer.isPending ? (
-                  <Loader2 style={{ width: 16, height: 16, marginRight: 8, animation: 'spin 1s linear infinite' }} />
+                  <Loader2 className="animate-spin" style={{ width: 16, height: 16, marginRight: 8 }} />
                 ) : (
                   <Trash2 style={{ width: 16, height: 16, marginRight: 8 }} />
                 )}

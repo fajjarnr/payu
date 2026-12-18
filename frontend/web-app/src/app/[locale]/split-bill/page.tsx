@@ -516,12 +516,7 @@ export default function SplitBillPage() {
                   disabled={createSplitBill.isPending}
                 >
                   {createSplitBill.isPending ? (
-                    <Loader2
-                      style={{
-                        marginRight: 8,
-                        animation: "spin 1s linear infinite",
-                      }}
-                    />
+                    <Loader2 className="animate-spin" style={{ marginRight: 8 }} />
                   ) : null}
                   {t("createButton")}
                 </Button>
@@ -852,10 +847,10 @@ export default function SplitBillPage() {
             }}
           >
             <Loader2
+              className="animate-spin"
               style={{
                 width: 32,
                 height: 32,
-                animation: "spin 1s linear infinite",
                 color: "var(--ant-color-primary-text)",
               }}
             />
