@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Chaos pipeline params — 2026-12-18)
+
+- **Tekton chaos gate params**: master + 30 per-service pipelines and both `tasks/`/`catalog/` gate task copies now point `KUSTOMIZE_DIR` to existing per-env overlays (`infrastructure/platform/chaos/overlays/payu-sit` with `CHAOSENGINE_NAME: payu-sit-chaos`; `infrastructure/platform/chaos/overlays/payu-preprod` with `JOB_NAME: kraken-run`). `scripts/chaos-verify.sh` dry-runs the same overlays; `tests/infrastructure/test_chaos_safety_contract.py` pins path/existence and resource names (9 tests). No live chaos executed (no CRDs/operators; single shared cluster).
+
 ### Added (Non-prod bootstrap + worker autoscaling + overlay alignment — 2026-12-18)
 
 - **`payu-sit`, `payu-uat`, `payu-preprod` live**: deployed in order via overlay apply (data → messaging → identity → workloads); each env **33/33 deployment Ready**, CNPG `payu-database` **3/3 healthy**, per-env Keycloak realm `payu` synced (`keycloak-client-secret-sync` complete), routes/gateway/SSO on `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; verified `/q/health` 200, `/api/health` 200, SSO OIDC discovery 200, `/api/auth/authorize` 307, and Playwright Chromium login smoke passed on all three.

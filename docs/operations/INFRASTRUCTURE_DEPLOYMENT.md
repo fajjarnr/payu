@@ -575,24 +575,21 @@ rtk oc get events -n payu-dev --field-selector type=Warning --sort-by=.lastTimes
 rtk env NAMESPACE=payu-dev scripts/deployment/verify-deployment.sh
 ```
 
-Expected result for current `payu-dev`:
+Expected result for current `payu-dev` (live sandbox147, 2026-12-18):
 
-- 33/33 deployments Ready.
-- 47/47 pods Running/Ready.
+- 32/32 deployments Ready.
+- 43/43 pods Running.
 - No Warning events introduced after the preflight baseline; historical Warning events alone are not a rollout failure.
 - Logs for changed services contain no `error`, `warn`, `exception`, `traceback`, `failed`, or `unavailable` matches after startup stabilization.
 
 ### 11. GitOps Handoff
 
-Current GitOps state:
+Current GitOps state (live sandbox147, 2026-12-18):
 
-- OpenShift GitOps operator is installed.
-- The live ApplicationSets generate `payu-dev`, `payu-sit`, `payu-uat`,
-  `payu-preprod`, `payu-prod` plus `data-*`, `messaging-*`, and `identity-*`.
+- OpenShift GitOps operator is installed; `openshift-gitops` has no ArgoCD Application or ApplicationSet objects.
+- Environments were bootstrapped by direct overlay apply (not ArgoCD): `payu-dev` 32/32 deployment Ready (Playwright chromium full gate 464/464), `payu-sit`/`payu-uat`/`payu-preprod` 33/33 deployment Ready respectively, and `payu` (prod) 0 deployment (blocked by `DEPLOY-ENV-001`).
 - Query the explicit `applications.argoproj.io` group; the unqualified
   `application` shortcut can resolve to a shadow CRD.
-- Current evidence is dev/SIT green; UAT/preprod/prod remain release gates,
-  not completion claims.
 
 Inspect generated Applications and drift before any approved bootstrap/change:
 

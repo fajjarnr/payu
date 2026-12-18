@@ -668,6 +668,21 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("Status live sandbox147 (2026-12-18)", text)
         self.assertIn("mesh PayU belum diterapkan ke `payu-dev`", text)
 
+    def test_gitops_handoff_and_dev_expectation_match_live_cluster(self):
+        text = (REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md").read_text(encoding="utf-8")
+        section = text[text.index("### 11. GitOps Handoff"):text.index("## Post-Deployment", text.index("### 11. GitOps Handoff"))]
+        self.assertIn("no ArgoCD Application or ApplicationSet objects", section)
+        self.assertIn("`payu-dev` 32/32 deployment Ready", section)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33 deployment Ready", section)
+        self.assertIn("`payu` (prod) 0 deployment", section)
+        self.assertNotIn("live ApplicationSets generate", section)
+        self.assertNotIn("UAT/preprod/prod remain release gates", section)
+        dev = text[text.index("Expected result for current"):text.index("### 11. GitOps Handoff")]
+        self.assertIn("32/32 deployments Ready", dev)
+        self.assertIn("43/43 pods Running", dev)
+        self.assertNotIn("33/33 deployments Ready", dev)
+        self.assertNotIn("47/47 pods", dev)
+
     def test_dev_runbook_mesh_and_gitops_status_scoped(self):
         # DEV runbook must scope mesh/GitOps targets to live sandbox147:
         # no ArgoCD Application/ApplicationSet, no PeerAuthentication/
