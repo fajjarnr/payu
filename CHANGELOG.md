@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (ChatOps doc live errata — 2026-12-18)
+
+- **`docs/operations/CHATOPS.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top menegaskan dokumen adalah spesifikasi/target-only (`DEVSECOPS-013`) yang belum diimplementasikan/dideploy: tidak ada deployment/pod chatops live, tidak ada topic Kafka `payu.audit.bot.command` di live `payu-dev` (118 `KafkaTopic`), repo tidak memiliki manifest deployment maupun script bot chatops, tidak ada Vault (`oc get ns vault` → NotFound) maupun `vault-secrets-operator` (secret live via ESO di `external-secrets`), serta live non-prod `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 blocked `DEPLOY-ENV-001`. Semua perintah Slack, token, Vault path, dan topic audit di-scope target-only; body dan status spec-only di akhir dipertahankan.
+- **Kontrak & verifikasi**: `test_chatops_spec_only_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, kelestarian body/status spec-only, dan premise ketiadaan manifest/script chatops di repo. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 107 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (API standards live errata — 2026-12-18)
 
 - **`docs/api/API_STANDARDS.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope tabel base URL `*.payu.fajjjar.my.id` dan pola `https://{environment}.payu.fajjjar.my.id/...` sebagai domain historis/target, mencatat live sandbox147 route `payu-dev` (web-app `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`, `analytics-ws`, `broker`), gateway publik `sit`/`uat`/`preprod` (`gateway-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`), dev gateway tidak di-route publik (via BFF/internal), dan `localhost:8080/api/v1` hanya local development; script `scripts/validation/validate-api.sh` ada di repo. Body standar dipertahankan.

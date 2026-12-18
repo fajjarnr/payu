@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift ChatOps spec ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/CHATOPS.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope dokumen sebagai spesifikasi/target-only (`DEVSECOPS-013`) yang belum diimplementasikan/dideploy di live sandbox147. Verified live: tanpa deployment/pod chatops, tanpa topic Kafka `payu.audit.bot.command` di `payu-dev` (118 `KafkaTopic`), tanpa Vault/VSO (`oc get ns vault` → NotFound; ESO di `external-secrets`), non-prod `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` prod 0/0 blocked `DEPLOY-ENV-001`; repo tidak memiliki manifest/script chatops. Body dan status spec-only dipertahankan.
+- **Kontrak & verifikasi**: `test_chatops_spec_only_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata, kelestarian body/status spec-only, dan premise ketiadaan manifest/script chatops. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 107 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift API standards ke live sandbox147 (2026-12-18)
 
 - **`docs/api/API_STANDARDS.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope tabel base URL `*.payu.fajjjar.my.id` dan format `https://{environment}.payu.fajjjar.my.id/...` sebagai domain historis/target. Live sandbox147: route `payu-dev` = web-app `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`, `analytics-ws`, `broker`; gateway publik `sit`/`uat`/`preprod` = `gateway-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; dev gateway tidak di-route publik (via BFF/internal); `http://localhost:8080/api/v1` hanya local development. Script `scripts/validation/validate-api.sh` ada di repo. Body standar dipertahankan.

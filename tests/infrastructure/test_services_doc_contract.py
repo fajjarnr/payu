@@ -2154,5 +2154,58 @@ class ServicesDocContractTest(unittest.TestCase):
         )
         self.assertIn('"email":"victim@example.com"', pentest)
 
+    def test_chatops_spec_only_errata_matches_repo(self):
+        # CHATOPS.md is a DEVSECOPS-013 specification only; live sandbox147 has
+        # no chatops workload, no payu.audit.bot.command topic, and no Vault.
+        path = REPO_ROOT / "docs" / "operations" / "CHATOPS.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# ChatOps Slack Bot Commands"))
+        top = text[:text.index("## Overview")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("spesifikasi/target-only", top)
+        self.assertIn("belum diimplementasikan dan belum dideploy", top)
+        self.assertIn("`oc get deploy,pods -A | grep chatops` kosong", top)
+        self.assertIn("`payu.audit.bot.command`", top)
+        self.assertIn("118 `KafkaTopic`", top)
+        self.assertIn("repo tidak memiliki manifest deployment", top)
+        self.assertIn("`oc get ns vault` → NotFound", top)
+        self.assertIn("ESO di namespace `external-secrets`", top)
+        self.assertIn("`payu-dev` 32/32 Ready", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready", top)
+        self.assertIn("`payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`", top)
+        self.assertIn("target-only", top)
+        # Body and final spec-only status preserved.
+        for token in (
+            "### `/payu-hotfix`",
+            "### `/payu-rollback`",
+            "### `/payu-status`",
+            "### `/payu-incident`",
+            "### `/payu-rollout`",
+            "Slack → Slack Events API → bot-service (Quarkus/FastAPI) → ArgoCD API / Tekton Triggers / kubectl",
+            "`payu-cicd` namespace",
+            "Vault `secret/payu/chatops`",
+            "`payu.audit.bot.command`",
+            "Specification only — bot service not yet implemented",
+            "Depends on Slack App provisioning + Vault secret setup",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: no chatops deployment manifest or bot script in repo.
+        for base in ("infrastructure", "scripts"):
+            hits = [
+                str(p.relative_to(REPO_ROOT))
+                for p in (REPO_ROOT / base).rglob("*")
+                if p.is_file() and "chatops" in p.name.lower()
+            ]
+            self.assertEqual(hits, [], base)
+        for base in ("infrastructure", "scripts"):
+            for p in (REPO_ROOT / base).rglob("*"):
+                if p.is_file():
+                    self.assertNotIn(
+                        "chatops",
+                        p.read_text(encoding="utf-8", errors="ignore").lower(),
+                        str(p.relative_to(REPO_ROOT)),
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()

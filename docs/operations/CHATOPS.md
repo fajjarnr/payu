@@ -2,6 +2,8 @@
 
 > DEVSECOPS-013 — PayU Digital Banking Platform
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** dokumen ini adalah **spesifikasi/target-only** (`DEVSECOPS-013`) — bot ChatOps **belum diimplementasikan dan belum dideploy** di live sandbox147. Tidak ada deployment/pod chatops live (`oc get deploy,pods -A | grep chatops` kosong), tidak ada topic Kafka `payu.audit.bot.command` di live `payu-dev` (118 `KafkaTopic`), dan repo tidak memiliki manifest deployment maupun script bot chatops. Live sandbox147 tidak memiliki Vault (`oc get ns vault` → NotFound) maupun `vault-secrets-operator`; secret live memakai ESO di namespace `external-secrets` (bukan Vault `secret/payu/chatops`). Live non-prod: `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready; `payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`. Semua perintah Slack, token, Vault path, dan topic audit di bawah adalah target-only sampai bot diimplementasikan. Body spesifikasi dan status spec-only di akhir dipertahankan.
+
 ## Overview
 
 Slack/Teams bot (`@payu-bot`) providing operational commands for incident response, deployment, and status checks.
