@@ -27,7 +27,7 @@ different environment.
 |:---|:---|
 | Scope | Infrastructure bootstrap, platform services, workload deployment, verification, rollback |
 | Target platform | Red Hat OpenShift 4.22+ / 5.0.4 (kontrak target runbook) |
-| Current cluster (audit 2026-12-18) | OCP 4.22.25 (sandbox147; upgrade 4.18.59 → 4.22.25 selesai, control plane + worker MCP `Updated=True 5/5`, 8 node Ready); bootstrap parsial — 8 namespace `payu-*` ada, operator inti `Succeeded`, data/messaging overlay dev healthy (CNPG `payu-database` 3/3 healthy, Kafka Ready, AMQ Broker Ready); `payu-dev` 32/32 deployment Ready (web-app `1.18.163` health 200 gateway UP, SSO realm `payu` client secrets disinkronkan, Flyway account v27/wallet v39); Playwright chromium full gate 464/464 passed (13.5m) di 4.22.25; belum ada workload PayU di payu/sit/uat/preprod; APIManager 3scale tetap undeployed (`DEPLOY-010`) |
+| Current cluster (audit 2026-12-18) | OCP 4.22.25 (sandbox147; upgrade 4.18.59 → 4.22.25 selesai, control plane + worker MCP `Updated=True 5/5`, 8 node Ready); bootstrap parsial — 8 namespace `payu-*` ada, operator inti `Succeeded`, data/messaging overlay dev healthy (CNPG `payu-database` 3/3 healthy, Kafka Ready, AMQ Broker Ready); `payu-dev` 32/32 deployment Ready (web-app `1.18.163` health 200 gateway UP, SSO realm `payu` client secrets disinkronkan, Flyway account v27/wallet v39); Playwright chromium full gate 464/464 passed (13.5m) di 4.22.25; belum ada workload PayU di payu/sit/uat/preprod; APIManager 3scale tetap undeployed (`DEPLOY-010`); Service Mesh/ICT dan ArgoCD Application objects belum diterapkan (0 ArgoCD Application, 0 PeerAuthentication/AuthorizationPolicy PayU, 0 sidecar `istio-proxy` di `payu-dev`) |
 | Last full bootstrap evidence (historical) | OCP 5.0.4, Kubernetes v1.36.6, 6 Ready nodes (3 control-plane + 3 workers); `payu-dev` bootstrap penuh live (32/32 deployment Ready) — 2026-12-09 |
 | Last verified date | 2026-12-18 |
 | Primary namespaces | `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, and `payu-cicd` |
@@ -435,14 +435,18 @@ oc apply -k infrastructure/platform/mesh/overlays/payu-dev   # ganti env sesuai 
 # restart deployment teranotasi injection agar sidecar (native) terpasang, lalu verifikasi
 ```
 
-Posture saat ini: `payu-dev` **STRICT** (+ exception PERMISSIVE port 8080
+Posture kontrak overlay: `payu-dev` **STRICT** (+ exception PERMISSIVE port 8080
 untuk service ber-Route langsung), `payu-sit` PERMISSIVE, UAT/preprod/prod
 STRICT. Injection per-deployment (`sidecar.istio.io/inject`), bukan label
-namespace. **Tidak ada** `PeerAuthentication` mesh-wide di `istio-system`.
-Prosedur lengkap, urutan wajib (policy sebelum restart), verifikasi
-perilaku mTLS, dan rollback: `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`.
-Step ingress mesh belum di-apply di cluster OCP 5.0.4 (host masih domain
-lama — repoint dulu, runbook §7).
+namespace. **Tidak ada** `PeerAuthentication` mesh-wide milik PayU di `istio-system`.
+**Status live sandbox147 (2026-12-18)**: mesh PayU belum diterapkan ke `payu-dev` —
+`oc get peerauthentication,authorizationpolicy -n payu-dev` kosong dan 0 pod
+`payu-dev` memakai sidecar `istio-proxy`; `PeerAuthentication/default` STRICT di
+`istio-system` bukan milik overlay PayU. Step ingress mesh belum di-apply di
+sandbox147 (OCP 4.22.25); manifest host sudah direpoint ke
+`api-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (tidak perlu repoint
+host lagi, runbook §7). Prosedur lengkap, urutan wajib (policy sebelum restart),
+verifikasi perilaku mTLS, dan rollback: `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`.
 
 ### 8. Deploy Shared Ingress & Cert-Manager TLS (`*.apps.fajjjar.my.id`)
 

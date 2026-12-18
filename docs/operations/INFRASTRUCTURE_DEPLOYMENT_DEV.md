@@ -21,6 +21,8 @@ dan secret runtime dari Vault/VSO.
 | Cache | Plain Hot Rod, endpoint auth/encryption disabled; dev-only |
 | HA profile | Overlay dev; jangan dipakai sebagai baseline capacity production |
 
+> **Status live sandbox147 (2026-12-18)**: ArgoCD `Application`/`ApplicationSet` `payu-dev` belum diterapkan (`oc get applications,applicationsets -n openshift-gitops` kosong); workload aktual diterapkan via root overlay `oc apply --server-side --force-conflicts --field-manager=payu-dev-root -k infrastructure/workloads/overlays/payu-dev` (32/32 deployment Ready). Manifest GitOps tetap kontrak target.
+
 ## Dependency order
 
 1. Namespace, quota, LimitRange, NetworkPolicy, dan required operators.
@@ -277,8 +279,10 @@ data sengaja non-mesh (auto-passthrough). Dev = STRICT dengan exception
 PERMISSIVE port 8080 untuk `web-app`/`analytics-service` (Route langsung).
 Prosedur lengkap, verifikasi perilaku mTLS, jebakan rotasi secret client
 Keycloak, dan rollback: `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`.
-Step ingress mesh (`deploy.sh -s 3`) belum dipakai di cluster OCP 5.0.4 —
-host-nya masih domain lama, repoint dulu (runbook §7).
+
+> **Status live sandbox147 (2026-12-18)**: mesh PayU belum diterapkan ke `payu-dev` — `oc get peerauthentication,authorizationpolicy -n payu-dev` kosong dan 0 pod `payu-dev` memakai sidecar `istio-proxy` (32 deployment Ready tanpa injeksi); `PeerAuthentication/default` STRICT di `istio-system` bukan milik overlay PayU. Angka 25 deployment meshed adalah kontrak anotasi `sidecar.istio.io/inject: "true"` di `infrastructure/workloads/base` (25 file `kustomization.yaml`), bukan status live.
+
+Step ingress mesh (`deploy.sh -s 3`) belum dijalankan di sandbox147 (OCP 4.22.25); manifest host sudah direpoint ke `api-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (`route.yaml`/`http-route.yaml`), jadi tidak perlu repoint host lagi sebelum aktivasi (runbook §7).
 
 ## CI evidence sebelum SIT
 

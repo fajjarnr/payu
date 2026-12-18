@@ -628,7 +628,33 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("464/464", row)
         self.assertNotIn("17 failed", row)
         self.assertIn("belum ada workload PayU di payu/sit/uat/preprod", row)
+        self.assertIn("Service Mesh/ICT dan ArgoCD Application objects belum diterapkan", row)
+        self.assertIn("0 sidecar `istio-proxy` di `payu-dev`", row)
         self.assertIn("| Last verified date | 2026-12-18 |", control)
+        self.assertNotIn("host masih domain lama", text)
+        self.assertIn("Status live sandbox147 (2026-12-18)", text)
+        self.assertIn("mesh PayU belum diterapkan ke `payu-dev`", text)
+
+    def test_dev_runbook_mesh_and_gitops_status_scoped(self):
+        # DEV runbook must scope mesh/GitOps targets to live sandbox147:
+        # no ArgoCD Application/ApplicationSet, no PeerAuthentication/
+        # AuthorizationPolicy in payu-dev, 0 istio-proxy sidecars; the
+        # "25 deployment meshed" claim is the base overlay annotation count.
+        path = REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT_DEV.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("Status live sandbox147 (2026-12-18)", text)
+        self.assertIn("oc get applications,applicationsets -n openshift-gitops", text)
+        self.assertIn("oc get peerauthentication,authorizationpolicy -n payu-dev", text)
+        self.assertIn("0 pod `payu-dev` memakai sidecar `istio-proxy`", text)
+        self.assertIn("25 deployment meshed", text)
+        self.assertIn("infrastructure/workloads/base", text)
+        self.assertNotIn("host-nya masih domain lama", text)
+        self.assertIn("api-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", text)
+        injected = 0
+        for k in (REPO_ROOT / "infrastructure" / "workloads" / "base").rglob("kustomization.yaml"):
+            if 'sidecar.istio.io/inject: "true"' in k.read_text(encoding="utf-8", errors="ignore"):
+                injected += 1
+        self.assertEqual(injected, 25)
 
     def test_readiness_matrix_runtime_claims_scoped(self):
         # The matrix has present-tense live claims; a dated note must
