@@ -11,8 +11,8 @@ oc get pods -n litmus --no-headers 2>&1 | tee "$REPORT_DIR/litmus-pods.log"
 oc get pods -n litmus -l app.kubernetes.io/name=chaos-operator-ce --no-headers 2>&1 | tee -a "$REPORT_DIR/litmus-pods.log" || echo "WARN: chaos-operator-ce not found in litmus"
 oc get crd chaosengines.litmuschaos.io chaosexperiments.litmuschaos.io chaosresults.litmuschaos.io --no-headers 2>&1 | tee "$REPORT_DIR/litmus-crd.log"
 oc explain chaosengine --api-version=litmuschaos.io/v1alpha1 2>&1 | head -20 | tee -a "$REPORT_DIR/litmus-crd.log"
-echo "[chaos-verify] 2) Litmus RBAC per promoted ns (payu-sit/uat/preprod/payu)"
-for NS in payu-sit payu-uat payu-preprod payu; do
+echo "[chaos-verify] 2) Litmus RBAC per non-prod ns (payu-sit/uat/preprod)"
+for NS in payu-sit payu-uat payu-preprod; do
   echo "--- $NS ---" | tee -a "$REPORT_DIR/litmus-rbac.log"
   oc get serviceaccount litmus-admin -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/litmus-rbac.log" || echo "WARN: litmus-admin SA missing in $NS" | tee -a "$REPORT_DIR/litmus-rbac.log"
   oc get role litmus-admin -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/litmus-rbac.log" || echo "WARN: litmus-admin Role missing in $NS" | tee -a "$REPORT_DIR/litmus-rbac.log"
@@ -21,12 +21,12 @@ for NS in payu-sit payu-uat payu-preprod payu; do
   oc get networkpolicy allow-chaos-platform-traffic -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/litmus-rbac.log" || echo "WARN: allow-chaos-platform-traffic missing in $NS" | tee -a "$REPORT_DIR/litmus-rbac.log"
 done
 echo "[chaos-verify] 2b) Pipeline SA cross-ns RBAC (CHAOS-RBAC-001)"
-for NS in payu-sit payu-uat payu-preprod payu; do
+for NS in payu-sit payu-uat payu-preprod; do
   oc get role payu-tekton-litmus-gate -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/pipeline-rbac.log" || echo "WARN: payu-tekton-litmus-gate Role missing in $NS" | tee -a "$REPORT_DIR/pipeline-rbac.log"
   oc get rolebinding payu-tekton-litmus-gate -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/pipeline-rbac.log" || echo "WARN: pipeline RBAC missing in $NS" | tee -a "$REPORT_DIR/pipeline-rbac.log"
 done
-echo "[chaos-verify] 3) Kraken/Cerberus in payu-preprod + payu (infra-level chaos)"
-for NS in payu-preprod payu; do
+echo "[chaos-verify] 3) Kraken/Cerberus in payu-preprod only (non-prod app-scoped chaos)"
+for NS in payu-preprod; do
   echo "--- $NS kraken/cerberus ---" | tee -a "$REPORT_DIR/kraken.log"
   oc get pods -n "$NS" -l app=cerberus --no-headers 2>&1 | tee -a "$REPORT_DIR/kraken.log" || echo "no cerberus pods in $NS" | tee -a "$REPORT_DIR/kraken.log"
   oc get pods -n "$NS" -l app=kraken --no-headers 2>&1 | tee -a "$REPORT_DIR/kraken.log" || echo "no kraken pods in $NS (Job)" | tee -a "$REPORT_DIR/kraken.log"
@@ -38,6 +38,17 @@ for NS in payu-preprod payu; do
   oc get clusterrolebinding cerberus-cluster-reader-payu-preprod --no-headers 2>&1 | tee -a "$REPORT_DIR/kraken.log" || echo "WARN: cerberus CRB missing" | tee -a "$REPORT_DIR/kraken.log"
   oc get job kraken-run -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/kraken.log" || echo "no kraken job in $NS" | tee -a "$REPORT_DIR/kraken.log"
 done
+echo "[chaos-verify] 3b) Zero chaos in production (payu) and no prod SCC/cluster-admin grants"
+if oc get chaosengine,chaosexperiment,chaosresult -n payu --no-headers 2>/dev/null | grep -q .; then
+  echo "FAIL: Litmus chaos resources exist in payu (production)" | tee -a "$REPORT_DIR/prod-zero-chaos.log"; exit 1
+fi
+if oc get deployment,serviceaccount -n payu --no-headers 2>/dev/null | grep -Eq 'litmus|kraken|cerberus'; then
+  echo "FAIL: chaos workload/SA exists in payu (production)" | tee -a "$REPORT_DIR/prod-zero-chaos.log"; exit 1
+fi
+if oc get scc litmus-chaos -o jsonpath='{.users[*]}' 2>/dev/null | grep -Eq 'system:serviceaccount:(payu|payu-cid):'; then
+  echo "FAIL: litmus-chaos SCC grants production/payu-cid accounts" | tee -a "$REPORT_DIR/prod-zero-chaos.log"; exit 1
+fi
+echo "OK: zero chaos resources and SCC grants in production (payu)" | tee -a "$REPORT_DIR/prod-zero-chaos.log"
 echo "[chaos-verify] 4) Dry-run ChaosEngine (no cluster mutation)"
 oc apply --dry-run=client -k infrastructure/platform/security/chaos/litmus --validate=true 2>&1 | tee "$REPORT_DIR/chaosengine-dryrun.log"
 oc create --dry-run=client -o yaml -f infrastructure/platform/security/chaos/litmus/chaosengine.yaml 2>&1 | head -40 | tee -a "$REPORT_DIR/chaosengine-dryrun.log" || \
