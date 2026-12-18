@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Live nonprod kyc-service DUKCAPIL_URL rollout - 2026-12-18)
+
+- **Live rollout**: `kyc-service` in `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod` reconciled from `http://dukcapil-simulator:8091/api/v1` to `http://dukcapil-simulator:8080/api/v1`; each rollout Ready 1/1, env verified 8080, and `GET http://kyc-service:8080/health` via gateway pod returned `200`. `payu-sit`/`payu-uat`/`payu-preprod` image digests preserved (`sha256:d992f6ec...`).
+- **Scope/evidence**: hardening mode; `payu` (prod) remains 0 workloads and `DEPLOY-ENV-001` remains blocked; no Litmus/Krkn chaos run.
+
 ### Fixed (Test/code portability without hardcoded workspace paths - 2026-12-18)
 
 - **Python tests**: `backend/{kyc,analytics}-service` memakai `pythonpath = ["src"]` di `pyproject.toml`; 26 `sys.path.insert(0, "/home/ubuntu/payu/...")` dihapus dari test/conftest sehingga test dapat dijalankan dari checkout mana pun.

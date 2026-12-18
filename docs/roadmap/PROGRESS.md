@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Live rollout kyc-service DUKCAPIL_URL 8080 (2026-12-18)
+
+- **Nonprod**: apply `payu-dev` kyc overlay + patch env `payu-sit`/`payu-uat`/`payu-preprod` (digest image dipertahankan); semua rollout `1/1 Ready`, env `http://dukcapil-simulator:8080/api/v1`, health `200`.
+- **Tidak dipromosikan**: `payu` prod kosong (0 workload), `DEPLOY-ENV-001` tetap blocked; tidak ada chaos/Playwright full-gate run.
+
 ## Portabilitas test tanpa path absolut /home/ubuntu (2026-12-18)
 
 - **Python/Java tests + scripts**: 26 `sys.path.insert` absolut di kyc/analytics dihapus (pakai `pythonpath = ["src"]`), fallback absolut `KogitoAndDmnWiringTest` dihapus, 3 script menghitung root relatif script.
@@ -14,8 +19,7 @@
 ## Alignment URL cluster simulator/kyc + port runtime 8080 (2026-12-18)
 
 - **Config/runtime**: base kyc-service `DUKCAPIL_URL` -> `8080/api/v1`; `.env.sit.example` + transaction-service SIT defaults -> 8080; compose va-simulator `8085:8080` + healthcheck 8080; bi-fast/qris `Containerfile.runtime` -> openjdk 25 + EXPOSE 8080.
-- **Kontrak & verifikasi**: 3 contract assertions baru; 162 tests podman-compose/scripts/docs/security/chaos/gateway-arch OK; render payu-dev kyc env test OK. Catatan: cluster live masih memegang env lama sampai rollout berikutnya.
-- **Tanpa mutasi cluster.**
+- **Kontrak & verifikasi**: 3 contract assertions baru; 162 tests podman-compose/scripts/docs/security/chaos/gateway-arch OK; render payu-dev kyc env test OK. Catatan: rollout live nonprod dilakukan 2026-12-18 (lihat entri di atas); awalnya cluster live masih memegang env lama.
 
 ## Dokumen port simulator 8080 + README va-simulator (2026-12-18)
 
