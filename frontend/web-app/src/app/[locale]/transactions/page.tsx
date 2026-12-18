@@ -160,7 +160,7 @@ export default function TransactionsPage() {
   const [page, setPage] = useState(0);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [detailTransaction, setDetailTransaction] = useState<Transaction | null>(null);
-  const [referenceCopied, setReferenceCopied] = useState(false);
+  const [copiedReference, setCopiedReference] = useState<string | null>(null);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [filters, setFilters] = useState<TransactionFilters>({});
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
@@ -235,9 +235,12 @@ export default function TransactionsPage() {
   const copyReference = async (reference: string) => {
     try {
       await navigator.clipboard.writeText(reference);
-      withViewTransition(() => flushSync(() => setReferenceCopied(true)));
+      withViewTransition(() => flushSync(() => setCopiedReference(reference)));
       toast.success(t('referenceCopied'));
-      window.setTimeout(() => setReferenceCopied(false), 1800);
+      window.setTimeout(
+        () => setCopiedReference((current) => (current === reference ? null : current)),
+        1800,
+      );
     } catch {
       // Clipboard unavailable: reference stays visible for manual copy.
     }
@@ -740,9 +743,13 @@ export default function TransactionsPage() {
                       type="text"
                       size="small"
                       onClick={() => copyReference(detailTransaction.referenceNumber)}
-                      aria-label={referenceCopied ? t('referenceCopied') : t('copyReference')}
+                      aria-label={
+                        copiedReference === detailTransaction.referenceNumber
+                          ? t('referenceCopied')
+                          : t('copyReference')
+                      }
                       icon={
-                        referenceCopied ? (
+                        copiedReference === detailTransaction.referenceNumber ? (
                           <span className="animate-seal-lock" style={{ display: 'inline-flex' }}>
                             <CheckCircle2 style={{ width: 16, height: 16 }} aria-hidden="true" />
                           </span>

@@ -94,7 +94,7 @@ interface OfferCardProps {
 function OfferCard({ offer }: OfferCardProps) {
   const { token } = theme.useToken();
   const [detailOpen, setDetailOpen] = useState(false);
-  const [codeCopied, setCodeCopied] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const Icon = OFFER_ICONS[offer.offerType] || Gift;
 
   const openDetail = () =>
@@ -106,8 +106,12 @@ function OfferCard({ offer }: OfferCardProps) {
     if (!offer.promoCode) return;
     try {
       await navigator.clipboard.writeText(offer.promoCode);
-      withViewTransition(() => flushSync(() => setCodeCopied(true)));
-      window.setTimeout(() => setCodeCopied(false), 1800);
+      withViewTransition(() => flushSync(() => setCopiedCode(offer.promoCode ?? null)));
+      const copied = offer.promoCode;
+      window.setTimeout(
+        () => setCopiedCode((current) => (current === copied ? null : current)),
+        1800,
+      );
     } catch {
       // Clipboard unavailable: code stays visible for manual copy.
     }
@@ -281,12 +285,12 @@ function OfferCard({ offer }: OfferCardProps) {
                   size="small"
                   onClick={copyPromoCode}
                   aria-label={
-                    codeCopied
+                    copiedCode === offer.promoCode
                       ? "Kode promo tersalin"
                       : `Salin kode promo ${offer.promoCode}`
                   }
                   icon={
-                    codeCopied ? (
+                    copiedCode === offer.promoCode ? (
                       <span className="animate-seal-lock" style={{ display: "inline-flex" }}>
                         <CheckCircle2 style={{ width: 16, height: 16 }} aria-hidden="true" />
                       </span>
@@ -295,7 +299,7 @@ function OfferCard({ offer }: OfferCardProps) {
                     )
                   }
                 >
-                  {codeCopied ? "Tersalin" : "Salin"}
+                  {copiedCode === offer.promoCode ? "Tersalin" : "Salin"}
                 </Button>
               </Space>
             </Flex>
