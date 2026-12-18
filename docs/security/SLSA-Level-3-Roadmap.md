@@ -1,6 +1,8 @@
 # SLSA Level 3 — Hermetic Builds & Build Isolation
 ## PayU Tekton Pipeline Enhancement
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** dokumen ini adalah roadmap target/partial menuju SLSA Level 3, bukan sertifikasi SLSA Level 3 live. Klaim "already enabled via Tekton Chains", `✅`/`⚠️` pada Gap Analysis (`Reproducible builds`, `Provenance attestation`, `Build isolation`) dan "Already Enabled" adalah target/partial: `infrastructure/platform/cicd/tekton/pipelines.yaml` mem-pin `transparency.enabled: "false"` (Rekor URL ter-pin `http://rekor-server.trusted-artifact-signer.svc` tetapi belum ter-deploy/terjangkau); aktivasi transparency menunggu deployment TAS/Rekor dan dilacak `CICD-CHAIN-TLOG-001` (enablement satu commit dengan deployment-nya). Live OpenShift sandbox147 (OCP 4.22.25): `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`; Vault/VSO absen (secret live lewat ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU), dan tidak ada chaos. Body roadmap dipertahankan sebagai rencana/target.
+
 SLSA Level 3 requires:
 1. **Hermetic builds**: Build process cannot access external network
 2. **Reproducible builds**: Same inputs produce same outputs

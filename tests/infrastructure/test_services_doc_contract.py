@@ -2403,6 +2403,64 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("../security/PENTEST_SCHEDULE.md", todos)
         self.assertIn("DEPLOY-ENV-001", todos)
 
+
+    def test_slsa_level3_roadmap_live_errata_matches_repo(self):
+        # SLSA-Level-3-Roadmap.md claims provenance attestation is already
+        # enabled via Tekton Chains and marks Gap Analysis rows ✅ though
+        # pipelines.yaml pins transparency.enabled: "false" until TAS/Rekor
+        # is deployed (CICD-CHAIN-TLOG-001). The roadmap must carry a dated
+        # errata scoping those checkmarks as target/partial, not live SLSA L3.
+        path = REPO_ROOT / "docs" / "security" / "SLSA-Level-3-Roadmap.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# SLSA Level 3 — Hermetic Builds & Build Isolation"))
+        top = text[:text.index("SLSA Level 3 requires:")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("target/partial", top)
+        self.assertIn("bukan sertifikasi SLSA Level 3 live", top)
+        self.assertIn("already enabled via Tekton Chains", top)
+        for row in ("Reproducible builds", "Provenance attestation", "Build isolation"):
+            self.assertIn(row, top)
+        self.assertIn('transparency.enabled: "false"', top)
+        self.assertIn("rekor-server.trusted-artifact-signer.svc", top)
+        self.assertIn("CICD-CHAIN-TLOG-001", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33", top)
+        self.assertIn("`payu` (prod) 0/0", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("Vault/VSO", top)
+        self.assertIn("ESO di `external-secrets`", top)
+        self.assertIn("logging/Loki", top)
+        self.assertIn("APIManager", top)
+        self.assertIn("DEPLOY-010", top)
+        self.assertIn("0 sidecar PayU", top)
+        self.assertIn("chaos", top)
+        # Premise guard: source pins transparency OFF with TAS/Rekor URL,
+        # and the roadmap ticket exists.
+        pipelines = (REPO_ROOT / "infrastructure" / "platform" / "cicd"
+                     / "tekton" / "pipelines.yaml").read_text(encoding="utf-8")
+        self.assertIn('transparency.enabled: "false"', pipelines)
+        self.assertIn("http://rekor-server.trusted-artifact-signer.svc", pipelines)
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
+        self.assertIn("CICD-CHAIN-TLOG-001", todos)
+        self.assertIn("DEPLOY-ENV-001", todos)
+        # Body preserved: requirements, reproduction snippets, gap table,
+        # next steps remain as target plan.
+        for token in (
+            "## PayU Tekton Pipeline Enhancement",
+            "SLSA Level 3 requires:",
+            "### 1. Hermetic Build NetworkPolicy",
+            "### 2. Maven Settings for Internal Proxy",
+            "### 3. Reproducible Build Labels",
+            "### 4. Tekton Chains Provenance (Already Enabled)",
+            "### 5. Build Isolation via Affinity Assistants",
+            "## Gap Analysis",
+            "## Next Steps",
+            "SOURCE_DATE_EPOCH",
+            "5. Document reproducible build verification procedure",
+        ):
+            self.assertIn(token, text)
+
     def test_operations_runbooks_have_dated_live_scope_or_errata(self):
         # Active operations docs and runbooks must each carry a dated live
         # scope or errata block; an unscoped doc silently passes off stale
