@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
-import { Button, Card, Progress, Skeleton, Space, Tag, Typography, theme } from "antd";
+import React, { useState } from "react";
+import { flushSync } from "react-dom";
+import { withViewTransition } from "@/lib/motion";
+import { Button, Card, Divider, Flex, Modal, Progress, Skeleton, Space, Tag, Typography, theme } from "antd";
 import {
   Gift,
   Percent,
@@ -9,6 +11,8 @@ import {
   Zap,
   Ticket,
   ChevronRight,
+  Copy,
+  CheckCircle2,
 } from "@/components/icons";
 import { useSegmentedOffers } from "@/hooks/useSegmentedOffers";
 import { useAuthStore } from "@/stores";
@@ -89,7 +93,25 @@ interface OfferCardProps {
 
 function OfferCard({ offer }: OfferCardProps) {
   const { token } = theme.useToken();
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const Icon = OFFER_ICONS[offer.offerType] || Gift;
+
+  const openDetail = () =>
+    withViewTransition(() => flushSync(() => setDetailOpen(true)));
+  const closeDetail = () =>
+    withViewTransition(() => flushSync(() => setDetailOpen(false)));
+
+  const copyPromoCode = async () => {
+    if (!offer.promoCode) return;
+    try {
+      await navigator.clipboard.writeText(offer.promoCode);
+      withViewTransition(() => flushSync(() => setCodeCopied(true)));
+      window.setTimeout(() => setCodeCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable: code stays visible for manual copy.
+    }
+  };
 
   const formatValue = () => {
     if (offer.percentage) {
@@ -105,6 +127,12 @@ function OfferCard({ offer }: OfferCardProps) {
   };
 
   const isValid = new Date(offer.validUntil) > new Date();
+  const formatDate = (value: string) =>
+    new Date(value).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
   const validityPercent = Math.max(
     0,
     Math.min(
@@ -174,6 +202,7 @@ function OfferCard({ offer }: OfferCardProps) {
             shape="circle"
             disabled={!isValid}
             aria-label="Lihat selengkapnya"
+            onClick={openDetail}
             icon={<ChevronRight style={{ height: 20, width: 20 }} aria-hidden="true" />}
             style={{ minHeight: 44, minWidth: 44 }}
           />
@@ -205,6 +234,94 @@ function OfferCard({ offer }: OfferCardProps) {
           </Typography.Text>
         </div>
       </Space>
+      <Modal
+        open={detailOpen}
+        onCancel={closeDetail}
+        footer={null}
+        centered
+        width={512}
+        title={
+          <Space size={10}>
+            <Icon style={{ height: 20, width: 20, color: token.colorPrimaryText }} aria-hidden="true" />
+            <span>{offer.title}</span>
+          </Space>
+        }
+        styles={{ container: { borderRadius: 24 } }}
+      >
+        <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+            {offer.description}
+          </Typography.Paragraph>
+          <Flex justify="space-between" align="center">
+            <Typography.Text type="secondary">Nilai penawaran</Typography.Text>
+            <Typography.Text strong style={{ color: token.colorPrimaryText }}>
+              {formatValue()}
+            </Typography.Text>
+          </Flex>
+          <Flex justify="space-between" align="center">
+            <Typography.Text type="secondary">Masa berlaku</Typography.Text>
+            <Typography.Text style={{ textAlign: "right" }}>
+              {formatDate(offer.validFrom)} - {formatDate(offer.validUntil)}
+            </Typography.Text>
+          </Flex>
+          {offer.minTransaction && (
+            <Flex justify="space-between" align="center">
+              <Typography.Text type="secondary">Min. transaksi</Typography.Text>
+              <Typography.Text>{formatCurrency(offer.minTransaction)}</Typography.Text>
+            </Flex>
+          )}
+          {offer.promoCode && (
+            <Flex justify="space-between" align="center" gap={12}>
+              <Typography.Text type="secondary">Kode promo</Typography.Text>
+              <Space size={8}>
+                <Tag style={{ fontFamily: "monospace", fontWeight: 600, marginInlineEnd: 0 }}>
+                  {offer.promoCode}
+                </Tag>
+                <Button
+                  size="small"
+                  onClick={copyPromoCode}
+                  aria-label={
+                    codeCopied
+                      ? "Kode promo tersalin"
+                      : `Salin kode promo ${offer.promoCode}`
+                  }
+                  icon={
+                    codeCopied ? (
+                      <span className="animate-seal-lock" style={{ display: "inline-flex" }}>
+                        <CheckCircle2 style={{ width: 16, height: 16 }} aria-hidden="true" />
+                      </span>
+                    ) : (
+                      <Copy style={{ width: 16, height: 16 }} aria-hidden="true" />
+                    )
+                  }
+                >
+                  {codeCopied ? "Tersalin" : "Salin"}
+                </Button>
+              </Space>
+            </Flex>
+          )}
+          {offer.terms?.length > 0 && (
+            <>
+              <Divider style={{ margin: "4px 0" }} />
+              <div>
+                <Typography.Text strong style={{ display: "block", marginBottom: 8 }}>
+                  Syarat dan ketentuan
+                </Typography.Text>
+                <ul style={{ margin: 0, paddingLeft: 20 }}>
+                  {offer.terms.map((term, index) => (
+                    <li key={index} style={{ marginBottom: 4 }}>
+                      <Typography.Text type="secondary">{term}</Typography.Text>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          )}
+          <Button type="primary" block onClick={closeDetail}>
+            Tutup
+          </Button>
+        </Space>
+      </Modal>
     </Card>
   );
 }
