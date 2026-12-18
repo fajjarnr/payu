@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (web-app README commands and Husky hooks match package config - 2026-12-18)
+
+- **`frontend/web-app/README.md`**: ganti perintah fiktif `npm run lint:fix`/`format`/`lint-staged` dengan script aktual (`test:watch`, `test:coverage`, `test:ui`, `test:e2e:ui`, `lint`, `type-check`); unit test disebut Vitest + Testing Library; Git Hooks sekarang akurat sesuai `.husky/pre-commit` (`npx --no -- lint-staged`) dan `.husky/commit-msg` (commitlint).
+- **Kontrak & verifikasi**: `test_web_app_readme_npm_scripts_exist` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (SERVICE_CATALOG README links resolve to files - 2026-12-18)
 
 - **`docs/architecture/SERVICE_CATALOG.md`**: tautan berlabel `[README.md]` yang menunjuk direktori tanpa `README.md` (dispute-service, compliance-service, support-service, api-portal-service, integration-service, security-starter, resilience-starter) diganti label `[Service directory]`/`[Starter directory]`.

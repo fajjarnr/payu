@@ -1,5 +1,6 @@
 """Static contract for script entrypoints after the scripts/<group>/ refactor."""
 
+import json
 import re
 import subprocess
 import unittest
@@ -584,6 +585,17 @@ class ScriptPathsContractTest(unittest.TestCase):
         for route in ("authorize", "callback", "refresh", "logout"):
             self.assertIn(f"/api/auth/{route}", readme)
             self.assertTrue((REPO_ROOT / "frontend" / "web-app" / "src" / "app" / "api" / "auth" / route / "route.ts").is_file())
+
+    def test_web_app_readme_npm_scripts_exist(self):
+        package = json.loads((REPO_ROOT / "frontend" / "web-app" / "package.json").read_text(encoding="utf-8"))
+        scripts = set(package["scripts"])
+        self.assertIn("dev", scripts)
+        readme = (REPO_ROOT / "frontend" / "web-app" / "README.md").read_text(encoding="utf-8")
+        referenced = set(re.findall(r"npm run ([a-zA-Z0-9:_-]+)", readme))
+        self.assertTrue(referenced)
+        self.assertEqual(sorted(referenced - scripts), [])
+        self.assertNotIn("Jest", readme)
+        self.assertIn("Vitest", readme)
 
     def test_service_catalog_readme_links_resolve_to_files(self):
         catalog = REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md"

@@ -143,9 +143,10 @@ await fetch('/api/auth/logout', { method: 'POST' });
 ### Unit Tests
 
 ```bash
-npm test                    # Jest + React Testing Library
-npm test -- --watch       # Watch mode
-npm test -- --coverage     # With coverage
+npm test -- --run         # Vitest + Testing Library (one-shot)
+npm run test:watch        # Watch mode
+npm run test:coverage     # With coverage
+npm run test:ui           # Vitest UI
 ```
 
 ### E2E Tests (Playwright)
@@ -156,7 +157,7 @@ npx playwright install --with-deps
 
 # Run E2E tests
 npm run test:e2e           # Headless
-npx playwright test --ui   # With UI
+npm run test:e2e:ui        # Playwright UI
 
 # Run specific test
 npx playwright test login-flow.spec.ts
@@ -194,23 +195,15 @@ All components designed mobile-first with progressive enhancement for larger scr
 ```bash
 # Lint
 npm run lint               # ESLint check
-npm run lint:fix           # Auto-fix issues
-
-# Format
-npm run format             # Prettier format
 ```
 
 ### Git Hooks
 
-Pre-commit hooks run automatically:
-- ESLint
-- Prettier
-- Type checking
+Repo-root Husky hooks run automatically:
+- `pre-commit`: `npx --no -- lint-staged` → Prettier formatting for staged JS/TS/JSON/MD/YAML
+- `commit-msg`: Commitlint Conventional Commits check
 
-```bash
-# Run manually
-npm run lint-staged
-```
+Per-service ESLint, TypeScript, and test checks run in CI.
 
 ### Type Safety
 

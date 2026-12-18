@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## web-app README perintah dan Husky hooks diselaraskan (2026-12-18)
+
+- **Docs**: perintah `npm run` yang tidak ada dihapus/diganti script aktual; unit test Vitest; pre-commit/commit-msg hook sesuai `.husky`.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## SERVICE_CATALOG link README diperbaiki (2026-12-18)
 
 - **Docs**: 7 tautan yang menunjuk direktori tanpa README diganti label Service/Starter directory; tautan README.md kini semua resolve ke file.
