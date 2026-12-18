@@ -585,6 +585,21 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertIn(f"/api/auth/{route}", readme)
             self.assertTrue((REPO_ROOT / "frontend" / "web-app" / "src" / "app" / "api" / "auth" / route / "route.ts").is_file())
 
+    def test_active_qa_and_archunit_docs_use_tekton_not_github_workflows(self):
+        maven_task = REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "tasks" / "maven-java21-task.yaml"
+        quality_gate = REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "quality-gates" / "quality-gate-pipeline.yaml"
+        self.assertIn("name: maven-java25", maven_task.read_text(encoding="utf-8"))
+        self.assertIn("jacoco:check", quality_gate.read_text(encoding="utf-8"))
+        for rel in (
+            "docs/qa/JACOCO_SETUP.md",
+            "docs/qa/QA_STRATEGY.md",
+            "backend/shared/archunit-starter/EXAMPLE_USAGE.md",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertNotIn(".github/workflows", text, rel)
+            self.assertIn("Tekton", text, rel)
+            self.assertIn("infrastructure/platform/cicd/tekton/", text, rel)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

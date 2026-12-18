@@ -214,22 +214,11 @@ Right-click on the test class and run as JUnit test.
 
 ## CI/CD Integration
 
-Add to your pipeline:
-
-```yaml
-# .github/workflows/architecture.yml
-name: Architecture Check
-
-on: [push, pull_request]
-
-jobs:
-  archunit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Run ArchUnit Tests
-        run: mvn test -Dtest="*ArchitectureTest"
-```
+Tekton is the single CI source (GitHub Actions workflows were removed). In
+namespace `payu-cicd`, use the `maven-java25` Task from
+`infrastructure/platform/cicd/tekton/tasks/maven-java21-task.yaml` with
+`GOALS=["test","-Dtest=*ArchitectureTest"]` and a `source` workspace containing
+the repository.
 
 ## Common Issues
 

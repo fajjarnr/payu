@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (QA and ArchUnit docs point at Tekton instead of removed workflows - 2026-12-18)
+
+- **`docs/qa/JACOCO_SETUP.md`, `docs/qa/QA_STRATEGY.md`, `backend/shared/archunit-starter/EXAMPLE_USAGE.md`**: blok `.github/workflows/test.yml`/`architecture.yml` diganti panduan Tekton `maven-java25` (`infrastructure/platform/cicd/tekton/tasks/maven-java21-task.yaml`) + quality gate `jacoco:check`.
+- **Kontrak & verifikasi**: `test_active_qa_and_archunit_docs_use_tekton_not_github_workflows` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (k6 baseline removed dead MFA endpoint helper - 2026-12-18)
 
 - **`tests/performance/k6-baseline/lib/auth-helper.js`**: fungsi `verifyMFA` yang memanggil endpoint terhapus `/api/v1/auth/verify-mfa` (MFA deferred ADR-0023) dihapus; helper kini hanya memuat login Keycloak OIDC, register, profile, refresh, logout.

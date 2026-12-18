@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## QA dan ArchUnit docs diselaraskan ke Tekton (2026-12-18)
+
+- **Docs**: panduan coverage/ArchUnit tidak lagi menunjuk GitHub Actions; memakai Tekton `maven-java25` + `jacoco:check` quality gate.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## k6 baseline helper MFA endpoint terhapus dibersihkan (2026-12-18)
 
 - **Tests**: `verifyMFA` dead helper (`/api/v1/auth/verify-mfa`) dihapus dari `auth-helper.js`; guard kontrak menolak endpoint tersebut.

@@ -109,16 +109,10 @@ mvn clean verify jacoco:aggregate
 
 ## CI/CD Integration
 
-Add to `.github/workflows/test.yml`:
-
-```yaml
-- name: Run tests with coverage
-  run: mvn clean test jacoco:report
-
-- name: Upload coverage to Codecov
-  uses: codecov/codecov-action@v3
-  with:
-    files: backend/**/target/site/jacoco/jacoco.xml
-    flags: unittests
-    name: codecov-umbrella
-```
+Tekton is the single CI source (GitHub Actions workflows were removed). In
+namespace `payu-cicd`, run the `maven-java25` Task from
+`infrastructure/platform/cicd/tekton/tasks/maven-java21-task.yaml` with
+`SUBDIRECTORY=backend` and `GOALS=["clean","test","jacoco:report"]`; the
+`source` workspace supplies the repository. Coverage enforcement lives in
+`infrastructure/platform/cicd/tekton/quality-gates/quality-gate-pipeline.yaml`
+(`jacoco:check` + `min-coverage`).
