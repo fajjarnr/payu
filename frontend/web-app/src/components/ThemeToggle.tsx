@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import { Moon, Sun } from '@/components/icons';
 import { useUIStore } from '@/stores';
 import { useTranslations } from 'next-intl';
@@ -35,22 +37,33 @@ export default function ThemeToggle() {
 
   const isDark = appTheme === 'dark';
 
+  const handleToggle = () => {
+    withViewTransition(() => flushSync(() => toggleTheme()));
+  };
+
   return (
     <Button
       type="text"
       shape="circle"
-      onClick={toggleTheme}
+      onClick={handleToggle}
       data-testid="theme-toggle-button"
       aria-label={t('toggleTheme')}
       aria-pressed={isDark}
       icon={
-        isDark ? (
-          <Sun style={{ width: 24, height: 24 }} aria-hidden="true" />
-        ) : (
-          <Moon style={{ width: 24, height: 24 }} aria-hidden="true" />
-        )
+        <span
+          key={appTheme}
+          className="animate-amount-settle"
+          style={{ display: "inline-flex" }}
+        >
+          {isDark ? (
+            <Sun style={{ width: 24, height: 24 }} aria-hidden="true" />
+          ) : (
+            <Moon style={{ width: 24, height: 24 }} aria-hidden="true" />
+          )}
+        </span>
       }
       style={{
+        viewTransitionName: "theme-toggle",
         width: 48,
         height: 48,
         display: 'inline-flex',
