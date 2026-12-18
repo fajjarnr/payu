@@ -1,5 +1,7 @@
 # Security Runbook - Incident Response for PayU Platform
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** di live OpenShift sandbox147 (OCP 4.22.25) `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, dan `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`. Operator External Secrets (ESO) berjalan di namespace `external-secrets` (3 pod Running); namespace/pod `vault` dan `vault-secrets-operator` tidak ada (`NotFound`), dan `payu-api-management` belum memiliki `APIManager` (hanya operator, gated `DEPLOY-010`). Perintah destruktif di runbook ini (`oc scale`, `oc annotate`, `oc patch`, `oc set env`) adalah prosedur target/ilustratif — jangan dijalankan di cluster shared tanpa persetujuan Incident Commander. Script `scripts/auto-contain.sh` tidak ada di repo dan tidak di-ship; snippet auto-containment bersifat ilustratif. Email kontak di bawah adalah placeholder generik untuk diisi saat aktivasi insiden.
+
 > Security incident response procedures and guidelines for the PayU Digital Banking Platform
 
 ---
@@ -343,10 +345,11 @@ metrics:
 
 ### 3. Automated Response Playbooks
 
+> **Ilustratif, tidak di-ship:** `scripts/auto-contain.sh` tidak ada di repository dan snippet ini bukan script yang dapat dieksekusi. Perintah `oc scale`/`oc annotate` destruktif dan hanya boleh dijalankan setelah persetujuan Incident Commander (lihat errata di top).
+
 ```bash
-# Example: Auto-containment script
+# Contoh ilustratif (bukan script yang di-ship; scripts/auto-contain.sh tidak ada di repo)
 #!/bin/bash
-# scripts/auto-contain.sh
 
 SERVICE=$1
 INCIDENT_ID=$2
@@ -377,11 +380,11 @@ curl -X POST $JIRA_API_URL/rest/api/2/issue \
 
 | Role | Name | Email | Phone | Slack |
 |------|------|-------|-------|-------|
-| CISO | [Name] | ciso@payu.fajjjar.my.id | +62-XXX | @ciso |
-| Security Lead | [Name] | security-lead@payu.fajjjar.my.id | +62-XXX | @sec-lead |
-| On-Call Engineer | [Rotating] | oncall@payu.fajjjar.my.id | +62-XXX | @oncall |
-| Compliance Officer | [Name] | compliance@payu.fajjjar.my.id | +62-XXX | @compliance |
-| Legal Counsel | [Name] | legal@payu.fajjjar.my.id | +62-XXX | @legal |
+| CISO | [Name] | [CONTACT TBD] | +62-XXX | @ciso |
+| Security Lead | [Name] | [CONTACT TBD] | +62-XXX | @sec-lead |
+| On-Call Engineer | [Rotating] | [CONTACT TBD] | +62-XXX | @oncall |
+| Compliance Officer | [Name] | [CONTACT TBD] | +62-XXX | @compliance |
+| Legal Counsel | [Name] | [CONTACT TBD] | +62-XXX | @legal |
 
 ---
 

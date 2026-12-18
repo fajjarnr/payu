@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift security runbook ke live sandbox147 + phantom script/contact placeholders (2026-12-18)
+
+- **`docs/security/SECURITY_RUNBOOK.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat live OpenShift sandbox147 (OCP 4.22.25, `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` prod 0/0 blocked `DEPLOY-ENV-001`), ESO di `external-secrets` (3 pod Running), tanpa `vault`/`vault-secrets-operator`, tanpa `APIManager` (`DEPLOY-010`), dan mewajibkan persetujuan Incident Commander untuk perintah destruktif. Snippet `scripts/auto-contain.sh` (tidak ada di repo) ditandai ilustratif; lima placeholder email `@payu.fajjjar.my.id` diganti `[CONTACT TBD]`; body dipertahankan.
+- **Kontrak & verifikasi**: `test_security_runbook_live_errata_and_no_phantom_script` di `test_services_doc_contract.py` mem-pin errata, penanda ilustratif, ketiadaan file `scripts/auto-contain.sh`, ketiadaan domain fajjjar, premise manifest ESO (`external-secrets-subscription.yaml` + `external-secrets-config.yaml`), dan kelestarian body. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 97 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift TOKOBAPAK_SNAPBI guide ke live sandbox147 + secret literal (2026-12-18)
 
 - **`docs/guides/TOKOBAPAK_SNAPBI.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat deployment live OpenShift sandbox147 (OCP 4.22.25, `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` prod 0/0 blocked `DEPLOY-ENV-001`) dan `payu-dev` `partner-service` pod 1/1 Running + Service ClusterIP `172.30.91.253:8080`; verifikasi `2026-08-30`, langkah podman lokal, dan `localhost:8080` di-scope local development/historis. Literal seed secret diganti placeholder `<tokobapak-dev-seed-secret>` + env `$CLIENT_SECRET`; signature `HmacSHA512`, migrasi `V23`/`V122`, dan body dipertahankan.

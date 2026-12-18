@@ -1618,5 +1618,56 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("name: partner-service", service)
         self.assertIn("ClusterIP", service)
 
+
+    def test_security_runbook_live_errata_and_no_phantom_script(self):
+        # SECURITY_RUNBOOK.md references scripts/auto-contain.sh (not in
+        # repo) and old fajjjar.my.id contact placeholders. Add dated
+        # sandbox147 scope, mark destructive/auto-containment snippets
+        # illustrative, and use generic contact placeholders.
+        path = REPO_ROOT / "docs" / "security" / "SECURITY_RUNBOOK.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(
+            "# Security Runbook - Incident Response for PayU Platform"))
+        top = text[:text.index("---")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod`", top)
+        self.assertIn("33/33", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("external-secrets", top)
+        self.assertIn("3 pod Running", top)
+        self.assertIn("vault-secrets-operator", top)
+        self.assertIn("APIManager", top)
+        self.assertIn("Incident Commander", top)
+        self.assertIn("tidak ada di repo", top)
+        # Auto-containment snippet is explicitly illustrative, not shipped.
+        self.assertIn("Ilustratif, tidak di-ship", text)
+        self.assertNotIn("# scripts/auto-contain.sh\n", text)
+        self.assertFalse((REPO_ROOT / "scripts" / "auto-contain.sh").exists())
+        # Old-domain placeholder emails were removed.
+        self.assertNotIn("fajjjar.my.id", text)
+        self.assertIn("[CONTACT TBD]", text)
+        # Body preserved: scenarios and original procedures remain.
+        for token in (
+            "## Immediate Response Procedures",
+            "## Specific Incident Scenarios",
+            "## Post-Incident Procedures",
+            "## Security Monitoring Setup",
+            "### Scenario 1: Data Breach",
+            "### Scenario 4: Circuit Breaker Failures",
+            "## Contact Information",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: ESO subscription/config manifests exist in repo.
+        vault_dir = (REPO_ROOT / "infrastructure" / "platform" / "security"
+                     / "vault")
+        sub = (vault_dir / "external-secrets-subscription.yaml").read_text(
+            encoding="utf-8")
+        self.assertIn("name: external-secrets-operator", sub)
+        cfg = (REPO_ROOT / "infrastructure" / "foundation" / "cluster-operators"
+               / "external-secrets-config.yaml").read_text(encoding="utf-8")
+        self.assertIn("kind: ExternalSecretsConfig", cfg)
+
 if __name__ == "__main__":
     unittest.main()
