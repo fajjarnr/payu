@@ -188,7 +188,7 @@
 
 | Attribute | Value |
 |-----------|-------|
-| **Technology** | Java 25, Quarkus 3.x Native |
+| **Technology** | Java 25, Spring Boot 4.1 |
 | **Database** | PostgreSQL (payu_billing) |
 | **Port** | 8080 (container) |
 | **Responsibilities** | Bill payments (PLN, PDAM, etc) |

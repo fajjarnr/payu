@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Billing service docs dikoreksi ke Spring Boot (2026-12-18)
+
+- **Docs**: SERVICE_CATALOG billing menjadi Spring Boot 4.1; TEST_STATUS memakai Spring Boot/H2 dependency aktual dan tanpa Quarkus.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Backoffice testing docs memakai mvn (2026-12-18)
 
 - **Docs**: 4 dokumen testing backoffice mengganti `./mvnw` dengan `mvn`; tidak ada wrapper Maven di repo.

@@ -47,8 +47,8 @@
 ```xml
 <!-- H2 Database for Testing -->
 <dependency>
-    <groupId>io.quarkus</groupId>
-    <artifactId>quarkus-jdbc-h2</artifactId>
+    <groupId>com.h2database</groupId>
+    <artifactId>h2</artifactId>
     <scope>test</scope>
 </dependency>
 
@@ -105,8 +105,8 @@ docker ps
 
 ## Known Issues
 
-### Quarkus Test Configuration
-The billing-service uses Quarkus 3.17.5 with Hibernate ORM. The test configuration uses:
+### Spring Boot Test Configuration
+The billing-service uses Spring Boot 4.1.0 with Spring Data JPA. The test configuration uses:
 - H2 in-memory database for fast unit tests
 - Testcontainers for integration tests when Docker is available
 - In-memory Kafka connector for messaging tests
@@ -135,6 +135,6 @@ To improve test coverage:
 ## Documentation
 
 For more information:
-- Quarkus Testing Guide: https://quarkus.io/guides/testing-guide
+- Spring Boot Reference: https://docs.spring.io/spring-boot/
 - Testcontainers: https://www.testcontainers.org/
 - JUnit 5: https://junit.org/junit5/docs/current/user-guide/

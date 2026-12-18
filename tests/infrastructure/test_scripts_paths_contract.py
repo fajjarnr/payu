@@ -499,6 +499,18 @@ class ScriptPathsContractTest(unittest.TestCase):
                      '@Path("/payments/{paymentReferenceNo}/refund")', '@Path("/data")'):
             self.assertIn(path, resource)
 
+    def test_billing_service_docs_match_spring_boot_pom(self):
+        pom = (REPO_ROOT / "backend" / "billing-service" / "pom.xml").read_text(encoding="utf-8")
+        self.assertIn("spring-boot-starter-web", pom)
+        self.assertNotIn("quarkus", pom.lower())
+        catalog = (REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md").read_text(encoding="utf-8")
+        section = catalog.split("### billing-service", 1)[1].split("### notification-service", 1)[0]
+        self.assertIn("Spring Boot 4.1", section)
+        self.assertNotIn("Quarkus", section)
+        status = (REPO_ROOT / "backend" / "billing-service" / "TEST_STATUS.md").read_text(encoding="utf-8")
+        self.assertIn("Spring Boot 4.1.0", status)
+        self.assertNotIn("Quarkus", status)
+
     def test_service_catalog_key_apis_match_controllers(self):
         catalog = (REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md").read_text(encoding="utf-8")
         required = {

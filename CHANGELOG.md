@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (billing-service docs corrected from Quarkus to Spring Boot - 2026-12-18)
+
+- **`docs/architecture/SERVICE_CATALOG.md`**: baris `billing-service` menjadi `Java 25, Spring Boot 4.1` (pom memakai `spring-boot-starter-web`, tanpa Quarkus).
+- **`backend/billing-service/TEST_STATUS.md`**: konfigurasi test Spring Boot 4.1.0, dependency H2 `com.h2database:h2`, link Spring Boot Reference; sisa klaim Quarkus dihapus.
+- **Kontrak & verifikasi**: `test_billing_service_docs_match_spring_boot_pom` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (backoffice testing docs use mvn instead of nonexistent mvnw - 2026-12-18)
 
 - **`backend/backoffice-service/{TESTING,INTEGRATION_TESTS,DOCKER_FIX_SUMMARY}.md` + `src/test/java/README_TESTS.md`**: ganti semua `./mvnw` dengan `mvn` sesuai repo tanpa Maven wrapper.
