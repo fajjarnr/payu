@@ -437,6 +437,25 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertEqual(1, len(files), service)
             self.assertIn(annotation, files[0].read_text(encoding="utf-8"), service)
 
+    def test_service_catalog_ports_match_containerfile_expose(self):
+        catalog = (REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md").read_text(encoding="utf-8")
+        checked = 0
+        for match in re.finditer(r"^### ([^\n]+)\n(.*?)(?=^### |\Z)", catalog, re.M | re.S):
+            name, body = match.group(1).strip(), match.group(2)
+            port_match = re.search(r"^\| \*\*Port\*\* \| ([0-9]+) \(container\) \|", body, re.M)
+            if not port_match:
+                continue
+            candidates = [REPO_ROOT / "backend" / name / "Containerfile",
+                          REPO_ROOT / "backend" / "simulators" / name / "Containerfile"]
+            containerfile = next((p for p in candidates if p.is_file()), None)
+            if containerfile is None:
+                continue
+            expose = re.search(r"^EXPOSE\s+(\d+)", containerfile.read_text(encoding="utf-8"), re.M)
+            self.assertIsNotNone(expose, name)
+            self.assertEqual(expose.group(1), port_match.group(1), name)
+            checked += 1
+        self.assertGreaterEqual(checked, 20)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

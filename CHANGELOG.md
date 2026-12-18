@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (SERVICE_CATALOG container ports match Containerfile EXPOSE - 2026-12-18)
+
+- **`docs/architecture/SERVICE_CATALOG.md`**: baris Port `statement-service` (8010), `api-portal-service` (8081), dan `product-catalog-service` (8012) dikoreksi ke `8080 (container)` sesuai `Containerfile` EXPOSE dan konfigurasi default 8080.
+- **Kontrak & verifikasi**: `test_service_catalog_ports_match_containerfile_expose` mem-pin setiap section `### <service>` ber-**Port** terhadap `EXPOSE 8080` Containerfile (29 service bila Containerfile ada); contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (SERVICE_CATALOG Key APIs match controllers - 2026-12-18)
 
 - **`docs/architecture/SERVICE_CATALOG.md`**: Key APIs account/auth/transaction/wallet diselaraskan ke controller aktual — account `/accounts/register|lookup|verify-nik`, auth `/auth/callback|logout|refresh`, transaction `/transactions/transfer|{transactionId}|qris/pay`, wallet `/wallets/{accountId}/balance|reserve` + `/reservations/{reservationId}/commit`; path fiktif `/auth/login`, `/transfers`, `/payments/qris`, singular `/wallet/*`, `/pockets` dihapus.

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## SERVICE_CATALOG container ports diselaraskan ke Containerfile (2026-12-18)
+
+- **Docs**: statement-service/api-portal-service/product-catalog-service Port 8010/8081/8012 dikoreksi ke 8080 (container).
+- **Verifikasi**: `test_service_catalog_ports_match_containerfile_expose`; contract tests hijau. Tanpa mutasi cluster.
+
 ## SERVICE_CATALOG Key APIs diselaraskan ke controller (2026-12-18)
 
 - **Docs**: path account/auth/transaction/wallet dikoreksi ke route controller aktual; path fiktif dihapus.

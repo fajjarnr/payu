@@ -149,7 +149,7 @@
 |-----------|-------|
 | **Technology** | Java 25, Spring Boot 4.1 |
 | **Database** | PostgreSQL (payu_statement) |
-| **Port** | 8010 (container) |
+| **Port** | 8080 (container) |
 | **Responsibilities** | E-Statement PDF Generation |
 | **Owner** | Core Banking Team |
 | **Documentation** | [README.md](../../backend/statement-service/README.md) |
@@ -256,7 +256,7 @@
 | Attribute | Value |
 |-----------|-------|
 | **Technology** | Java 25, Quarkus 3.x Native |
-| **Port** | 8081 (container) |
+| **Port** | 8080 (container) |
 | **Responsibilities** | Centralized OpenAPI Docs & Sandbox |
 | **Owner** | Platform Team |
 | **Documentation** | [README.md](../../backend/api-portal-service/) |
@@ -308,7 +308,7 @@
 |-----------|-------|
 | **Technology** | Java 25, Spring Boot 4.1 |
 | **Database** | PostgreSQL (payu_catalog) |
-| **Port** | 8012 (container) |
+| **Port** | 8080 (container) |
 | **Responsibilities** | Banking products & fees catalog |
 | **Owner** | Platform Team |
 | **Documentation** | [README.md](../../backend/product-catalog-service/README.md) |
