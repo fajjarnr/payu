@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift runbook dev-seed + literal secret ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/runbooks/dev-seed.md`**: blok `Status live sandbox147 (2026-12-18)` di top men-scope klaim cluster lama `payu-drrpz`/domain `fajjjar`/bukti live 2026-10-20–22 sebagai snapshot historis, bukan status live sandbox147. Host live dicatat: `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (Route `payu-keycloak` -n `payu-sso`, OIDC discovery 200), `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (Route `web-app` -n `payu-dev`), dan CNPG `payu-database-1/2/3` Running. `EXT_HOST` dan contoh issuer diarahkan ke host sandbox147; komentar password admin literal dihapus dan diarahkan tetap membaca Secret `payu-keycloak-admin`.
+- **Kontrak & verifikasi**: `test_dev_seed_runbook_live_status_and_no_secret_literals` di `test_services_doc_contract.py` mem-pin blok status, host live, ketiadaan literal `admin-password-2026!`/EXT_HOST lama, kelestarian langkah seed, dan premise guard `rhbk-secrets.yaml` + migrasi V113/V124. Tanpa mutasi cluster.
+
 ## Doc drift MOP_3SCALE ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/MOP_3SCALE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` men-scope dokumen sebagai MOP migrasi historis/target (`payu-onprem` → `payu-prod`), bukan status live sandbox147. Live `payu-api-management` tidak punya `APIManager` (`oc get apimanager -n payu-api-management` → `No resources found`; hanya operator `threescale-operator-controller-manager-*`), namespace `3scale` NotFound, dan APIManager tetap gated `DEPLOY-010`. Contoh host fajjjar ditandai domain historis/target; domain live sandbox147 `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; langkah scale-down/migrasi/hapus data dilarang di cluster shared tanpa persetujuan. Body MOP historis dipertahankan.

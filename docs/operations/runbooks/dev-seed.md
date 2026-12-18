@@ -1,10 +1,20 @@
 # Dev Seed Runbook — Money Journey Fixtures (RELAY-010)
 
+> **Status live sandbox147 (2026-12-18):** cluster aktif adalah OCP `4.22.25`
+> `sandbox147`; host live Keycloak
+> `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (Route `payu-keycloak`
+> -n `payu-sso`, OIDC discovery `/realms/payu/.well-known/openid-configuration` → 200),
+> host live web-app `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`
+> (Route `web-app` -n `payu-dev`), dan CNPG `payu-database-1/2/3` Running di
+> `payu-dev`. Klaim cluster lama `payu-drrpz`, domain `fajjjar.my.id`, serta
+> bukti live 2026-10-20/2026-10-22 di bawah adalah **snapshot historis**,
+> **BUKAN status live sandbox147**.
+
 Fresh `payu-dev` must run the money journey without manual SQL. Three layers,
 each with an owner file. Live proof 2026-09-10: applied as app role `payu`
 (RLS active), re-run `INSERT 0 0` idempotent.
 
-**Status 2026-10-20 (fresh cluster `payu-drrpz`):** layer 1 (wallets) dan layer 2
+**Status 2026-10-20 (snapshot historis, fresh cluster lama `payu-drrpz`):** layer 1 (wallets) dan layer 2
 (users/profiles/accounts) **otomatis** via Flyway. Layer 3 (realm Keycloak) **tetap
 MANUAL** karena dev overlay menghapus `KeycloakRealmImport/payu-realm-import`
 (L-377) -> realm harus di-import sekali lewat Admin REST API, lalu diverifikasi.
@@ -29,7 +39,7 @@ oc exec -n payu-dev payu-database-1 -c postgres -- \
   -c "SET app.tenant_id='default'; SELECT account_id, balance FROM wallets WHERE account_id LIKE '750e%' ORDER BY 1;"
 ```
 
-Verified live 2026-10-20 (cluster baru): 5 row, semua `ACTIVE`, saldo
+Snapshot historis live 2026-10-20 (cluster baru): 5 row, semua `ACTIVE`, saldo
 `10000000.0000` / `5000000.0000` / `3000000.0000` / `5000000.0000` / `0.0000`.
 
 ## 2. Users/Profiles/Accounts — automatic via Flyway
@@ -53,7 +63,7 @@ oc exec -n payu-dev payu-database-1 -c postgres -- \
   -c "SET app.tenant_id='default'; SELECT u.username, u.external_id, a.id AS account_id, a.account_number FROM users u JOIN accounts a ON a.user_id = u.id ORDER BY 1;"
 ```
 
-Verified live 2026-10-20: 3 baris (customer1, customer2, admin). `external_id`
+Snapshot historis live 2026-10-20: 3 baris (customer1, customer2, admin). `external_id`
 **harus sama persis** dengan `sub` Keycloak (lihat bagian 4): kalau berbeda,
 tiap endpoint yang digate ownership akan 403.
 
@@ -107,20 +117,21 @@ Jadi sub terpaket di file import itu wajib, bukan opsional:
 
 Password keempatnya: `P@ssw0rd123`.
 
-### Perintah (terverifikasi live 2026-10-20)
+### Perintah (snapshot historis live 2026-10-20, BUKAN live sandbox147)
 
-TXT = host SSO yang dipakai cluster ini. Cluster dev `payu-drrpz` memakai
-**domain cluster** `apps.payu.ocp.fajjjar.my.id` (shared domain
+Snapshot historis 2026-10-20 (cluster lama `payu-drrpz`): TXT = host SSO saat
+itu. Domain cluster `apps.payu.ocp.fajjjar.my.id` (shared domain
 `apps.fajjjar.my.id` tak bisa dipakai: delegasi NS-nya rusak, lihat
-`docs/roadmap/TODOS.md` `SHARED-DNS-001`).
+`docs/roadmap/TODOS.md` `SHARED-DNS-001`). Live sandbox147 (2026-12-18) memakai
+host `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`.
 
 ```bash
 # 0) host + admin kredensial dari SECRET cluster (bukan dari README/script)
 export HOST="payu-keycloak-service.payu-sso.svc.cluster.local:8080"   # in-cluster
-export EXT_HOST="sso-dev.apps.payu.ocp.fajjjar.my.id"                # browser-facing
+export EXT_HOST="sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"   # browser-facing live
 export ADMIN_U=$(oc get secret payu-keycloak-admin -n payu-sso -o jsonpath='{.data.username}' | base64 -d)
 export ADMIN_PW=$(oc get secret payu-keycloak-admin -n payu-sso -o jsonpath='{.data.password}' | base64 -d)
-# live: admin / admin-password-2026!
+# kredensial admin hanya dari Secret payu-keycloak-admin (jangan tulis literal di dokumen)
 
 # 1) token master realm
 ADMIN_TOKEN=$(curl -skS -X POST "https://${EXT_HOST}/realms/master/protocol/openid-connect/token" \
@@ -184,13 +195,13 @@ import json,sys
 d=json.load(sys.stdin)
 print('sub       =', d.get('sub'))       # 8d177115-af87-47d5-8b94-a09e7cfa55bc
 print('account_id=', d.get('account_id'))  # 750e8400-e29b-41d4-a716-446655440001
-print('iss       =', d.get('iss'))        # https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu
+print('iss       =', d.get('iss'))        # https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu
 "
 ```
 
-Verified live 2026-10-20: `sub=8d177115-af87-47d5-8b94-a09e7cfa55bc`,
+Snapshot historis live 2026-10-20: `sub=8d177115-af87-47d5-8b94-a09e7cfa55bc`,
 `account_id=750e8400-e29b-41d4-a716-446655440001`,
-`iss=https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu`.
+`iss=https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu`.
 
 ## 5. Client secret realm diselaraskan dengan ESO (OTOMATIS via PostSync Job)
 
@@ -263,7 +274,7 @@ GATEWAY_MODE=internal \
 # T5 201 status=COMPLETED, T6 GET /api/v1/transactions/{id} 200, ALL TESTS PASSED
 ```
 
-Verified live 2026-10-20 (setelah `GRPC-AUTH-001` diperbaiki): saldo sender
+Snapshot historis live 2026-10-20 (setelah `GRPC-AUTH-001` diperbaiki): saldo sender
 10.000.000 -> 9.998.000, penerima 5.000.000 -> 5.002.000, `ledger_entries`
 DEBIT 1.000 + CREDIT 1.000 dengan `balance_after` nyambung.
 

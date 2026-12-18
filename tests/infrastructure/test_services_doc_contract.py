@@ -1145,5 +1145,47 @@ class ServicesDocContractTest(unittest.TestCase):
                 self.assertNotIn("namespace: 3scale", body, str(manifest))
 
 
+    def test_dev_seed_runbook_live_status_and_no_secret_literals(self):
+        # Live sandbox147 serves Keycloak at sso-dev.apps.cluster-ztkm9... and
+        # web-app at payu-dev.apps.cluster-ztkm9... with CNPG payu-database
+        # pods Running; payu-drrpz/fajjjar/2026-10-20 claims are historical.
+        path = REPO_ROOT / "docs" / "operations" / "runbooks" / "dev-seed.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Dev Seed Runbook"))
+        top = text[:text.index("---")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", top)
+        self.assertIn("payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", top)
+        self.assertIn("payu-database-1/2/3", top)
+        self.assertIn("snapshot historis", top)
+        self.assertIn("BUKAN status live sandbox147", top)
+        self.assertNotIn("admin-password-2026!", text)
+        self.assertIn("payu-keycloak-admin", text)
+        self.assertIn('export EXT_HOST="sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"', text)
+        self.assertNotIn('export EXT_HOST="sso-dev.apps.payu.ocp.fajjjar.my.id"', text)
+        self.assertNotIn("sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu", text)
+        for token in ("V124__seed_dev_journey_wallets.sql",
+                      "V113__seed_dev_journey_users.sql",
+                      "keycloak-realm-import.yaml",
+                      "keycloak-client-secret-sync",
+                      "payu-database-1"):
+            self.assertIn(token, text)
+        # Premise guard: the admin secret source and seed migrations exist in
+        # repo infra/source, so the runbook references remain actionable.
+        admin_secrets = (
+            REPO_ROOT / "infrastructure" / "platform" / "identity" / "keycloak"
+            / "rhbk-secrets.yaml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("name: payu-keycloak-admin", admin_secrets)
+        self.assertTrue(
+            (REPO_ROOT / "backend" / "wallet-service" / "src" / "main" / "resources"
+             / "db" / "migration" / "V124__seed_dev_journey_wallets.sql").is_file()
+        )
+        self.assertTrue(
+            (REPO_ROOT / "backend" / "account-service" / "src" / "main" / "resources"
+             / "db" / "migration" / "V113__seed_dev_journey_users.sql").is_file()
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Dev seed runbook live drift + secret literal — 2026-12-18)
+
+- **`docs/operations/runbooks/dev-seed.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top men-scope klaim cluster lama `payu-drrpz`, domain `fajjjar.my.id`, dan bukti live 2026-10-20/2026-10-22 sebagai snapshot historis (bukan status live). Host live `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (OIDC discovery 200) + `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` dicatat; `EXT_HOST` dan contoh issuer diperbarui; komentar password admin literal dihapus (tetap baca Secret `payu-keycloak-admin`). Pin kontrak `test_dev_seed_runbook_live_status_and_no_secret_literals` ditambahkan.
 ### Fixed (MOP 3scale doc live drift — 2026-12-18)
 
 - **`MOP_3SCALE.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope dokumen sebagai MOP migrasi historis/target (`payu-onprem` → `payu-prod`), bukan runbook/status live. Live `payu-api-management` belum memiliki `APIManager` (`oc get apimanager -n payu-api-management` → `No resources found`; hanya pod operator `threescale-operator-controller-manager-*`), namespace `3scale` tidak ada (`NotFound`), dan APIManager tetap gated `DEPLOY-010`; host `apps.payu.ocp.fajjjar.my.id`/`test.apps.payu.ocp.fajjjar.my.id` ditandai domain historis/target (live `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`) dan langkah scale-down/migrasi dilarang dijalankan di shared sandbox tanpa persetujuan. Pin kontrak `test_mop_3scale_doc_live_errata_matches_repo` ditambahkan dengan premise guard manifest `infrastructure/platform/api-management/3scale/`.
