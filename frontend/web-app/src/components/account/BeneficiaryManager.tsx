@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Trash2, Building2, CreditCard, Plus } from '@/components/icons';
+import { withViewTransition } from '@/lib/motion';
 import { useTranslations } from 'next-intl';
 import { Alert, Button, Card, Col, Divider, Empty, Input, List, Popconfirm, Row, Skeleton, Space, Tag, Typography } from 'antd';
 
@@ -44,7 +46,7 @@ export default function BeneficiaryManager({ accountId, onSelect }: BeneficiaryM
     if (!bankCode.trim() || bankCode.length > 10) e.bankCode = t('errBankCode');
     if (!/^\d{10,20}$/.test(accountNumber)) e.accountNumber = t('errAccount');
     if (nickname && nickname.length > 100) e.nickname = t('errNickname');
-    setErrors(e);
+    withViewTransition(() => flushSync(() => setErrors(e)));
     return Object.keys(e).length === 0;
   };
 
@@ -53,7 +55,11 @@ export default function BeneficiaryManager({ accountId, onSelect }: BeneficiaryM
     try {
       await createMut.mutateAsync({ bankCode: bankCode.trim(), accountNumber: accountNumber.trim(), nickname: nickname.trim() || undefined });
       toast.success(t('added'));
-      setBankCode(''); setAccountNumber(''); setNickname('');
+      withViewTransition(() =>
+        flushSync(() => {
+          setBankCode(''); setAccountNumber(''); setNickname('');
+        }),
+      );
     } catch (err: unknown) {
       toast.error(errorMessage(err, t('addFailed')));
     }
@@ -90,7 +96,7 @@ export default function BeneficiaryManager({ accountId, onSelect }: BeneficiaryM
           <Alert
             type="error"
             showIcon
-            message={t('loadError')}
+            title={t('loadError')}
             action={
               <Button size="small" onClick={() => refetch()}>
                 {tc('retry')}
@@ -100,13 +106,14 @@ export default function BeneficiaryManager({ accountId, onSelect }: BeneficiaryM
         ) : !beneficiaries || beneficiaries.length === 0 ? (
           <Empty description={t('empty')} data-testid="beneficiary-empty" />
         ) : (
-          <div role="list" aria-label={t('listLabel')}>
+          <div role="list" aria-label={t('listLabel')} style={{ viewTransitionName: 'beneficiary-list' }}>
           <List
             dataSource={beneficiaries}
             renderItem={(b) => (
               <List.Item
                 key={b.id}
                 role="listitem"
+                className="payu-participant-row"
                 data-testid={`beneficiary-${b.id}`}
                 actions={[
                   ...(onSelect
@@ -163,21 +170,21 @@ export default function BeneficiaryManager({ accountId, onSelect }: BeneficiaryM
               <Space orientation="vertical" size={4} style={{ width: '100%' }}>
                 <label htmlFor="beneficiary-bankCode">{t('bankCode')}</label>
                 <Input id="beneficiary-bankCode" data-testid="beneficiary-bankCode" value={bankCode} onChange={(e) => setBankCode(e.target.value)} placeholder="014" maxLength={10} status={errors.bankCode ? 'error' : undefined} />
-                {errors.bankCode && <Typography.Text type="danger" role="alert">{errors.bankCode}</Typography.Text>}
+                {errors.bankCode && <Typography.Text type="danger" role="alert" className="animate-receipt-unfold">{errors.bankCode}</Typography.Text>}
               </Space>
             </Col>
             <Col xs={24} sm={16}>
               <Space orientation="vertical" size={4} style={{ width: '100%' }}>
                 <label htmlFor="beneficiary-accountNumber">{t('accountNumber')}</label>
                 <Input id="beneficiary-accountNumber" data-testid="beneficiary-accountNumber" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g,''))} placeholder="1234567890" inputMode="numeric" status={errors.accountNumber ? 'error' : undefined} />
-                {errors.accountNumber && <Typography.Text type="danger" role="alert">{errors.accountNumber}</Typography.Text>}
+                {errors.accountNumber && <Typography.Text type="danger" role="alert" className="animate-receipt-unfold">{errors.accountNumber}</Typography.Text>}
               </Space>
             </Col>
           </Row>
           <Space orientation="vertical" size={4} style={{ width: '100%' }}>
             <label htmlFor="beneficiary-nickname">{t('nicknameOptional')}</label>
             <Input id="beneficiary-nickname" data-testid="beneficiary-nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="My BCA" maxLength={100} status={errors.nickname ? 'error' : undefined} />
-            {errors.nickname && <Typography.Text type="danger" role="alert">{errors.nickname}</Typography.Text>}
+            {errors.nickname && <Typography.Text type="danger" role="alert" className="animate-receipt-unfold">{errors.nickname}</Typography.Text>}
           </Space>
           <Button type="primary" size="large" onClick={handleCreate} loading={createMut.isPending} icon={<Plus style={{ fontSize: 16 }} />} data-testid="beneficiary-create" style={{ fontWeight: 600, fontSize: 16, borderRadius: 24 }}>
             {t('add')}
