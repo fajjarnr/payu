@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (simulators health script decoupled from auth env - 2026-12-18)
+
+- **`scripts/e2e/simulators.sh`**: tidak lagi source `env.sh` (yang mewajibkan `E2E_CUSTOMER_PASSWORD`); `PAYU_ENV` default `payu-dev` + validasi inline `payu-dev|payu-sit|payu-uat|payu-preprod`, sehingga health probe read-only simulator/lending dapat dijalankan tanpa password.
+- **Kontrak & verifikasi**: `test_simulators_health_script_decoupled_from_auth_env` mem-pin tidak ada source `env.sh`/referensi auth dan error validasi env; contract tests hijau. Live read-only `payu-dev`: bi-fast/biller/dukcapil/qris/va/loan-origination/lending semua HTTP 200 tanpa `E2E_CUSTOMER_PASSWORD`. Tanpa mutasi cluster.
+
 ### Fixed (Runbook podman compose core service name - 2026-12-18)
 
 - **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md`**: command `podman compose ... up -d` mengganti service fiktif `artemis` dengan `payu-broker-hdls-svc` sesuai `infrastructure/local/podman/podman-compose.yml` dan `manage-podman.sh` CORE list.

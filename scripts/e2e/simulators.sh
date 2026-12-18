@@ -1,8 +1,11 @@
 #!/bin/bash
 # PayU Simulators + Lending Rules E2E
 set -e
-# shellcheck source=env.sh
-. "$(dirname "$0")/env.sh"
+PAYU_ENV="${PAYU_ENV:-payu-dev}"
+case "$PAYU_ENV" in
+  payu-dev|payu-sit|payu-uat|payu-preprod) ;;
+  *) echo "ERROR: unknown PAYU_ENV=$PAYU_ENV (want payu-dev|payu-sit|payu-uat|payu-preprod)" >&2; exit 1 ;;
+esac
 POD=$(oc get pod -n "$PAYU_ENV" -l app.kubernetes.io/name=gateway-service -o jsonpath='{.items[0].metadata.name}')
 
 echo "=== Simulators + Rules ==="

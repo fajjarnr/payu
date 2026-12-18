@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Simulators health script decoupled from auth env (2026-12-18)
+
+- **Script**: `scripts/e2e/simulators.sh` no longer sources `env.sh`; inline `PAYU_ENV` default/validation removes `E2E_CUSTOMER_PASSWORD` requirement for read-only health probes.
+- **Verifikasi**: `test_simulators_health_script_decoupled_from_auth_env`; live read-only `payu-dev` all 7 health probes HTTP 200 without password. No cluster mutation.
+
 ## Runbook podman compose service name dikoreksi (2026-12-18)
 
 - **Docs**: `artemis` -> `payu-broker-hdls-svc` sesuai compose + manage-podman CORE.
@@ -3788,3 +3793,4 @@ Closed 3 high-priority tickets in a single session:
 
 - `docs/guides/AGENT_SKILLS_GUIDE.md`: blok `Status repo/live sandbox147 (2026-12-18) — ERRATA` men-scope panduan v3.0.0/17-skill sebagai snapshot historis dan mencatat aktual `.agents/skills/REGISTRY.yaml` 3.3.0 (last_updated 2026-08-21), 53 direktori skill, struktur `.agents/` aktual tanpa `commands/`/`settings.json`, serta `.claude` sebagai satu symlink ke `.agents`.
 - Kontrak statis `test_agent_skills_guide_live_errata_matches_repo` mem-pin errata, premise registry/dirs/symlink, dan kelestarian body.
+
