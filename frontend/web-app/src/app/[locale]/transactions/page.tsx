@@ -209,6 +209,16 @@ export default function TransactionsPage() {
   const closeDetail = () =>
     withViewTransition(() => flushSync(() => setDetailTransaction(null)));
 
+  const cancelFromDetail = (transaction: Transaction) => {
+    withViewTransition(() =>
+      flushSync(() => {
+        setDetailTransaction(null);
+        setSelectedTransaction(transaction);
+        setIsCancelDialogOpen(true);
+      }),
+    );
+  };
+
   const copyReference = async (reference: string) => {
     try {
       await navigator.clipboard.writeText(reference);
@@ -767,6 +777,11 @@ export default function TransactionsPage() {
                 )}
               </Space>
             </Card>
+            {canCancel(detailTransaction.status) && (
+              <Button danger block onClick={() => cancelFromDetail(detailTransaction)}>
+                {t('cancelTransaction')}
+              </Button>
+            )}
             <Button type="primary" block onClick={closeDetail}>
               {t('close')}
             </Button>
