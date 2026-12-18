@@ -545,7 +545,7 @@ export default function PocketsPage() {
                     percent={reservedPercent}
                     showInfo={false}
                     strokeColor={`${token.colorPrimary}66`}
-                    trailColor={token.colorFillTertiary}
+                    railColor={token.colorFillTertiary}
                     size="small"
                     style={{ marginTop: 16 }}
                   />
@@ -793,7 +793,7 @@ export default function PocketsPage() {
                                 percent={Math.min(percentage, 100)}
                                 showInfo={false}
                                 strokeColor={token.colorPrimary}
-                                trailColor={token.colorFillTertiary}
+                                railColor={token.colorFillTertiary}
                                 size="small"
                               />
                               <div
@@ -981,7 +981,7 @@ export default function PocketsPage() {
                                   percent={percentage}
                                   showInfo={false}
                                   strokeColor={token.colorPrimary}
-                                  trailColor={token.colorFillTertiary}
+                                  railColor={token.colorFillTertiary}
                                   size="small"
                                 />
                                 <Typography.Text
@@ -1291,7 +1291,7 @@ export default function PocketsPage() {
                             percent={percentage}
                             showInfo={false}
                             strokeColor={token.colorPrimary}
-                            trailColor={token.colorFillTertiary}
+                            railColor={token.colorFillTertiary}
                             size="small"
                           />
                           {pocket.target && (
