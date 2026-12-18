@@ -23,6 +23,7 @@ import {
   Filter,
   Download,
   Search,
+  Copy,
 } from '@/components/icons';
 import { Button, Card, Col, Divider, Dropdown, Input, Modal, Row, Segmented, Skeleton, Space, Table, Tag, Typography, theme } from 'antd';
 import type { TableColumnsType } from 'antd';
@@ -156,6 +157,8 @@ export default function TransactionsPage() {
   const accountId = useAuthStore((state) => state.accountId);
   const [page, setPage] = useState(0);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [detailTransaction, setDetailTransaction] = useState<Transaction | null>(null);
+  const [referenceCopied, setReferenceCopied] = useState(false);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [filters, setFilters] = useState<TransactionFilters>({});
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
@@ -197,6 +200,23 @@ export default function TransactionsPage() {
   const handleCancelClick = (transaction: Transaction) => {
     setSelectedTransaction(transaction);
     setIsCancelDialogOpen(true);
+  };
+
+  const openDetail = (transaction: Transaction) =>
+    withViewTransition(() => flushSync(() => setDetailTransaction(transaction)));
+
+  const closeDetail = () =>
+    withViewTransition(() => flushSync(() => setDetailTransaction(null)));
+
+  const copyReference = async (reference: string) => {
+    try {
+      await navigator.clipboard.writeText(reference);
+      withViewTransition(() => flushSync(() => setReferenceCopied(true)));
+      toast.success(t('referenceCopied'));
+      window.setTimeout(() => setReferenceCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable: reference stays visible for manual copy.
+    }
   };
 
   const handleConfirmCancel = async () => {
@@ -326,7 +346,7 @@ export default function TransactionsPage() {
           placement="bottomRight"
           menu={{
             items: [
-              { key: 'detail', label: t('viewDetails') },
+              { key: 'detail', label: t('viewDetails'), onClick: () => openDetail(transaction) },
               ...(canCancel(transaction.status)
                 ? [{ key: 'cancel', danger: true, label: t('cancelTransaction'), onClick: () => handleCancelClick(transaction) }]
                 : []),
@@ -662,6 +682,80 @@ export default function TransactionsPage() {
             </Col>
           </Row>
         </Space>
+      </Modal>
+
+      {/* Transaction Detail Dialog */}
+      <Modal
+        open={detailTransaction !== null}
+        onCancel={closeDetail}
+        footer={null}
+        centered
+        width={512}
+        title={
+          <Typography.Title level={4} style={{ marginBottom: 4 }}>
+            {t('details')}
+          </Typography.Title>
+        }
+      >
+        {detailTransaction && (
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <Card size="small">
+              <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                <Row justify="space-between" align="middle">
+                  <Typography.Text type="secondary">{t('reference')}</Typography.Text>
+                  <Space size={4}>
+                    <Typography.Text className="font-mono">{detailTransaction.referenceNumber}</Typography.Text>
+                    <Button
+                      type="text"
+                      size="small"
+                      onClick={() => copyReference(detailTransaction.referenceNumber)}
+                      aria-label={referenceCopied ? t('referenceCopied') : t('copyReference')}
+                      icon={
+                        referenceCopied ? (
+                          <span className="animate-seal-lock" style={{ display: 'inline-flex' }}>
+                            <CheckCircle2 style={{ width: 16, height: 16 }} aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <Copy style={{ width: 16, height: 16 }} aria-hidden="true" />
+                        )
+                      }
+                      style={{ minWidth: 44, minHeight: 44 }}
+                    />
+                  </Space>
+                </Row>
+                <Row justify="space-between" align="middle">
+                  <Typography.Text type="secondary">{t('description')}</Typography.Text>
+                  <Typography.Text style={{ maxWidth: 280, textAlign: 'right' }}>
+                    {detailTransaction.description}
+                  </Typography.Text>
+                </Row>
+                <Row justify="space-between" align="middle">
+                  <Typography.Text type="secondary">{t('type')}</Typography.Text>
+                  <Tag>{t((typeConfig[detailTransaction.type] ?? typeConfig.INTERNAL_TRANSFER).labelKey)}</Tag>
+                </Row>
+                <Row justify="space-between" align="middle">
+                  <Typography.Text type="secondary">{t('status')}</Typography.Text>
+                  <Tag variant="filled" color={statusConfig[detailTransaction.status]?.color}>
+                    {statusConfig[detailTransaction.status] ? t(statusConfig[detailTransaction.status].labelKey) : detailTransaction.status}
+                  </Tag>
+                </Row>
+                <Row justify="space-between" align="middle">
+                  <Typography.Text type="secondary">{t('amount')}</Typography.Text>
+                  <Typography.Text strong style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {formatAmount(detailTransaction.amount, detailTransaction.currency)}
+                  </Typography.Text>
+                </Row>
+                <Row justify="space-between" align="middle">
+                  <Typography.Text type="secondary">{t('date')}</Typography.Text>
+                  <Typography.Text type="secondary">{formatDate(detailTransaction.createdAt)}</Typography.Text>
+                </Row>
+              </Space>
+            </Card>
+            <Button type="primary" block onClick={closeDetail}>
+              {t('close')}
+            </Button>
+          </Space>
+        )}
       </Modal>
     </DashboardLayout>
   );
