@@ -1456,5 +1456,61 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("dead-letter-queue.topic: payu.wallet.balance-changed.v1.dlq", notif)
 
 
+    def test_vault_guide_live_errata_and_paths_match_repo(self):
+        # VAULT.md describes local dev Vault/Podman; live sandbox147 runs
+        # ESO in external-secrets (3 pods Running) with no vault or
+        # vault-secrets-operator namespace/pods. Actual local init script
+        # and platform Vault/ESO manifests must be referenced.
+        path = REPO_ROOT / "docs" / "guides" / "VAULT.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Vault Integration Guide"))
+        top = text[:text.index("## Overview")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("local development only", top)
+        self.assertIn("external-secrets", top)
+        self.assertIn("3 pod Running", top)
+        self.assertIn("vault-secrets-operator", top)
+        self.assertIn("NotFound", top)
+        self.assertIn("ESO/Kubernetes Secret", top)
+        for rel in (
+            "infrastructure/local/podman/config/init-vault.sh",
+            "infrastructure/platform/security/vault/",
+            "infrastructure/local/podman/podman-compose.yml",
+        ):
+            self.assertIn(rel, text)
+        self.assertTrue((REPO_ROOT / "infrastructure" / "local" / "podman"
+                         / "config" / "init-vault.sh").is_file())
+        vault_dir = REPO_ROOT / "infrastructure" / "platform" / "security" / "vault"
+        self.assertTrue(vault_dir.is_dir())
+        for name in (
+            "kustomization.yaml",
+            "vault.yaml",
+            "vault-externalsecrets.yaml",
+            "external-secrets-subscription.yaml",
+        ):
+            self.assertTrue((vault_dir / name).is_file(), name)
+        # Old missing paths must not appear or exist.
+        for stale in (
+            "infrastructure/containers/init-vault.sh",
+            "infrastructure/openshift/",
+        ):
+            self.assertNotIn(stale, text)
+        self.assertFalse(
+            (REPO_ROOT / "infrastructure" / "containers" / "init-vault.sh").exists())
+        self.assertFalse((REPO_ROOT / "infrastructure" / "openshift").exists())
+        # Premise guard: ESO subscription and Vault manifests anchor the docs.
+        sub = (vault_dir / "external-secrets-subscription.yaml").read_text(
+            encoding="utf-8")
+        self.assertIn("name: external-secrets-operator", sub)
+        kust = (vault_dir / "kustomization.yaml").read_text(encoding="utf-8")
+        self.assertIn("vault.yaml", kust)
+        self.assertIn("vault-externalsecrets.yaml", kust)
+        # Body preserved: local Podman Vault instructions remain.
+        self.assertIn("podman compose -f infrastructure/local/podman/podman-compose.yml --profile secrets up -d vault", text)
+        self.assertIn("http://localhost:8200/ui", text)
+        self.assertIn("secret/account-service/db", text)
+        self.assertIn("Spring Cloud Vault", text)
+
+
 if __name__ == "__main__":
     unittest.main()

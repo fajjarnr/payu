@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift VAULT guide ke live sandbox147 + path (2026-12-18)
+
+- **`docs/guides/VAULT.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope Vault server/Podman Compose sebagai local development only (dev-only). Live sandbox147: operator ESO Running di namespace `external-secrets` (3 pod), tanpa namespace/pod `vault` atau `vault-secrets-operator` (`oc get ns vault` → NotFound); alur secret live memakai ESO/Kubernetes Secret, manifest Vault/ESO di repo belum diterapkan live. Path init script lokal dikoreksi ke `infrastructure/local/podman/config/init-vault.sh` (file ada); referensi OpenShift dikoreksi ke `infrastructure/platform/security/vault/` (manifest `vault.yaml`, `vault-externalsecrets.yaml`, `external-secrets-subscription.yaml` ada). Path lama `infrastructure/containers/init-vault.sh` dan `infrastructure/openshift/` tidak ada di repo dan dihapus dari dokumen. Body panduan dipertahankan.
+- **Kontrak & verifikasi**: `test_vault_guide_live_errata_and_paths_match_repo` di `test_services_doc_contract.py` mem-pin errata, keberadaan script/manifest, ketiadaan path lama, premise guard subscription `external-secrets-operator` + resource kustomization Vault, dan kelestarian body lokal. Tanpa mutasi cluster.
+
 ## Doc drift KAFKA_TOPIC_STANDARDS ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/KAFKA_TOPIC_STANDARDS.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat 118 `KafkaTopic` live di `payu-dev` dengan segmen event-type hyphen (`payu.wallet.balance-changed.v1`, `payu.account.user-created.v1`, suffix `.dlq`); contoh bertitik (`payu.wallet.balance.changed.v1`, `payu.account.created.v1`) di-scope sebagai historis/ilustratif dan bukan topik live. Live outbox-starter men-serialisasi CloudEvents JSON via Jackson `ObjectMapper`, tanpa pod Confluent Schema Registry/Avro, sehingga Bagian 3 adalah target guidance. Aturan §1.1 `<event-type>` diubah ke lowercase hyphen-separated dan catatan §1.3 ditambahkan; body dipertahankan.

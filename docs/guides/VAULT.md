@@ -1,5 +1,7 @@
 # Vault Integration Guide
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** panduan ini men-scope Vault server dan Podman Compose sebagai **local development only** (dev-only). Di live sandbox147, operator External Secrets (ESO) berjalan di namespace `external-secrets` (3 pod Running), sedangkan namespace/pod `vault` dan `vault-secrets-operator` tidak ada (`oc get ns vault` → NotFound); alur secret live memakai ESO/Kubernetes Secret, bukan Vault server yang di-deploy. Script lokal ada di `infrastructure/local/podman/config/init-vault.sh`, dan manifest Vault/ESO untuk OpenShift ada di `infrastructure/platform/security/vault/` (belum diterapkan live). Referensi path lama yang tidak ada di repo sudah dikoreksi ke path di atas.
+
 This document describes the HashiCorp Vault integration for managing secrets in the PayU Digital Banking Platform.
 
 ## Overview
@@ -26,7 +28,7 @@ podman compose -f infrastructure/local/podman/podman-compose.yml --profile secre
 Run the initialization script to populate Vault with secrets:
 
 ```bash
-./infrastructure/containers/init-vault.sh
+./infrastructure/local/podman/config/init-vault.sh
 ```
 
 This script creates the following secret paths:
@@ -94,7 +96,7 @@ vault kv put secret/<service-name>/<category> \
     key2="value2"
 ```
 
-2. Update the initialization script (`infrastructure/containers/init-vault.sh`) with the new secret
+2. Update the initialization script (`infrastructure/local/podman/config/init-vault.sh`) with the new secret
 
 3. Reference the secret in your application:
 
@@ -127,7 +129,7 @@ For OpenShift deployment, configure Vault using:
 - External Vault service
 - Kubernetes authentication method
 
-See `infrastructure/openshift/` for OpenShift-specific configuration.
+See `infrastructure/platform/security/vault/` for OpenShift-specific manifests (Vault, ESO bridge/ExternalSecrets, dan subscription operator `external-secrets-operator`).
 
 ## Security Best Practices
 
