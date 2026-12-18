@@ -1,6 +1,6 @@
 # PayU Backend Services Status
 
-> **Last Updated**: 17 December 2026 (sinkronisasi docs — status live cluster sandbox147)
+> **Last Updated**: 18 December 2026 (sinkronisasi docs — status live cluster sandbox147)
 > **Total Services**: 29 (24 microservices + 5 simulators) + 1 frontend (web-app)
 > **OpenShift Status**: 🟡 Cluster OCP **4.22.25** (sandbox147; upgrade 4.18.59 → 4.22.25 selesai; control plane + worker MCP `Updated=True 5/5`; 8 node Ready): **bootstrap parsial** — 8 namespace `payu-*` dan operator inti `Succeeded`; **`payu-dev` 32/32 deployment Ready** (web-app `1.18.163` health 200 gateway UP, SSO realm `payu` client secrets disinkronkan); **Playwright chromium full gate 464/464 passed (13.5m) di OCP 4.22.25**; CNPG `payu-database` 3/3 Ready (`Cluster in healthy state`, primary `payu-database-2`, plugin barman `enabled:false` karena secret `payu-backup-s3` belum ada); **`payu-sit`, `payu-uat`, `payu-preprod` live 2026-12-18: 33/33 deployment Ready masing-masing, CNPG 3/3 healthy, SSO per env, route/gateway/SSO di `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`, Playwright login smoke hijau; worker autoscaling aktif (3 MachineAutoscaler + ClusterAutoscaler maxNodesTotal 15)**; belum ada workload PayU di `payu` (prod); promosi prod terblokir gate MOP eksternal. Service Mesh/ICT dan ArgoCD Application objects belum diterapkan. Snapshot sandbox404 (2026-12-13: payu-dev 32 deployment, sit/uat/preprod namespace-only) dan snapshot 5-env (2026-08-24) adalah cluster lama — riwayatnya di `PROGRESS.md`.
 >

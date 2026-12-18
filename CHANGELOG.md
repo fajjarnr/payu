@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed (Chaos pipeline params — 2026-12-18)
 
 - **Tekton chaos gate params**: master + 30 per-service pipelines and both `tasks/`/`catalog/` gate task copies now point `KUSTOMIZE_DIR` to existing per-env overlays (`infrastructure/platform/chaos/overlays/payu-sit` with `CHAOSENGINE_NAME: payu-sit-chaos`; `infrastructure/platform/chaos/overlays/payu-preprod` with `JOB_NAME: kraken-run`). `scripts/chaos-verify.sh` dry-runs the same overlays; `tests/infrastructure/test_chaos_safety_contract.py` pins path/existence and resource names (9 tests). No live chaos executed (no CRDs/operators; single shared cluster).
+- **Chaos verifier alignment (2026-12-18)**: `scripts/chaos-verify.sh` now verifies Litmus CRDs and per-env `deployment/litmus-agent` pods (`-l app=litmus`) in `payu-sit`/`payu-uat`/`payu-preprod` (replacing stale `ns litmus` operator checks), and checks the `pipeline-chaos-access` Role/RoleBinding defined in each per-env chaos overlay `rbac.yaml` (replacing stale `payu-tekton-litmus-gate`). `test_chaos_safety_contract.py` pins the script names and overlay RBAC/agent presence; `SERVICES.md` Last Updated set to 18 December 2026.
 
 ### Added (Non-prod bootstrap + worker autoscaling + overlay alignment — 2026-12-18)
 
