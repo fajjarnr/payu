@@ -2,6 +2,7 @@
 /* eslint-disable no-restricted-syntax -- bar widths are display geometry, not Money arithmetic (ADR-0047) */
 
 import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   useLogout,
@@ -83,6 +84,11 @@ function Dashboard({
   const { data: cashFlow } = useCashFlow(accountId || undefined);
   const { data: spendingTrends } = useSpendingTrends(accountId || undefined);
   const { token } = theme.useToken();
+  const [barsIn, setBarsIn] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setBarsIn(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const incomeValue = Number(cashFlow?.income ?? 0);
   const expenseValue = Number(cashFlow?.expenses ?? 0);
   const maxFlow = Math.max(incomeValue, expenseValue, 1);
@@ -213,8 +219,11 @@ function Dashboard({
                         }}
                       >
                         <div
+                          className="payu-bar"
                           style={{
-                            width: `${Math.round((item.value / maxFlow) * 100)}%`,
+                            width: barsIn
+                              ? `${Math.round((item.value / maxFlow) * 100)}%`
+                              : "0%",
                             height: "100%",
                             background: item.color,
                           }}

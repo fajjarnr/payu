@@ -7,6 +7,7 @@ import { Link } from "@/lib/navigation";
 import VIPBadge from "@/components/personalization/VIPBadge";
 import { Card, Col, Row, Skeleton, Space, Typography, theme } from "antd";
 import { formatCurrency } from "@/lib/currency";
+import { useAnimatedMoney } from "@/lib/motion";
 import { CARD_ART_GRADIENT, BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED, LIME_ACCENT, ON_PRIMARY } from "@/theme/tokens";
 
 const { Title, Text } = Typography;
@@ -41,6 +42,10 @@ export default function BalanceCard({
   const t = useTranslations("dashboard");
   const { token } = theme.useToken();
   const bcp47Locale = 'id-ID'; // Single-locale app (Indonesian only)
+  const displayedBalance = useAnimatedMoney(
+    typeof balance === "string" ? balance : String(balance),
+    { fromZero: true },
+  );
 
   if (isLoading) {
     return (
@@ -89,10 +94,18 @@ export default function BalanceCard({
                 overflowWrap: "break-word",
               }}
             >
-              {formatCurrency(balance, {
-                symbol: currency,
-                locale: bcp47Locale,
-              })}
+              <span aria-hidden="true">
+                {formatCurrency(displayedBalance, {
+                  symbol: currency,
+                  locale: bcp47Locale,
+                })}
+              </span>
+              <span className="sr-only">
+                {formatCurrency(balance, {
+                  symbol: currency,
+                  locale: bcp47Locale,
+                })}
+              </span>
             </Title>
             <Space size={8} align="center" wrap>
               <Text

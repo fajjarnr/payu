@@ -4,7 +4,9 @@ import { useTranslations } from "next-intl";
 import { ArrowRightLeft } from "@/components/icons";
 import { LIME_ACCENT } from "@/theme/tokens";
 import { Button, Card, Flex, Input } from "antd";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { prefersReducedMotion, useAnimatedNumber, withViewTransition } from "@/lib/motion";
 
 /** Demo rate used by the hero simulation; the live converter is /exchange. */
 const DEMO_RATE = 16_250;
@@ -40,9 +42,27 @@ export function ConverterCard() {
 
   const input = Number.parseInt(amount.replace(/\D/g, ""), 10) || 0;
   const output = direction === "usdToIdr" ? input * DEMO_RATE : Math.floor(input / DEMO_RATE);
+  const animatedOutput = Math.round(useAnimatedNumber(output));
+  const swapButtonRef = useRef<HTMLButtonElement>(null);
 
   const fromCurrency = direction === "usdToIdr" ? "USD" : "IDR";
   const toCurrency = direction === "usdToIdr" ? "IDR" : "USD";
+
+  const handleSwap = () => {
+    if (!prefersReducedMotion()) {
+      swapButtonRef.current?.animate(
+        [
+          { transform: "translateY(-50%) scale(0.86)" },
+          { transform: "translateY(-50%) scale(1.08)", offset: 0.55 },
+          { transform: "translateY(-50%) scale(1)" },
+        ],
+        { duration: 420, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+      );
+    }
+    withViewTransition(() => {
+      flushSync(() => setDirection((d) => (d === "usdToIdr" ? "idrToUsd" : "usdToIdr")));
+    });
+  };
 
   return (
     <Card
@@ -80,6 +100,7 @@ export function ConverterCard() {
             border: "1px solid transparent",
             borderRadius: 12,
             background: FIELD_BG,
+            viewTransitionName: `payu-conv-${fromCurrency}`,
           }}
         >
           <span style={{ minWidth: 0, flex: 1 }}>
@@ -115,10 +136,11 @@ export function ConverterCard() {
         </label>
 
         <button
+          ref={swapButtonRef}
           type="button"
           className="payu-focus-ring"
           aria-label={t("converter.swap")}
-          onClick={() => setDirection((d) => (d === "usdToIdr" ? "idrToUsd" : "usdToIdr"))}
+          onClick={handleSwap}
           style={{
             position: "absolute",
             right: 12,
@@ -150,6 +172,7 @@ export function ConverterCard() {
             border: "1px solid transparent",
             borderRadius: 12,
             background: FIELD_BG,
+            viewTransitionName: `payu-conv-${toCurrency}`,
           }}
         >
           <span style={{ minWidth: 0, flex: 1 }}>
@@ -157,9 +180,12 @@ export function ConverterCard() {
               {t("converter.to")}
             </span>
             <span
-              aria-live="polite"
+              aria-hidden="true"
               style={{ display: "block", fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}
             >
+              {formatMoney(toCurrency, animatedOutput)}
+            </span>
+            <span className="sr-only" aria-live="polite">
               {formatMoney(toCurrency, output)}
             </span>
           </span>

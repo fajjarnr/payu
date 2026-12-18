@@ -44,6 +44,8 @@ import { zodFieldRule } from "@/lib/zodForm";
 import { compareCurrency, parseCurrencyExact } from "@/lib/currency";
 import { generateUUID } from "@/lib/utils";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
+import { withViewTransition } from "@/lib/motion";
 import { useBalance, useInitiateTransfer, useTransactions } from "@/hooks";
 import { useAuthStore, useUIStore } from "@/stores";
 import {
@@ -334,8 +336,12 @@ export default function TransferPage() {
           notify.success(message);
           // The review branch renders before the success branch, so the
           // review flag must be cleared or the success screen never shows.
-          setShowReview(false);
-          setShowSuccess(true);
+          withViewTransition(() => {
+            flushSync(() => {
+              setShowReview(false);
+              setShowSuccess(true);
+            });
+          });
           // The attempt is done: the next transfer is a new logical operation
           // and must get its own idempotency key.
           transferAttemptRef.current = null;
@@ -409,8 +415,12 @@ export default function TransferPage() {
       return;
     }
 
-    setReviewSnapshot(formValues as TransferReviewSnapshot);
-    setShowReview(true);
+    withViewTransition(() => {
+      flushSync(() => {
+        setReviewSnapshot(formValues as TransferReviewSnapshot);
+        setShowReview(true);
+      });
+    });
   }, [formValues, t]);
 
   const selectedTransferType = TRANSFER_TYPES.find(
@@ -462,7 +472,11 @@ export default function TransferPage() {
                 <Button
                   type="default"
                   data-testid="back-from-review-button"
-                  onClick={() => setShowReview(false)}
+                  onClick={() =>
+                    withViewTransition(() =>
+                      flushSync(() => setShowReview(false)),
+                    )
+                  }
                   size="large"
                   aria-label="Kembali"
                 >
@@ -476,7 +490,7 @@ export default function TransferPage() {
                 </Button>
               </Space>
 
-              <Card style={{ width: "100%" }}>
+              <Card style={{ width: "100%", viewTransitionName: "transfer-surface" }}>
                 <Row
                   gutter={[16, 16]}
                   justify="space-between"
@@ -566,7 +580,9 @@ export default function TransferPage() {
                     >
                       Jumlah Transfer
                     </Typography.Text>
-                    <MoneyText amount={rv.amount} size="display" direction="out" />
+                    <div className="animate-amount-settle">
+                      <MoneyText amount={rv.amount} size="display" direction="out" />
+                    </div>
                     <Typography.Text
                       type="secondary"
                       strong
@@ -775,9 +791,13 @@ export default function TransferPage() {
     const now = new Date();
 
     const handleTransferAgain = () => {
-      form.setFieldsValue({ amount: "0", description: "" });
-      setSelectedContact(null);
-      setShowSuccess(false);
+      withViewTransition(() =>
+        flushSync(() => {
+          form.setFieldsValue({ amount: "0", description: "" });
+          setSelectedContact(null);
+          setShowSuccess(false);
+        }),
+      );
       isSubmittingRef.current = false;
       setIsSubmitLocked(false);
       transferAttemptRef.current = null;
@@ -837,10 +857,18 @@ export default function TransferPage() {
             </Typography.Text>
 
             <Card
-              className="animate-receipt-unfold"
-              style={{ width: "100%", maxWidth: 448 }}
+              style={{
+                width: "100%",
+                maxWidth: 448,
+                viewTransitionName: "transfer-surface",
+              }}
             >
-              <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+              <Space
+                orientation="vertical"
+                size={16}
+                className="animate-receipt-unfold"
+                style={{ width: "100%" }}
+              >
                 <Space size={16} style={{ paddingBottom: 24 }}>
                   <div
                     style={{
@@ -893,11 +921,13 @@ export default function TransferPage() {
                   >
                     Jumlah Transfer
                   </Typography.Text>
-                  <MoneyText
-                    amount={successSnapshot?.amount ?? "0"}
-                    size="display"
-                    direction="out"
-                  />
+                  <div className="animate-amount-settle">
+                    <MoneyText
+                      amount={successSnapshot?.amount ?? "0"}
+                      size="display"
+                      direction="out"
+                    />
+                  </div>
                 </div>
 
                 <Row gutter={[16, 16]} style={{ paddingTop: 16 }}>
@@ -1023,6 +1053,7 @@ export default function TransferPage() {
                     <Input type="hidden" aria-hidden tabIndex={-1} />
                   </Form.Item>
                   <Card
+                    style={{ viewTransitionName: "transfer-surface" }}
                     title={
                       <div>
                         <Typography.Title

@@ -122,6 +122,11 @@ export default function TransferActivity({
   const [cancelAnnouncement, setCancelAnnouncement] = React.useState("");
   // A-04: the row menu's "Detail" entry opens the transaction, it is not a no-op.
   const [detailTransaction, setDetailTransaction] = React.useState<Transaction | null>(null);
+  const [now, setNow] = React.useState(0);
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => setNow(Date.now()));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const handleCancel = async (transactionId: string) => {
     try {
@@ -342,11 +347,13 @@ export default function TransferActivity({
                         <li
                           key={item.id}
                           data-testid={`transfer-row-${item.id}`}
+                          className={now > 0 && now - new Date(item.createdAt).getTime() < 120_000 ? "payu-row-settle" : undefined}
                           style={{
                             display: "flex",
                             alignItems: "center",
                             gap: 14,
-                            padding: "12px 0",
+                            padding: "12px 8px",
+                            borderRadius: 12,
                             borderBottom:
                               "1px solid var(--ant-color-border-secondary)",
                           }}
@@ -479,6 +486,7 @@ export default function TransferActivity({
                     <Card
                       key={item.id}
                       size="small"
+                      className={now > 0 && now - new Date(item.createdAt).getTime() < 120_000 ? "payu-card-settle" : undefined}
                       data-testid={`transfer-card-mobile-${item.id}`}
                     >
                       <Space

@@ -259,6 +259,266 @@ p, li { text-wrap: pretty; }
   }
 }
 
+/* Shared-element morphs (converter swap, transfer flow): use the arrival easing. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(*) {
+    animation-duration: var(--duration-slow);
+    animation-timing-function: var(--ease-arrive);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Dashboard motion: bars grow to value; freshly added activity rows flash then settle. */
+.payu-bar {
+  transition: width var(--duration-focal) var(--ease-arrive);
+}
+
+/* QRIS scan sweep: a lime line travelling down the scan frame while camera is active. */
+@keyframes qris-sweep {
+  0% {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+
+  12%,
+  88% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(320px);
+    opacity: 0;
+  }
+}
+
+.qris-sweep {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 0;
+  height: 2px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--ant-color-primary-text),
+    transparent
+  );
+  animation: qris-sweep 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Onboarding KTP preview: one scan pass and corner locks over the uploaded image. */
+@keyframes id-scan {
+  0% {
+    top: 6%;
+    opacity: 0;
+  }
+
+  15%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    top: 94%;
+    opacity: 0;
+  }
+}
+
+.payu-id-scan {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--ant-color-primary-text),
+    transparent
+  );
+  animation: id-scan 900ms var(--ease-arrive) forwards;
+}
+
+.payu-id-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--ant-color-primary-text);
+  pointer-events: none;
+}
+
+.payu-id-corner--tl {
+  top: 8px;
+  left: 8px;
+  border-right: none;
+  border-bottom: none;
+  border-top-left-radius: 8px;
+}
+
+.payu-id-corner--tr {
+  top: 8px;
+  right: 8px;
+  border-left: none;
+  border-bottom: none;
+  border-top-right-radius: 8px;
+}
+
+.payu-id-corner--bl {
+  bottom: 8px;
+  left: 8px;
+  border-right: none;
+  border-top: none;
+  border-bottom-left-radius: 8px;
+}
+
+.payu-id-corner--br {
+  bottom: 8px;
+  right: 8px;
+  border-left: none;
+  border-top: none;
+  border-bottom-right-radius: 8px;
+}
+
+/* Split bill participant rows settle in when added. */
+@keyframes participant-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.payu-participant-row {
+  animation: participant-in var(--duration-normal) var(--ease-arrive) both;
+}
+
+/* Analytics chart reveal on new data states. */
+@keyframes chart-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.payu-chart-reveal {
+  animation: chart-reveal var(--duration-focal) var(--ease-arrive) both;
+}
+
+/* Virtual card materiality: flip transition, frozen desaturation, frost sweep. */
+.payu-card-flip {
+  transition: transform var(--duration-focal) var(--ease-arrive);
+  transform-style: preserve-3d;
+}
+
+.payu-card-face {
+  transition: filter var(--duration-normal) var(--ease-arrive);
+}
+
+.payu-card-face--frozen {
+  filter: saturate(0.55);
+}
+
+@keyframes frost-sweep {
+  from {
+    transform: translateX(-120%) rotate(6deg);
+    opacity: 0;
+  }
+
+  25%,
+  75% {
+    opacity: 1;
+  }
+
+  to {
+    transform: translateX(120%) rotate(6deg);
+    opacity: 0;
+  }
+}
+
+.payu-frost {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.3) 50%,
+    transparent 62%
+  );
+  animation: frost-sweep 900ms var(--ease-arrive) forwards;
+}
+
+@keyframes row-settle {
+  from {
+    background-color: var(--ant-color-primary-bg);
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
+@keyframes card-settle {
+  from {
+    background-color: var(--ant-color-primary-bg);
+  }
+
+  to {
+    background-color: var(--ant-color-bg-container);
+  }
+}
+
+.payu-row-settle {
+  animation: row-settle 1.4s var(--ease-arrive) forwards;
+}
+
+.payu-card-settle {
+  animation: card-settle 1.4s var(--ease-arrive) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payu-bar {
+    transition: none;
+  }
+
+  .payu-row-settle,
+  .payu-card-settle {
+    animation: none;
+  }
+
+  .qris-sweep,
+  .payu-chart-reveal,
+  .payu-frost,
+  .payu-id-scan,
+  .payu-participant-row {
+    animation: none;
+  }
+
+  .payu-card-flip,
+  .payu-card-face {
+    transition: none;
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
