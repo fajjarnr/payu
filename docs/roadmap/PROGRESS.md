@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Path overlay chaos kanonik di preprod runbook (2026-12-18)
+
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT_PREPROD.md`**: preflight kustomize legacy `platform/security/chaos/kraken` diganti `infrastructure/platform/chaos/overlays/payu-preprod`; catatan live ArgoCD Applications kosong ditambahkan tanpa menurunkan gate target.
+- **Verifikasi**: `test_env_runbooks_use_canonical_chaos_overlays`; 130 tests OK. Tanpa mutasi cluster.
+
 ## Path migration lengkap di dev-seed runbook (2026-12-18)
 
 - **`docs/operations/runbooks/dev-seed.md`**: path terpotong `.../db/migration/V124...` / `V113...` diganti path repo-relative lengkap; premise file sudah diverifikasi ada.

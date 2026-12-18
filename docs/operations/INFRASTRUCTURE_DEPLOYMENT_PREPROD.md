@@ -41,8 +41,10 @@ rtk oc get deployments,pods -n payu-preprod
 rtk oc apply --server-side --dry-run=server --field-manager=argocd-controller --force-conflicts -k infrastructure/platform/data/overlays/preprod
 rtk oc apply --server-side --dry-run=server --field-manager=argocd-controller --force-conflicts -k infrastructure/platform/messaging/overlays/preprod
 rtk oc apply --server-side --dry-run=server --field-manager=argocd-controller --force-conflicts -k infrastructure/workloads/overlays/payu-preprod
-rtk oc kustomize infrastructure/platform/security/chaos/kraken >/tmp/payu-preprod-kraken.yaml
+rtk oc kustomize infrastructure/platform/chaos/overlays/payu-preprod >/tmp/payu-preprod-kraken.yaml
 ```
+
+> **Catatan live sandbox147 (2026-12-18)**: `oc get applications.argoproj.io ... -n openshift-gitops` mengembalikan kosong (bootstrap via direct overlay apply); Argo sync-wait tetap gate target setelah app-of-apps bootstrap. Overlay chaos kanonik adalah `infrastructure/platform/chaos/overlays/payu-preprod` (bukan path legacy `platform/security/chaos/kraken`).
 
 Do not run an ad-hoc chaos pod. Pipeline task `kraken-chaos-gate` applies the
 versioned overlay, waits for `deployment/cerberus` Available, then waits for

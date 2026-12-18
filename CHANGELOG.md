@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Preprod runbook preflight referenced legacy Kraken path — 2026-12-18)
+
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT_PREPROD.md`**: preflight `rtk oc kustomize infrastructure/platform/security/chaos/kraken` (legacy path) dikoreksi ke overlay kanonik `infrastructure/platform/chaos/overlays/payu-preprod` yang dipakai gate Tekton/script; ditambah catatan live sandbox147 bahwa ArgoCD Applications kosong (gate Argo sync-wait tetap target).
+- **Kontrak & verifikasi**: `test_env_runbooks_use_canonical_chaos_overlays` di `test_chaos_safety_contract.py` mem-pin path kanonik preprod, menolak legacy path di seluruh `INFRASTRUCTURE_DEPLOYMENT_*.md`, dan premise overlay + `kraken.yaml`. `python3 -m unittest tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_services_doc_contract tests.infrastructure.test_gateway_arch_doc_contract` — 121 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Dev seed runbook abbreviated migration paths — 2026-12-18)
 
 - **`docs/operations/runbooks/dev-seed.md`**: dua path migration yang disingkat (`backend/wallet-service/.../db/migration/V124...`, `backend/account-service/.../db/migration/V113...`) diganti path lengkap repo-relative yang benar; isi status/errata/redaksi dipertahankan.

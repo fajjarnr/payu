@@ -159,6 +159,16 @@ class ChaosSafetyContractTest(unittest.TestCase):
             self.assertIn("kind: RoleBinding", text, rel)
             self.assertNotIn("name: kraken-chaos-admin-payu-preprod", text, rel)
 
+    def test_env_runbooks_use_canonical_chaos_overlays(self):
+        preprod = (REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT_PREPROD.md").read_text(
+            encoding="utf-8")
+        self.assertIn("infrastructure/platform/chaos/overlays/payu-preprod", preprod)
+        for path in sorted((REPO_ROOT / "docs" / "operations").glob("INFRASTRUCTURE_DEPLOYMENT_*.md")):
+            self.assertNotIn("infrastructure/platform/security/chaos/kraken", path.read_text(encoding="utf-8"), path.name)
+        preprod_overlay = CHAOS_ROOT / "overlays" / "payu-preprod" / "kustomization.yaml"
+        self.assertIn("kraken.yaml", preprod_overlay.read_text(encoding="utf-8"))
+        self.assertTrue((CHAOS_ROOT / "overlays" / "payu-sit" / "kustomization.yaml").is_file())
+
     def test_chaos_verify_script_matches_per_env_litmus_agent_and_pipeline_rbac(self):
         import yaml
 
