@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import { theme, Alert, Button, Space, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
@@ -41,7 +43,7 @@ export default function RouteError({ error, reset }: RouteErrorProps) {
         background: token.colorBgLayout,
       }}
     >
-      <div style={{ width: '100%', maxWidth: 460, textAlign: 'center' }}>
+      <div className="animate-amount-settle" style={{ width: '100%', maxWidth: 460, textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em' }}>PayU</span>
@@ -60,6 +62,7 @@ export default function RouteError({ error, reset }: RouteErrorProps) {
 
         <div
           aria-hidden="true"
+          className="animate-seal-lock"
           style={{
             width: 72,
             height: 72,
@@ -91,7 +94,7 @@ export default function RouteError({ error, reset }: RouteErrorProps) {
           <Alert
             type="error"
             style={{ marginBottom: 24, textAlign: 'left' }}
-            message={
+            title={
               <Space orientation="vertical" size={4}>
                 <Typography.Text strong style={{ fontSize: 12 }}>
                   {t('errorDetails')}
@@ -112,7 +115,12 @@ export default function RouteError({ error, reset }: RouteErrorProps) {
           />
         )}
 
-        <Button type="primary" size="large" block onClick={reset}>
+        <Button
+          type="primary"
+          size="large"
+          block
+          onClick={() => withViewTransition(() => flushSync(() => reset()))}
+        >
           <RefreshCw style={{ marginRight: 8 }} aria-hidden="true" />
           {t('retry')}
         </Button>
