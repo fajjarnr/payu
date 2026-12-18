@@ -359,7 +359,7 @@ graph LR
 
 #### 4.5.2 Service Mesh & mTLS
 
-> **Status live (2026-10-21)**: OpenShift Service Mesh **3.4** via **Sail Operator**
+> **Status historis (cluster `payu-drrpz`, 2026-10-21 s/d 2026-12-09) — BUKAN status live sandbox147**: OpenShift Service Mesh **3.4** via **Sail Operator**
 > (`servicemeshoperator3.v3.4.3`) **sudah terpasang dan jalan di `payu-dev`** (cluster `payu-drrpz`, OCP 4.22.18).
 > Control plane dibuat lewat CRD `sailoperator.io/v1` — `Istio` CR `default` di `istio-system`
 > (`spec.version: v1.30.5`, `profile: default`, `updateStrategy: InPlace`) dan `IstioCNI` CR `default` di
@@ -430,6 +430,8 @@ graph LR
 > `count(istio_requests_total{connection_security_policy="mutual_tls"})` = **25**,
 > `count(envoy_cluster_upstream_cx_total)` = **24**, **25** scrape target up (24 sidecar + istiod di 15014), dan
 > service graph Kiali dari **0 node / 0 edge** -> **31 node / 70 edge**.
+>
+> **Status live sandbox147 (2026-12-18) — ERRATA**: seluruh klaim "live" mesh Sail/SM3 di §4.5.2 (control plane `Istio`/`IstioCNI` `sailoperator.io/v1`, 24/25 pod native-sidecar, PeerAuthentication/AuthorizationPolicy di `payu-dev`, Kiali/telemetry service graph) adalah snapshot cluster lama, BUKAN status live sandbox147. Live sandbox147 (OCP 4.22.25, read-only `oc`): CRD `sailoperator.io/v1` tidak terpasang; CSV SM2 `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`; SMCP OpenDataHub `data-science-smcp` (`istio-system`, 5/5 ComponentsReady) + SMMR `default` member tunggal `redhat-ods-applications-auth-provider` + `PeerAuthentication default` STRICT di `istio-system`; **0** PeerAuthentication/AuthorizationPolicy di `payu-*`, **0** pod `payu-*` memakai sidecar `istio-proxy`, manifest `infrastructure/platform/mesh` belum di-apply. Postur STRICT/AuthorizationPolicy tetap target normatif (ADR-0072/0073) dan gap dilacak di `GATEWAY_ARCH.md`/`TODOS.md`.
 
 - **OpenShift Service Mesh (OSSM/Istio)** — mTLS mandatory antar semua service di `payu-uat` ke atas
 - `PeerAuthentication: STRICT` mode di namespace `payu-uat`, `payu-preprod`, `payu`
@@ -658,7 +660,7 @@ graph LR
   - ZAP baseline scan dijalankan untuk environment `dev` dan `sit` setelah ArgoCD sync wait
   - Schemathesis API fuzzing dijalankan untuk environment `sit` dan `uat` setelah ZAP baseline
   - Pipeline: `payu-deploy-gitops-pipeline` di-update dengan steps `dev-zap-baseline`, `sit-zap-baseline`, `sit-schemathesis`, `uat-schemathesis`
-- [x] 🔵 Service Mesh live di `payu-dev` (OSSM 3.4 via Sail Operator, Istio v1.30.5): control plane `Istio` + `IstioCNI` CR Healthy, 24 service app-tier di-mesh (injection opt-in per deployment), mutual TLS mesh-to-mesh terbukti. Manifest lama (Maistra-era) tetap dikuarantin dari jalur apply control plane. STRICT + `AuthorizationPolicy` menyusul dari `payu-uat` ke atas.
+- [x] 🔵 Service Mesh live di `payu-dev` (OSSM 3.4 via Sail Operator, Istio v1.30.5): control plane `Istio` + `IstioCNI` CR Healthy, 24 service app-tier di-mesh (injection opt-in per deployment), mutual TLS mesh-to-mesh terbukti. Manifest lama (Maistra-era) tetap dikuarantin dari jalur apply control plane. STRICT + `AuthorizationPolicy` menyusul dari `payu-uat` ke atas. **Errata 2026-12-18**: klaim live di atas adalah snapshot cluster lama (`payu-drrpz`); sandbox147 belum menerapkan mesh PayU (0 sidecar di `payu-*`; SM2 OpenDataHub `data-science-smcp` saja) — lihat §4.5.2.
 - [x] 🟡 ComplianceOperator menjalankan profil CIS 1.9 dan PCI-DSS 4.0 mingguan; hasil awal `NON-COMPLIANT` dan remediasi tetap manual.
 - [ ] 🟡 Wazuh belum ada di live cluster. Manifest community yang privileged/tidak random-UID-compatible tidak diterapkan.
 - [ ] 🔵 Migrasi secret menunggu Vault/secret store production-grade; secret statik tidak dianggap selesai.

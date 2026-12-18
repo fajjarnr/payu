@@ -1063,7 +1063,7 @@ C4Deployment
 
   Deployment_Node(network, "Network Security Layer", "OpenShift NetworkPolicy") {
     Container(np, "Default-deny + allow rules", "NetworkPolicy", "Per-namespace zero-trust; egress allow-all pola dev")
-    Container(mtls, "Service Mesh mTLS", "Istio (live payu-dev, STRICT UAT+)", "PeerAuthentication PERMISSIVE (dev) / STRICT (UAT+)")
+    Container(mtls, "Service Mesh mTLS", "Istio target OSSM 3.4, STRICT UAT+", "PeerAuthentication PERMISSIVE (dev) / STRICT (UAT+) — target, belum live di sandbox147")
   }
 
   Deployment_Node(platform, "Application Platform", "OpenShift 4.22+") {
@@ -1196,7 +1196,9 @@ C4Component
 
 ### 7.2 Istio Service Mesh
 
-> **Status**: **LIVE di `payu-dev` (2026-10-21)** — OpenShift Service Mesh **3.4** via **Sail Operator**
+> **Status live sandbox147 (2026-12-18) — ERRATA**: klaim `LIVE di payu-dev (2026-10-21)` di section 7.2 (Sail Operator SM3, 24 meshed services, PeerAuthentication/STRICT di 4 env, Kiali/telemetry live) adalah snapshot cluster lama (`payu-drrpz`), **BUKAN status live sandbox147**. Live sandbox147 (OCP 4.22.25, read-only `oc`): tidak ada mesh PayU — 0 PeerAuthentication/AuthorizationPolicy di `payu-*`, 0 pod `payu-*` memakai sidecar `istio-proxy`, manifest `infrastructure/platform/mesh` belum di-apply; CRD Sail `sailoperator.io/v1` (`Istio`/`IstioCNI`) tidak terpasang. Cluster hanya punya SM2 CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`, SMCP OpenDataHub `data-science-smcp` (`istio-system`, 5/5 ComponentsReady, Maistra 2.6.7), SMMR `default` member tunggal `redhat-ods-applications-auth-provider`, dan `PeerAuthentication default` STRICT di `istio-system`. Section 7.2 beserta diagram/ringkasan tech stack terkait tetap target normatif (ADR-0072/0073); gap dilacak di `GATEWAY_ARCH.md`/`TODOS.md`.
+>
+> **Status historis (2026-10-21)**: OpenShift Service Mesh **3.4** via **Sail Operator**
 > (`servicemeshoperator3.v3.4.3`, CRD `sailoperator.io/v1`: `Istio` + `IstioCNI`, **bukan** CRD Maistra 2.x
 > `ServiceMeshControlPlane`/`ServiceMeshMemberRoll`). Manifest control plane:
 > `infrastructure/platform/mesh/base/` (namespace `istio-system` = mesh root + `istio-cni`, `IstioCNI` CR,
@@ -2099,7 +2101,7 @@ Phase 7: Integration
 | PostgreSQL      | 16.x (CNPG 1.30) |
 | Data Grid       | 8.x (Hot Rod / REST v2) |
 | OpenShift       | 4.22+     |
-| Service Mesh    | Istio (OSSM 3.4, live payu-dev; STRICT UAT+) |
+| Service Mesh    | Istio (OSSM 3.4 target; belum live di sandbox147; STRICT UAT+) |
 
 ### B. Compliance Checklist
 

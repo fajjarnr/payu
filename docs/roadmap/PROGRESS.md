@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Koreksi drift docs mesh live + path manifest Kafka (2026-12-18)
+
+- **Mesh**: `ARCHITECTURE.md` §7.2, `DEVSECOPS_ARCHITECTURE.md` §4.5.2, `GATEWAY_ARCH.md` live-drift table, `SERVICE_MESH_MTLS_RUNBOOK.md` kini mencatat live sandbox147: SM2 CSV servicemeshoperator.v2.6.7 + kiali-operator.v2.33.3, SMCP OpenDataHub `data-science-smcp` (5/5 ComponentsReady) + SMMR `default` member `redhat-ods-applications-auth-provider` + `PeerAuthentication default` STRICT di `istio-system`, tidak ada CRD Sail, 0 sidecar/0 policy di `payu-*`; klaim Sail/SM3/24 meshed di-scope historis.
+- **Kafka path**: `INFRASTRUCTURE_DEPLOYMENT.md` Critical Drift Notes Kafka row dikoreksi ke `infrastructure/platform/messaging/base/kafka-amqstreams.yaml` + `messaging/overlays/<env>`.
+- **Verifikasi**: 4 test kontrak baru/diperbarui; 119 tests OK. Tanpa mutasi cluster.
+
 ## chaos-verify.sh: lanjut ke static/zero-prod checks saat CRD absen (2026-12-18)
 
 - **`scripts/chaos-verify.sh`**: guard `CRD_MISSING`/`STATIC_FAIL`; `oc kustomize` offline render untuk overlay sit/preprod; `oc apply --dry-run` yang gagal karena CRD absen dicatat WARN tanpa menghentikan script; exit tetap non-zero fail-closed saat Litmus CRD tidak terpasang.

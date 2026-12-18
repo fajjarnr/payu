@@ -67,7 +67,7 @@ Current state differs from older docs:
 | Namespaces | `infrastructure/foundation/namespaces/` | Creates `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, and `payu-cicd` |
 | Operators | `infrastructure/foundation/cluster-operators/` | Installs CNPG, Data Grid, AMQ Streams, AMQ Broker, RHBK, 3scale, GitOps, Vault Secrets, Tempo, Compliance. Pipelines is **not** declared there: OCP pre-installs Subscription `openshift-pipelines-operator` (channel `pipelines-1.18`) — see fresh-cluster deviation note below. |
 | Database | `infrastructure/platform/data/base/cnpg-*.yaml` | Base manifest location; always apply via `data/overlays/<env>` |
-| Kafka | `infrastructure/platform/data/base/kafka-amqstreams.yaml` | Base manifest location; always apply via `data/overlays/<env>` |
+| Kafka | `infrastructure/platform/messaging/base/kafka-amqstreams.yaml` | Base manifest location; always apply via `messaging/overlays/<env>` |
 | Cache | `infrastructure/platform/data/overlays/<env>/infinispan-standalone.yaml` | Infinispan `payu-cache` standalone StatefulSet in EVERY env (plain Hot Rod 11222, no endpoint auth/TLS; loop 184 — operator CR deleted after in-cluster webhook panic, mTLS is future work gated on operator fix + Vault secrets); cache `payu` (RESP removed — ARCH-007) |
 | AMQ Broker | `infrastructure/platform/amq-broker/base/` | `payu-broker` with CORE, AMQP, and STOMP on `61616` |
 | Identity | `infrastructure/platform/identity/overlays/<env>/` | RHBK `payu-keycloak` in `payu-sso`; verify CR conditions before declaring healthy |

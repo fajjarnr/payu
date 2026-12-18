@@ -931,6 +931,40 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("11. HPA is production-only. The `payu-dev` overlay removes", text)
 
 
+    def test_architecture_docs_scope_historical_mesh_claims(self):
+        mesh = (REPO_ROOT / "infrastructure" / "platform" / "mesh" / "base" / "service-mesh.yaml").read_text(encoding="utf-8")
+        self.assertIn("sailoperator.io", mesh)
+        self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "mesh" / "overlays" / "payu-dev").is_dir())
+        arch = (REPO_ROOT / "docs" / "architecture" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+        section = arch[arch.index("### 7.2 Istio Service Mesh"):arch.index("### 7.3", arch.index("### 7.2 Istio Service Mesh"))]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", section)
+        self.assertIn("BUKAN status live sandbox147", section)
+        self.assertIn("data-science-smcp", section)
+        self.assertIn("0 pod `payu-*` memakai sidecar `istio-proxy`", section)
+        self.assertNotIn("Service Mesh mTLS\", \"Istio (live payu-dev", arch)
+        devsecops = (REPO_ROOT / "docs" / "architecture" / "DEVSECOPS_ARCHITECTURE.md").read_text(encoding="utf-8")
+        mesh_sec = devsecops[
+            devsecops.index("#### 4.5.2 Service Mesh & mTLS"):devsecops.index("#### 4.5.3 Secrets Management")
+        ]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", mesh_sec)
+        self.assertIn("BUKAN status live sandbox147", mesh_sec)
+        self.assertIn("0", mesh_sec)
+        self.assertIn("sidecar `istio-proxy`", mesh_sec)
+
+    def test_infrastructure_runbook_kafka_source_matches_tree(self):
+        path = REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md"
+        text = path.read_text(encoding="utf-8")
+        row = next(l for l in text.splitlines() if l.startswith("| Kafka |"))
+        self.assertIn("`infrastructure/platform/messaging/base/kafka-amqstreams.yaml`", row)
+        self.assertIn("`messaging/overlays/<env>`", row)
+        self.assertNotIn("infrastructure/platform/data/base/kafka-amqstreams.yaml", text)
+        self.assertTrue(
+            (REPO_ROOT / "infrastructure" / "platform" / "messaging" / "base" / "kafka-amqstreams.yaml").is_file()
+        )
+        self.assertFalse(
+            (REPO_ROOT / "infrastructure" / "platform" / "data" / "base" / "kafka-amqstreams.yaml").exists()
+        )
+
     def test_service_mesh_runbook_live_status_matches_sandbox147(self):
         # Live sandbox147 runs SM2 CSV servicemeshoperator.v2.6.7 +
         # kiali-operator.v2.33.3 and has no PayU mesh applied; the
@@ -945,6 +979,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("`istios.sailoperator.io`/`istiocnis.sailoperator.io` tidak ada", top)
         self.assertIn("`oc get peerauthentication,authorizationpolicy -n payu-dev` kosong", top)
         self.assertIn("0 pod `payu-dev` memakai sidecar `istio-proxy`", top)
+        self.assertIn("data-science-smcp", top)
+        self.assertIn("redhat-ods-applications-auth-provider", top)
         self.assertIn("PeerAuthentication/default", top)
         self.assertIn("snapshot historis", top)
         self.assertIn("BUKAN status live", top)
@@ -2671,6 +2707,9 @@ class ServicesDocContractTest(unittest.TestCase):
             "external-secrets",
             "servicemeshoperator.v2.6.7",
             "kiali-operator.v2.33.3",
+            "data-science-smcp",
+            "redhat-ods-applications-auth-provider",
+            "PeerAuthentication default",
             "Sail",
             "IstioCNI",
             "0 sidecar PayU",

@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Mesh live drift docs + Kafka manifest path — 2026-12-18)
+
+- **Mesh errata di `docs/architecture/ARCHITECTURE.md` §7.2, `DEVSECOPS_ARCHITECTURE.md` §4.5.2, `docs/roadmap/GATEWAY_ARCH.md` live-drift table, dan `docs/operations/SERVICE_MESH_MTLS_RUNBOOK.md`**: klaim "LIVE/Sail/SM3/24 meshed/PeerAuthentication 4 env" di-scope sebagai snapshot cluster lama (`payu-drrpz`). Live sandbox147: SM2 CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`; SMCP OpenDataHub `data-science-smcp` (`istio-system`, 5/5 ComponentsReady) + SMMR `default` member tunggal `redhat-ods-applications-auth-provider` + `PeerAuthentication default` STRICT di `istio-system`; tidak ada CRD Sail `Istio`/`IstioCNI`; 0 sidecar `istio-proxy` dan 0 PeerAuthentication/AuthorizationPolicy di `payu-*` (manifest `infrastructure/platform/mesh` belum di-apply). Target normatif/ADR tetap utuh.
+- **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md` Critical Drift Notes Kafka row**: path dikoreksi ke `infrastructure/platform/messaging/base/kafka-amqstreams.yaml` dan apply via `messaging/overlays/<env>`.
+- **Kontrak & verifikasi**: pin baru di `test_gateway_arch_live_drift_section_matches_repo`, `test_service_mesh_runbook_live_status_matches_sandbox147`, `test_architecture_docs_scope_historical_mesh_claims`, `test_infrastructure_runbook_kafka_source_matches_tree`. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 119 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (chaos-verify aborted before static/zero-prod checks without CRDs — 2026-12-18)
 
 - **`scripts/chaos-verify.sh`**: `set -euo pipefail` caused the script to exit at step 1 when Litmus CRDs are absent (current shared sandbox147 has no Litmus/Krkn operators), so step 3b zero-prod assertion, static overlay validation, and steps 5–7 never ran. Missing CRDs now set `CRD_MISSING=1` and are reported; both overlays are rendered offline via `oc kustomize` (fails script via `STATIC_FAIL` if rendering breaks), `oc apply --dry-run` failures due to absent CRDs are logged as WARN, and the script still exits non-zero at the end when CRDs are missing (fail-closed).
