@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Simulator README webhook sample URLs (2026-12-18)
+
+- **Docs**: contoh webhookUrl BI-FAST diarahkan ke callback transaction-service lokal; QRIS ke placeholder merchant; token `/webhook/*` palsu dihapus.
+- **Verifikasi**: contract README webhook URL; hijau. Tanpa mutasi cluster.
+
 ## Simulator resource Javadoc endpoint lists (2026-12-18)
 
 - **Javadoc**: Biller status `{referenceNumber}`; QRIS/Dukcapil tambah `/health`.

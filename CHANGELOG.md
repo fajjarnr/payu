@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Simulator README webhook sample URLs - 2026-12-18)
+
+- **`backend/simulators/{bi-fast,qris}-simulator/README.md`**: contoh `webhookUrl` tidak lagi menunjuk ke endpoint `/webhook/*` simulator sendiri; BI-FAST memakai callback transaction-service lokal `http://localhost:8003/api/v1/transactions/interbank/callback`, QRIS memakai placeholder merchant eksternal `https://merchant.example.com/webhooks/qris`.
+- **Kontrak & verifikasi**: assertion README webhook URL ditambahkan; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (Simulator resource Javadoc endpoint lists - 2026-12-18)
 
 - **`BillerResource` / `QrisResource` / `DukcapilResource` Javadoc**: path biller status `{ref}` -> `{referenceNumber}`; tambah `/health` pada daftar endpoint Javadoc QRIS dan Dukcapil.

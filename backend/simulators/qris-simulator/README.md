@@ -100,7 +100,7 @@ curl -X POST http://localhost:8080/api/v1/generate \
     "tipAmount": 5000,
     "description": "Makan siang",
     "expirySeconds": 300,
-    "webhookUrl": "http://localhost:8080/webhook/qris"
+    "webhookUrl": "https://merchant.example.com/webhooks/qris"
   }'
 ```
 

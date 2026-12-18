@@ -209,6 +209,11 @@ class ScriptPathsContractTest(unittest.TestCase):
                 self.assertIn('@Path("/status/{referenceNumber}")', resource)
                 self.assertIn('@Path("/pacs002/{referenceNumber}")', resource)
                 self.assertIn("/api/v1/status/{referenceNumber}", resource)
+                self.assertIn("http://localhost:8003/api/v1/transactions/interbank/callback", readme)
+                self.assertNotIn("/webhook/bifast", readme)
+            if name == "qris-simulator":
+                self.assertIn("https://merchant.example.com/webhooks/qris", readme)
+                self.assertNotIn("/webhook/qris", readme)
             if name == "va-simulator":
                 for token in ("/api/v1/va/inquiry", "/api/v1/va/pay", "/api/v1/va/register",
                               "/api/v1/va/{vaNumber}", "/api/v1/health",

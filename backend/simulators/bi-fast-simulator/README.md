@@ -126,7 +126,7 @@ curl -X POST http://localhost:8080/api/v1/transfer \
     "destinationAccountNumber": "0987654321",
     "amount": 100000,
     "description": "Test transfer",
-    "webhookUrl": "http://localhost:8080/webhook/bifast"
+    "webhookUrl": "http://localhost:8003/api/v1/transactions/interbank/callback"
   }'
 ```
 
