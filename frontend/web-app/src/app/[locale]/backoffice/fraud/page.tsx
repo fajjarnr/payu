@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 
-import { useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, FraudCaseStatus, FraudRiskLevel } from '@/services';
 import type { FraudCaseResponse } from '@/services';
@@ -13,17 +13,59 @@ import PageHeader from '@/components/PageHeader';
 import StatCards from '../_components/StatCards';
 import PanelTitle from '../_components/PanelTitle';
 
+function highlightMatch(text: string, query: string): ReactNode {
+ const term = query.trim();
+ if (!term) return text;
+ const index = text.toLowerCase().indexOf(term.toLowerCase());
+ if (index < 0) return text;
+ return (
+  <>
+   {text.slice(0, index)}
+   <mark
+    style={{
+     background: 'var(--ant-color-primary-bg)',
+     color: 'var(--ant-color-primary-text)',
+     padding: 0,
+    }}
+   >
+    {text.slice(index, index + term.length)}
+   </mark>
+   {text.slice(index + term.length)}
+  </>
+ );
+}
+
  export default function FraudCasesPage() {
  const t = useTranslations('backoffice');
  const [status, setStatus] = useState<string>('');
  const [riskLevel, setRiskLevel] = useState<string>('');
  const [page, setPage] = useState(0);
+ const [search, setSearch] = useState('');
 
   const { data: rawCases, isLoading, isError } = useQuery({
    queryKey: ['fraud-cases', status, riskLevel, page],
    queryFn: () => BackofficeService.getFraudCases(status || undefined, riskLevel || undefined, page),
   });
-  const cases = Array.isArray(rawCases) ? rawCases : [];
+  const cases = useMemo(
+   () => (Array.isArray(rawCases) ? rawCases : []),
+   [rawCases],
+  );
+  const filteredCases = useMemo(() => {
+   const term = search.trim().toLowerCase();
+   if (!term) return cases;
+   return cases.filter((c) =>
+    [
+     c.id,
+     c.userId,
+     c.accountNumber,
+     c.transactionId,
+     c.fraudType,
+     c.description,
+     c.riskLevel,
+     c.status,
+    ].some((value) => (value ?? '').toLowerCase().includes(term)),
+   );
+  }, [cases, search]);
   const criticalCount = cases.filter((c) => c.riskLevel === FraudRiskLevel.CRITICAL).length;
   const highCount = cases.filter((c) => c.riskLevel === FraudRiskLevel.HIGH).length;
   const openCount = cases.filter((c) => c.status === FraudCaseStatus.OPEN).length;
@@ -39,7 +81,7 @@ import PanelTitle from '../_components/PanelTitle';
         </Tag>
       ),
     },
-    { key: 'type', title: 'Tipe Kecurangan', render: (_, c) => <Typography.Text strong>{c.fraudType}</Typography.Text> },
+    { key: 'type', title: 'Tipe Kecurangan', render: (_, c) => <Typography.Text strong>{highlightMatch(c.fraudType, search)}</Typography.Text> },
     { key: 'amount', title: 'Jumlah', render: (_, c) => <Typography.Text strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(c.amount, { locale: 'id-ID' })}</Typography.Text> },
     {
       key: 'status',
@@ -88,7 +130,7 @@ import PanelTitle from '../_components/PanelTitle';
       <Alert
         type="error"
         showIcon
-        message={`${criticalCount} alert kritis`}
+        title={`${criticalCount} alert kritis`}
         description="Membutuhkan keputusan operator."
       />
     ) : null}
@@ -98,6 +140,9 @@ import PanelTitle from '../_components/PanelTitle';
         <Input
           aria-label="Cari kasus"
           placeholder="Cari kasus..."
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          allowClear
           prefix={<Search style={{ fontSize: 16, color: 'var(--ant-color-text-secondary)' }} />}
           style={{ flex: 1, minWidth: 200 }}
         />
@@ -130,7 +175,7 @@ import PanelTitle from '../_components/PanelTitle';
       <Table<FraudCaseResponse>
         scroll={{ x: "max-content" }}
         columns={columns}
-        dataSource={cases}
+        dataSource={filteredCases}
         rowKey="id"
         pagination={false}
         loading={isLoading}
@@ -145,7 +190,9 @@ import PanelTitle from '../_components/PanelTitle';
         >
           Sebelumnya
         </Button>
-        <Typography.Text type="secondary" strong style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Halaman {page + 1}</Typography.Text>
+        <Typography.Text aria-live="polite" type="secondary" strong style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+          {search.trim() ? `${filteredCases.length} dari ${cases.length} kasus` : `Halaman ${page + 1}`}
+        </Typography.Text>
         <Button
           onClick={() => setPage(p => p + 1)}
           disabled={cases.length < 20}
@@ -179,11 +226,12 @@ import PanelTitle from '../_components/PanelTitle';
                     {label}
                   </Typography.Text>
                   <Progress
+                    className="payu-goal-progress"
                     percent={Math.round((count / cases.length) * 100)}
                     showInfo={false}
                     size="small"
                     strokeColor={color}
-                    trailColor={background}
+                    railColor={background}
                     style={{ flex: 1, minWidth: 0 }}
                   />
                   <Typography.Text strong style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
