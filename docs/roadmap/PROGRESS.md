@@ -12,6 +12,11 @@
 - **Docs**: `CRUD_TESTS_GUIDE.md` errata live + repo-relative + `oc`; README/RUNBOOK mencantumkan env wajib.
 - **Verifikasi**: `test_secret_hygiene_contract.py` 6 tests OK. Tanpa mutasi cluster.
 
+## Sinkronisasi host live sandbox147 di scripts/e2e (2026-12-18)
+
+- **`scripts/e2e/env.sh` + scripts/e2e/README.md**: host SSO/app dev/sit/uat/preprod diganti domain live `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; default `HOST` APIcast mati dikosongkan (wajib via env saat mode apicast; APIcast belum live `DEPLOY-010`).
+- **Verifikasi**: `test_e2e_env_uses_live_sandbox147_hosts`; 8 tests secret hygiene OK, `bash -n` OK. Tanpa mutasi cluster.
+
 ## Redaksi kredensial e2e/crud/seed scripts (2026-12-18)
 
 - **`scripts/e2e`**: `env.sh` mewajibkan `E2E_CUSTOMER_PASSWORD`; 17 script auth memakai env; README memakai placeholder env.

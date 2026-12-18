@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (E2E scripts still pointed at retired fajjjar hosts — 2026-12-18)
+
+- **`scripts/e2e/env.sh`**: host default per env disinkronkan ke route live sandbox147 (`sso-dev/sit/uat/preprod` + `app-sit/uat/preprod`, web-app dev `payu-dev`) dan catatan default historis dikoreksi.
+- **`scripts/e2e/*.sh`**: default `HOST` APIcast mati diganti kosong (wajib diisi via env saat `GATEWAY_MODE=apicast`); `scripts/e2e/README.md` memakai host SSO sandbox147 live dan menjelaskan APIcast belum live (`DEPLOY-010`).
+- **Kontrak & verifikasi**: `test_e2e_env_uses_live_sandbox147_hosts` mem-pin 8 host live, menolak host lama di scripts/e2e/README, dan premise route live; `python3 -m unittest tests.infrastructure.test_secret_hygiene_contract` — 8 tests OK; `bash -n` semua scripts OK. Tanpa mutasi cluster.
+
 ### Fixed (Remaining hardcoded credentials in e2e/crud/seed scripts — 2026-12-18)
 
 - **`scripts/e2e/*.sh`**: semua password literal dihapus; `scripts/e2e/env.sh` mewajibkan env fail-fast `E2E_CUSTOMER_PASSWORD` dan script auth memakai nilai env tersebut.

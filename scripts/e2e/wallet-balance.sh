@@ -10,7 +10,7 @@ set -e
 
 GATEWAY_MODE="${GATEWAY_MODE:-internal}"
 USERKEY="${USERKEY:-9a3f2bf49ca8d9c1eb3a7d1e4a4c55ed}"
-HOST="${HOST:-https://payu-product-payu-apicast-production.apps.payu.ocp.fajjjar.my.id}"
+HOST="${HOST:-}"
 # Path segment is the ACCOUNT id (JWT sub), not the wallet UUID.
 WALLET_ID="${WALLET_ID:-750e8400-e29b-41d4-a716-446655440001}"
 # Account id matches dev seed wallet for customer1 (JWT sub).

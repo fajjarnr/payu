@@ -45,7 +45,7 @@ done
 
 ```bash
 ADMIN_TOKEN=$(curl -skS -X POST \
-  "https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/master/protocol/openid-connect/token" \
+  "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/master/protocol/openid-connect/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "client_id=admin-cli" \
   -d "grant_type=password" \
@@ -59,7 +59,7 @@ echo "$ADMIN_TOKEN" > /tmp/admin-master-jwt.txt
 
 ```bash
 CLIENT_SECRET=$(curl -skS \
-  "https://sso-dev.apps.payu.ocp.fajjjar.my.id/admin/realms/payu/clients/358b45a2-b5d0-45c7-80fe-8926679fc231/client-secret" \
+  "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/admin/realms/payu/clients/358b45a2-b5d0-45c7-80fe-8926679fc231/client-secret" \
   -H "Authorization: Bearer $(cat /tmp/admin-master-jwt.txt)" | python3 -c "import json,sys; print(json.load(sys.stdin)['value'])")
 
 echo "$CLIENT_SECRET" > /tmp/client-secret.txt
@@ -69,7 +69,7 @@ echo "$CLIENT_SECRET" > /tmp/client-secret.txt
 
 ```bash
 curl -skS -X POST \
-  "https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu/protocol/openid-connect/token" \
+  "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu/protocol/openid-connect/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "client_id=payu-backend" \
   -d "client_secret=$(cat /tmp/client-secret.txt)" \
@@ -86,7 +86,7 @@ curl -skS -X POST \
 | `KEYCLOAK_ADMIN_PASSWORD` | (wajib untuk bootstrap) | Password admin Keycloak dari approved secret |
 | `GATEWAY_MODE` | `internal` | `internal` (via oc exec) atau `apicast` (external URL) |
 | `USERKEY` | `9a3f2bf...` | 3scale user_key (Application key di payu-product) |
-| `HOST` | `https://payu-product-payu-apicast-production...` | APIcast production endpoint |
+| `HOST` | (kosong) | Wajib diisi saat `GATEWAY_MODE=apicast`; APIcast belum live di sandbox147 (gated `DEPLOY-010`) |
 | `ACCT` | `750e8400-...` | Account ID (Keycloak `sub` customer1) |
 | `WALLET_ID` | `750e8400-...` | Wallet ID (untuk wallet-balance.sh) |
 | `RECIPIENT_ACCT` | (kosong) | Recipient account number untuk transfer test |

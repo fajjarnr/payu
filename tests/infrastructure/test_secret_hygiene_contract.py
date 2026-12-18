@@ -235,6 +235,29 @@ class SecretHygieneContractTest(unittest.TestCase):
         for token in ("E2E_CUSTOMER_PASSWORD", "KEYCLOAK_ADMIN_PASSWORD"):
             self.assertIn(token, readme)
 
+    def test_e2e_env_uses_live_sandbox147_hosts(self):
+        env_sh = (REPO_ROOT / "scripts" / "e2e" / "env.sh").read_text(encoding="utf-8")
+        for host in (
+            "sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "sso-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "app-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "sso-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "app-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "app-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+        ):
+            self.assertIn(host, env_sh)
+        self.assertNotIn("fajjjar", env_sh)
+        for path in sorted((REPO_ROOT / "scripts" / "e2e").glob("*.sh")):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("apps.payu.ocp.fajjjar.my.id", text, path.name)
+            self.assertNotIn("payu-product-payu-apicast-production.apps.payu.ocp", text, path.name)
+        readme = (REPO_ROOT / "scripts" / "e2e" / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("fajjjar", readme)
+        self.assertIn("sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", readme)
+        self.assertIn("APIcast", readme)
+
     def test_k6_readme_uses_live_sso_paths(self):
         path = REPO_ROOT / "tests" / "performance" / "k6" / "README.md"
         text = path.read_text(encoding="utf-8")
