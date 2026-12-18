@@ -836,5 +836,55 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("464/464", summary)
 
 
+    def test_infrastructure_runbook_rules_match_live_gitops_hpa_chaos(self):
+        # Live sandbox147 uses direct overlay bootstrap (no ArgoCD
+        # Application/ApplicationSet objects), non-prod deletes app HPA/PDB
+        # except preprod partner-service per PARTNER-PROD-007, and canonical
+        # chaos gates target payu-sit/payu-preprod overlays. Rules 7/9/11 and
+        # Change mode must not present target-only config as live.
+        path = REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md"
+        text = path.read_text(encoding="utf-8")
+        control = text[:text.index("## Execution Rules")]
+        change_mode = next(l for l in control.splitlines() if l.startswith("| Change mode |"))
+        self.assertIn("direct overlay apply", change_mode)
+        self.assertIn("no ArgoCD Application/ApplicationSet objects", change_mode)
+        self.assertIn("target mode", change_mode)
+        self.assertNotIn("| Change mode | GitOps ArgoCD ApplicationSets with automated sync", text)
+
+        rules = text[text.index("## Execution Rules"):text.index("## Promotion Pipeline")]
+        rule7 = next(l for l in rules.splitlines() if l.startswith("7. "))
+        self.assertIn("target", rule7)
+        self.assertIn("no Application/ApplicationSet objects", rule7)
+        self.assertIn("Production still requires its Argo sync window", rule7)
+        self.assertNotIn("is enabled on the environment/platform/identity ApplicationSets", text)
+
+        preprod_k = (REPO_ROOT / "infrastructure" / "workloads" / "overlays"
+                     / "payu-preprod" / "kustomization.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: partner-service-hpa", preprod_k)
+        self.assertIn("name: partner-service-pdb", preprod_k)
+        self.assertIn("PARTNER-PROD-007", preprod_k)
+        for rel in ("infrastructure/platform/chaos/overlays/payu-sit/kustomization.yaml",
+                    "infrastructure/platform/chaos/overlays/payu-preprod/kustomization.yaml"):
+            self.assertTrue((REPO_ROOT / rel).is_file(), rel)
+
+        rule9 = next(l for l in rules.splitlines() if l.startswith("9. "))
+        self.assertIn("infrastructure/platform/chaos/overlays/payu-sit", rule9)
+        self.assertIn("payu-sit-chaos", rule9)
+        self.assertIn("infrastructure/platform/chaos/overlays/payu-preprod", rule9)
+        self.assertIn("kraken-run", rule9)
+        self.assertIn("legacy/template", rule9)
+        self.assertIn("Zero chaos in production", rule9)
+
+        rule11 = next(l for l in rules.splitlines() if l.startswith("11. "))
+        for env in ("payu-dev", "payu-sit", "payu-uat", "payu-preprod"):
+            self.assertIn(env, rule11)
+        self.assertIn("partner-service-hpa", rule11)
+        self.assertIn("min 3 / max 10", rule11)
+        self.assertIn("minAvailable: 2", rule11)
+        self.assertIn("PARTNER-PROD-007", rule11)
+        self.assertIn("oc get hpa,pdb", rule11)
+        self.assertNotIn("11. HPA is production-only. The `payu-dev` overlay removes", text)
+
+
 if __name__ == "__main__":
     unittest.main()

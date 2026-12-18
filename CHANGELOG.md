@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Infra runbook GitOps/HPA/chaos drift — 2026-12-18)
+
+- **`INFRASTRUCTURE_DEPLOYMENT.md` disinkronkan ke live sandbox147**: Change mode + Rule 7 kini membedakan bootstrap langsung overlay (tanpa ArgoCD Application/ApplicationSet objects di `openshift-gitops`) dari target ApplicationSet automated sync; Rule 9 mencatat overlay chaos kanonik `infrastructure/platform/chaos/overlays/payu-sit` (`payu-sit-chaos`) dan `payu-preprod` (`kraken-run`) dengan path `security/chaos/*` sebagai legacy/template; Rule 11 mencatat HPA/PDB production-only by base, dev/sit/uat delete semua app HPA/PDB, preprod mempertahankan hanya `partner-service-hpa` (3–10) + `partner-service-pdb` (`minAvailable: 2`) per PARTNER-PROD-007. Pin kontrak `test_infrastructure_runbook_rules_match_live_gitops_hpa_chaos` ditambahkan (81 tests hijau).
+
 ### Fixed (Chaos pipeline params — 2026-12-18)
 
 - **Tekton chaos gate params**: master + 30 per-service pipelines and both `tasks/`/`catalog/` gate task copies now point `KUSTOMIZE_DIR` to existing per-env overlays (`infrastructure/platform/chaos/overlays/payu-sit` with `CHAOSENGINE_NAME: payu-sit-chaos`; `infrastructure/platform/chaos/overlays/payu-preprod` with `JOB_NAME: kraken-run`). `scripts/chaos-verify.sh` dry-runs the same overlays; `tests/infrastructure/test_chaos_safety_contract.py` pins path/existence and resource names (9 tests). No live chaos executed (no CRDs/operators; single shared cluster).
