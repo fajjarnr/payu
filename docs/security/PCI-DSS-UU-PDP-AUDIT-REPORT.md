@@ -505,3 +505,9 @@ The PayU Digital Banking Platform **IS COMPLIANT** with OJK regulations:
 ---
 
 *End of Report*
+
+---
+
+## Errata 2026-12-18
+
+- **Inventory (snapshot 2026-02-20)**: jumlah 22 microservices pada laporan historis digantikan katalog aktual: 24 microservices + 5 simulators — 19 Spring Boot, 3 Quarkus, 2 Python FastAPI — plus web-app. Bagian laporan di atas dipertahankan sebagai snapshot audit.

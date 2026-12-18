@@ -592,6 +592,33 @@ class ScriptPathsContractTest(unittest.TestCase):
         raw = config_path.read_text(encoding="utf-8")
         self.assertNotIn("/api/v1/auth/login", raw)
 
+    def test_pci_audit_has_current_service_inventory_errata(self):
+        catalog = (REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md").read_text(encoding="utf-8")
+        stacks = {}
+        for match in re.finditer(r"^### ([a-z0-9-]+)\n(.*?)(?=^### |\Z)", catalog, re.M | re.S):
+            name, body = match.group(1), match.group(2)
+            if name.endswith(("-service", "loan-origination-process")):
+                tech = re.search(r"Technology\*\* \| ([^|]+)", body)
+                stacks[name] = tech.group(1).strip() if tech else ""
+        spring = sum("Spring Boot" in v for v in stacks.values())
+        quarkus = sum("Quarkus" in v for v in stacks.values())
+        python = sum("Python" in v for v in stacks.values())
+        self.assertEqual((spring, quarkus, python), (19, 3, 2))
+        valid_simulators = [
+            n for n in re.findall(r"^### ([a-z0-9-]+)$", catalog, re.M) if n.endswith("-simulator")
+        ]
+        self.assertEqual(len(valid_simulators), 5)
+        pci = (REPO_ROOT / "docs" / "security" / "PCI-DSS-UU-PDP-AUDIT-REPORT.md").read_text(encoding="utf-8")
+        marker = "## Errata 2026-12-18"
+        self.assertIn(marker, pci)
+        body, errata = pci.split(marker, 1)
+        self.assertIn("22 microservices", body)
+        self.assertIn("16 Spring Boot, 3 Quarkus, 2 Python, 1 Next.js frontend", body)
+        self.assertIn("24 microservices + 5 simulators", errata)
+        self.assertIn("19 Spring Boot", errata)
+        self.assertIn("3 Quarkus", errata)
+        self.assertIn("2 Python", errata)
+
     def test_ojk_audit_has_dated_stack_errata(self):
         self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
         self.assertIn("<version>4.1.0</version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
