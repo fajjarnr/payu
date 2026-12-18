@@ -113,24 +113,17 @@ k6 run -e GATEWAY_URL=$GATEWAY_URL -e KEYCLOAK_URL=$KEYCLOAK_URL smoke-test.js
 
 ## CI/CD Integration
 
-```yaml
-# .github/workflows/load-test.yml
-name: Load Test
-on:
-  schedule:
-    - cron: '0 2 * * *'  # Daily at 2 AM
+GitHub Actions workflows were removed; Tekton is the single CI source. The
+`k6-load-test` Task in `infrastructure/platform/cicd/tekton/tasks/k6-task.yaml`
+(namespace `payu-cicd`) runs a script from the repository `source` workspace
+with `SCRIPT_PATH`, `VUS`, `DURATION`, and `BASE_URL` parameters, e.g.
+`SCRIPT_PATH=tests/performance/k6/smoke-test.js` with
+`BASE_URL=http://gateway-service.payu-dev.svc:8080`.
 
-jobs:
-  load-test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup k6
-        run: |
-          curl -sSL "https://github.com/grafana/k6/releases/download/v0.48.0/k6-v0.48.0-linux-amd64.tar.gz" | tar -xz
-          sudo mv k6-v0.48.0-linux-amd64/k6 /usr/local/bin/
-      - name: Run smoke test
-        run: k6 run tests/performance/k6/smoke-test.js
+Local smoke run:
+
+```bash
+k6 run -e GATEWAY_URL=http://localhost:8080 tests/performance/k6/smoke-test.js
 ```
 
 ## Troubleshooting

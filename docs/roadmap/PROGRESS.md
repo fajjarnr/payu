@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 README diselaraskan ke Tekton dan runner aktual (2026-12-18)
+
+- **Docs**: runner fiktif `run-all-baseline-tests.sh` dan blok GitHub Actions diganti `unified-baseline-runner.js`/`k6-load-test`; kontribusi memakai `SERVICES` map.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Contract mirror dan README auth web-app diselaraskan (2026-12-18)
 
 - **Contracts**: mirror `tests/contract` exact-match dengan 12 contract backend; auth `loginUser` callback OIDC; README memakai alur BFF authorize/callback/refresh/logout, catatan CI workflow dihapus; seluruh contract termasuk `snapBiV10PaymentExpiredTimestamp` terdaftar.

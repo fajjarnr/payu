@@ -38,7 +38,6 @@ k6-baseline/
 │   ├── api-portal-service-crud.js
 │   ├── kyc-service-crud.js
 │   └── analytics-service-crud.js
-├── run-all-baseline-tests.sh        # Bash runner script
 ├── unified-baseline-runner.js       # Unified K6 runner
 └── README.md                        # This file
 ```
@@ -63,27 +62,6 @@ k6 run financial-services/lending-service-crud.js
 
 # Supporting Services
 k6 run supporting-services/notification-service-crud.js
-```
-
-### Run All Tests Using Bash Script
-
-```bash
-# Run all tests sequentially
-./run-all-baseline-tests.sh
-
-# Run specific group
-./run-all-baseline-tests.sh -g core
-./run-all-baseline-tests.sh -g financial
-./run-all-baseline-tests.sh -g supporting
-
-# Run specific services
-./run-all-baseline-tests.sh -s wallet,transaction,auth
-
-# Run with custom duration
-./run-all-baseline-tests.sh -d 5m
-
-# Run in parallel (use with caution)
-./run-all-baseline-tests.sh -p -g core
 ```
 
 ### Run Using Unified Runner
@@ -269,32 +247,13 @@ Run tests 3-5 times to establish stable baselines. Variations > 10% between runs
 
 ## Continuous Integration
 
-Add to CI pipeline:
-
-```yaml
-# .github/workflows/baseline-tests.yml
-name: Baseline Performance Tests
-
-on:
-  schedule:
-    - cron: '0 2 * * *'  # Daily at 2 AM
-  workflow_dispatch:
-
-jobs:
-  baseline:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Setup k6
-        uses: grafana/setup-k6-action@v1
-      - name: Run baseline tests
-        run: ./run-all-baseline-tests.sh -g core
-      - name: Upload results
-        uses: actions/upload-artifact@v3
-        with:
-          name: baseline-results
-          path: results/
-```
+GitHub Actions workflows were removed; Tekton is the single CI source. The
+`k6-load-test` Task in `infrastructure/platform/cicd/tekton/tasks/k6-task.yaml`
+(namespace `payu-cicd`) accepts `SCRIPT_PATH`, `VUS`, `DURATION`, and `BASE_URL`
+plus a `source` workspace containing the repository. Point `SCRIPT_PATH` at one
+script, e.g. `tests/performance/k6-baseline/core-services/wallet-service-crud.js`
+or `tests/performance/k6-baseline/unified-baseline-runner.js` with `SERVICES`
+selected inside the script's environment.
 
 ## Contributing
 
@@ -303,7 +262,7 @@ When adding new service tests:
 1. Create file in appropriate directory
 2. Follow existing test structure
 3. Define service-specific metrics
-4. Add to `run-all-baseline-tests.sh` service lists
+4. Register the service in `unified-baseline-runner.js` (`SERVICES` map)
 5. Update this README
 
 ## References

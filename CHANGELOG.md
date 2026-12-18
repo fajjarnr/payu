@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (k6 READMEs updated for Tekton CI and existing runner - 2026-12-18)
+
+- **`tests/performance/k6-baseline/README.md`**: hapus referensi runner fiktif `run-all-baseline-tests.sh` (tidak ada di tree); arahkan ke `unified-baseline-runner.js` + `SERVICES` map; blok GitHub Actions diganti panduan Tekton `k6-load-test`.
+- **`tests/performance/k6/README.md`**: blok `.github/workflows/load-test.yml` diganti panduan Tekton `k6-load-test` + local smoke command.
+- **Kontrak & verifikasi**: `test_k6_docs_reference_existing_runner_and_tekton_task` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (Contract mirrors and web-app OIDC README drift - 2026-12-18)
 
 - **`tests/contract/{auth-service,transaction-service,wallet-service}/*.groovy`**: disinkronkan dengan sumber otoritatif `backend/*/src/test/resources/contracts/` (auth `loginUser` kini callback OIDC `/api/v1/auth/callback`, transfer memakai payload `senderAccountId`/`recipientAccountNumber`, wallet URL tetap), ditambah kontrak guard mirror exact-match.

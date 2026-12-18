@@ -517,6 +517,21 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertNotIn("Session validation via /api/v1/auth/login", short_script)
         self.assertIn("Session validation via Keycloak OIDC token", short_script)
 
+    def test_k6_docs_reference_existing_runner_and_tekton_task(self):
+        task_path = REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "tasks" / "k6-task.yaml"
+        task = task_path.read_text(encoding="utf-8")
+        self.assertIn("name: k6-load-test", task)
+        for rel, expected_path in (
+            ("tests/performance/k6-baseline/README.md", "tests/performance/k6-baseline/unified-baseline-runner.js"),
+            ("tests/performance/k6/README.md", "tests/performance/k6/smoke-test.js"),
+        ):
+            readme = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertNotIn(".github/workflows", readme, rel)
+            self.assertNotIn("run-all-baseline-tests.sh", readme, rel)
+            self.assertIn("k6-load-test", readme, rel)
+            self.assertIn("infrastructure/platform/cicd/tekton/tasks/k6-task.yaml", readme, rel)
+            self.assertTrue((REPO_ROOT / expected_path).is_file(), expected_path)
+
     def test_active_scripts_do_not_call_removed_auth_login_endpoint(self):
         offenders = []
         for path in sorted((REPO_ROOT / "scripts").rglob("*.sh")):
