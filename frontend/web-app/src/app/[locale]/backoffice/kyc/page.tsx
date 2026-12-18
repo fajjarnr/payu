@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import type { CSSProperties, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BackofficeService, BackofficeKycStatus } from '@/services';
@@ -55,6 +57,8 @@ export default function KycReviewsPage() {
    () => (Array.isArray(rawReviews) ? rawReviews : []),
    [rawReviews],
   );
+  const changePage = (next: number) =>
+    withViewTransition(() => flushSync(() => setPage(next)));
   const filteredReviews = useMemo(() => {
    const term = search.trim().toLowerCase();
    if (!term) return reviews;
@@ -155,7 +159,9 @@ export default function KycReviewsPage() {
           aria-label="Filter status"
           value={status || undefined}
           placeholder="Semua Status"
-          onChange={(value: string) => setStatus(value ?? '')}
+          onChange={(value: string) =>
+            withViewTransition(() => flushSync(() => setStatus(value ?? '')))
+          }
           style={{ minWidth: 176 }}
           options={[{ value: '', label: 'Semua Status' }, ...Object.values(BackofficeKycStatus).map((s) => ({ value: s, label: s }))]}
         />
@@ -166,19 +172,22 @@ export default function KycReviewsPage() {
       title={<PanelTitle title="Antrean verifikasi" subtitle="Diurutkan dari pengajuan terlama" />}
       styles={{ body: { padding: 0, overflow: 'hidden' } }}
     >
+      <div style={{ viewTransitionName: 'kyc-reviews-list' }}>
       <Table<KycReviewResponse>
         scroll={{ x: "max-content" }}
         columns={columns}
         dataSource={filteredReviews}
         rowKey="id"
+        rowClassName={() => 'payu-participant-row'}
         pagination={false}
         loading={isLoading}
         locale={{ emptyText: isError ? 'Akses ditolak, hubungi administrator' : 'Tidak ada review ditemukan' }}
       />
+      </div>
       <Divider style={{ margin: 0 }} />
       <Flex align="center" justify="space-between" style={{ padding: '24px 32px' }}>
         <Button
-          onClick={() => setPage(p => Math.max(0, p - 1))}
+          onClick={() => changePage(Math.max(0, page - 1))}
           disabled={page === 0}
           icon={<ChevronLeft style={{ fontSize: 16 }} />}
         >
@@ -188,7 +197,7 @@ export default function KycReviewsPage() {
           {search.trim() ? `${filteredReviews.length} dari ${reviews.length} review` : `Halaman ${page + 1}`}
         </Typography.Text>
         <Button
-          onClick={() => setPage(p => p + 1)}
+          onClick={() => changePage(page + 1)}
           disabled={reviews.length < 20}
         >
           Selanjutnya <ChevronRight style={{ fontSize: 16 }} />
