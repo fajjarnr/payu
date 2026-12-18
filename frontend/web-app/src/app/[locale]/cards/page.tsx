@@ -25,6 +25,7 @@ import {
   Button,
   Card,
   Col,
+  Empty,
   Flex,
   Input,
   Modal,
@@ -217,7 +218,15 @@ export default function CardsPage() {
             {cards.length === 0 ? (
               <Col xs={24}>
                 <Card>
-                  <Typography.Text type="secondary">{t("cardDetails")}</Typography.Text>
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description={
+                      <Space orientation="vertical" size={4}>
+                        <Typography.Text strong>{t("emptyTitle")}</Typography.Text>
+                        <Typography.Text type="secondary">{t("emptyDescription")}</Typography.Text>
+                      </Space>
+                    }
+                  />
                 </Card>
               </Col>
             ) : (

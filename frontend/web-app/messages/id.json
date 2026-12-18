@@ -620,6 +620,8 @@
     "title": "Kartu",
     "subtitle": "Pembayaran online yang aman dengan rincian kartu instan",
     "newCard": "Kartu baru",
+    "emptyTitle": "Belum ada kartu",
+    "emptyDescription": "Buat kartu virtual pertama Anda untuk mulai bertransaksi online.",
     "cardNumber": "Nomor Kartu",
     "expiry": "Masa Berlaku",
     "cvv": "CVV",
