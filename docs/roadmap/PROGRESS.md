@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Performance Containerfile diselaraskan ke Java 25 (2026-12-18)
+
+- **Config**: builder maven Temurin 25 alpine + runtime Temurin 25 JRE, sesuai pom Java 25; Scala manual dihapus.
+- **Verifikasi**: guard kontrak diperluas merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Sisa referensi mvnw di backend dibersihkan (2026-12-18)
 
 - **Tests**: komentar IntegrationTest.java + application-integrationtest.properties memakai `mvn`; guard kontrak memindai sumber/konfigurasi backend.

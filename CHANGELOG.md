@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (performance Containerfile uses Java 25 Maven build image - 2026-12-18)
+
+- **`tests/performance/Containerfile`**: builder `maven:3.9-eclipse-temurin-25-alpine` + runtime `eclipse-temurin:25-jre-alpine`; hapus install Scala manual karena Maven mengelola dependency; sesuai `pom.xml` Java 25.
+- **Kontrak & verifikasi**: guard `test_performance_docs_match_module_layout_and_tekton_ci` diperluas dan merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (remaining backend mvnw references removed - 2026-12-18)
 
 - **`backend/backoffice-service/src/test/java/id/payu/backoffice/testutil/IntegrationTest.java` + `src/test/resources/application-integrationtest.properties`**: komentar `./mvnw` diganti `mvn`; guard kontrak kini memindai seluruh sumber/konfigurasi backend (Java/properties/YAML) selain markdown.

@@ -735,6 +735,10 @@ class ScriptPathsContractTest(unittest.TestCase):
         root = REPO_ROOT / "tests" / "performance"
         self.assertTrue((root / "Containerfile").is_file())
         self.assertTrue((root / "run-performance-tests.sh").is_file())
+        container = (root / "Containerfile").read_text(encoding="utf-8")
+        self.assertIn("maven:3.9-eclipse-temurin-25", container)
+        self.assertIn("eclipse-temurin:25-jre-alpine", container)
+        self.assertNotIn("temurin:21", container)
         self.assertFalse((root / "build.gradle").exists())
         self.assertFalse((root / "docker-compose.yml").exists())
         task = (REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "tasks" / "maven-java21-task.yaml").read_text(encoding="utf-8")
