@@ -36,7 +36,7 @@
 |:-------|:-------|:------------|
 | **Core Banking (Hexagonal)** | ✅ Active | Shared starters (outbox, security, cache, resilience) dipakai services inti |
 | **Event Architecture** | ✅ Live | Outbox + CloudEvents + DLQ live (PARTNER-PROD-004); topik `.v1` versioned |
-| **Security (Zero-Trust)** | ⚠️ Partial | mTLS STRICT dev/uat, PERMISSIVE sit; RLS live dev (semua tabel tenant FORCE, Fase 4.1); Coraza BLOCKED trust signer (regex-proxy interim); Wazuh Running (rotasi secret default pending) |
+| **Security (Zero-Trust)** | ⚠️ Partial | mTLS stack target/code-ready (mesh repo SM3/Sail), live sandbox147 belum mesh PayU (0 sidecar PayU, 0 PeerAuthentication/AuthorizationPolicy; lihat `GATEWAY_ARCH.md` live drift); RLS live dev (semua tabel tenant FORCE, Fase 4.1); Coraza BLOCKED trust signer (regex-proxy interim); Wazuh Running (rotasi secret default pending) |
 | **Testing** | ⚠️ Partial | Suite unit per-service hijau menurut laporan Fase 2–5 di PROGRESS; Testcontainers butuh Docker di host; pitest nightly report-only, a11y gate aktif di task node |
 | **Container Hardening** | ✅ UBI9 non-root | Semua workload UBI9, UID 1001, drop ALL caps |
 | **Data Governance (UU PDP)** | ⚠️ Partial | Enkripsi at-rest + blind index live; `TenantKeyProvider` seam per-tenant (Fase 4.4); audit archive WORM seam kode-siap (sink belum aktif); klasifikasi menyeluruh belum |

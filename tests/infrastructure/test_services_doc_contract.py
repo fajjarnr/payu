@@ -765,6 +765,14 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("sandbox147", section)
         self.assertIn("bootstrap parsial", section)
         self.assertIn("belum ada workload PayU", section)
+        security = next(l for l in section.splitlines() if l.startswith("| **Security (Zero-Trust)**"))
+        self.assertNotIn("mTLS STRICT dev/uat, PERMISSIVE sit", security)
+        self.assertIn("target/code-ready", security)
+        self.assertIn("sandbox147 belum mesh PayU", security)
+        self.assertIn("0 sidecar PayU", security)
+        self.assertIn("0 PeerAuthentication/AuthorizationPolicy", security)
+        gateway = (REPO_ROOT / "docs" / "roadmap" / "GATEWAY_ARCH.md").read_text(encoding="utf-8")
+        self.assertIn("## ⚠️ Live Drift vs Architecture Target (sandbox147, 2026-12-18)", gateway)
 
     def test_gateway_test_env_row_matches_test_sources(self):
         # Gateway tests mock HotRodCacheClient (unit) and use WireMock

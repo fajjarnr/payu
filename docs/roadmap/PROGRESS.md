@@ -12,6 +12,11 @@
 - **Docs**: `CRUD_TESTS_GUIDE.md` errata live + repo-relative + `oc`; README/RUNBOOK mencantumkan env wajib.
 - **Verifikasi**: `test_secret_hygiene_contract.py` 6 tests OK. Tanpa mutasi cluster.
 
+## Koreksi row Security matrix SERVICES: mesh mTLS target vs live (2026-12-18)
+
+- **`docs/roadmap/SERVICES.md`**: klaim live `mTLS STRICT dev/uat, PERMISSIVE sit` diganti target/code-ready + `sandbox147 belum mesh PayU` (0 sidecar PayU, 0 PeerAuthentication/AuthorizationPolicy) sesuai `GATEWAY_ARCH.md` live drift.
+- **Verifikasi**: `test_readiness_matrix_runtime_claims_scoped` 83 tests services OK. Tanpa mutasi cluster.
+
 ## Portabilitas scripts: hapus path workstation + default ZAP literal (2026-12-18)
 
 - **Scripts**: 6 script lagi memakai `REPO_ROOT="$SCRIPT_DIR/../.."` (podman build-push, security audit/encryption/PII, qa-test-runner, verify_migrations); default registry `localhost`; ZAP `TARGET_URL` & `ZAP_API_KEY` fail-fast env, host lama dihapus.

@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (SERVICES security matrix still claimed live mesh mTLS — 2026-12-18)
+
+- **`docs/roadmap/SERVICES.md` Platform Readiness Matrix**: row `Security (Zero-Trust)` tidak lagi mengklaim live `mTLS STRICT dev/uat, PERMISSIVE sit`; kini menyatakan mTLS stack target/code-ready dan live sandbox147 belum mesh PayU (0 sidecar PayU, 0 PeerAuthentication/AuthorizationPolicy, merujuk `GATEWAY_ARCH.md` live drift). Klaim RLS/Coraza/Wazuh dipertahankan.
+- **Kontrak & verifikasi**: `test_readiness_matrix_runtime_claims_scoped` mem-pin wording baru + tolak klaim lama + premise heading live drift `GATEWAY_ARCH.md`. `python3 -m unittest tests.infrastructure.test_services_doc_contract` — 83 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Remaining hardcoded workstation paths and ZAP credential default — 2026-12-18)
 
 - **`scripts/podman/build-push-podman.sh`, `scripts/security/{audit-logger-verification,check-encryption-config,verify-pii-masking}.sh`, `scripts/testing/qa-test-runner.sh`, `scripts/setup/verify_migrations.sh`**: semua path absolut `/home/ubuntu/payu/...` diganti `$REPO_ROOT` turunan `SCRIPT_DIR/../..`; `verify_migrations.sh` men-quote `$SERVICES_ROOT`; `build-push-podman.sh` default registry `localhost` (hapus host fajjjar mati).
