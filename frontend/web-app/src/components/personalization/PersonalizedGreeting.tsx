@@ -69,7 +69,8 @@ export default function PersonalizedGreeting({
 
         {showSegment && isVIP && (
           <span
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full"
+            key={segmentGreeting}
+            className="animate-amount-settle inline-flex items-center gap-2 px-3 py-1 rounded-full"
             style={{ background: `linear-gradient(135deg, ${token.colorWarning}, ${token.colorError})`, color: BRAND_PANEL_FG }}
           >
             <Crown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -127,8 +128,8 @@ export function PersonalizedWelcomeBanner({ className }: PersonalizedWelcomeBann
 
   return (
     <div
-      className={clsx('rounded-3xl p-6 relative overflow-hidden', className)}
-      style={{ background: welcome.gradient, color: welcome.onColor }}
+      className={clsx('payu-participant-row rounded-3xl p-6 relative overflow-hidden', className)}
+      style={{ background: welcome.gradient, color: welcome.onColor, viewTransitionName: 'personalized-welcome-banner' }}
     >
       <div className="relative z-10">
         <div className="flex items-center gap-2 mb-2">
@@ -140,7 +141,8 @@ export function PersonalizedWelcomeBanner({ className }: PersonalizedWelcomeBann
 
         <Typography.Title
           level={2}
-          className="text-xl sm:text-2xl font-semibold"
+          key={welcome.title}
+          className="animate-amount-settle text-xl sm:text-2xl font-semibold"
           style={{ margin: '0 0 8px', color: welcome.onColor }}
         >
           {welcome.title}
@@ -163,10 +165,11 @@ export function PersonalizedWelcomeBanner({ className }: PersonalizedWelcomeBann
               </Typography.Text>
             </div>
             <Progress
+              className="payu-goal-progress"
               percent={progressToNext}
               showInfo={false}
               strokeColor={token.colorBgElevated}
-              trailColor={token.colorFillSecondary}
+              railColor={token.colorFillSecondary}
               size={['100%', 8]}
             />
           </div>

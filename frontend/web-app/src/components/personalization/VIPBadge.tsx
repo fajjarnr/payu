@@ -43,7 +43,7 @@ export default function VIPBadge({
   if (variant === 'card') {
     return (
       <div
-        className={clsx('rounded-3xl p-4 border', className)}
+        className={clsx('animate-amount-settle rounded-3xl p-4 border', className)}
         style={{
           background: `linear-gradient(135deg, ${token.colorWarningBg}, ${token.colorErrorBg})`,
           borderColor: token.colorWarningBorder,
@@ -100,7 +100,7 @@ export default function VIPBadge({
   return (
     <Badge
       className={clsx(
-        'border-none rounded-full font-semibold tracking-widest uppercase py-1',
+        'animate-amount-settle border-none rounded-full font-semibold tracking-widest uppercase py-1',
         size === 'sm' ? 'px-2 h-6 text-xs' : size === 'md' ? 'px-3 h-8 text-xs' : 'px-4 h-10 text-xs',
         className
       )}
@@ -144,7 +144,7 @@ export function VIPStatusIndicator({ showTier = true, showBenefits = false, clas
             {benefits.slice(0, 3).map((benefit, index) => (
               <li
                 key={index}
-                className="text-xs font-medium flex items-start gap-2"
+                className="payu-participant-row text-xs font-medium flex items-start gap-2"
                 style={{ color: 'var(--ant-color-text)' }}
               >
                 <div className="h-1.5 w-1.5 rounded-full mt-1.5 shrink-0" style={{ backgroundColor: 'var(--ant-color-primary)' }} aria-hidden="true" />
