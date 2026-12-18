@@ -20,6 +20,8 @@ tidak membuktikan node failure, multi-AZ storage, atau regional DR.
 
 ## As-built 1.18.0 (2026-08-23)
 
+> **Errata 2026-12-18 (sandbox147)**: "Stack live: ... 31 workload Running" dan promotion lama di paragraf bawah adalah snapshot cluster 2026-08-23, BUKAN status live. Live sandbox147 (OCP 4.22.25) memiliki `payu-preprod` Active dengan **0 deployment** dan `oc get applications,applicationsets -n openshift-gitops` kosong; hanya `payu-dev` (32/32 Ready) yang berisi workload. Kraken/Cerberus belum ter-deploy; skenario cluster-level tetap deferred (gap di `docs/roadmap/GATEWAY_ARCH.md`).
+
 Profil lab sama dengan [SIT](INFRASTRUCTURE_DEPLOYMENT_SIT.md) §As-built (secret
 plain, Infinispan standalone, Kafka :9092 plaintext, SSO bersama). Stack live:
 CNPG + Kafka + Artemis + Keycloak + 31 workload Running. Kraken/Cerberus belum

@@ -612,6 +612,30 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("Errata 2026-12-17", plat_drift)
         self.assertIn("upgrade selesai", plat_drift)
 
+    def test_ingress_and_env_snapshots_scoped_to_live_cluster(self):
+        # Live sandbox147 has only IngressController default + router-default,
+        # no shared-ingress/Route53 fajjjar routes; sit/uat/preprod/payu have
+        # 0 deployments and no ArgoCD Applications. Dated errata must keep
+        # historical snapshots from reading as current state.
+        infra = (REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md").read_text(encoding="utf-8")
+        ingress = infra[infra.index("### 8. Deploy Shared Ingress"):infra.index("Apply shared IngressController")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", ingress)
+        self.assertIn("hanya IngressController `default`", ingress)
+        self.assertIn("router-default-*", ingress)
+        self.assertIn("BUKAN status live sandbox147", ingress)
+        dev = (REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT_DEV.md").read_text(encoding="utf-8")
+        self.assertIn("Errata 2026-12-18 (sandbox147)", dev)
+        self.assertIn("tanpa `shared-ingress`/`shared-ingress-cert`", dev)
+        for env in ("SIT", "UAT", "PREPROD"):
+            text = (REPO_ROOT / "docs" / "operations" / f"INFRASTRUCTURE_DEPLOYMENT_{env}.md").read_text(encoding="utf-8")
+            section = text[text.index("## As-built 1.18.0"):text.index("## Preflight") if "## Preflight" in text else len(text)]
+            self.assertIn("Errata 2026-12-18 (sandbox147)", section, env)
+            self.assertIn("0 deployment", section, env)
+            self.assertIn("applications,applicationsets -n openshift-gitops", section, env)
+        compat = (REPO_ROOT / "docs" / "guides" / "LITMUS_CHAOS_OPENSHIFT_COMPATIBILITY.md").read_text(encoding="utf-8")
+        self.assertIn("infrastructure/platform/security/litmus/scc.yaml", compat)
+        self.assertNotIn("infrastructure/platform/chaos/litmus-scc.yaml", compat)
+
     def test_infrastructure_runbook_control_matches_live_cluster(self):
         # Shared MOP Document Control is a present-tense sync line:
         # keep it on the live sandbox147 state (4.22.25, worker MCP 5/5,

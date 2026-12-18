@@ -144,7 +144,7 @@ Track [Litmus GitHub Issues](https://github.com/litmuschaos/litmus/issues) for O
 ## Files
 
 - **ChaosEngine manifests**: `infrastructure/platform/chaos/litmus-chaos-engines.yaml`
-- **SCC definition**: `infrastructure/platform/chaos/litmus-scc.yaml` (if exists)
+- **SCC definition**: `infrastructure/platform/security/litmus/scc.yaml` (+ `scc-portal.yaml` for portal components; `payu`/`payu-cid` grants removed 2026-12-18)
 - **This report**: `docs/guides/LITMUS_CHAOS_OPENSHIFT_COMPATIBILITY.md`
 
 ---

@@ -80,6 +80,8 @@ Kontrak deployment (lihat `infrastructure/platform/api-management/3scale/`):
   akan `unhealthy` untuk 1 AZ dan `curl` ke `payu-admin` via LB `503`
   round-robin. Validasi `aws elbv2 describe-target-health`.
 
+> **Errata 2026-12-18 (sandbox147)**: paragraf `shared-ingress`/`apps.fajjjar.my.id` di atas (dan perintah verifikasi `payu-admin`/`api-payu-*` ber-domain fajjjar di bawah) adalah blocker historis 2026-10-20, bukan status live. Live sandbox147 hanya punya IngressController `default` + `router-default-*` (tanpa `shared-ingress`/`shared-ingress-cert`); route dev memakai domain `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (lihat "Host/DNS reality" di bawah); APIManager 3scale tetap gated `DEPLOY-010`.
+
 Fakta lapangan (2026-08-11 → 2026-08-24):
 
 - APIManager recreate membutuhkan re-deploy proxy config + promote ke

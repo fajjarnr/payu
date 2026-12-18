@@ -450,7 +450,9 @@ verifikasi perilaku mTLS, dan rollback: `docs/operations/SERVICE_MESH_MTLS_RUNBO
 
 ### 8. Deploy Shared Ingress & Cert-Manager TLS (`*.apps.fajjjar.my.id`)
 
-All application workloads and SSO routes use base domain `*.apps.fajjjar.my.id` (e.g. `web-app.apps.fajjjar.my.id`, `sso.apps.fajjjar.my.id`).
+> **Status live sandbox147 (2026-12-18)**: hanya IngressController `default` yang ada (`oc get ingresscontroller -n openshift-ingress-operator` → `default`; pods `router-default-*` Running, IngressClass `openshift-default`), tidak ada `shared-ingress`/`shared-ingress-cert` maupun route `*.apps.fajjjar.my.id`; route PayU dev memakai domain cluster `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`. Prosedur shared-ingress/Route53 di bawah adalah target untuk cluster ber-domain `apps.fajjjar.my.id` (lihat `SHARED-DNS-001`), BUKAN status live sandbox147.
+
+All application workloads and SSO routes use base domain `*.apps.fajjjar.my.id` (e.g. `web-app.apps.fajjjar.my.id`, `sso.apps.fajjjar.my.id`) only once the shared IngressController below is deployed for that domain.
 
 1. **Shared IngressController**:
    - Location: `infrastructure/foundation/cluster-config/ingress/shared.yaml`
