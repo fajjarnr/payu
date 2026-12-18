@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { flushSync } from "react-dom";
+import { withViewTransition } from "@/lib/motion";
 import {
   Alert,
   Avatar,
@@ -61,6 +63,7 @@ export default function SettingsPage() {
     email: user?.email ?? "",
     phoneNumber: user?.phoneNumber ?? "",
   });
+  const [activeTab, setActiveTab] = useState("profile");
 
   const handleInputChange = (field: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -117,16 +120,19 @@ export default function SettingsPage() {
       {/* Alerts */}
       {updateUser.isSuccess && (
         <Alert
+          className="animate-receipt-unfold"
           type="success"
           showIcon
           icon={
-            <CheckCircle
-              style={{
-                width: 16,
-                height: 16,
-                color: "var(--ant-color-success-text)",
-              }}
-            />
+            <span className="animate-seal-lock" style={{ display: "inline-flex" }}>
+              <CheckCircle
+                style={{
+                  width: 16,
+                  height: 16,
+                  color: "var(--ant-color-success-text)",
+                }}
+              />
+            </span>
           }
           description={
             <Text style={{ color: "var(--ant-color-success-text)" }}>
@@ -159,7 +165,12 @@ export default function SettingsPage() {
         </Col>
         <Col flex="auto" style={{ minWidth: 0 }}>
           <Space orientation="vertical" size={2} style={{ width: "100%" }}>
-            <Text strong style={{ display: "block", fontSize: 16 }}>
+            <Text
+              key={displayName}
+              className="animate-amount-settle"
+              strong
+              style={{ display: "block", fontSize: 16 }}
+            >
               {displayName}
             </Text>
             <Text type="secondary" style={{ fontSize: 13 }}>
@@ -309,7 +320,15 @@ export default function SettingsPage() {
     <DashboardLayout>
       <PageHeader title={t("header.title")} subtitle={t("header.subtitle")} />
       <Card styles={{ body: { paddingTop: 12 } }}>
-        <Tabs items={tabs} />
+        <div style={{ viewTransitionName: "settings-tab-panel" }}>
+          <Tabs
+            activeKey={activeTab}
+            onChange={(key) =>
+              withViewTransition(() => flushSync(() => setActiveTab(key)))
+            }
+            items={tabs}
+          />
+        </div>
       </Card>
     </DashboardLayout>
   );
