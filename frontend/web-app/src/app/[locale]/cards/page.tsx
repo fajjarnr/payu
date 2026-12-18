@@ -114,9 +114,10 @@ export default function CardsPage() {
   const dailyLimitPercent = Math.min(100, rawPercent);
 
   const handleCreateCard = () => {
+    if (!authAccountId) return;
     createCard.mutate(
       {
-        accountId: authAccountId ?? "",
+        accountId: authAccountId,
         cardHolderName: cardOwner || "CARD HOLDER",
         dailyLimit: asMoney("25000000.0000"),
       },
@@ -229,7 +230,7 @@ export default function CardsPage() {
               <Button
                 type="primary"
                 onClick={handleCreateCard}
-                disabled={createCard.isPending}
+                disabled={createCard.isPending || !authAccountId}
               icon={createCard.isPending ? <Loader2 spin /> : <Plus />}
             >
               {t("newCard")}
