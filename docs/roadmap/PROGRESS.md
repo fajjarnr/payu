@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift 3scale banner + SNAP-BI summary disinkronkan ke sandbox147 (2026-12-18)
+
+- **`GATEWAY_ARCH.md` §3scale banner**: status stale (OCP 4.20.49 control-plane, worker 1/5, node 7-37 rolling, E2E belum hijau 17 failed/233) diganti ke cluster live sandbox147 — OCP 4.22.25 (`Available=True Progressing=False`), worker MCP `Updated=True 5/5` + master 3/3, 8 node Ready, `payu-dev` 32/32 deployment Ready dan Playwright full gate 464/464 passed; APIManager tetap undeployed/gated `DEPLOY-010`.
+- **`SERVICES.md` Summary SNAP-BI bullet**: klaim "E2E belum hijau" dihapus (kontradiksi dengan header/summary 464/464); diganti "belum terverifikasi live" di sandbox147, `partner-service` 1/1 Running, web-app E2E 464/464 hijau; nol workload PayU di payu/sit/uat/preprod tetap sesuai `oc get deploy`.
+- **Verifikasi**: pin kontrak `test_3scale_banner_present` dan `test_summary_matches_cluster_reality` diperbarui; `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_gateway_arch_doc_contract` hijau.
+
 ## payu-dev deployed 32/32 Ready, Playwright E2E gate blocked (2026-12-17)
 
 - **Cluster sandbox147**: OCP 4.20.49 (upgrade 4.19.58 → 4.20.49 selesai di control plane; MCP worker 1/5 updated, node 7-37 rolling; 1 worker SchedulingDisabled), 8 namespace `payu-*`, operator inti (CNPG v1.30.2, AMQ Streams v3.2.2, AMQ Broker v7.14.2, keycloak-operator v26.8.3, ESO v1.2.1, 3scale v0.13.4, compliance v1.10.2, datagrid v8.6.11) `Succeeded`; `servicemeshoperator3` dihapus karena channel `stable-3.4` tidak tersedia. PDB dev `minAvailable=1` (24 service PDB) dihapus lewat overlay patch delete + live delete untuk unblock drain MCO (L-808).

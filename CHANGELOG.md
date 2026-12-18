@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Doc drift 3scale banner + SNAP-BI summary — 2026-12-18)
+
+- **3scale banner dan SNAP-BI summary disinkronkan ke sandbox147 aktual**: `GATEWAY_ARCH.md` §3scale banner masih mencatat OCP `4.20.49`, worker `1/5 updated`, dan "E2E gate belum hijau: 17 failed/233 run" (stale sejak upgrade selesai) — kini OCP `4.22.25`, worker MCP `Updated=True 5/5`, 8 node Ready, `payu-dev` 32/32 Ready, Playwright 464/464 passed di 4.22.25; APIManager tetap undeployed (`DEPLOY-010`). `SERVICES.md` Summary bullet SNAP-BI tidak lagi mengklaim "E2E belum hijau" (kontradiksi internal dengan header/summary 464/464). Pin kontrak `test_3scale_banner_present` + `test_summary_matches_cluster_reality` diperbarui; `tests.infrastructure.test_services_doc_contract` + `test_gateway_arch_doc_contract` hijau.
+
 ### Fixed (Web hydration/SSO runtime + E2E gate green + CNPG dev archiver — 2026-12-17)
 
 - **Web-app deploy gate hijau 464/464**: Playwright Chromium headless terhadap `https://payu-dev.apps.payu.ocp.fajjjar.my.id` (image `web-app:1.18.163`) lulus **464 passed (13.5m)**. Perbaikan: runtime OIDC issuer publik (`/api/config/public` dari env `OIDC_ISSUER` + hook `useRuntimeOidcIssuer`, fallback `NEXT_PUBLIC_OIDC_ISSUER`) membuat aksi SSO `/security` dan reset password berfungsi pada image digest env-agnostik; `metadata.title` login/onboarding + penanda `<html data-hydrated="login|onboarding">` menggantikan `document.title` sebagai sinyal hidrasi (streamed metadata Next.js menimpa title efek klien secara intermiten); locator E2E stale (SSO `link`, Jadwal baru/empty action `link`, lending heading `.first()`, keyboard focus menunggu heading) diselaraskan; test fixture menunggu penanda hidrasi.

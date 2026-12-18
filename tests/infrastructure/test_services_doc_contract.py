@@ -738,6 +738,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("sandbox147", summary)
         self.assertIn("bootstrap parsial", summary)
         self.assertIn("belum ada workload PayU", summary)
+        self.assertNotIn("E2E belum hijau", summary)
+        self.assertIn("464/464", summary)
 
 
 if __name__ == "__main__":
