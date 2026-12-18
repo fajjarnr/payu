@@ -3,6 +3,8 @@
 /* eslint-disable no-restricted-syntax -- display percentage uses Number for chart width, not Money arithmetic (ADR-0047 display only) */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import { Download, FileText, Calendar, RefreshCw } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { Alert, Button, Card, Col, Row, Select, Space, Tag, Typography, theme } from 'antd';
@@ -137,8 +139,10 @@ export default function StatementDownloader() {
         year: selectedYear,
         month: selectedMonth
       });
-      setSuccess(t('generator.success'));
       await loadStatements();
+      withViewTransition(() =>
+        flushSync(() => setSuccess(t('generator.success'))),
+      );
     } catch (err) {
       console.error('Failed to generate statement:', err);
       setError({
@@ -163,7 +167,9 @@ export default function StatementDownloader() {
       setSuccess(null);
 
       await StatementService.downloadStatementWithFilename(statement.id);
-      setSuccess(t('generator.success'));
+      withViewTransition(() =>
+        flushSync(() => setSuccess(t('generator.success'))),
+      );
     } catch (err) {
       console.error('Failed to download statement:', err);
       setError({ scope: 'download', message: t('history.errorDownload') });
@@ -201,7 +207,7 @@ export default function StatementDownloader() {
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       {/* Statement Generator Section */}
-      <Card>
+      <Card style={{ viewTransitionName: 'statement-generator' }}>
         <Space orientation="vertical" size={20} style={{ width: '100%' }}>
           <SectionHead
             icon={<FileText style={{ width: 22, height: 22 }} aria-hidden="true" />}
@@ -211,7 +217,14 @@ export default function StatementDownloader() {
 
           {/* Success Message */}
           {success && (
-            <Alert type="success" showIcon role="status" message={t('generator.successLabel')} description={success} />
+            <Alert
+              className="animate-receipt-unfold"
+              type="success"
+              showIcon
+              role="status"
+              message={t('generator.successLabel')}
+              description={success}
+            />
           )}
 
           {/* Error Message — generation only; list/download errors belong to the history card */}
@@ -257,7 +270,16 @@ export default function StatementDownloader() {
                 loading={isGenerating}
                 disabled={isGenerating}
                 onClick={handleGenerateStatement}
-                icon={isGenerating ? <RefreshCw style={{ width: 18, height: 18 }} /> : <FileText style={{ width: 18, height: 18 }} />}
+                icon={
+                  isGenerating ? (
+                    <RefreshCw
+                      className="animate-spin"
+                      style={{ width: 18, height: 18 }}
+                    />
+                  ) : (
+                    <FileText style={{ width: 18, height: 18 }} />
+                  )
+                }
                 style={{ minHeight: 40, fontWeight: 600, borderRadius: 9999 }}
                 {...getA11yProps({ label: t('a11y.generateButton') })}
               >
@@ -269,7 +291,10 @@ export default function StatementDownloader() {
       </Card>
 
       {/* Statement History Section */}
-      <Card styles={{ body: { paddingTop: 20 } }}>
+      <Card
+        style={{ viewTransitionName: "statement-history" }}
+        styles={{ body: { paddingTop: 20 } }}
+      >
         <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           <SectionHead
             icon={<Calendar style={{ width: 22, height: 22 }} aria-hidden="true" />}
@@ -302,6 +327,7 @@ export default function StatementDownloader() {
               {statements.map((statement) => (
                 <div
                   key={statement.id}
+                  className="payu-participant-row"
                   style={{
                     padding: '16px 0',
                     borderBottom: `1px solid ${token.colorBorderSecondary}`,
