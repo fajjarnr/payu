@@ -44,7 +44,7 @@ import {
   usePayLaterPayment,
 } from "@/hooks";
 import { useAuthStore } from "@/stores/authStore";
-import { asMoney, formatCurrency } from "@/lib/currency";
+import { asMoney, compareCurrency, formatCurrency } from "@/lib/currency";
 import { notify as toast } from "@/lib/notify";
 import { useTranslations } from "next-intl";
 import { useUIStore } from '@/stores';
@@ -111,10 +111,15 @@ export default function LendingPage() {
     }
   };
 
+  const minimumPayment = payLaterData?.minimumPayment;
+  const canPayBill = Boolean(
+    minimumPayment && compareCurrency(minimumPayment, "0") > 0,
+  );
+
   const handlePayBill = async () => {
+    if (!minimumPayment || !canPayBill) return;
     try {
-      const amount = payLaterData?.minimumPayment ?? "100000";
-      await payLaterPayment.mutateAsync({ userId, amount });
+      await payLaterPayment.mutateAsync({ userId, amount: minimumPayment });
       toast.success("Pembayaran tagihan berhasil");
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Gagal membayar tagihan");
@@ -716,7 +721,7 @@ export default function LendingPage() {
                           <Button
                             size="large"
                             onClick={handlePayBill}
-                            disabled={payLaterPayment.isPending}
+                            disabled={payLaterPayment.isPending || !canPayBill}
                             data-testid="pay-bill-button"
                             style={{
                               background: ON_PRIMARY,
