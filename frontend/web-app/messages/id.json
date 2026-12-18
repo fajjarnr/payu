@@ -970,6 +970,7 @@
     "editModalTitle": "Edit Transfer Terjadwal",
     "editModalDescription": "Ubah detail transfer terjadwal Anda.",
     "editError": "Gagal memperbarui transfer. Silakan coba lagi.",
+    "amountError": "Jumlah harus lebih besar dari 0",
     "pauseError": "Gagal menjeda transfer terjadwal. Silakan coba lagi.",
     "resumeError": "Gagal melanjutkan transfer terjadwal. Silakan coba lagi.",
     "amountLabel": "Jumlah (IDR)",

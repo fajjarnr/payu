@@ -28,7 +28,7 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores';
 import type { ScheduledTransfer } from '@/services/TransactionService';
-import { addCurrency, asMoney, formatCurrency, parseCurrencyExact } from '@/lib/currency';
+import { addCurrency, asMoney, compareCurrency, formatCurrency, parseCurrencyExact } from '@/lib/currency';
 import { ON_BRAND, ON_LIME } from '@/theme/tokens';
 import { useAnimatedMoney, withViewTransition } from '@/lib/motion';
 import { notify as toast } from '@/lib/notify';
@@ -157,6 +157,10 @@ export default function ScheduledTransfersPage() {
 
   const handleUpdate = async () => {
     if (!selectedTransfer) return;
+    if (!editForm.amount.trim() || compareCurrency(editForm.amount, '0') <= 0) {
+      toast.warning(t('amountError'));
+      return;
+    }
 
     try {
       await updateTransfer.mutateAsync({
