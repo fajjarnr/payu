@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { X } from '@/components/icons';
@@ -147,7 +149,7 @@ export default function PromoPopup({
   const handleClose = (permanently = false) => {
     const currentPopup = eligiblePopups[currentPopupIndex];
     if (!currentPopup) {
-      setIsOpen(false);
+      withViewTransition(() => flushSync(() => setIsOpen(false)));
       return;
     }
 
@@ -156,7 +158,6 @@ export default function PromoPopup({
       shownThisSession: true,
       timestamp: Date.now(),
     };
-    setSessionState(updatedSession);
     sessionStorage.setItem(sessionKey, JSON.stringify(updatedSession));
 
     // Mark as shown for this specific popup. The eligibility filter reads the
@@ -164,24 +165,30 @@ export default function PromoPopup({
     // again" had no visible effect) and could be reopened in the same session.
     const sessionShownKey = `${sessionKey}-shown-${currentPopup.id}`;
     sessionStorage.setItem(sessionShownKey, 'true');
-    setSessionShownPopups((prev) => new Set(prev).add(currentPopup.id));
 
+    const dismissedKey = `${storageKey}-dismissed-${currentPopup.id}`;
     if (permanently) {
-      const dismissedKey = `${storageKey}-dismissed-${currentPopup.id}`;
       localStorage.setItem(dismissedKey, 'true');
-      setDismissedPopups((prev) => new Set(prev).add(currentPopup.id));
     }
-
-    setDismissedTitle(currentPopup.title);
 
     // Move to the next popup if any remain eligible.
     const remaining = eligiblePopups.filter((popup) => popup.id !== currentPopup.id);
-    if (remaining.length > 0) {
-      setCurrentPopupIndex(Math.min(currentPopupIndex, remaining.length - 1));
-      setIsOpen(true);
-    } else {
-      setIsOpen(false);
-    }
+    withViewTransition(() =>
+      flushSync(() => {
+        setSessionState(updatedSession);
+        setSessionShownPopups((prev) => new Set(prev).add(currentPopup.id));
+        if (permanently) {
+          setDismissedPopups((prev) => new Set(prev).add(currentPopup.id));
+        }
+        setDismissedTitle(currentPopup.title);
+        if (remaining.length > 0) {
+          setCurrentPopupIndex(Math.min(currentPopupIndex, remaining.length - 1));
+          setIsOpen(true);
+        } else {
+          setIsOpen(false);
+        }
+      }),
+    );
   };
 
   const handleAction = () => {
@@ -201,7 +208,7 @@ export default function PromoPopup({
       <Alert
         type="error"
         showIcon
-        message={tc('popupLoadError')}
+        title={tc('popupLoadError')}
         action={
           <Button size="small" onClick={() => refetch()}>
             {tc('retry')}
@@ -230,7 +237,7 @@ export default function PromoPopup({
       {announced && !isOpen && !dismissedTitle && (
         <div className="flex flex-col items-center gap-2">
           <div role="status">{tc('promoAnnouncement', { title: currentPopup.title })}</div>
-          <Button type="primary" size="large" onClick={() => setIsOpen(true)}>
+          <Button type="primary" size="large" onClick={() => withViewTransition(() => flushSync(() => setIsOpen(true)))}>
             {tc('viewPromo', { title: currentPopup.title })}
           </Button>
         </div>
@@ -244,13 +251,14 @@ export default function PromoPopup({
         open={isOpen}
         onCancel={() => handleClose(false)}
         footer={null}
+        closable={false}
         centered
         width={512}
         styles={{ body: { padding: 0 }, mask: { background: 'rgba(0,0,0,0.8)' }, container: { background: 'transparent', boxShadow: 'none', padding: 0, borderRadius: 24, overflow: 'visible' }, root: { background: 'transparent', boxShadow: 'none' } }}
         aria-modal="true"
       >
-        <div
-          className="relative z-50 mx-auto grid w-full max-w-lg gap-4 p-6 overflow-hidden"
+              <div
+                className="relative z-50 mx-auto grid w-full max-w-lg gap-4 p-6 overflow-hidden animate-amount-settle"
           style={{ background: token.colorBgContainer, borderRadius: 24, border: `1px solid ${token.colorBorderSecondary}` }}
         >
           <div className="flex flex-col space-y-2 text-center sm:text-left sr-only">
@@ -334,7 +342,9 @@ export default function PromoPopup({
                     size="small"
                     aria-label={tc('goToPromo', { index: index + 1, title: popup.title })}
                     aria-current={index === currentPopupIndex ? 'true' : undefined}
-                    onClick={() => setCurrentPopupIndex(index)}
+                    onClick={() =>
+                      withViewTransition(() => flushSync(() => setCurrentPopupIndex(index)))
+                    }
                     className="flex h-11 min-w-11 items-center justify-center"
                   >
                     <span
