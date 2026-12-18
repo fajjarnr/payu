@@ -165,7 +165,7 @@
 | **Port** | 8080 (container) |
 | **Responsibilities** | Transaction dispute management, chargebacks |
 | **Owner** | Core Banking Team |
-| **Documentation** | [README.md](../../backend/dispute-service/) |
+| **Documentation** | [Service directory](../../backend/dispute-service/) |
 
 ---
 
@@ -178,7 +178,7 @@
 | **Port** | 8080 (container) |
 | **Responsibilities** | Regulatory compliance, AML/CFT, transaction screening |
 | **Owner** | Compliance Team |
-| **Documentation** | [README.md](../../backend/compliance-service/) |
+| **Documentation** | [Service directory](../../backend/compliance-service/) |
 
 ---
 
@@ -233,7 +233,7 @@
 | **Port** | 8080 (container) |
 | **Responsibilities** | Customer support, ticketing, FAQ, chat support |
 | **Owner** | Customer Experience Team |
-| **Documentation** | [README.md](../../backend/support-service/) |
+| **Documentation** | [Service directory](../../backend/support-service/) |
 
 ---
 
@@ -259,7 +259,7 @@
 | **Port** | 8080 (container) |
 | **Responsibilities** | Centralized OpenAPI Docs & Sandbox |
 | **Owner** | Platform Team |
-| **Documentation** | [README.md](../../backend/api-portal-service/) |
+| **Documentation** | [Service directory](../../backend/api-portal-service/) |
 
 ---
 
@@ -323,7 +323,7 @@
 | **Port** | 8080 (container) |
 | **Responsibilities** | Legacy system adapter, batch processing reconciliations |
 | **Owner** | Platform Team |
-| **Documentation** | [README.md](../../backend/integration-service/) |
+| **Documentation** | [Service directory](../../backend/integration-service/) |
 
 ---
 
@@ -416,8 +416,8 @@
 
 | Library | Purpose | Documentation |
 |---------|---------|---------------|
-| **security-starter** | PII encryption, Data masking, Audit logging | [README.md](../../backend/shared/security-starter/) |
-| **resilience-starter** | Circuit Breaker, Retry, Bulkhead | [README.md](../../backend/shared/resilience-starter/) |
+| **security-starter** | PII encryption, Data masking, Audit logging | [Starter directory](../../backend/shared/security-starter/) |
+| **resilience-starter** | Circuit Breaker, Retry, Bulkhead | [Starter directory](../../backend/shared/resilience-starter/) |
 | **cache-starter** | Multi-layer caching (Redis + Caffeine) | [README.md](../../backend/shared/cache-starter/README.md) |
 
 ---

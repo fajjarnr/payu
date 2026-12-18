@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## SERVICE_CATALOG link README diperbaiki (2026-12-18)
+
+- **Docs**: 7 tautan yang menunjuk direktori tanpa README diganti label Service/Starter directory; tautan README.md kini semua resolve ke file.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## QA dan ArchUnit docs diselaraskan ke Tekton (2026-12-18)
 
 - **Docs**: panduan coverage/ArchUnit tidak lagi menunjuk GitHub Actions; memakai Tekton `maven-java25` + `jacoco:check` quality gate.

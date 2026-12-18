@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (SERVICE_CATALOG README links resolve to files - 2026-12-18)
+
+- **`docs/architecture/SERVICE_CATALOG.md`**: tautan berlabel `[README.md]` yang menunjuk direktori tanpa `README.md` (dispute-service, compliance-service, support-service, api-portal-service, integration-service, security-starter, resilience-starter) diganti label `[Service directory]`/`[Starter directory]`.
+- **Kontrak & verifikasi**: `test_service_catalog_readme_links_resolve_to_files` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (QA and ArchUnit docs point at Tekton instead of removed workflows - 2026-12-18)
 
 - **`docs/qa/JACOCO_SETUP.md`, `docs/qa/QA_STRATEGY.md`, `backend/shared/archunit-starter/EXAMPLE_USAGE.md`**: blok `.github/workflows/test.yml`/`architecture.yml` diganti panduan Tekton `maven-java25` (`infrastructure/platform/cicd/tekton/tasks/maven-java21-task.yaml`) + quality gate `jacoco:check`.

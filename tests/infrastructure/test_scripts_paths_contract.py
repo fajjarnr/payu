@@ -585,6 +585,15 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertIn(f"/api/auth/{route}", readme)
             self.assertTrue((REPO_ROOT / "frontend" / "web-app" / "src" / "app" / "api" / "auth" / route / "route.ts").is_file())
 
+    def test_service_catalog_readme_links_resolve_to_files(self):
+        catalog = REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md"
+        text = catalog.read_text(encoding="utf-8")
+        links = re.findall(r"\[README\.md\]\(([^)]+)\)", text)
+        self.assertGreaterEqual(len(links), 20)
+        for rel in links:
+            target = (catalog.parent / rel).resolve()
+            self.assertTrue(target.is_file(), f"SERVICE_CATALOG README.md link does not resolve to file: {rel}")
+
     def test_active_qa_and_archunit_docs_use_tekton_not_github_workflows(self):
         maven_task = REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "tasks" / "maven-java21-task.yaml"
         quality_gate = REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton" / "quality-gates" / "quality-gate-pipeline.yaml"
