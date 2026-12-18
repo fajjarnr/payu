@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import { useTranslations } from 'next-intl';
 import { Camera, AlertCircle, CheckCircle, Bug, Lightbulb } from '@/components/icons';
 import { Alert, Button, Checkbox, Input, Modal, Typography, theme } from 'antd';
@@ -152,10 +154,17 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
     setSubmitError(null);
   };
 
+  const openWidget = () =>
+    withViewTransition(() => flushSync(() => setIsOpen(true)));
+
   const handleClose = () => {
-    setIsOpen(false);
-    setSubmitted(false);
-    setAnnouncement('');
+    withViewTransition(() =>
+      flushSync(() => {
+        setIsOpen(false);
+        setSubmitted(false);
+        setAnnouncement('');
+      }),
+    );
     resetForm();
   };
 
@@ -175,7 +184,7 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
       <Button
         type="primary"
         shape="circle"
-        onClick={() => setIsOpen(true)}
+        onClick={openWidget}
         className="fixed right-4 md:right-8 z-40"
         style={{ width: 56, height: 56, bottom: 96 }}
         aria-label={t('title')}
@@ -212,9 +221,10 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
           </span>
 
           {submitted ? (
-            <div role="status" style={{ textAlign: 'center', padding: '48px 0' }}>
+            <div role="status" className="animate-receipt-unfold" style={{ textAlign: 'center', padding: '48px 0' }}>
               <div
                 aria-hidden="true"
+                className="animate-seal-lock"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -236,9 +246,10 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 32 }}>
               {submitError && (
                 <Alert
+                  className="animate-receipt-unfold"
                   role="alert"
                   type="error"
-                  message={submitError}
+                  title={submitError}
                   action={
                     <Button size="small" type="link" onClick={() => setSubmitError(null)}>
                       {t('dismiss')}
@@ -260,8 +271,13 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = ({
                         type={selected ? 'primary' : 'default'}
                         size="large"
                         aria-pressed={selected}
-                        onClick={() => setCategory(cat.value as FeedbackData['category'])}
+                        onClick={() =>
+                          withViewTransition(() =>
+                            flushSync(() => setCategory(cat.value as FeedbackData['category'])),
+                          )
+                        }
                         style={{
+                          viewTransitionName: `feedback-category-${cat.value}`,
                           height: 96,
                           display: 'flex',
                           flexDirection: 'column',
