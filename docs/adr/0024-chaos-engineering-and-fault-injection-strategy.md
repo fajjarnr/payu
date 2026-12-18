@@ -95,6 +95,15 @@ flowchart TD
 
 ---
 
+## Amendment 2026-12-18 — Single Shared Cluster Safety
+
+The original preprod Kraken decision (etcd quorum kill, node eviction, OpenShift API-server disruption) was written for an isolated pre-production cluster and is **deferred** on the current single shared cluster (sandbox147: 5 worker + 3 master nodes, no dedicated chaos node pool). Binding rules now enforced by manifests and Tekton gate assertions:
+
+- **Zero Chaos in Production**: no Litmus/Krkn resources, SCC users, or cluster-admin bindings in `payu`; `payu-cid` legacy alias overlay removed; `scripts/chaos-verify.sh` asserts production is clean.
+- **Allowed live Krkn (only `payu-preprod`)**: app-level `pod-scenarios`, `container-scenarios`, `application-outages` pinned to non-prod app pods with explicit namespace and label selector (`pod_disruption_scenarios`, `namespace_pattern: ^payu-preprod$`, `label_selector: app.kubernetes.io/name=account-service`, `kill: 1`). The gate prints/asserts the rendered namespace/scenario and aborts on missing/forbidden scope.
+- **Forbidden live (deferred)**: node stop/reboot/drain/cordon, zone outages, clock skew, node-level network/CPU/IO hogs, namespace deletion, PVC/storage disruption, control-plane/etcd/ingress/DNS chaos. These require a dedicated non-prod cluster or isolated tainted node pool (recorded as gap in `docs/roadmap/GATEWAY_ARCH.md`).
+- **RBAC**: namespace Role/RoleBinding for chaos execution; narrow `ClusterRole chaos-scc` for SCC `use` only; read-only cluster `pods`/`namespaces` watch for `kraken-chaos` (krkn_lib all-namespace list filtered by namespace_pattern) and read-only `cluster-reader` for Cerberus.
+
 ## Implementation & Audit References
 
 - [ADR-0008: Resilience Patterns (Circuit Breaker & Retry)](./0008-resilience-patterns.md)

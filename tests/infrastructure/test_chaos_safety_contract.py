@@ -114,6 +114,33 @@ class ChaosSafetyContractTest(unittest.TestCase):
         ):
             self.assertIn(console_url, (REPO_ROOT / rel).read_text(encoding="utf-8"), rel)
 
+    def test_chaos_rbac_is_namespace_confined_plus_narrow_cluster_reads(self):
+        for path in _yaml_files(CHAOS_ROOT, SECURITY_CHAOS, LITMUS_DIR):
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            self.assertNotIn("name: cluster-admin", text, str(path))
+            self.assertNotRegex(text, r"^\s*name: chaos\s*$", str(path))
+        scc_role = (CHAOS_ROOT / "clusterrole-chaos.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: chaos-scc", scc_role)
+        self.assertIn("securitycontextconstraints", scc_role)
+        self.assertIn('resourceNames: ["litmus-chaos", "litmus-portal"]', scc_role)
+        self.assertNotIn("pods", scc_role)
+        for env in ("payu-sit", "payu-uat", "payu-preprod"):
+            rbac = (CHAOS_ROOT / "overlays" / env / "rbac.yaml").read_text(encoding="utf-8")
+            self.assertIn("name: chaos-scc", rbac, env)
+            self.assertIn("chaosengines/finalizers", rbac, env)
+            self.assertIn("kind: RoleBinding", rbac, env)
+        for rel in (
+            "infrastructure/platform/security/chaos/kraken/runtime.yaml",
+            "infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("name: kraken-pod-reader-payu-preprod", text, rel)
+            self.assertIn('resources: ["pods", "namespaces"]', text, rel)
+            self.assertIn("name: kraken-chaos-payu-preprod", text, rel)
+            self.assertIn("namespace: payu-preprod", text, rel)
+            self.assertIn("kind: RoleBinding", text, rel)
+            self.assertNotIn("name: kraken-chaos-admin-payu-preprod", text, rel)
+
     def test_chaos_gate_tasks_assert_scope_before_apply(self):
         for rel in (
             "infrastructure/platform/cicd/tekton/tasks/litmus-gate-task.yaml",

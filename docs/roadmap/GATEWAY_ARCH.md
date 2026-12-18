@@ -235,6 +235,13 @@ Yang sudah ada dan relevan untuk payment gateway:
 
 ---
 
+## ⚠️ Deferred Chaos Gaps — Single Shared Cluster (2026-12-18)
+
+- **Cluster-level Kraken deferred**: etcd quorum loss, node crash/reboot/drain, control-plane/API-server disruption, zone/time/PVC/storage/network cluster scenarios cannot run safely on the single shared sandbox147 cluster (5 worker + 3 master nodes, no isolated chaos node pool; `payu` production shares the cluster). They are static/YAML-validated only and deferred until a dedicated non-prod cluster or tainted node pool exists. Live Krkn in `payu-preprod` is limited to app-level `pod_disruption_scenarios` pinned to `^payu-preprod$` / `account-service` (`kill: 1`), with Cerberus read-only health gating.
+- **Zero chaos in production enforced**: `infrastructure/platform/chaos/overlays/payu` and `payu-cid` removed; `payu-chaos`/`payu-cid-chaos` engines removed from `litmus-chaos-engines.yaml`; `payu` SCC users removed; `scripts/chaos-verify.sh` asserts zero prod chaos resources/SCC/cluster-admin grants.
+- **RBAC confinement**: Litmus/Krkn resource permissions are namespace Role/RoleBinding; `ClusterRole chaos-scc` grants SCC `use` only; `kraken-chaos` has read-only cluster pod/namespace watch plus namespace-scoped write Role; Cerberus keeps read-only `cluster-reader`.
+- **Residual pipeline param drift (not fixed in this hardening)**: `payu-service-pipeline.yaml:152` passes `KUSTOMIZE_DIR: infrastructure/platform/chaos/litmus` (nonexistent; use per-env overlay), per-service pipelines pass `CHAOSENGINE_NAME: $(params.service-name)-chaos` while sit overlay defines `payu-sit-chaos`, and `JOB_NAME: kraken` while manifests define `job/kraken-run`. Gates will fail closed until these params are reconciled; plus sit/uat/preprod/payu have 0 deployments and ArgoCD Applications are absent in sandbox147, so promotion is blocked at `payu-sit`.
+
 ## 🚀 3scale API Management — Deployment Workflow
 > ⚠️ **Status 2026-12-18: cluster sandbox147 (OCP 4.22.25, upgrade 4.18.59 → 4.22.25 selesai; worker MCP `Updated=True 5/5`, 8 node Ready) bootstrap parsial — `payu-dev` 32/32 deployment Ready (Playwright chromium full gate 464/464 passed/13.5m di 4.22.25), namespace `payu-api-management` ada, tetapi APIManager 3scale tetap undeployed/gated `DEPLOY-010`.** Bagian 3scale di bawah adalah snapshot cluster lama (tervalidasi 2026-06-13 pada cluster 4.22), BUKAN runbook live. 3scale ter-gate `DEPLOY-010` (menunggu external backing-store/Vault secrets — lihat TODOS.md). Manifest tetap di repo (`infrastructure/platform/api-management/3scale/*`) tetapi undeployed. Kredensial/user_key historis di section ini telah diredaksi (nilai lama sudah tidak live; redaksi tidak mempurge git history).
 

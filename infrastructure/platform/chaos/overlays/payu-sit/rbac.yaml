@@ -1,34 +1,22 @@
 # RBAC per CHAOS-ENV-001 / CHAOS-RBAC-001 for payu-sit
-# - litmus-admin SA bound to ClusterRole chaos (created via ../../clusterrole-chaos.yaml)
+# - Resource permissions are namespace-scoped Role/RoleBinding.
+# - SCC `use` (litmus-chaos/litmus-portal) is bound via ClusterRole chaos-scc only.
 # - pipeline SA (payu-cicd) cross-namespace access via RoleBinding in payu-sit
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: litmus-admin-chaos-payu-sit
+  name: litmus-scc-chaos-payu-sit
   labels:
     app.kubernetes.io/part-of: payu
     app.kubernetes.io/component: chaos-engineering
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: chaos
+  name: chaos-scc
 subjects:
   - kind: ServiceAccount
     name: litmus-admin
     namespace: payu-sit
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: litmus-chaos-payu-sit
-  labels:
-    app.kubernetes.io/part-of: payu
-    app.kubernetes.io/component: chaos-engineering
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: chaos
-subjects:
   - kind: ServiceAccount
     name: litmus
     namespace: payu-sit
@@ -43,17 +31,20 @@ metadata:
     app.kubernetes.io/component: chaos-engineering
 rules:
   - apiGroups: [""]
-    resources: ["pods","pods/log","events","configmaps","secrets","services"]
+    resources: ["pods","pods/log","pods/exec","events","configmaps","secrets","services","serviceaccounts"]
     verbs: ["create","delete","get","list","patch","update","watch"]
   - apiGroups: ["apps"]
-    resources: ["deployments","replicasets","statefulsets","daemonsets"]
+    resources: ["deployments","replicasets","statefulsets","daemonsets","deployments/scale"]
     verbs: ["get","list","patch","update","watch"]
   - apiGroups: ["batch"]
-    resources: ["jobs"]
+    resources: ["jobs","cronjobs"]
     verbs: ["create","delete","get","list","patch","update","watch"]
   - apiGroups: ["litmuschaos.io"]
     resources: ["chaosengines","chaosexperiments","chaosresults"]
     verbs: ["create","delete","get","list","patch","update","watch"]
+  - apiGroups: ["litmuschaos.io"]
+    resources: ["chaosengines/finalizers","chaosresults/finalizers"]
+    verbs: ["get","patch","update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -70,6 +61,23 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: litmus-admin
+    namespace: payu-sit
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: litmus
+  namespace: payu-sit
+  labels:
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/component: chaos-engineering
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: litmus-admin
+subjects:
+  - kind: ServiceAccount
+    name: litmus
     namespace: payu-sit
 ---
 # Cross-namespace pipeline access — CHAOS-RBAC-001

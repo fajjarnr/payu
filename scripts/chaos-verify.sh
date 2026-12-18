@@ -37,6 +37,8 @@ for NS in payu-preprod; do
   oc get serviceaccount kraken-chaos -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/kraken.log" || echo "WARN: kraken-chaos SA missing in $NS" | tee -a "$REPORT_DIR/kraken.log"
   oc get clusterrolebinding cerberus-cluster-reader-payu-preprod --no-headers 2>&1 | tee -a "$REPORT_DIR/kraken.log" || echo "WARN: cerberus CRB missing" | tee -a "$REPORT_DIR/kraken.log"
   oc get job kraken-run -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/kraken.log" || echo "no kraken job in $NS" | tee -a "$REPORT_DIR/kraken.log"
+  oc get role kraken-chaos-payu-preprod -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/kraken.log" || echo "WARN: kraken-chaos Role missing in $NS" | tee -a "$REPORT_DIR/kraken.log"
+  oc get rolebinding kraken-chaos-payu-preprod -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/kraken.log" || echo "WARN: kraken-chaos RoleBinding missing in $NS" | tee -a "$REPORT_DIR/kraken.log"
 done
 echo "[chaos-verify] 3b) Zero chaos in production (payu) and no prod SCC/cluster-admin grants"
 if oc get chaosengine,chaosexperiment,chaosresult -n payu --no-headers 2>/dev/null | grep -q .; then
@@ -47,6 +49,9 @@ if oc get deployment,serviceaccount -n payu --no-headers 2>/dev/null | grep -Eq 
 fi
 if oc get scc litmus-chaos -o jsonpath='{.users[*]}' 2>/dev/null | grep -Eq 'system:serviceaccount:(payu|payu-cid):'; then
   echo "FAIL: litmus-chaos SCC grants production/payu-cid accounts" | tee -a "$REPORT_DIR/prod-zero-chaos.log"; exit 1
+fi
+if oc get clusterrolebinding -o jsonpath='{range .items[*]}{.metadata.name}{"="}{.roleRef.name}{"\n"}{end}' 2>/dev/null | grep -i chaos | grep -q '=cluster-admin$'; then
+  echo "FAIL: chaos ClusterRoleBinding bound to cluster-admin" | tee -a "$REPORT_DIR/prod-zero-chaos.log"; exit 1
 fi
 echo "OK: zero chaos resources and SCC grants in production (payu)" | tee -a "$REPORT_DIR/prod-zero-chaos.log"
 echo "[chaos-verify] 4) Dry-run ChaosEngine (no cluster mutation)"

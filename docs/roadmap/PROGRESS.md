@@ -1,5 +1,12 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Chaos safety hardening — zero prod chaos, scoped Krkn, RBAC confinement (2026-12-18)
+
+- **Konteks live (oc `jay`)**: OCP 4.22.25; namespace `payu-dev`/`payu-sit`/`payu-uat`/`payu-preprod`/`payu` Active tetapi hanya `payu-dev` berisi deployment (32/32 Ready); sit/uat/preprod/payu 0 deployment; `oc get applications,applicationsets -n openshift-gitops` kosong; 8 node shared (5 worker + 3 master, tanpa node pool chaos); tidak ada namespace `litmus`/CRD Litmus live.
+- **Commit `ba3dabb0ce`**: hapus overlay chaos prod `payu` + legacy `payu-cid`; buang ChaosEngine prod/cid dari `litmus-chaos-engines.yaml`; buang akun `payu:`/`payu-cid:` + `payu-preprod:kraken-chaos` dari SCC `litmus-chaos`; `chaos-verify.sh` cek zero chaos prod/SCC/cluster-admin; tambah contract test.
+- **Commit `b48867ab3f`**: Kraken preprod diganti scenario aman `pod_disruption_scenarios` pinned `^payu-preprod$` / `account-service` / `kill: 1` (ConfigMap key `pod-scenarios.yml`, mount `/tmp/kraken-config`); URL console/oauth dikoreksi ke sandbox147 dan route preprod fiktif dihapus; Job `security/chaos/kraken` diselaraskan ke layout non-root `/tmp/kraken-config`; gate Tekton Litmus/Kraken (tasks+catalog) menegakkan allowlist namespace + validasi render `oc kustomize` + tolak skenario terlarang.
+- **RBAC confinement (commit ini)**: `kraken-chaos` cluster-admin diganti Role/RoleBinding namespace + ClusterRole read-only `pods`/`namespaces`; Litmus cluster-wide `chaos` diganti RoleBinding namespace (termasuk rule finalizers/exec) + ClusterRole sempit `chaos-scc` (SCC `use` saja); Cerberus mempertahankan `cluster-reader` read-only. Errata arsitektur/ADR-0024 + gap deferred di `GATEWAY_ARCH.md`; `[BLOCKED: failed at payu-sit]` di TODOS; test `test_chaos_safety_contract` 8/8 hijau. Tidak ada chaos dieksekusi live.
+
 ## Doc drift 3scale banner + SNAP-BI summary disinkronkan ke sandbox147 (2026-12-18)
 
 - **`GATEWAY_ARCH.md` §3scale banner**: status stale (OCP 4.20.49 control-plane, worker 1/5, node 7-37 rolling, E2E belum hijau 17 failed/233) diganti ke cluster live sandbox147 — OCP 4.22.25 (`Available=True Progressing=False`), worker MCP `Updated=True 5/5` + master 3/3, 8 node Ready, `payu-dev` 32/32 deployment Ready dan Playwright full gate 464/464 passed; APIManager tetap undeployed/gated `DEPLOY-010`.

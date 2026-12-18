@@ -293,6 +293,8 @@ graph LR
   - Runtime hardening (2026-08-01): manifest `infrastructure/platform/security/chaos/kraken/runtime.yaml` mount emptyDir di `/home/krkn/kraken` + `/tmp` (init `fixperms` + container `kraken`) — OCP CRI-O pernah mount rootfs image `ro` walau `readOnlyRootFilesystem: false` → `kraken.report` write gagal (OPS-2026-08-01-05, L-188).
 - _(Chaos Mesh dihapus untuk menghindari redundansi dengan LitmusChaos)_
 
+> **Errata 2026-12-18 (single shared cluster safety)**: cluster sandbox147 is one shared OCP 4.22.25 cluster with 5 worker + 3 master nodes and no isolated chaos node pool. **Zero chaos in production**: `payu` has no chaos manifests, no `ChaosEngine`, no `litmus-chaos` SCC grant, and no chaos cluster-admin binding (`payu-cid` legacy overlay removed). Live Krkn in `payu-preprod` is limited to app-level scenarios pinned to non-prod app pods (`pod_disruption_scenarios`, `namespace_pattern: ^payu-preprod$`, explicit `label_selector`, `kill: 1`); node/etcd/control-plane/zone/time/PVC/network cluster scenarios are **deferred** until a dedicated non-prod cluster or isolated node pool exists. Litmus/Krkn resource RBAC is namespace-scoped Role/RoleBinding `chaos-scc` ClusterRole grants only SCC `use` (`litmus-chaos`/`litmus-portal`); `kraken-chaos` gets read-only cluster `pods`/`namespaces` watch plus namespace write Role; Cerberus retains read-only `cluster-reader`. Tekton gates assert namespace and rendered-scenario allowlist before apply. See `docs/roadmap/GATEWAY_ARCH.md` deferred gap note.
+
 ---
 
 ### 4.4 Stage 4 — Deploy & Policy Gate

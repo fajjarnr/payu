@@ -45,6 +45,13 @@ rtk oc kustomize infrastructure/platform/security/chaos/kraken >/tmp/payu-prepro
 Do not run an ad-hoc chaos pod. Pipeline task `kraken-chaos-gate` applies the
 versioned overlay, waits for `deployment/cerberus` Available, then waits for
 `job/kraken-run` Complete. Gate failure or timeout is fail-closed.
+Before `oc apply`, the task allows only `NAMESPACE=payu-preprod`, renders with
+`oc kustomize`, requires the scenario to pin `namespace_pattern: ^payu-preprod$`
+and an explicit `label_selector`, and rejects forbidden node/control-plane
+scenarios (`etcd`, `openshift-apiserver`, `openshift-kube-apiserver`, node/
+zone/time/PVC/cluster/network outage keys). Live scenario is app-level
+`pod_disruption_scenarios` (`account-service`, `kill: 1`); cluster-level chaos
+is deferred until a dedicated non-prod cluster or isolated node pool exists.
 
 ## Promotion
 
