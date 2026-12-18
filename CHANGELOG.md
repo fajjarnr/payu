@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (PRODUCT stack and service templates aligned to Java 25 - 2026-12-18)
+
+- **`PRODUCT.md`**: stack kini Java 25 (Spring Boot 4.1, Quarkus 3.33).
+- **`.agents/resources/templates/payu-microservice-template/skeleton/Containerfile`**: builder `ubi9/openjdk-25:latest`; **`payu-service-template/Containerfile.runtime`**: `ubi9/openjdk-25-runtime:1.24-3`.
+- **Kontrak & verifikasi**: `test_product_doc_and_templates_use_java25` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (Tekton legacy maven task default image updated to Java 25 - 2026-12-18)
 
 - **`infrastructure/platform/cicd/tekton/{tasks,catalog}/maven-task.yaml`**: default `MAVEN_IMAGE` `ubi9/openjdk-21` → `ubi9/openjdk-25@sha256:f35678...` selaras dengan `maven-java25` dan pom Java 25.

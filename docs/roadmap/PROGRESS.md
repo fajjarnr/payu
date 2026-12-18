@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## PRODUCT stack dan template layanan memakai Java 25 (2026-12-18)
+
+- **Docs/Templates**: PRODUCT.md Java 25/Boot 4.1/Quarkus 3.33; template builder/runtime memakai UBI9 openjdk-25.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Tekton maven task default image Java 25 (2026-12-18)
 
 - **CI**: `maven-task.yaml` tasks+catalog default image menjadi openjdk-25 digest sama dengan maven-java25; tidak ada fallback Java 21 build.

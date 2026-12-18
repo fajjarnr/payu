@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.21
+FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24-3
 ARG APP_VERSION=1.0.0
 LABEL maintainer="platform-team@payu.fajjjar.my.id"
 USER root

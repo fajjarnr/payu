@@ -8,7 +8,7 @@ adaptive
 
 ## Stack
 
-Existing codebase: Java 21 (Spring Boot 3.4 core banking, Quarkus supporting services), Python 3.12 (FastAPI for KYC/analytics), TypeScript (Next.js web app, Expo/React Native mobile), PostgreSQL 16, Kafka, Redis, Keycloak, Red Hat OpenShift 4.22+.
+Existing codebase: Java 25 (Spring Boot 4.1 core banking, Quarkus 3.33 supporting services), Python 3.12 (FastAPI for KYC/analytics), TypeScript (Next.js web app, Expo/React Native mobile), PostgreSQL 16, Kafka, Redis, Keycloak, Red Hat OpenShift 4.22+.
 
 ## Users
 

@@ -88,6 +88,20 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertNotIn("./mvnw", text, str(path.relative_to(REPO_ROOT)))
         self.assertGreater(checked, 50)
 
+    def test_product_doc_and_templates_use_java25(self):
+        product = (REPO_ROOT / "PRODUCT.md").read_text(encoding="utf-8")
+        self.assertNotIn("Java 21", product)
+        self.assertIn("Java 25", product)
+        self.assertIn("Spring Boot 4.1", product)
+        self.assertIn("Quarkus 3.33", product)
+        for rel in (
+            ".agents/resources/templates/payu-microservice-template/skeleton/Containerfile",
+            ".agents/resources/templates/payu-service-template/Containerfile.runtime",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("openjdk-25", text, rel)
+            self.assertNotIn("openjdk-21", text, rel)
+
     def test_tekton_maven_tasks_default_to_java25(self):
         for rel in (
             "infrastructure/platform/cicd/tekton/tasks/maven-task.yaml",
