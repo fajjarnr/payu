@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 account baseline memakai endpoint aktual (2026-12-18)
+
+- **Tests**: register `/register` + health `/public/health`; group profile/kyc dihapus.
+- **Verifikasi**: test kontrak baru merah->hijau + `node --check` + contract suite hijau. Tanpa mutasi cluster.
+
 ## k6 wallet baseline memakai endpoint aktual (2026-12-18)
 
 - **Tests**: health `/public/health`, close pocket via POST; group `/balance`/update PUT dihapus.

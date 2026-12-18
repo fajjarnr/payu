@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (k6 account baseline uses live account endpoints - 2026-12-18)
+
+- **`tests/performance/k6-baseline/core-services/account-service-crud.js`**: register pakai `/register`, health → `/public/health`, hapus group endpoint terhapus `/profile`, `/kyc`, `/kyc/status` beserta metric/helper mati.
+- **Kontrak & verifikasi**: `test_k6_baseline_account_crud_uses_live_endpoints` merah dulu lalu hijau (mapping OnboardingController/HealthController); `node --check` + contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (k6 wallet baseline uses live wallet/pocket endpoints - 2026-12-18)
 
 - **`tests/performance/k6-baseline/core-services/wallet-service-crud.js`**: health → `/public/health`, close pocket POST `/pockets/{id}/close`, hapus group `/balance` dan update pocket PUT yang tidak ada beserta metric/helper mati.

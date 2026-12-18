@@ -8,10 +8,7 @@ import { create, read, update, del, list } from '../lib/crud-helper.js';
 // Service-specific metrics
 const accountMetrics = {
   createProfileDuration: new Trend('account_create_profile_duration'),
-  getProfileDuration: new Trend('account_get_profile_duration'),
-  updateProfileDuration: new Trend('account_update_profile_duration'),
-  listAccountsDuration: new Trend('account_list_duration'),
-  kycSubmitDuration: new Trend('account_kyc_submit_duration')
+  listAccountsDuration: new Trend('account_list_duration')
 };
 
 // Test configuration
@@ -43,28 +40,6 @@ function generateUserData(uniqueId) {
   };
 }
 
-function generateKycData() {
-  return {
-    idType: 'KTP',
-    idNumber: `3175${Math.floor(1000000000 + Math.random() * 9000000000)}`,
-    idPhotoUrl: 'https://storage.payu.fajjjar.my.id/kyc/id-photo.jpg',
-    selfiePhotoUrl: 'https://storage.payu.fajjjar.my.id/kyc/selfie.jpg'
-  };
-}
-
-function generateUpdateData() {
-  return {
-    fullName: `Updated User ${Date.now()}`,
-    phoneNumber: `+6282${Math.floor(10000000 + Math.random() * 90000000)}`,
-    address: {
-      street: 'Jl. Updated Address',
-      city: 'Bandung',
-      postalCode: '40123',
-      country: 'ID'
-    }
-  };
-}
-
 // Main test scenario
 export default function () {
   const uniqueId = `${__VU}-${__ITER}-${Date.now()}`;
@@ -75,7 +50,7 @@ export default function () {
       const userData = generateUserData(uniqueId);
 
       const startTime = Date.now();
-      const result = create(SERVICE_ENDPOINTS.account, userData, null);
+      const result = create(`${SERVICE_ENDPOINTS.account}/register`, userData, null);
       accountMetrics.createProfileDuration.add(Date.now() - startTime);
 
       if (result.success) {
@@ -92,14 +67,6 @@ export default function () {
       return;
     }
 
-    group('READ: Get Profile', () => {
-      const startTime = Date.now();
-      const result = read(`${SERVICE_ENDPOINTS.account}/profile`, auth.token);
-      accountMetrics.getProfileDuration.add(Date.now() - startTime);
-
-      sleep(0.3);
-    });
-
     group('READ: List Accounts', () => {
       const startTime = Date.now();
       const result = list(SERVICE_ENDPOINTS.account, { page: 0, size: 10 }, auth.token);
@@ -108,31 +75,6 @@ export default function () {
       sleep(0.3);
     });
 
-    group('UPDATE: Update Profile', () => {
-      const updateData = generateUpdateData();
-
-      const startTime = Date.now();
-      const result = update(`${SERVICE_ENDPOINTS.account}/profile`, updateData, auth.token);
-      accountMetrics.updateProfileDuration.add(Date.now() - startTime);
-
-      sleep(0.3);
-    });
-
-    group('CREATE: Submit KYC', () => {
-      const kycData = generateKycData();
-
-      const startTime = Date.now();
-      const result = create(`${SERVICE_ENDPOINTS.account}/kyc`, kycData, auth.token);
-      accountMetrics.kycSubmitDuration.add(Date.now() - startTime);
-
-      sleep(0.5);
-    });
-
-    group('READ: Get KYC Status', () => {
-      const result = read(`${SERVICE_ENDPOINTS.account}/kyc/status`, auth.token);
-
-      sleep(0.3);
-    });
 
   });
 
@@ -145,7 +87,7 @@ export function setup() {
   console.log('============================================');
 
   // Verify service health
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.account}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.account}/public/health`);
   console.log(`Account Service Health: ${healthCheck.status}`);
 
   return {
