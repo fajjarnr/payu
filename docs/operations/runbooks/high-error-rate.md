@@ -1,4 +1,6 @@
 # Runbook: High Error Rate
+>
+> **Status live sandbox147 (2026-12-18) — ERRATA:** runbook ini target/historis untuk namespace `payu` (production), yang di live sandbox147 masih kosong (`oc get deploy,svc,pods -n payu` → `No resources found`; production terblokir `DEPLOY-ENV-001`). Workload live ada di non-prod: `payu-dev` 32/32 deployment Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready. Endpoint `http://prometheus.payu.svc:9090` tidak ada live; monitoring cluster ada di namespace `openshift-monitoring` service `prometheus-k8s` (port 9091/9092). Perintah `DeploymentConfig`/`dc/` (`oc scale dc/...`, `oc patch deploymentconfig`, `oc rollout cancel dc/...`) tidak berlaku: repo tidak punya manifest `kind: DeploymentConfig` dan seluruh workload PayU memakai `apps/v1` `Deployment` (`oc scale deployment/...`). Jangan patch/scale/hapus namespace `payu` (prod) tanpa persetujuan; sesuaikan namespace dan API ke non-prod + `Deployment`/PromQL live sebelum menjalankan perintah di bawah. Body target/historis dipertahankan.
 
 ## Alert Information
 - **Alert Name**: `HighErrorRate`

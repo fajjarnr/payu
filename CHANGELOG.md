@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Alert runbooks live drift — 2026-12-18)
+
+- **Alert runbooks disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` ditambahkan di top `docs/operations/runbooks/{error-budget,high-error-rate,service-degradation,slo-availability}.md` men-scope namespace `payu` (prod, 0 workload live, `DEPLOY-ENV-001`), `http://prometheus.payu.svc:9090`, dan perintah `DeploymentConfig`/`dc/` sebagai target/historis; live non-prod `payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33, monitoring `openshift-monitoring/prometheus-k8s` (9091/9092), dan manifest PayU memakai `apps/v1` `Deployment`. Body runbook dipertahankan. Pin kontrak `test_alert_runbooks_live_errata_matches_repo` ditambahkan.
 ### Fixed (Migration design MOP live drift — 2026-12-18)
 
 - **`MIGRATION_DESIGN.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope dokumen sebagai MOP migrasi historis/target (`payu-onprem` OCP 4.18.43 → `payu-prod` OCP 4.20.24/AWS EC2 via AWS MGN/KubeVirt), bukan status live sandbox147. Live sandbox147 OCP 4.22.25 dengan `payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0 workload terblokir `DEPLOY-ENV-001`; target AWS EC2/MGN belum terverifikasi dan langkah destruktif dilarang di shared sandbox. Pin kontrak `test_migration_design_doc_live_errata_matches_repo` ditambahkan.

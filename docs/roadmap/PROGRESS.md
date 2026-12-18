@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift runbook alert ke live sandbox147 (2026-12-18)
+
+- **`docs/operations/runbooks/{error-budget,high-error-rate,service-degradation,slo-availability}.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope namespace `payu` (prod; live 0 deployment/service/pod, terblokir `DEPLOY-ENV-001`), endpoint `http://prometheus.payu.svc:9090` (live monitoring di `openshift-monitoring` service `prometheus-k8s` port 9091/9092), dan perintah `DeploymentConfig`/`dc/` (repo 0 manifest `kind: DeploymentConfig`, workload PayU `apps/v1` `Deployment`) sebagai target/historis. Live non-prod: `payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready. Peringatan larangan patch/scale/hapus `payu` prod tanpa persetujuan; body target dipertahankan.
+- **Kontrak & verifikasi**: `test_alert_runbooks_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin errata keempat runbook, kelestarian body, dan premise guard 0 `kind: DeploymentConfig` di `infrastructure/` + `apps/v1` `Deployment` base `account-service`. Tanpa mutasi cluster.
+
 ## Doc drift MIGRATION_DESIGN ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/MIGRATION_DESIGN.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope dokumen sebagai MOP migrasi historis/target (`payu-onprem` OCP 4.18.43 → `payu-prod` OCP 4.20.24/AWS EC2 via AWS MGN/KubeVirt), bukan status/runbook live. Live sandbox147 OCP 4.22.25: `payu-dev` 32/32 deployment Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0 workload terblokir `DEPLOY-ENV-001`; target `payu-prod` cluster/AWS EC2/MGN belum terverifikasi dan tidak ada VM KubeVirt live di bootstrap (bootstrap langsung overlay `oc apply -k`). Manifest `infrastructure/platform/migration/` dan `infrastructure/platform/vms/payu-onprem-sso-vm.yaml` tidak diterapkan bootstrap; langkah destruktif dilarang di shared sandbox. Body MOP historis dipertahankan.

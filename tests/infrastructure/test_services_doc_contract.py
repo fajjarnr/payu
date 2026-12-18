@@ -1271,5 +1271,46 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertEqual(overlays, ["shared"])
 
 
+    def test_alert_runbooks_live_errata_matches_repo(self):
+        # Four alert runbooks target payu prod (0 workloads live,
+        # DEPLOY-ENV-001) with DeploymentConfig/dc/ and a Prometheus URL
+        # absent live and in repo manifests. Dated errata scopes them and
+        # the target body stays intact.
+        bodies = {
+            "error-budget.md": "## Immediate Actions",
+            "high-error-rate.md": "### Step 1: Check Application Logs",
+            "service-degradation.md": "### Step 1: Identify Bottlenecks",
+            "slo-availability.md": "### Strategy 1: Scale Up Resources",
+        }
+        for name, body_marker in bodies.items():
+            path = REPO_ROOT / "docs" / "operations" / "runbooks" / name
+            text = path.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("# Runbook:"), name)
+            top = text[:text.index("## Alert Information")]
+            self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top, name)
+            self.assertIn("payu-dev", top, name)
+            self.assertIn("32/32", top, name)
+            self.assertIn("payu-sit", top, name)
+            self.assertIn("33/33", top, name)
+            self.assertIn("DEPLOY-ENV-001", top, name)
+            self.assertIn("prometheus-k8s", top, name)
+            self.assertIn("openshift-monitoring", top, name)
+            self.assertIn("DeploymentConfig", top, name)
+            self.assertIn("apps/v1", top, name)
+            self.assertIn("Jangan patch/scale", top, name)
+            self.assertIn(body_marker, text, name)
+        # Premise guard: repo manifests use apps/v1 Deployment, never
+        # DeploymentConfig.
+        infra = REPO_ROOT / "infrastructure"
+        dc_manifest = [
+            str(p.relative_to(REPO_ROOT)) for p in infra.rglob("*.yaml")
+            if "kind: DeploymentConfig" in p.read_text(encoding="utf-8", errors="ignore")
+        ]
+        self.assertEqual([], dc_manifest)
+        deployment = (infra / "workloads" / "base" / "account-service"
+                      / "deployment.yaml").read_text(encoding="utf-8")
+        self.assertIn("apiVersion: apps/v1", deployment)
+        self.assertIn("kind: Deployment", deployment)
+
 if __name__ == "__main__":
     unittest.main()
