@@ -243,13 +243,27 @@ export default function PocketsPage() {
   };
 
   const openCreditModal = (pocket: Pocket) => {
+    setAmount("");
     setSelectedPocketForAction(pocket);
     setIsCreditModalOpen(true);
   };
 
+  const closeCreditModal = () => {
+    setIsCreditModalOpen(false);
+    setAmount("");
+    setSelectedPocketForAction(null);
+  };
+
   const openDebitModal = (pocket: Pocket) => {
+    setAmount("");
     setSelectedPocketForAction(pocket);
     setIsDebitModalOpen(true);
+  };
+
+  const closeDebitModal = () => {
+    setIsDebitModalOpen(false);
+    setAmount("");
+    setSelectedPocketForAction(null);
   };
 
   const openCloseModal = (pocket: Pocket) => {
@@ -1605,7 +1619,7 @@ export default function PocketsPage() {
         {/* Credit Modal */}
         <Modal
           open={isCreditModalOpen}
-          onCancel={() => setIsCreditModalOpen(false)}
+          onCancel={closeCreditModal}
           footer={null}
           centered
           width={512}
@@ -1658,7 +1672,7 @@ export default function PocketsPage() {
               </div>
             </Space>
             <Flex justify="flex-end" gap={8}>
-              <Button onClick={() => setIsCreditModalOpen(false)}>
+              <Button onClick={closeCreditModal}>
                 {t("cancel")}
               </Button>
               <Button
@@ -1675,7 +1689,7 @@ export default function PocketsPage() {
         {/* Debit Modal */}
         <Modal
           open={isDebitModalOpen}
-          onCancel={() => setIsDebitModalOpen(false)}
+          onCancel={closeDebitModal}
           footer={null}
           centered
           width={512}
@@ -1728,7 +1742,7 @@ export default function PocketsPage() {
               </div>
             </Space>
             <Flex justify="flex-end" gap={8}>
-              <Button onClick={() => setIsDebitModalOpen(false)}>
+              <Button onClick={closeDebitModal}>
                 {t("cancel")}
               </Button>
               <Button
