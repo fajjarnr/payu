@@ -242,6 +242,18 @@ export default function PocketsPage() {
     }
   };
 
+  const openCreateModal = () => {
+    setNewPocketName("");
+    setNewPocketTarget("");
+    setIsCreateModalOpen(true);
+  };
+
+  const closeCreateModal = () => {
+    setIsCreateModalOpen(false);
+    setNewPocketName("");
+    setNewPocketTarget("");
+  };
+
   const openCreditModal = (pocket: Pocket) => {
     setAmount("");
     setSelectedPocketForAction(pocket);
@@ -353,7 +365,7 @@ export default function PocketsPage() {
               <Button
                 type="primary"
                 icon={<Plus />}
-                onClick={() => setIsCreateModalOpen(true)}
+                onClick={openCreateModal}
               >
                 {t("newPocketAction")}
               </Button>
@@ -405,7 +417,7 @@ export default function PocketsPage() {
               <Button
                 icon={<Plus style={{ width: 16, height: 16 }} />}
                 style={{ background: "transparent", color: BRAND_PANEL_FG, borderColor: BRAND_PANEL_MUTED }}
-                onClick={() => setIsCreateModalOpen(true)}
+                onClick={openCreateModal}
               >
                 {t("newPocketAction")}
               </Button>
@@ -862,7 +874,7 @@ export default function PocketsPage() {
                   <Button
                     type="primary"
                     icon={<Plus />}
-                    onClick={() => setIsCreateModalOpen(true)}
+                    onClick={openCreateModal}
                   >
                     {t("createPocketAction")}
                   </Button>
@@ -1193,7 +1205,7 @@ export default function PocketsPage() {
               </Flex>
               <Button
                 icon={<UserPlus />}
-                onClick={() => setIsCreateModalOpen(true)}
+                onClick={openCreateModal}
               >
                 {t("newPocketTitle")}
               </Button>
@@ -1461,7 +1473,7 @@ export default function PocketsPage() {
         {/* Create Pocket Modal */}
         <Modal
           open={isCreateModalOpen}
-          onCancel={() => setIsCreateModalOpen(false)}
+          onCancel={closeCreateModal}
           footer={null}
           centered
           width={512}
@@ -1600,7 +1612,7 @@ export default function PocketsPage() {
               </Card>
             </Space>
             <Flex justify="flex-end" gap={8}>
-              <Button onClick={() => setIsCreateModalOpen(false)}>
+              <Button onClick={closeCreateModal}>
                 {t("cancel")}
               </Button>
               <Button
