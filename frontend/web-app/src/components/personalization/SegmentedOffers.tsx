@@ -69,7 +69,7 @@ export default function SegmentedOffers({
             Berdasarkan status akun Anda
           </Typography.Text>
         </div>
-        <Tag color="success" style={{ marginInlineEnd: 0 }}>
+        <Tag key={offers.length} className="animate-amount-settle" color="success" style={{ marginInlineEnd: 0 }}>
           {offers.length} Tersedia
         </Tag>
       </div>
@@ -116,7 +116,10 @@ function OfferCard({ offer }: OfferCardProps) {
     ),
   );
   return (
-    <Card style={{ borderRadius: 24, height: "100%", boxShadow: 'none' }}>
+    <Card
+      className="payu-participant-row"
+      style={{ borderRadius: 24, height: "100%", boxShadow: 'none', viewTransitionName: `segmented-offer-${offer.id}` }}
+    >
       <Space orientation="vertical" size={12} style={{ width: "100%" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
           <div
@@ -184,10 +187,11 @@ function OfferCard({ offer }: OfferCardProps) {
 
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <Progress
+            className="payu-goal-progress"
             percent={validityPercent}
             showInfo={false}
             strokeColor={token.colorPrimary}
-            trailColor={token.colorFillSecondary}
+            railColor={token.colorFillSecondary}
             style={{ flex: 1 }}
           />
           <Typography.Text
