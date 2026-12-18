@@ -62,7 +62,8 @@ export default function BackofficeLegalPrivacyPage() {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
           <Card
-            style={{ borderRadius: 24, height: '100%' }}
+            className="payu-participant-row"
+            style={{ borderRadius: 24, height: '100%', viewTransitionName: 'legal-policy-card' }}
             title={
               <PanelTitle
                 title={t('legalPrivacy.privacyPolicyTitle')}
@@ -104,8 +105,9 @@ export default function BackofficeLegalPrivacyPage() {
         <Col xs={24} xl={8}>
           <Flex vertical gap={16} style={{ height: '100%' }}>
             <Card
+              className="payu-participant-row"
               title={<PanelTitle title={t('legalPrivacy.vulnerabilityTitle')} />}
-              style={{ borderRadius: 24 }}
+              style={{ borderRadius: 24, viewTransitionName: 'legal-vulnerability-card' }}
             >
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -113,9 +115,10 @@ export default function BackofficeLegalPrivacyPage() {
               />
             </Card>
             <Card
+              className="payu-participant-row"
               title={<PanelTitle title={t('legalPrivacy.dataRequestsTitle')} />}
               extra={<Tag>{t('legal.none')}</Tag>}
-              style={{ borderRadius: 24 }}
+              style={{ borderRadius: 24, viewTransitionName: 'legal-data-requests-card' }}
             >
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -127,13 +130,14 @@ export default function BackofficeLegalPrivacyPage() {
       </Row>
 
       <Card
+        className="payu-participant-row"
         title={
           <PanelTitle
             title={t('legalPrivacy.mappingTitle')}
             subtitle={t('legalPrivacy.mappingSub')}
           />
         }
-        style={{ borderRadius: 24 }}
+        style={{ borderRadius: 24, viewTransitionName: 'legal-mapping-card' }}
         styles={{ body: { padding: 0, overflow: 'hidden' } }}
       >
         <Table<DataMappingRow>

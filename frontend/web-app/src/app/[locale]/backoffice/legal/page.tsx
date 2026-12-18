@@ -82,7 +82,8 @@ export default function BackofficeLegalPage() {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
           <Card
-            style={{ borderRadius: 24, height: '100%' }}
+            className="payu-participant-row"
+            style={{ borderRadius: 24, height: '100%', viewTransitionName: 'legal-documents-card' }}
             title={
               <PanelTitle
                 title={t('legal.documentsTitle')}
@@ -126,7 +127,8 @@ export default function BackofficeLegalPage() {
 
         <Col xs={24} xl={8}>
           <Card
-            style={{ borderRadius: 24, height: '100%' }}
+            className="payu-participant-row"
+            style={{ borderRadius: 24, height: '100%', viewTransitionName: 'legal-approval-card' }}
             title={<PanelTitle title={t('legal.approval')} />}
             extra={<Tag>{t('legal.none')}</Tag>}
           >
