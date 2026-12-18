@@ -249,13 +249,14 @@ rtk oc get events -n payu-dev --field-selector type=Warning --sort-by=.lastTimes
   `ns-1712.awsdns-22.co.uk` -> SERVFAIL/REFUSED, challenge ACME DNS-01 tak
   pernah tervalidasi, `router-shared-ingress` 0/3 dan `shared-ingress-cert` tak
   terbit. AWS admin tak bisa memperbaiki (Route53 hanya bisa mendelegasikan
-  subdomain dari zone yang di-host-nya). Dev berjalan di domain cluster
-  `apps.payu.ocp.fajjjar.my.id`: web-app `payu-dev.apps.payu.ocp.fajjjar.my.id`,
-  analytics-ws `analytics-ws.apps.payu.ocp.fajjjar.my.id`, Keycloak hostname +
-  issuer `https://sso-dev.apps.payu.ocp.fajjjar.my.id`. Sertifikat dipercaya
-  comes dari `infrastructure/platform/security/cert-manager/letsencrypt/5-ingressController.yaml`
-  (IngressController `default`, `defaultCertificate: app-router-certs` ->
-  cert Let's Encrypt `CN=*.apps.payu.ocp.fajjjar.my.id`). Langkah manual +
+  subdomain dari zone yang di-host-nya). Untuk sandbox pengembangan sementara,
+  `payu-dev` berjalan di domain cluster
+  `apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`: web-app
+  `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`, analytics-ws
+  `analytics-ws.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`, Keycloak
+  hostname + issuer
+  `https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`. Sertifikat
+  memakai default router certificate sandbox cluster. Langkah manual +
   verifikasi ada di `docs/roadmap/TODOS.md` -> `SHARED-DNS-001`.
 
 ## Service Mesh & mTLS (setelah workloads hidup)

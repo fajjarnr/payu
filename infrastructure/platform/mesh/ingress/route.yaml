@@ -1,7 +1,7 @@
 # Public entry point for the dev API on the cluster domain.
 #
 # TLS is terminated by the default OpenShift IngressController (domain
-# apps.payu.ocp.fajjjar.my.id on this cluster) using its default
+# apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com on this cluster) using its default
 # certificate; no certificate secret is referenced. The hostname must
 # therefore be ONE label below the domain: api-dev is covered, api.dev is not.
 # (The previous shared-ingress + shared-ingress-cert setup targeted the old
@@ -20,7 +20,7 @@ metadata:
     app.kubernetes.io/part-of: payu
     app.kubernetes.io/component: service-mesh
 spec:
-  host: api-dev.apps.payu.ocp.fajjjar.my.id
+  host: api-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
   path: /
   to:
     kind: Service

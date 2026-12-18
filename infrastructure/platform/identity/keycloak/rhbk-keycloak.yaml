@@ -45,7 +45,7 @@ spec:
     httpsPort: 8443
 
   hostname:
-    hostname: https://sso-dev.apps.payu.ocp.fajjjar.my.id
+    hostname: https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
     strict: true
     backchannelDynamic: false
 

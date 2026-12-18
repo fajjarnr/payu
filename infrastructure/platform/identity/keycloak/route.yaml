@@ -8,7 +8,7 @@ metadata:
     app.kubernetes.io/component: sso
     app.kubernetes.io/part-of: payu
 spec:
-  host: sso-dev.apps.payu.ocp.fajjjar.my.id
+  host: sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
   to:
     kind: Service
     name: payu-keycloak-service

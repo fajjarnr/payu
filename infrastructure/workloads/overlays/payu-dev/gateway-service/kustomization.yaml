@@ -54,7 +54,7 @@ patches:
               - name: app
                 env:
                   - name: QUARKUS_OIDC_TOKEN_ISSUER
-                    value: "https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu"
+                    value: "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
                   - name: QUARKUS_OIDC_AUTH_SERVER_URL
                     value: "http://payu-keycloak-service.payu-sso.svc.cluster.local:8080/realms/payu"
                   # OVERLAY-STRUCT-001: dev-only rate-limit bypass for E2E

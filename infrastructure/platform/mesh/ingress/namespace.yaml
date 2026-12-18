@@ -1,5 +1,5 @@
 # Dedicated namespace for the Istio ingress gateway that fronts the dev API
-# on the cluster domain apps.payu.ocp.fajjjar.my.id.
+# on the cluster domain apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com.
 #
 # Historically the shared OpenShift IngressController (shared-ingress) only
 # admitted Routes from namespaces labelled payu.fajjjar.my.id/ingress: shared.

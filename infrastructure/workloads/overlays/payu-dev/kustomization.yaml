@@ -241,7 +241,7 @@ patches:
       data:
         KEYCLOAK_SERVER_URL: http://payu-keycloak-service.payu-sso.svc.cluster.local:8080
         KEYCLOAK_URL: http://payu-keycloak-service.payu-sso.svc.cluster.local:8080
-  # Web app route uses the cluster domain (apps.payu.ocp.fajjjar.my.id).
+  # Web app route uses the cluster domain (apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com).
   # No ingress.payu.io/class label: the route host no longer sits on the
   # shared domain, and cluster-config/ingress/default.yaml EXCLUDES
   # class=shared from the default router - a "shared" label here would
@@ -255,7 +255,7 @@ patches:
       metadata:
         name: web-app
       spec:
-        host: payu-dev.apps.payu.ocp.fajjjar.my.id
+        host: payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
   - target:
       kind: Deployment
       name: web-app
@@ -335,7 +335,7 @@ patches:
               - name: app
                 env:
                   - name: WS_URL
-                    value: "wss://analytics-ws.apps.payu.ocp.fajjjar.my.id"
+                    value: "wss://analytics-ws.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
                   - name: WS_TICKET_SECRET
                     valueFrom:
                       secretKeyRef:
@@ -413,10 +413,10 @@ patches:
       metadata:
         name: frontend-config
       data:
-        OIDC_ISSUER: "https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu"
+        OIDC_ISSUER: "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
         OIDC_JWK_SET_URI: "http://payu-keycloak-service.payu-sso.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
-        KEYCLOAK_URL: "https://sso-dev.apps.payu.ocp.fajjjar.my.id"
-        NEXT_PUBLIC_BASE_URL: "https://payu-dev.apps.payu.ocp.fajjjar.my.id"
+        KEYCLOAK_URL: "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
+        NEXT_PUBLIC_BASE_URL: "https://payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
 
   # Dev-only: use the pre-provisioned runtime key in payu-dev.
   - target:

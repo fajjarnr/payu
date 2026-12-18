@@ -24,7 +24,7 @@ spec:
       namespace: payu-mesh-gateway
       sectionName: http
   hostnames:
-    - api-dev.apps.payu.ocp.fajjjar.my.id
+    - api-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
   rules:
     - matches:
         - path:

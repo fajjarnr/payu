@@ -51,7 +51,7 @@ patches:
         path: /spec/template/spec/containers/0/env/-
         value:
           name: WS_URL
-          value: "wss://analytics-ws.apps.payu.ocp.fajjjar.my.id"
+          value: "wss://analytics-ws.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
       - op: add
         path: /spec/template/spec/containers/0/env/-
         value:
@@ -69,7 +69,7 @@ patches:
       metadata:
         name: frontend-config
       data:
-        OIDC_ISSUER: "https://sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu"
+        OIDC_ISSUER: "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu"
         OIDC_JWK_SET_URI: "http://payu-keycloak-service.payu-sso.svc.cluster.local:8080/realms/payu/protocol/openid-connect/certs"
-        KEYCLOAK_URL: "https://sso-dev.apps.payu.ocp.fajjjar.my.id"
-        NEXT_PUBLIC_BASE_URL: "https://payu-dev.apps.payu.ocp.fajjjar.my.id"
+        KEYCLOAK_URL: "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
+        NEXT_PUBLIC_BASE_URL: "https://payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
