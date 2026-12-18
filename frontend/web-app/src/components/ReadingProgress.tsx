@@ -39,7 +39,7 @@ export default function ReadingProgress() {
         top: 0,
         zIndex: 5,
         height: 4,
-        borderRadius: 999,
+        borderRadius: 4,
         background: "var(--ant-color-fill-tertiary)",
         overflow: "hidden",
         marginBottom: 12,
