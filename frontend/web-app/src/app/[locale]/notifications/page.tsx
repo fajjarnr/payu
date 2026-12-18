@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useAnimatedNumber, withViewTransition } from "@/lib/motion";
@@ -30,6 +30,7 @@ import DashboardLayout from "@/components/DashboardLayout";
 import PageHeader from "@/components/PageHeader";
 import { useNotifications, useMarkNotificationRead } from "@/hooks";
 import { useAuthStore } from "@/stores/authStore";
+import { useNotificationStore } from "@/stores/notificationStore";
 import { notify as toast } from "@/lib/notify";
 
 const { Text } = Typography;
@@ -54,6 +55,7 @@ export default function NotificationsPage() {
   const [freshlyRead, setFreshlyRead] = useState<string | null>(null);
   const { data: notificationsData } = useNotifications(userId);
   const markRead = useMarkNotificationRead();
+  const setUnreadCount = useNotificationStore((state) => state.setUnreadCount);
 
   const rawNotifications = Array.isArray(notificationsData)
     ? notificationsData
@@ -92,6 +94,9 @@ export default function NotificationsPage() {
     (n) => !n.read && !hidden.includes(n.id),
   ).length;
   const animatedUnread = Math.round(useAnimatedNumber(unreadCount));
+  useEffect(() => {
+    setUnreadCount(unreadCount);
+  }, [unreadCount, setUnreadCount]);
   const switchFilter = (value: string) => {
     withViewTransition(() => flushSync(() => setFilter(value)));
   };

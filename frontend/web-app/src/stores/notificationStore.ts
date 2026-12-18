@@ -15,6 +15,7 @@ interface NotificationState {
   unreadCount: number;
   isDrawerOpen: boolean;
   setNotifications: (notifications: Notification[]) => void;
+  setUnreadCount: (count: number) => void;
   addNotification: (notification: Notification) => void;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
@@ -33,6 +34,8 @@ export const useNotificationStore = create<NotificationState>((set) => ({
       notifications,
       unreadCount: notifications.filter((n) => !n.read).length,
     }),
+
+  setUnreadCount: (unreadCount) => set({ unreadCount }),
 
   addNotification: (notification) =>
     set((state) => ({
