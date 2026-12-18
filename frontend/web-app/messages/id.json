@@ -1082,7 +1082,8 @@
       "WAITING_CUSTOMER": "Menunggu balasan Anda",
       "RESOLVED": "Selesai",
       "CLOSED": "Ditutup"
-    }
+    },
+    "sendAnother": "Kirim pesan lain"
   },
   "legal": {
     "privacy": {

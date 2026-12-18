@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
+import { flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import SupportService from "@/services/SupportService";
 import DashboardLayout from "@/components/DashboardLayout";
 import PageHeader from "@/components/PageHeader";
+import { useAnimatedNumber, withViewTransition } from "@/lib/motion";
 import {
   MessageCircle,
   Mail,
   Search,
   ArrowRight,
+  CheckCircle,
 } from "@/components/icons";
 import {
   Button,
@@ -37,10 +40,14 @@ const fieldLabelStyle: React.CSSProperties = {
 };
 
 const FAQ_STYLE =
+  ".support-faq{interpolate-size:allow-keywords}" +
   ".support-faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;font-size:14px;font-weight:600}" +
   ".support-faq summary::-webkit-details-marker{display:none}" +
-  ".support-faq summary::after{content:'+';font-size:18px;line-height:1}" +
-  ".support-faq[open] summary::after{transform:rotate(45deg)}";
+  ".support-faq summary::after{content:'+';font-size:18px;line-height:1;transition:transform var(--duration-fast) var(--ease-arrive)}" +
+  ".support-faq[open] summary::after{transform:rotate(45deg)}" +
+  ".support-faq::details-content{block-size:0;overflow:hidden;transition:block-size var(--duration-normal) var(--ease-arrive),content-visibility var(--duration-normal) allow-discrete}" +
+  ".support-faq[open]::details-content{block-size:auto}" +
+  "@media (prefers-reduced-motion:reduce){.support-faq::details-content,.support-faq summary::after{transition:none}}";
 
 export default function SupportPage() {
   const t = useTranslations("support");
@@ -56,6 +63,7 @@ export default function SupportPage() {
   } = useTickets();
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [sentTicket, setSentTicket] = useState<{ subject: string } | null>(null);
 
   const ticketStatusLabel: Record<string, string> = {
     OPEN: t("ticketStatus.OPEN"),
@@ -67,6 +75,7 @@ export default function SupportPage() {
   const openTicketCount = (tickets ?? []).filter((ticket) =>
     ["OPEN", "IN_PROGRESS", "WAITING_CUSTOMER"].includes(ticket.status),
   ).length;
+  const animatedOpenTickets = Math.round(useAnimatedNumber(openTicketCount));
 
   // The ticket form posts to the support-ticket endpoint; live chat and
   // phone have no backend or published number in this deployment, so the
@@ -83,8 +92,13 @@ export default function SupportPage() {
       {
         onSuccess: () => {
           toast.success(t("messageSent"));
-          setSubject("");
-          setMessage("");
+          withViewTransition(() =>
+            flushSync(() => {
+              setSentTicket({ subject: subject.trim() });
+              setSubject("");
+              setMessage("");
+            }),
+          );
         },
         onError: () => toast.error(t("messageSendFailed")),
       },
@@ -230,8 +244,8 @@ export default function SupportPage() {
               ) : (
                 visibleFaqs.map((faq, i) => (
                   <details
-                    key={i}
-                    className="support-faq"
+                    key={`${faq.title}-${i}`}
+                    className="support-faq payu-participant-row"
                     style={{
                       borderBottom:
                         i === visibleFaqs.length - 1
@@ -269,7 +283,12 @@ export default function SupportPage() {
                 extra={
                   openTicketCount > 0 ? (
                     <Tag color="warning" style={{ marginInlineEnd: 0 }}>
-                      {t("openTickets", { count: openTicketCount })}
+                      <span aria-hidden="true">
+                        {t("openTickets", { count: animatedOpenTickets })}
+                      </span>
+                      <span className="sr-only">
+                        {t("openTickets", { count: openTicketCount })}
+                      </span>
                     </Tag>
                   ) : undefined
                 }
@@ -340,6 +359,54 @@ export default function SupportPage() {
                   </Typography.Title>
                 }
               >
+                <div style={{ viewTransitionName: "support-compose" }}>
+                {sentTicket ? (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="animate-receipt-unfold"
+                    style={{ textAlign: "center", padding: "8px 0" }}
+                  >
+                    <div
+                      className="animate-seal-lock"
+                      style={{
+                        width: 64,
+                        height: 64,
+                        margin: "0 auto 16px",
+                        borderRadius: "50%",
+                        background: token.colorPrimaryBg,
+                        display: "grid",
+                        placeItems: "center",
+                      }}
+                    >
+                      <CheckCircle
+                        style={{
+                          width: 30,
+                          height: 30,
+                          color: token.colorPrimaryText,
+                        }}
+                      />
+                    </div>
+                    <Typography.Title level={3} style={{ marginBottom: 4 }}>
+                      {t("messageSent")}
+                    </Typography.Title>
+                    <Typography.Text
+                      type="secondary"
+                      style={{ display: "block", marginBottom: 16 }}
+                    >
+                      {sentTicket.subject}
+                    </Typography.Text>
+                    <Button
+                      onClick={() =>
+                        withViewTransition(() =>
+                          flushSync(() => setSentTicket(null)),
+                        )
+                      }
+                    >
+                      {t("sendAnother")}
+                    </Button>
+                  </div>
+                ) : (
                 <form
                   onSubmit={handleSendMessage}
                   style={{ display: "flex", flexDirection: "column", gap: 12 }}
@@ -378,6 +445,8 @@ export default function SupportPage() {
                     {t("send")}
                   </Button>
                 </form>
+                )}
+                </div>
               </Card>
             </Space>
           </Col>
