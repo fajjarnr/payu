@@ -23,7 +23,8 @@ This simulator provides a realistic test environment for BI-FAST integration, al
 |--------|----------|-------------|
 | POST | `/api/v1/inquiry` | Account inquiry |
 | POST | `/api/v1/transfer` | Initiate fund transfer |
-| GET | `/api/v1/status/{ref}` | Get transfer status |
+| GET | `/api/v1/status/{referenceNumber}` | Get transfer status |
+| GET | `/api/v1/pacs002/{referenceNumber}` | Get PACS.002 status payload |
 | GET | `/api/v1/health` | Health check |
 
 ## Test Bank Accounts

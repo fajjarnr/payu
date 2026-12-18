@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (BI-FAST simulator README/Javadoc endpoint paths - 2026-12-18)
+
+- **`backend/simulators/bi-fast-simulator/README.md` + `BiFastResource.java` Javadoc**: path status dikoreksi `{ref}` -> `{referenceNumber}` dan ditambahkan `GET /api/v1/pacs002/{referenceNumber}` + health, sesuai annotation resource.
+- **Kontrak & verifikasi**: `test_simulator_readmes_match_pom_ports_and_build_files` mem-pin token README + `@Path` premise; contract tests hijau. Tanpa mutasi cluster.
+
 ### Fixed (FEATURES simulator endpoint rows match resources - 2026-12-18)
 
 - **`docs/product/FEATURES.md`**: tabel External Service Simulators dikoreksi — bi-fast sandbox `/sandbox/{inquiry,transfer,scenarios,test-accounts}` (bukan `/api/v1/sandbox/*`), QRIS `POST /api/v1/generate` + `/api/v1/pay` (bukan `/api/v1/qris/*`), sandbox QRIS `/sandbox/{generate,pay,scenarios,test-merchants}`; footer date diperbarui.

@@ -201,6 +201,13 @@ class ScriptPathsContractTest(unittest.TestCase):
             if name in ("dukcapil-simulator", "qris-simulator"):
                 self.assertNotIn("/q/openapi", readme, name)
                 self.assertIn("http://localhost:8080/openapi", readme, name)
+            if name == "bi-fast-simulator":
+                for token in ("/api/v1/status/{referenceNumber}",
+                              "/api/v1/pacs002/{referenceNumber}"):
+                    self.assertIn(token, readme)
+                resource = list(base.rglob("BiFastResource.java"))[0].read_text(encoding="utf-8")
+                self.assertIn('@Path("/status/{referenceNumber}")', resource)
+                self.assertIn('@Path("/pacs002/{referenceNumber}")', resource)
             if name == "va-simulator":
                 for token in ("/api/v1/va/inquiry", "/api/v1/va/pay", "/api/v1/va/register",
                               "/api/v1/va/{vaNumber}", "/api/v1/health",

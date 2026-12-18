@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## BI-FAST README/Javadoc endpoint paths (2026-12-18)
+
+- **Docs**: status path `{referenceNumber}`, tambah `pacs002` + health di README/Javadoc `BiFastResource`.
+- **Verifikasi**: contract README vs `@Path` premise; hijau. Tanpa mutasi cluster.
+
 ## FEATURES simulator endpoints diselaraskan ke resource (2026-12-18)
 
 - **Docs**: FEATURES bi-fast sandbox & QRIS api/sandbox rows dikoreksi sesuai resource; footer last-updated 2026-12-18.

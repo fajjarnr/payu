@@ -13,9 +13,11 @@ import jakarta.ws.rs.core.Response;
  * REST API resource for BI-FAST simulation.
  * 
  * Endpoints:
- * - POST /api/v1/inquiry     - Account inquiry
- * - POST /api/v1/transfer    - Fund transfer
- * - GET  /api/v1/status/{ref} - Transfer status
+ * - POST /api/v1/inquiry                    - Account inquiry
+ * - POST /api/v1/transfer                   - Fund transfer
+ * - GET  /api/v1/status/{referenceNumber}   - Transfer status
+ * - GET  /api/v1/pacs002/{referenceNumber}  - PACS.002 status payload
+ * - GET  /api/v1/health                     - Health check
  */
 @Path("/api/v1")
 @Produces(MediaType.APPLICATION_JSON)
