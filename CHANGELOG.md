@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Operations doc live-scope guard — 2026-12-18)
+
+- **Kontrak drift guard `docs/operations`**: `test_operations_runbooks_have_dated_live_scope_or_errata` di `test_services_doc_contract.py` memindai `docs/operations/*.md` dan `docs/operations/runbooks/*.md` (premise guard file non-kosong dan jumlah > 0) serta mewajibkan setiap dokumen memuat salah satu penanda scope live/errata (`Status live sandbox147`, `ERRATA`, `Errata 2026-12-18`, `BUKAN status live`).
+- **Verifikasi**: `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 108 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (ChatOps doc live errata — 2026-12-18)
 
 - **`docs/operations/CHATOPS.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top menegaskan dokumen adalah spesifikasi/target-only (`DEVSECOPS-013`) yang belum diimplementasikan/dideploy: tidak ada deployment/pod chatops live, tidak ada topic Kafka `payu.audit.bot.command` di live `payu-dev` (118 `KafkaTopic`), repo tidak memiliki manifest deployment maupun script bot chatops, tidak ada Vault (`oc get ns vault` → NotFound) maupun `vault-secrets-operator` (secret live via ESO di `external-secrets`), serta live non-prod `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 blocked `DEPLOY-ENV-001`. Semua perintah Slack, token, Vault path, dan topic audit di-scope target-only; body dan status spec-only di akhir dipertahankan.

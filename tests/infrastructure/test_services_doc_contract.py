@@ -2207,5 +2207,35 @@ class ServicesDocContractTest(unittest.TestCase):
                     )
 
 
+    def test_operations_runbooks_have_dated_live_scope_or_errata(self):
+        # Active operations docs and runbooks must each carry a dated live
+        # scope or errata block; an unscoped doc silently passes off stale
+        # cluster claims as live sandbox147 status.
+        ops = REPO_ROOT / "docs" / "operations"
+        files = sorted(ops.glob("*.md")) + sorted((ops / "runbooks").glob("*.md"))
+        self.assertGreater(len(files), 0, "operations docs glob returned empty")
+        top_level = sorted(p.name for p in ops.glob("*.md"))
+        runbooks = sorted(p.name for p in (ops / "runbooks").glob("*.md"))
+        self.assertTrue(top_level, "no top-level operations docs found")
+        self.assertTrue(runbooks, "no operations runbooks found")
+        self.assertEqual(
+            len(files), len(top_level) + len(runbooks),
+            "operations doc glob set changed unexpectedly",
+        )
+        markers = (
+            "Status live sandbox147",
+            "ERRATA",
+            "Errata 2026-12-18",
+            "BUKAN status live",
+        )
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            self.assertTrue(text.strip(), f"{path.name}: empty operations doc")
+            self.assertTrue(
+                any(marker in text for marker in markers),
+                f"{path.name}: missing dated live-scope/errata marker",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

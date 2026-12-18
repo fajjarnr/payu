@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc guard scope live/errata operations (2026-12-18)
+
+- **Kontrak `docs/operations`**: `test_operations_runbooks_have_dated_live_scope_or_errata` di `test_services_doc_contract.py` memastikan seluruh `docs/operations/*.md` dan `docs/operations/runbooks/*.md` (file set aktual non-kosong) memuat penanda scope live/errata (`Status live sandbox147`, `ERRATA`, `Errata 2026-12-18`, atau `BUKAN status live`) agar runbook baru tanpa scope live tidak lolos.
+- **Verifikasi**: `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 108 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift ChatOps spec ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/CHATOPS.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope dokumen sebagai spesifikasi/target-only (`DEVSECOPS-013`) yang belum diimplementasikan/dideploy di live sandbox147. Verified live: tanpa deployment/pod chatops, tanpa topic Kafka `payu.audit.bot.command` di `payu-dev` (118 `KafkaTopic`), tanpa Vault/VSO (`oc get ns vault` → NotFound; ESO di `external-secrets`), non-prod `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` prod 0/0 blocked `DEPLOY-ENV-001`; repo tidak memiliki manifest/script chatops. Body dan status spec-only dipertahankan.
