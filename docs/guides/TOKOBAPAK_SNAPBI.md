@@ -3,12 +3,14 @@
 > **PAYU-TB-001 + PAYU-TB-005** — SNAP-BI `POST /v1.0/access-token/b2b` → `POST /v1.0/transfer-va/payment` via PayU `partner-service` (`SnapBiController:92,171` + `SnapBiSignatureService:22,42,67`).
 > Last verified: `2026-08-30` against `payu-dev` `partner-service:8080` + `wallet-service` escrow `ACC_TOKOBAPAK_ESCROW`.
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** deployment live berjalan di OpenShift sandbox147 (OCP 4.22.25): `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 terblokir `DEPLOY-ENV-001`. Di `payu-dev`, Deployment/pod `partner-service` Running (1/1) dan Service `partner-service` ClusterIP `172.30.91.253:8080`. Klaim verifikasi `2026-08-30`, langkah podman lokal (`payu-database-rw`, `payu-keycloak:8099`, `payu-gateway:8080`), dan endpoint `localhost:8080` di panduan ini adalah konteks **local development/historis**, BUKAN status/target validasi live sandbox147. `clientSecret` seed `V23` ditunjukkan sebagai placeholder `<tokobapak-dev-seed-secret>`; untuk contoh, baca dari env `$CLIENT_SECRET` atau secret/DB seed (jangan commit literal). Tidak ada perubahan kode aplikasi — hanya koreksi dokumentasi; algoritma signature, migrasi `V23`/`V122`, dan body panduan dipertahankan.
+
 ## 1. Credentials (payu-dev / local podman)
 
 | Field | Value | Source |
 |---|---|---|
 | `clientId` (`X-CLIENT-KEY`) | `tokobapak-mvp` | `partners.client_id` `V23__seed_tokobapak_partner.sql` + `payu-realm-export.json` `tokobapak-mvp` |
-| `clientSecret` | `tokobapak-mvp-dev-secret-32chars-long!` | same seed — plaintext fallback for `EncryptedStringConverter` (`V18` dual-read `ENC(...)`), next JPA write re-encrypts |
+| `clientSecret` | `<tokobapak-dev-seed-secret>` | seed `V23` — plaintext fallback for `EncryptedStringConverter` (`V18` dual-read `ENC(...)`), next JPA write re-encrypts; baca dari env `$CLIENT_SECRET`/secret/DB seed, jangan commit literal |
 | `partnerCode` | `TOKOBAPAK_MVP` | `partners.partner_code` UNIQUE |
 | `tenant_id` | `tokobapak` | RLS `partners FORCE` policy `SYSTEM OR tenant_id = current_setting` |
 | `Keycloak client` | `tokobapak-mvp` | `infrastructure/platform/identity/keycloak/payu-realm-export.json` + `keycloak-realm-import.yaml` `serviceAccountsEnabled:true` |
@@ -95,9 +97,9 @@ func Sign(clientSecret, method, endpoint, accessToken, rawBody, timestamp string
     return base64.StdEncoding.EncodeToString(mac.Sum(nil))
 }
 
-// Usage:
+// Usage (baca clientSecret dari env/secret/DB seed — jangan commit literal):
 // ts := time.Now().UTC().Format("2006-01-02T15:04:05Z") // must match isTimestampValid ±300s
-// sig := SignForB2B("tokobapak-mvp-dev-secret-32chars-long!", "POST", "/v1.0/access-token/b2b", ts, `{"grantType":"client_credentials"}`)
+// sig := SignForB2B(os.Getenv("CLIENT_SECRET"), "POST", "/v1.0/access-token/b2b", ts, `{"grantType":"client_credentials"}`)
 ```
 
 > **Migration from old `payu_client.go:26 Sign(payload+timestamp)`**: old `hmac.SHA256(payload+timestamp) hex` → new `hmac.SHA512(method:endpoint:timestamp:hex(sha256(body))) base64`. Keep `Sign(payload,timestamp)` only for legacy fallback; new code MUST call `SignForB2B`/`Sign` above.
@@ -137,12 +139,13 @@ curl -s http://localhost:8080/api/v1/wallets/ACC_TOKOBAPAK_ESCROW/ledger?referen
 ## 6. End-to-End curl (local podman `payu-gateway:8080` → `partner-service:8080`, prod `payu-partner-service:8080`)
 
 ```bash
+# export CLIENT_SECRET dari env/secret/DB seed (placeholder <tokobapak-dev-seed-secret> di Section 1); jangan commit literal
 # 1) B2B token — sign with clientSecret + rawBody + timestamp
 TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 BODY='{"grantType":"client_credentials"}'
 HASH=$(echo -n "$BODY" | openssl dgst -sha256 -hex | awk '{print $2}')
 STRING="POST:/v1.0/access-token/b2b:$TS:$HASH"
-SIG=$(echo -n "$STRING" | openssl dgst -sha512 -hmac "tokobapak-mvp-dev-secret-32chars-long!" -binary | base64)
+SIG=$(echo -n "$STRING" | openssl dgst -sha512 -hmac "$CLIENT_SECRET" -binary | base64)
 
 curl -s http://localhost:8080/v1.0/access-token/b2b \
   -H "X-CLIENT-KEY: tokobapak-mvp" \
@@ -159,7 +162,7 @@ PAY_BODY='{"partnerReferenceNo":"ORDER-001","amount":{"value":110000,"currency":
 HASH2=$(echo -n "$PAY_BODY" | openssl dgst -sha256 -hex | awk '{print $2}')
 TS2=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 STRING2="POST:/v1.0/transfer-va/payment:$TOKEN:$HASH2:$TS2"
-SIG2=$(echo -n "$STRING2" | openssl dgst -sha512 -hmac "tokobapak-mvp-dev-secret-32chars-long!" -binary | base64)
+SIG2=$(echo -n "$STRING2" | openssl dgst -sha512 -hmac "$CLIENT_SECRET" -binary | base64)
 
 curl -s http://localhost:8080/v1.0/transfer-va/payment \
   -H "Authorization: Bearer $TOKEN" \
@@ -188,4 +191,4 @@ After payment, `GET /api/v1/wallets/ACC_SELLER_001/ledger?referenceId=PAYU-...` 
 
 ---
 > **Test vectors** (deterministic, `isTimestampValid` requires live `±300s` — regenerate `TS` at runtime):
-> `rawBody={"grantType":"client_credentials"}` `TS=2026-08-30T10:00:00Z` `hash=...` `stringToSign=POST:/v1.0/access-token/b2b:2026-08-30T10:00:00Z:<hash>` → `HMAC-SHA512(tokobapak-mvp-dev-secret-32chars-long!, stringToSign)` → `Base64` as above.
+> `rawBody={"grantType":"client_credentials"}` `TS=2026-08-30T10:00:00Z` `hash=...` `stringToSign=POST:/v1.0/access-token/b2b:2026-08-30T10:00:00Z:<hash>` → `HMAC-SHA512(<tokobapak-dev-seed-secret>, stringToSign)` → `Base64` as above.

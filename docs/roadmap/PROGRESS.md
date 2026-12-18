@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift TOKOBAPAK_SNAPBI guide ke live sandbox147 + secret literal (2026-12-18)
+
+- **`docs/guides/TOKOBAPAK_SNAPBI.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat deployment live OpenShift sandbox147 (OCP 4.22.25, `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` prod 0/0 blocked `DEPLOY-ENV-001`) dan `payu-dev` `partner-service` pod 1/1 Running + Service ClusterIP `172.30.91.253:8080`; verifikasi `2026-08-30`, langkah podman lokal, dan `localhost:8080` di-scope local development/historis. Literal seed secret diganti placeholder `<tokobapak-dev-seed-secret>` + env `$CLIENT_SECRET`; signature `HmacSHA512`, migrasi `V23`/`V122`, dan body dipertahankan.
+- **Kontrak & verifikasi**: `test_tokobapak_snapbi_guide_live_errata_and_no_secret_literals` di `test_services_doc_contract.py` mem-pin errata, ketiadaan literal secret, placeholder/env, premise migrasi `V23`/`V122` dan manifest/deployment `partner-service`, serta kelestarian body. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 96 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift TROUBLESHOOTING guide ke live sandbox147 + setup path (2026-12-18)
 
 - **`docs/TROUBLESHOOTING.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat deployment live OpenShift sandbox147 (OCP 4.22.25, `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` prod 0/0 blocked `DEPLOY-ENV-001`) dan men-scope Podman Compose, container lokal, serta endpoint `localhost:*` sebagai local development (bukan target validasi deployment). Path setup fiktif dikoreksi ke `scripts/setup/setup.sh` (file ada), termasuk perintah verbose dan `chmod +x scripts/setup/*.sh`; path lama `./setup.sh`/`./scripts/setup.sh` tidak lagi direferensikan. Body panduan dipertahankan.

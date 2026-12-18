@@ -1555,5 +1555,68 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("oc get pods -n payu-dev", text)
 
 
+    def test_tokobapak_snapbi_guide_live_errata_and_no_secret_literals(self):
+        # The SNAP-BI guide's 2026-08-30 verification, local podman setup,
+        # and localhost:8080 examples are local/historical context; live
+        # sandbox147 serves partner-service in payu-dev. The dev seed client
+        # secret must not be a literal in the guide.
+        path = REPO_ROOT / "docs" / "guides" / "TOKOBAPAK_SNAPBI.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# TokoBapak SNAP-BI Integration Guide"))
+        top = text[:text.index("## 1.")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("OpenShift sandbox147", top)
+        self.assertIn("4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod`", top)
+        self.assertIn("33/33", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("local development", top)
+        self.assertIn("2026-08-30", top)
+        self.assertIn("localhost", top)
+        self.assertIn("partner-service", top)
+        self.assertIn("172.30.91.253", top)
+        self.assertIn("Running (1/1)", top)
+        # Literal dev seed secret removed; placeholder and env reference kept.
+        self.assertNotIn("tokobapak-mvp-dev-secret-32chars-long!", text)
+        self.assertIn("<tokobapak-dev-seed-secret>", text)
+        self.assertIn("$CLIENT_SECRET", text)
+        # Signature algorithm, migration refs, and body preserved.
+        for token in ("HmacSHA512", "V23__seed_tokobapak_partner.sql",
+                      "V122__seed_tokobapak_wallets.sql",
+                      "ACC_TOKOBAPAK_ESCROW", "## 2. SNAP-BI Signature",
+                      "## 8. Reconciliation",
+                      "Tidak ada perubahan kode aplikasi"):
+            self.assertIn(token, text)
+        # Premise guard: seed migrations exist and still hold the fixtures
+        # referenced by the guide.
+        partner_mig = (
+            REPO_ROOT / "backend" / "partner-service" / "src" / "main"
+            / "resources" / "db" / "migration"
+            / "V23__seed_tokobapak_partner.sql"
+        )
+        wallet_mig = (
+            REPO_ROOT / "backend" / "wallet-service" / "src" / "main"
+            / "resources" / "db" / "migration"
+            / "V122__seed_tokobapak_wallets.sql"
+        )
+        self.assertTrue(partner_mig.is_file())
+        self.assertTrue(wallet_mig.is_file())
+        self.assertIn("tokobapak-mvp",
+                      partner_mig.read_text(encoding="utf-8"))
+        self.assertIn("ACC_TOKOBAPAK_ESCROW",
+                      wallet_mig.read_text(encoding="utf-8"))
+        # Premise guard: partner-service base manifests declare the live
+        # Deployment and ClusterIP Service referenced by the errata.
+        base = (REPO_ROOT / "infrastructure" / "workloads" / "base"
+                / "partner-service")
+        deployment = (base / "deployment.yaml").read_text(encoding="utf-8")
+        service = (base / "service.yaml").read_text(encoding="utf-8")
+        self.assertIn("kind: Deployment", deployment)
+        self.assertIn("name: partner-service", deployment)
+        self.assertIn("kind: Service", service)
+        self.assertIn("name: partner-service", service)
+        self.assertIn("ClusterIP", service)
+
 if __name__ == "__main__":
     unittest.main()
