@@ -605,6 +605,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("464/464", header)
         self.assertIn("bootstrap parsial", header)
         self.assertIn("belum ada workload PayU", header)
+        self.assertIn("| **Last Release** | `v1.18.163` (2026-12-17) |", header)
+        self.assertNotIn("v1.18.150", header)
         plat_drift = next(l for l in text.splitlines() if l.startswith("| PLAT-DRIFT-001"))
         self.assertIn("Errata 2026-12-13", plat_drift)
         self.assertIn("Errata 2026-12-17", plat_drift)
