@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
+import { withViewTransition } from "@/lib/motion";
 import DashboardLayout from "@/components/DashboardLayout";
 import PageHeader from "@/components/PageHeader";
 import {
@@ -50,8 +52,12 @@ export default function SecurityPage() {
   const { data: biometricRegs } = useBiometricRegistrations(username);
   const registerBiometric = useRegisterBiometric();
   const revokeBiometric = useRevokeBiometric();
-
-  const hasBiometric = Array.isArray(biometricRegs) && biometricRegs.length > 0;
+  const [optimisticBiometric, setOptimisticBiometricState] = useState<boolean | null>(null);
+  const savedBiometric = Array.isArray(biometricRegs) && biometricRegs.length > 0;
+  const hasBiometric = optimisticBiometric ?? savedBiometric;
+  const setOptimisticBiometric = (next: boolean | null) => {
+    withViewTransition(() => flushSync(() => setOptimisticBiometricState(next)));
+  };
 
   // Runtime issuer (deployment OIDC_ISSUER via public config) with
   // NEXT_PUBLIC_OIDC_ISSUER override; never a hardcoded environment URL.
@@ -131,6 +137,7 @@ export default function SecurityPage() {
           // fallback: use challenge as credential placeholder for lab (backend will reject empty, so we must not send empty)
           credential = btoa(ch.challenge);
         }
+        setOptimisticBiometric(true);
         registerBiometric.mutate(
           {
             username,
@@ -140,7 +147,10 @@ export default function SecurityPage() {
           },
           {
             onSuccess: () => toast.success(t("biometricEnabled")),
-            onError: () => toast.error(t("biometricEnableFailed")),
+            onError: () => {
+              setOptimisticBiometric(null);
+              toast.error(t("biometricEnableFailed"));
+            },
           },
         );
       } catch (e) {
@@ -148,8 +158,12 @@ export default function SecurityPage() {
         toast.error(t("biometricEnableFailed"));
       }
     } else if (biometricRegs?.[0]?.registrationId) {
+      setOptimisticBiometric(false);
       revokeBiometric.mutate(biometricRegs[0].registrationId, {
-        onError: () => toast.error(t("biometricDisableFailed")),
+        onError: () => {
+          setOptimisticBiometric(null);
+          toast.error(t("biometricDisableFailed"));
+        },
       });
     }
   };
@@ -165,6 +179,7 @@ export default function SecurityPage() {
           style={{
             backgroundColor: token.colorPrimaryBg,
             borderColor: token.colorPrimaryBorder,
+            viewTransitionName: "security-status",
           }}
           styles={{ body: { padding: "20px 24px" } }}
         >
@@ -175,7 +190,7 @@ export default function SecurityPage() {
               />
             </Col>
             <Col flex="auto" style={{ minWidth: 0 }}>
-              <Text strong style={{ display: "block" }}>
+              <Text strong aria-live="polite" style={{ display: "block" }}>
                 {t("securityStatus", {
                   status: hasBiometric ? t("statusActive") : t("statusInactive"),
                 })}
@@ -232,6 +247,7 @@ export default function SecurityPage() {
                 >
                   <Switch
                     checked={hasBiometric}
+                    loading={registerBiometric.isPending || revokeBiometric.isPending}
                     onChange={handleBiometricToggle}
                     aria-label={t("biometricSwitchLabel")}
                   />
