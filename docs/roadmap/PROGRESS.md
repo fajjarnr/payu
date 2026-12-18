@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Blackbox Keycloak client env E2E-scoped (2026-12-18)
+
+- **Tests**: helper memakai `E2E_KEYCLOAK_CLIENT_ID` default `admin-cli` dan `scope=openid profile email`; menghindari tabrakan `KEYCLOAK_CLIENT_ID=payu-backend` confidential.
+- **Verifikasi**: contract + `py_compile`; hijau. Tanpa mutasi cluster.
+
 ## Blackbox E2E auth via Keycloak token helper (2026-12-18)
 
 - **Tests**: `PayUClient.login_keycloak` menggantikan `/api/v1/auth/login` di conftest + lending/partner flow; OIDC token endpoint, id_token preferred.

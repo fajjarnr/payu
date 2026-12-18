@@ -20,7 +20,7 @@ class PayUClient:
                 keycloak_url = self.gateway_url.replace("://gateway-", "://sso-")
             else:
                 keycloak_url = "http://localhost:8099"
-        client_id = os.getenv("KEYCLOAK_CLIENT_ID", "admin-cli")
+        client_id = os.getenv("E2E_KEYCLOAK_CLIENT_ID", "admin-cli")
         response = requests.post(
             f"{keycloak_url}/realms/payu/protocol/openid-connect/token",
             data={

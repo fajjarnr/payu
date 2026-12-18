@@ -487,6 +487,9 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertIn("def login_keycloak", client)
         self.assertIn("protocol/openid-connect/token", client)
         self.assertIn("id_token", client)
+        self.assertIn('os.getenv("E2E_KEYCLOAK_CLIENT_ID", "admin-cli")', client)
+        self.assertNotIn('os.getenv("KEYCLOAK_CLIENT_ID"', client)
+        self.assertIn('"openid profile email"', client)
         conftest = (folder / "conftest.py").read_text(encoding="utf-8")
         self.assertIn("api.login_keycloak(", conftest)
         for name in ("test_lending_flow.py", "test_partner_flow.py"):

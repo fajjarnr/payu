@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Blackbox Keycloak client env scoped to E2E - 2026-12-18)
+
+- **`tests/e2e_blackbox/client.py`**: password grant memakai `E2E_KEYCLOAK_CLIENT_ID` (default `admin-cli`), bukan `KEYCLOAK_CLIENT_ID` global yang di `.env.example`/service adalah `payu-backend` confidential (tanpa secret -> invalid_client); `scope=openid profile email` tetap dikirim agar `id_token` tersedia.
+- **Kontrak & verifikasi**: assertion env-scoped + `scope` di `test_blackbox_tests_use_keycloak_token_helper_not_removed_login`; `py_compile` OK.
+
 ### Fixed (Blackbox E2E auth uses Keycloak token helper - 2026-12-18)
 
 - **`tests/e2e_blackbox/client.py` + fixtures/tests**: menambahkan `PayUClient.login_keycloak` (token endpoint Keycloak `/realms/payu/protocol/openid-connect/token`, derivasi URL dari `KEYCLOAK_URL`/gateway host, prefer `id_token`) dan mengganti pemanggilan `/api/v1/auth/login` di `conftest.py`, `test_lending_flow.py`, `test_partner_flow.py` (dihapus LOGIN-003).
