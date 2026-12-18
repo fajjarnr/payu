@@ -724,6 +724,21 @@ class ScriptPathsContractTest(unittest.TestCase):
         readme = (root / "README.md").read_text(encoding="utf-8")
         self.assertIn("Containerfile", readme)
 
+    def test_web_app_readme_and_agent_skills_guide_current_versions(self):
+        package = json.loads((REPO_ROOT / "frontend" / "web-app" / "package.json").read_text(encoding="utf-8"))
+        next_version = package["dependencies"]["next"]
+        react_version = package["dependencies"]["react"]
+        readme = (REPO_ROOT / "frontend" / "web-app" / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"Next.js {next_version}", readme)
+        self.assertIn(f"React {react_version}", readme)
+        self.assertNotIn("Next.js 15", readme)
+        self.assertNotIn("Next.js 16.2.12", readme)
+        guide = (REPO_ROOT / "docs" / "guides" / "AGENT_SKILLS_GUIDE.md").read_text(encoding="utf-8")
+        self.assertNotIn("Spring Boot 3.4", guide)
+        self.assertNotIn("Next.js 15", guide)
+        self.assertIn("Spring Boot 4.1", guide)
+        self.assertIn("Next.js 16+", guide)
+
     def test_web_app_readme_npm_scripts_exist(self):
         package = json.loads((REPO_ROOT / "frontend" / "web-app" / "package.json").read_text(encoding="utf-8"))
         scripts = set(package["scripts"])

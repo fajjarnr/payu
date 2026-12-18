@@ -88,7 +88,7 @@ The PayU platform is powered by specialized skill clusters:
 ### ☕ Backend & Logic
 | Spec       | Skill                    | Description                                                                         |
 | :--------- | :----------------------- | :---------------------------------------------------------------------------------- |
-| **Core**   | `core-banking-engineer`  | **Master Skill**: Spring Boot 3.4, Hexagonal Architecture, & Resilience.            |
+| **Core**   | `core-banking-engineer`  | **Master Skill**: Spring Boot 4.1, Hexagonal Architecture, & Resilience.            |
 | **API**    | `api-architect`          | **Master Skill**: REST, OpenAPI, Versioning, & 3rd-party Integrations.               |
 | **DB**     | `data-architect`         | **Master Skill**: PostgreSQL Design, Performance, Query Optimization, & Flyway.     |
 | **Events** | `integration-architect`  | **Master Skill**: Sagas, Event Sourcing, Kafka, Message Queues (CDC).               |
@@ -97,7 +97,7 @@ The PayU platform is powered by specialized skill clusters:
 ### 📱 Frontend & Mobile
 | Spec          | Skill                    | Description                                                                         |
 | :------------ | :----------------------- | :---------------------------------------------------------------------------------- |
-| **Web**       | `frontend-architect`     | **Master Skill**: Next.js 15+, React, Web Performance, Component Refactoring.       |
+| **Web**       | `frontend-architect`     | **Master Skill**: Next.js 16+, React, Web Performance, Component Refactoring.       |
 | **Mobile**    | `mobile-architect`       | **Master Skill**: React Native, Expo, Native UI, SF Symbols, Mobile Security.       |
 | **Design**    | `product-designer`       | **Master Skill**: Premium Aesthetics, Atomic Design, & A11y.                        |
 | **Artifacts** | `web-artifacts-builder`  | **Master Skill**: Scaffolding single-file HTML/React artifacts for docs/demos.      |

@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (web README and agent guide framework versions corrected - 2026-12-18)
+
+- **`frontend/web-app/README.md`**: header/footer Next.js 16.3.3 + React 19.2.3 sesuai `package.json` (hapus Next.js 16.2.12/15).
+- **`docs/guides/AGENT_SKILLS_GUIDE.md`**: `core-banking-engineer` Spring Boot 4.1; `frontend-architect` Next.js 16+.
+- **Kontrak & verifikasi**: `test_web_app_readme_and_agent_skills_guide_current_versions` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (billing-service docs corrected from Quarkus to Spring Boot - 2026-12-18)
 
 - **`docs/architecture/SERVICE_CATALOG.md`**: baris `billing-service` menjadi `Java 25, Spring Boot 4.1` (pom memakai `spring-boot-starter-web`, tanpa Quarkus).

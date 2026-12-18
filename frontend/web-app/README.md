@@ -1,6 +1,6 @@
 # PayU Digital Banking Web Application
 
-> **Modern Next.js 16.2.12 + React 19.2.3 + Tailwind 4 Premium Emerald — BFF HttpOnly + Money string (1.18.69)**
+> **Modern Next.js 16.3.3 + React 19.2.3 + Tailwind 4 Premium Emerald — BFF HttpOnly + Money string (1.18.69)**
 
 ---
 
@@ -298,6 +298,6 @@ NEXT_PUBLIC_API_URL=https://api.payu.fajjjar.my.id
 
 ---
 
-**Built with Next.js 15, React 19, TypeScript, and Tailwind CSS**
+**Built with Next.js 16.3.3, React 19.2.3, TypeScript, and Tailwind CSS**
 
 *PayU Digital Banking Platform*

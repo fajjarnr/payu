@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Web README dan agent guide versi framework diselaraskan (2026-12-18)
+
+- **Docs**: web-app README memakai Next.js 16.3.3/React 19.2.3; agent skills guide memakai Spring Boot 4.1 dan Next.js 16+.
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## Billing service docs dikoreksi ke Spring Boot (2026-12-18)
 
 - **Docs**: SERVICE_CATALOG billing menjadi Spring Boot 4.1; TEST_STATUS memakai Spring Boot/H2 dependency aktual dan tanpa Quarkus.
