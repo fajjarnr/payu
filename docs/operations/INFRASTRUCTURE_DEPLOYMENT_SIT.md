@@ -5,7 +5,7 @@ diturunkan dari [shared MOP](INFRASTRUCTURE_DEPLOYMENT.md) dan [DevSecOps archit
 
 ## As-built 1.18.0 (2026-08-23) — baca dulu
 
-> **Errata 2026-12-18 (sandbox147)**: blok "As-built 1.18.0" di bawah adalah snapshot cluster lama (2026-08-23), BUKAN status live. Live sandbox147 (OCP 4.22.25) hanya `payu-dev` berisi workload (32/32 deployment Ready); `payu-sit`, `payu-uat`, `payu-preprod`, dan `payu` Active dengan **0 deployment**, `oc get applications,applicationsets -n openshift-gitops` kosong, dan route ber-domain `*.apps.fajjjar.my.id` tidak live (dev memakai `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`). Risiko promosi dicatat `[BLOCKED: failed at payu-sit]` di `docs/roadmap/TODOS.md`.
+> **Status live sandbox147 (2026-12-18 bootstrap)**: blok "As-built 1.18.0" di bawah adalah snapshot cluster lama (2026-08-23), BUKAN status live. Live sandbox147 (OCP 4.22.25): `payu-dev` 32/32 dan **`payu-sit` 33/33 deployment Ready**, CNPG `payu-database` 3/3 healthy, Keycloak per env, route/gateway/SSO memakai `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; `oc get applications,applicationsets -n openshift-gitops` tetap kosong; `payu` (prod) belum berisi workload.
 
 Stack **hidup dan terverifikasi** (snapshot historis 2026-08-23) dengan profil lab berikut (menunggu Vault/VSO,
 lihat DEVSECOPS-017):

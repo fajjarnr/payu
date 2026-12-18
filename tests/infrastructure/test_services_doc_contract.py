@@ -631,9 +631,14 @@ class ServicesDocContractTest(unittest.TestCase):
             start = text.index("## As-built 1.18.0")
             nxt = text.find("\n## ", start + 1)
             section = text[start:nxt if nxt != -1 else len(text)]
-            self.assertIn("Errata 2026-12-18 (sandbox147)", section, env)
-            self.assertIn("0 deployment", section, env)
             self.assertIn("applications,applicationsets -n openshift-gitops", section, env)
+            if env == "PROD":
+                self.assertIn("Errata 2026-12-18 (sandbox147)", section, env)
+                self.assertIn("0 deployment", section, env)
+            else:
+                self.assertIn("Status live sandbox147 (2026-12-18 bootstrap)", section, env)
+                self.assertIn("33/33 deployment Ready", section, env)
+                self.assertNotIn("0 deployment", section, env)
         compat = (REPO_ROOT / "docs" / "guides" / "LITMUS_CHAOS_OPENSHIFT_COMPATIBILITY.md").read_text(encoding="utf-8")
         self.assertIn("infrastructure/platform/security/litmus/scc.yaml", compat)
         self.assertNotIn("infrastructure/platform/chaos/litmus-scc.yaml", compat)
@@ -653,7 +658,9 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("32/32", row)
         self.assertIn("464/464", row)
         self.assertNotIn("17 failed", row)
-        self.assertIn("belum ada workload PayU di payu/sit/uat/preprod", row)
+        self.assertIn("belum ada workload PayU di `payu` (prod)", row)
+        self.assertIn("`payu-sit`, `payu-uat`, `payu-preprod` bootstrapped 2026-12-18: 33/33 deployment Ready", row)
+        self.assertIn("worker autoscaling aktif: 3 MachineAutoscaler", row)
         self.assertIn("Service Mesh/ICT dan ArgoCD Application objects belum diterapkan", row)
         self.assertIn("0 sidecar `istio-proxy` di `payu-dev`", row)
         self.assertIn("| Last verified date | 2026-12-18 |", control)

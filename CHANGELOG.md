@@ -11,6 +11,14 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Added (Non-prod bootstrap + worker autoscaling + overlay alignment — 2026-12-18)
+
+- **`payu-sit`, `payu-uat`, `payu-preprod` live**: deployed in order via overlay apply (data → messaging → identity → workloads); each env **33/33 deployment Ready**, CNPG `payu-database` **3/3 healthy**, per-env Keycloak realm `payu` synced (`keycloak-client-secret-sync` complete), routes/gateway/SSO on `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; verified `/q/health` 200, `/api/health` 200, SSO OIDC discovery 200, `/api/auth/authorize` 307, and Playwright Chromium login smoke passed on all three.
+- **Overlay alignment (commit `90f7fab3ab`)**: SIT/UAT/PREPROD overlays repointed from old `*.apps.payu.ocp.fajjjar.my.id`/`apps.fajjjar.my.id`/`preprod.payu.fajjjar.my.id` to sandbox147 cluster domain; all 30 image digests pinned to current dev images (cross-ns `oc tag` from `payu-dev` ImageStreams, pull verified); root overlays include `../../base/account-service`; barman-cloud stays `enabled:false` on fresh bootstrap (no `payu-backup-s3`); leaf account-service digest synced; `tests/infrastructure/test_nonprod_environment_contract.py` added.
+- **Non-prod HPA/PDB profile**: non-prod root overlays delete HPA/PDB objects (dev lab parity) while preprod preserves `partner-service-hpa` (min 3/max 10) and `partner-service-pdb` (`minAvailable: 2`) per PARTNER-PROD-007 (live re-applied and verified); `test_nonprod_environment_contract.py` parses the delete targets to pin both behaviors.
+- **Worker autoscaling (commit `92a3babc44`)**: `MachineAutoscaler payu-worker-us-east-2a/b/c` targeting live `cluster-ztkm9-xb98s-worker-us-east-2a/b/c` (min 2/2/1 = baseline, max 4 each = 12 workers; GPU sets excluded) + `ClusterAutoscaler default` (`podPriorityThreshold -10`, `maxNodesTotal 15`, cores 48–240, memory 256–960 GiB, scaleDown enabled). Applied live; CA pod acquired lease and reports `No unschedulable pods`; `tests/infrastructure/test_autoscaling_contract.py` added.
+- **Bootstrap ops verified**: `CHECKPOINT` on primary accelerated CNPG replica join (db-3); Keycloak sync Jobs recreated after realm import `Done=True`; stale HPA/PDB deleted then root reapplied to restore single replicas.
+
 ### Fixed (Chaos safety — zero prod chaos, scoped Krkn, RBAC confinement — 2026-12-18)
 
 - **Zero chaos in production**: deleted `infrastructure/platform/chaos/overlays/payu` and legacy `payu-cid` overlays; removed `payu-chaos`/`payu-cid-chaos` ChaosEngines from `litmus-chaos-engines.yaml`; stripped `payu`/`payu-cid` users and `payu-preprod:kraken-chaos` from privileged `litmus-chaos` SCC; `scripts/chaos-verify.sh` drops prod loops and fails if chaos resources/SCC grants/cluster-admin chaos bindings exist in `payu`.

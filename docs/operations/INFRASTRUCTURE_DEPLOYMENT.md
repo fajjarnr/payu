@@ -27,7 +27,7 @@ different environment.
 |:---|:---|
 | Scope | Infrastructure bootstrap, platform services, workload deployment, verification, rollback |
 | Target platform | Red Hat OpenShift 4.22+ / 5.0.4 (kontrak target runbook) |
-| Current cluster (audit 2026-12-18) | OCP 4.22.25 (sandbox147; upgrade 4.18.59 → 4.22.25 selesai, control plane + worker MCP `Updated=True 5/5`, 8 node Ready); bootstrap parsial — 8 namespace `payu-*` ada, operator inti `Succeeded`, data/messaging overlay dev healthy (CNPG `payu-database` 3/3 healthy, Kafka Ready, AMQ Broker Ready); `payu-dev` 32/32 deployment Ready (web-app `1.18.163` health 200 gateway UP, SSO realm `payu` client secrets disinkronkan, Flyway account v27/wallet v39); Playwright chromium full gate 464/464 passed (13.5m) di 4.22.25; belum ada workload PayU di payu/sit/uat/preprod; APIManager 3scale tetap undeployed (`DEPLOY-010`); Service Mesh/ICT dan ArgoCD Application objects belum diterapkan (0 ArgoCD Application, 0 PeerAuthentication/AuthorizationPolicy PayU, 0 sidecar `istio-proxy` di `payu-dev`) |
+| Current cluster (audit 2026-12-18) | OCP 4.22.25 (sandbox147; upgrade 4.18.59 → 4.22.25 selesai, control plane + worker MCP `Updated=True 5/5`, 8 node Ready); bootstrap parsial — 8 namespace `payu-*` ada, operator inti `Succeeded`, data/messaging overlay dev healthy (CNPG `payu-database` 3/3 healthy, Kafka Ready, AMQ Broker Ready); `payu-dev` 32/32 deployment Ready (web-app `1.18.163` health 200 gateway UP, SSO realm `payu` client secrets disinkronkan, Flyway account v27/wallet v39); Playwright chromium full gate 464/464 passed (13.5m) di 4.22.25; **`payu-sit`, `payu-uat`, `payu-preprod` bootstrapped 2026-12-18: 33/33 deployment Ready masing-masing, CNPG `payu-database` 3/3 healthy, Keycloak per env (UAT/preprod 2 instance), route/gateway/SSO di domain `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`, Playwright login smoke chromium lulus; worker autoscaling aktif: 3 MachineAutoscaler (`us-east-2a/b/c` min 2/2/1 max 4) + ClusterAutoscaler maxNodesTotal 15**; belum ada workload PayU di `payu` (prod); APIManager 3scale tetap undeployed (`DEPLOY-010`); Service Mesh/ICT dan ArgoCD Application objects belum diterapkan (0 ArgoCD Application, 0 PeerAuthentication/AuthorizationPolicy PayU, 0 sidecar `istio-proxy` di `payu-dev`) |
 | Last full bootstrap evidence (historical) | OCP 5.0.4, Kubernetes v1.36.6, 6 Ready nodes (3 control-plane + 3 workers); `payu-dev` bootstrap penuh live (32/32 deployment Ready) — 2026-12-09 |
 | Last verified date | 2026-12-18 |
 | Primary namespaces | `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, and `payu-cicd` |
@@ -122,6 +122,19 @@ Current state differs from older docs:
 - Secret `payu-backup-s3` (kredensial ObjectStore/barman) belum dibuat di bootstrap ini
   (butuh kredensial AWS di host): backup terjadwal adalah gap yang diketahui sampai secret
   itu dibuat dari Vault/prosedur approved.
+
+### Verified non-prod bootstrap (sandbox147, 2026-12-18)
+
+- **Images**: tag current dev ImageStreams into each env (`oc tag --source=istag payu-dev/<svc>:<tag> payu-<env>/<svc>:<tag>` for all 30 services) and pin overlay `images[].digest` to the same `sha256` (no `newTag`); target-namespace pull verified.
+- **Domain**: replace `*.apps.payu.ocp.fajjjar.my.id` / `*.apps.fajjjar.my.id` / `preprod.payu.fajjjar.my.id` with `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` in identity+messaging+workloads overlays; only IngressController `default` exists (no shared-ingress).
+- **Apply order per env (`sit` → `uat` → `preprod`)**:
+  `oc apply -k infrastructure/platform/data/overlays/<env>` →
+  `oc apply -k infrastructure/platform/messaging/overlays/<env>` →
+  `oc apply -k infrastructure/platform/identity/overlays/<env>` →
+  `oc apply -k infrastructure/workloads/overlays/payu-<env>`.
+- **Fresh-bootstrap notes**: keep CNPG barman-cloud plugin `enabled:false` until `payu-backup-s3` exists (enabling without it fails ArchiveWAL and blocks replica rejoin); if a replica is stuck in `pg_basebackup ... waiting for checkpoint`, accelerate with `oc exec -n payu-<env> payu-database-1 -c postgres -- psql -U postgres -d postgres -c CHECKPOINT` (verified: db-3 joined, cluster `3/3 Cluster in healthy state`). Wait `keycloakrealmimport/payu-realm-import` `Done=True` (and all Keycloak pods Ready; UAT/preprod run 2 instances), then delete/recreate the `keycloak-admin-password-sync` + `keycloak-client-secret-sync` Jobs from the rendered identity overlay so realm clients match the ESO secret `payu-keycloak-client-secrets`.
+- **Non-prod lab profile**: root workload overlays include `../../base/account-service` and delete HPA/PDB objects; when applying over a namespace that already had HPAs/PDBs, delete stale objects (`oc delete hpa,pdb --all -n payu-<env>`) then re-apply the root overlay to return deployments to replica 1.
+- **Verified per env (SIT/UAT/PREPROD)**: 33/33 deployment Ready, CNPG 3/3 healthy, `https://gateway-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/q/health` 200, `https://app-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/api/health` 200, SSO discovery 200, `/api/auth/authorize` 307 to env SSO; Playwright Chromium login smoke passed on all three.
 
 ## Execution Rules
 

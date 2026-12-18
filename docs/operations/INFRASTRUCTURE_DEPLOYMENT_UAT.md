@@ -22,7 +22,7 @@ production/multi-AZ.
 
 ## As-built 1.18.0 (2026-08-23)
 
-> **Errata 2026-12-18 (sandbox147)**: "Stack live: ... 31 workload Running" dan promotion lama di paragraf bawah adalah snapshot cluster 2026-08-23, BUKAN status live. Live sandbox147 (OCP 4.22.25) memiliki `payu-uat` Active dengan **0 deployment** dan `oc get applications,applicationsets -n openshift-gitops` kosong; hanya `payu-dev` (32/32 Ready) yang berisi workload.
+> **Status live sandbox147 (2026-12-18 bootstrap)**: "Stack live: ... 31 workload Running" dan promotion lama di paragraf bawah adalah snapshot cluster 2026-08-23, BUKAN status live. Live sandbox147 (OCP 4.22.25): **`payu-uat` 33/33 deployment Ready**, CNPG `payu-database` 3/3 healthy, Keycloak 2 instance, route/gateway/SSO memakai `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`; `oc get applications,applicationsets -n openshift-gitops` tetap kosong; `payu` (prod) belum berisi workload.
 
 Profil lab sama dengan [SIT](INFRASTRUCTURE_DEPLOYMENT_SIT.md) §As-built: secret
 plain (bukan VSS), Infinispan standalone StatefulSet plaintext, Kafka :9092
