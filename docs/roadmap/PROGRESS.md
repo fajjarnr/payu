@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## k6 wallet baseline memakai endpoint aktual (2026-12-18)
+
+- **Tests**: health `/public/health`, close pocket via POST; group `/balance`/update PUT dihapus.
+- **Verifikasi**: test kontrak baru merah->hijau + `node --check` + contract suite hijau. Tanpa mutasi cluster.
+
 ## Root README dan Backstage config memakai Boot 4.1 (2026-12-18)
 
 - **Docs/Config**: README core banking Boot 4.1 + Quarkus 3.33; Backstage comment dan PublicProductController comment Boot 4.1.

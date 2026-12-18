@@ -3,7 +3,7 @@ import { check, group, sleep } from 'k6';
 import { Trend, Rate, Counter } from 'k6/metrics';
 import { BASELINE_THRESHOLDS, BASELINE_STAGES, SERVICE_ENDPOINTS, BASE_URLS } from '../config/baseline-config.js';
 import { login, getAuthHeaders } from '../lib/auth-helper.js';
-import { create, read, update, del, list } from '../lib/crud-helper.js';
+import { create, read, del, list } from '../lib/crud-helper.js';
 
 // Service-specific metrics
 const walletMetrics = {
@@ -13,9 +13,7 @@ const walletMetrics = {
   listPocketsDuration: new Trend('wallet_list_pockets_duration'),
   creditDuration: new Trend('wallet_credit_duration'),
   debitDuration: new Trend('wallet_debit_duration'),
-  updatePocketDuration: new Trend('wallet_update_pocket_duration'),
-  closePocketDuration: new Trend('wallet_close_pocket_duration'),
-  getBalanceDuration: new Trend('wallet_get_balance_duration')
+  closePocketDuration: new Trend('wallet_close_pocket_duration')
 };
 
 // Test configuration
@@ -58,14 +56,6 @@ function generateDebitData() {
   };
 }
 
-function generateUpdatePocketData() {
-  return {
-    name: `Updated Pocket ${Date.now()}`,
-    description: 'Updated during baseline test',
-    targetAmount: Math.floor(2000000 + Math.random() * 8000000)
-  };
-}
-
 // Main test scenario
 export default function () {
   const uniqueId = `${__VU}-${__ITER}-${Date.now()}`;
@@ -100,14 +90,6 @@ export default function () {
       const startTime = Date.now();
       const result = read(SERVICE_ENDPOINTS.wallet, auth.token);
       walletMetrics.getWalletDuration.add(Date.now() - startTime);
-
-      sleep(0.3);
-    });
-
-    group('READ: Get Balance', () => {
-      const startTime = Date.now();
-      const result = read(`${SERVICE_ENDPOINTS.wallet}/balance`, auth.token);
-      walletMetrics.getBalanceDuration.add(Date.now() - startTime);
 
       sleep(0.3);
     });
@@ -149,19 +131,9 @@ export default function () {
         sleep(0.5);
       });
 
-      group('UPDATE: Update Pocket', () => {
-        const updateData = generateUpdatePocketData();
-
-        const startTime = Date.now();
-        const result = update(`${SERVICE_ENDPOINTS.wallet}/pockets/${pocketId}`, updateData, auth.token);
-        walletMetrics.updatePocketDuration.add(Date.now() - startTime);
-
-        sleep(0.3);
-      });
-
       group('UPDATE: Close Pocket', () => {
         const startTime = Date.now();
-        const result = update(`${SERVICE_ENDPOINTS.wallet}/pockets/${pocketId}/close`, {}, auth.token);
+        const result = create(`${SERVICE_ENDPOINTS.wallet}/pockets/${pocketId}/close`, {}, auth.token);
         walletMetrics.closePocketDuration.add(Date.now() - startTime);
 
         sleep(0.3);
@@ -178,7 +150,7 @@ export function setup() {
   console.log('Wallet Service CRUD Baseline Test - Starting');
   console.log('=============================================');
 
-  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.wallet}/health`);
+  const healthCheck = http.get(`${BASE_URLS.gateway}${SERVICE_ENDPOINTS.wallet}/public/health`);
   console.log(`Wallet Service Health: ${healthCheck.status}`);
 
   return {

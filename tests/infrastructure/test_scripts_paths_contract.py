@@ -735,6 +735,18 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertNotIn("Session validation via /api/v1/auth/login", short_script)
         self.assertIn("Session validation via Keycloak OIDC token", short_script)
 
+    def test_k6_baseline_wallet_crud_uses_live_endpoints(self):
+        pocket = (REPO_ROOT / "backend" / "wallet-service" / "src" / "main" / "java" / "id" / "payu" / "wallet" / "adapter" / "web" / "PocketController.java").read_text(encoding="utf-8")
+        health = (REPO_ROOT / "backend" / "wallet-service" / "src" / "main" / "java" / "id" / "payu" / "wallet" / "adapter" / "web" / "HealthController.java").read_text(encoding="utf-8")
+        self.assertIn('@PostMapping("/{pocketId}/close")', pocket)
+        self.assertIn('@GetMapping("/public/health")', health)
+        self.assertNotIn("@PutMapping", pocket)
+        script = (REPO_ROOT / "tests" / "performance" / "k6-baseline" / "core-services" / "wallet-service-crud.js").read_text(encoding="utf-8")
+        self.assertIn("${SERVICE_ENDPOINTS.wallet}/pockets/${pocketId}/close", script)
+        self.assertIn("${SERVICE_ENDPOINTS.wallet}/public/health", script)
+        for stale in ("wallet}/balance", "updatePocketDuration", "generateUpdatePocketData", "wallet}/health"):
+            self.assertNotIn(stale, script)
+
     def test_k6_baseline_transaction_crud_uses_live_endpoints(self):
         controller = (REPO_ROOT / "backend" / "transaction-service" / "src" / "main" / "java" / "id" / "payu" / "transaction" / "adapter" / "web" / "TransactionController.java").read_text(encoding="utf-8")
         health = (REPO_ROOT / "backend" / "transaction-service" / "src" / "main" / "java" / "id" / "payu" / "transaction" / "adapter" / "web" / "HealthController.java").read_text(encoding="utf-8")
