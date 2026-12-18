@@ -3,7 +3,9 @@
 /* eslint-disable no-restricted-syntax -- display percentage uses Number for chart width, not Money arithmetic (ADR-0047 display only) */
 
 import React from "react";
+import { flushSync } from "react-dom";
 import DashboardLayout from "@/components/DashboardLayout";
+import { useAnimatedMoney, useAnimatedNumber, withViewTransition } from "@/lib/motion";
 import {
   CreditCard,
   ShieldCheck,
@@ -69,6 +71,11 @@ export default function LendingPage() {
   const activatePayLater = useActivatePayLater();
   const applyLoan = useApplyLoan();
   const payLaterPayment = usePayLaterPayment();
+  const [activeTab, setActiveTab] = React.useState("loans");
+  const [appliedOfferId, setAppliedOfferId] = React.useState<string | null>(null);
+  const switchTab = (key: string) => {
+    withViewTransition(() => flushSync(() => setActiveTab(key)));
+  };
 
   // ponytail: minimal wiring for L1-L7 — real mutations instead of toast-only stubs
   const handleActivatePayLater = async () => {
@@ -97,6 +104,7 @@ export default function LendingPage() {
         tenureMonths: 12,
         purpose: productName,
       });
+      setAppliedOfferId(productName);
       toast.success(`Pengajuan ${productName} telah diterima`);
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Gagal mengajukan pinjaman");
@@ -146,6 +154,28 @@ export default function LendingPage() {
       ? (Number(payLaterStats.usedLimit) / Number(payLaterStats.creditLimit)) *
         100
       : 0;
+  const animatedScore = Math.round(useAnimatedNumber(creditScore.score));
+  const animatedCreditLimit = useAnimatedMoney(String(payLaterStats.creditLimit), {
+    fromZero: true,
+  });
+  const animatedUsedLimit = useAnimatedMoney(String(payLaterStats.usedLimit), {
+    fromZero: true,
+  });
+  const animatedAvailableLimit = useAnimatedMoney(
+    String(payLaterStats.availableLimit),
+    { fromZero: true },
+  );
+  const animatedMinimumPayment = useAnimatedMoney(
+    String(payLaterStats.minimumPayment),
+    { fromZero: true },
+  );
+  const animatedCreditUtilization = Math.round(
+    useAnimatedNumber(creditUtilization),
+  );
+  const animatedOfferLimit = useAnimatedMoney(
+    String(preApprovals?.[0]?.maxAmount ?? "0"),
+    { fromZero: true },
+  );
 
   return (
     <DashboardLayout>
@@ -171,7 +201,8 @@ export default function LendingPage() {
           </Button>
         </Row>
         <Tabs
-          defaultActiveKey="loans"
+          activeKey={activeTab}
+          onChange={(key) => switchTab(String(key))}
           data-testid="lending-tabs"
           items={[
             {
@@ -180,7 +211,11 @@ export default function LendingPage() {
                 <span data-testid="loans-tab">Pinjaman</span>
               ),
               children: (
-                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                <Space
+                  orientation="vertical"
+                  size={16}
+                  style={{ width: "100%", viewTransitionName: "lending-panel" }}
+                >
                   <Row gutter={[16, 16]}>
                     <Col xs={24} lg={9}>
                       <Card
@@ -223,7 +258,10 @@ export default function LendingPage() {
                                     style={{ width: 80 }}
                                   />
                                 ) : (
-                                  creditScore.score
+                                  <>
+                                    <span aria-hidden="true">{animatedScore}</span>
+                                    <span className="sr-only">{creditScore.score}</span>
+                                  </>
                                 )}
                               </Typography.Title>
                               <Tag color="success">
@@ -317,6 +355,7 @@ export default function LendingPage() {
                         </Space>
 
                         <Progress
+                          className="payu-goal-progress"
                           percent={
                             (creditScore.score / creditScore.maxScore) * 100
                           }
@@ -369,7 +408,14 @@ export default function LendingPage() {
                               style={{ width: 128 }}
                             />
                           ) : (
-                            formatCurrency(preApprovals?.[0]?.maxAmount ?? "0")
+                            <>
+                              <span aria-hidden="true">
+                                {formatCurrency(animatedOfferLimit)}
+                              </span>
+                              <span className="sr-only">
+                                {formatCurrency(preApprovals?.[0]?.maxAmount ?? "0")}
+                              </span>
+                            </>
                           )}
                         </Typography.Title>
                         <Typography.Text
@@ -449,11 +495,25 @@ export default function LendingPage() {
                                 type="primary"
                                 block
                                 onClick={() => handleApplyLoan(offer.id)}
-                                disabled={applyLoan.isPending}
+                                disabled={applyLoan.isPending || appliedOfferId === offer.id}
                                 data-testid={`apply-loan-${i}`}
                               >
-                                {applyLoan.isPending ? "Memproses..." : t("applyNow")}
-                                <ArrowRight style={{ width: 16, height: 16 }} />
+                                {appliedOfferId === offer.id ? (
+                                  <>
+                                    <CheckCircle
+                                      className="animate-seal-lock"
+                                      style={{ width: 16, height: 16, marginRight: 8 }}
+                                    />
+                                    {t("appliedLabel")}
+                                  </>
+                                ) : applyLoan.isPending ? (
+                                  "Memproses..."
+                                ) : (
+                                  <>
+                                    {t("applyNow")}
+                                    <ArrowRight style={{ width: 16, height: 16 }} />
+                                  </>
+                                )}
                               </Button>
                             </Card>
                           </Col>
@@ -470,7 +530,11 @@ export default function LendingPage() {
                 <span data-testid="paylater-tab">PayLater</span>
               ),
               children: (
-                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                <Space
+                  orientation="vertical"
+                  size={16}
+                  style={{ width: "100%", viewTransitionName: "lending-panel" }}
+                >
                   <Row gutter={[16, 16]}>
                     <Col xs={24} lg={16}>
                       <Card
@@ -528,7 +592,12 @@ export default function LendingPage() {
                                     color: ON_PRIMARY,
                                   }}
                                 >
-                                  {formatCurrency(payLaterStats.creditLimit)}
+                                  <span aria-hidden="true">
+                                    {formatCurrency(animatedCreditLimit)}
+                                  </span>
+                                  <span className="sr-only">
+                                    {formatCurrency(payLaterStats.creditLimit)}
+                                  </span>
                                 </Typography.Title>
                               </div>
                             </Space>
@@ -541,10 +610,15 @@ export default function LendingPage() {
                             >
                               <Typography.Text
                                 strong
-                                style={{ color: ON_PRIMARY }}
+                                style={{ color: ON_PRIMARY, fontVariantNumeric: "tabular-nums" }}
                               >
                                 Terpakai:{" "}
-                                {formatCurrency(payLaterStats.usedLimit)}
+                                <span aria-hidden="true">
+                                  {formatCurrency(animatedUsedLimit)}
+                                </span>
+                                <span className="sr-only">
+                                  {formatCurrency(payLaterStats.usedLimit)}
+                                </span>
                               </Typography.Text>
                               <Typography.Text
                                 strong
@@ -554,10 +628,15 @@ export default function LendingPage() {
                               </Typography.Text>
                               <Typography.Text
                                 strong
-                                style={{ color: ON_PRIMARY }}
+                                style={{ color: ON_PRIMARY, fontVariantNumeric: "tabular-nums" }}
                               >
                                 Tersedia:{" "}
-                                {formatCurrency(payLaterStats.availableLimit)}
+                                <span aria-hidden="true">
+                                  {formatCurrency(animatedAvailableLimit)}
+                                </span>
+                                <span className="sr-only">
+                                  {formatCurrency(payLaterStats.availableLimit)}
+                                </span>
                               </Typography.Text>
                             </Space>
                           </div>
@@ -577,16 +656,22 @@ export default function LendingPage() {
                               </Typography.Text>
                               <Typography.Text
                                 strong
-                                style={{ color: ON_PRIMARY }}
+                                style={{ color: ON_PRIMARY, fontVariantNumeric: "tabular-nums" }}
                               >
-                                {creditUtilization.toFixed(0)}%
+                                <span aria-hidden="true">
+                                  {animatedCreditUtilization}%
+                                </span>
+                                <span className="sr-only">
+                                  {creditUtilization.toFixed(0)}%
+                                </span>
                               </Typography.Text>
                             </Row>
                             <Progress
+                              className="payu-goal-progress"
                               percent={creditUtilization}
                               showInfo={false}
                               strokeColor={ON_PRIMARY}
-                              trailColor="rgba(6,40,31,0.15)"
+                              railColor="rgba(6,40,31,0.15)"
                               aria-label={t("limitUsageProgress")}
                               style={{ marginTop: 8 }}
                             />
@@ -620,7 +705,12 @@ export default function LendingPage() {
                                 color: ON_PRIMARY,
                               }}
                             >
-                              {formatCurrency(payLaterStats.minimumPayment)}
+                              <span aria-hidden="true">
+                                {formatCurrency(animatedMinimumPayment)}
+                              </span>
+                              <span className="sr-only">
+                                {formatCurrency(payLaterStats.minimumPayment)}
+                              </span>
                             </Typography.Title>
                           </div>
                           <Button

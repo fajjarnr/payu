@@ -1550,7 +1550,8 @@
     "applyNow": "Ajukan",
     "activatePayLater": "Aktifkan PayLater",
     "processing": "Memproses...",
-    "offersEmpty": "Belum ada penawaran pinjaman yang tersedia."
+    "offersEmpty": "Belum ada penawaran pinjaman yang tersedia.",
+    "appliedLabel": "Pengajuan diterima"
   },
   "qris": {
     "title": "Bayar QRIS",
