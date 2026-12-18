@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Akurasi README simulator: Java 25, mvn, port 8080 (2026-12-18)
+
+- **`backend/simulators/{bi-fast,dukcapil,qris}-simulator/README.md`**: Java/Maven/port/Docker/OpenAPI path disinkronkan dengan pom, application.yaml, Containerfile aktual; token basi dihapus.
+- **Verifikasi**: `test_simulator_readmes_match_pom_ports_and_build_files`; 7 tests scripts OK. Tanpa mutasi cluster.
+
 ## Portabilitas verify-pacts simulator + README biller-simulator (2026-12-18)
 
 - **Simulator comments**: 5 `verify-pacts.sh` tidak lagi hardcode `/home/ubuntu/payu`; blok CRC16 membaca `QRIS_PACT_DIR` env dari `SCRIPT_DIR/../qris-simulator`.

@@ -39,7 +39,7 @@ This simulator provides a realistic test environment for BI-FAST integration, al
 
 ### Prerequisites
 
-- Java 21+
+- Java 25+
 - Maven 3.9+
 - PostgreSQL 16+ (or use Docker)
 
@@ -57,19 +57,19 @@ docker run -d --name bifast-db \
 ### Run in Development Mode
 
 ```bash
-./mvnw quarkus:dev
+mvn quarkus:dev
 ```
 
 ### Run Tests
 
 ```bash
-./mvnw test
+mvn test
 ```
 
 ### Build Native Image
 
 ```bash
-./mvnw package -Pnative
+mvn package -Pnative
 ```
 
 ## Configuration
@@ -92,7 +92,7 @@ simulator:
 ### Account Inquiry
 
 ```bash
-curl -X POST http://localhost:8090/api/v1/inquiry \
+curl -X POST http://localhost:8080/api/v1/inquiry \
   -H "Content-Type: application/json" \
   -d '{
     "bankCode": "BCA",
@@ -115,7 +115,7 @@ Response:
 ### Fund Transfer
 
 ```bash
-curl -X POST http://localhost:8090/api/v1/transfer \
+curl -X POST http://localhost:8080/api/v1/transfer \
   -H "Content-Type: application/json" \
   -d '{
     "sourceBankCode": "BCA",
@@ -149,24 +149,24 @@ Response:
 ### Transfer Status
 
 ```bash
-curl http://localhost:8090/api/v1/status/BIFAST-1705600000000-A1B2C3D4
+curl http://localhost:8080/api/v1/status/BIFAST-1705600000000-A1B2C3D4
 ```
 
 ## Health & Metrics
 
-- Health: `http://localhost:8090/q/health`
-- Metrics: `http://localhost:8090/q/metrics`
-- OpenAPI: `http://localhost:8090/q/openapi`
+- Health: `http://localhost:8080/q/health`
+- Metrics: `http://localhost:8080/q/metrics`
+- OpenAPI: `http://localhost:8080/q/openapi`
 
 ## Docker
 
 ```bash
 # Build
-docker build -t payu/bi-fast-simulator:1.0.0 .
+docker build -f Containerfile -t payu/bi-fast-simulator:1.0.0 .
 
 # Run
 docker run -d --name bi-fast-simulator \
   -e DB_URL=jdbc:postgresql://host.docker.internal:5432/bifast_simulator \
-  -p 8090:8090 \
+  -p 8080:8080 \
   payu/bi-fast-simulator:1.0.0
 ```

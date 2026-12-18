@@ -175,6 +175,29 @@ class ScriptPathsContractTest(unittest.TestCase):
         linked = (REPO_ROOT / "docs" / "architecture" / "../../backend/simulators/biller-simulator/README.md").resolve()
         self.assertTrue(linked.is_file())
 
+    def test_simulator_readmes_match_pom_ports_and_build_files(self):
+        for name in ("bi-fast-simulator", "dukcapil-simulator", "qris-simulator"):
+            base = REPO_ROOT / "backend" / "simulators" / name
+            readme = (base / "README.md").read_text(encoding="utf-8")
+            pom = (base / "pom.xml").read_text(encoding="utf-8")
+            app = (base / "src" / "main" / "resources" / "application.yaml").read_text(encoding="utf-8")
+            self.assertIn("<release>25</release>", pom, name)
+            self.assertIn("port: 8080", app, name)
+            self.assertTrue((base / "Containerfile").is_file(), name)
+            self.assertIn("Java 25+", readme, name)
+            self.assertNotIn("Java 21+", readme, name)
+            self.assertNotIn("./mvnw", readme, name)
+            self.assertIn("mvn quarkus:dev", readme, name)
+            self.assertIn("mvn test", readme, name)
+            self.assertNotIn("localhost:809", readme, name)
+            self.assertNotIn("-p 809", readme, name)
+            self.assertIn("localhost:8080", readme, name)
+            self.assertIn("-p 8080:8080", readme, name)
+            self.assertIn("docker build -f Containerfile -t", readme, name)
+            if name in ("dukcapil-simulator", "qris-simulator"):
+                self.assertNotIn("/q/openapi", readme, name)
+                self.assertIn("http://localhost:8080/openapi", readme, name)
+
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
         self.assertNotIn("account-api.yaml", script)

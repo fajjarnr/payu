@@ -41,7 +41,7 @@ This simulator provides a realistic test environment for QRIS payment integratio
 
 ### Prerequisites
 
-- Java 21+
+- Java 25+
 - Maven 3.9+
 - PostgreSQL 16+ (or use Docker)
 
@@ -59,13 +59,13 @@ docker run -d --name qris-db \
 ### Run in Development Mode
 
 ```bash
-./mvnw quarkus:dev
+mvn quarkus:dev
 ```
 
 ### Run Tests
 
 ```bash
-./mvnw test
+mvn test
 ```
 
 ## Configuration
@@ -92,7 +92,7 @@ simulator:
 ### Generate QRIS Code
 
 ```bash
-curl -X POST http://localhost:8092/api/v1/generate \
+curl -X POST http://localhost:8080/api/v1/generate \
   -H "Content-Type: application/json" \
   -d '{
     "merchantId": "MCH001",
@@ -127,7 +127,7 @@ Response:
 ### Simulate Payment
 
 ```bash
-curl -X POST http://localhost:8092/api/v1/pay \
+curl -X POST http://localhost:8080/api/v1/pay \
   -H "Content-Type: application/json" \
   -d '{
     "qrId": "QR-1705600000000-A1B2C3",
@@ -160,7 +160,7 @@ Response:
 ### Get Payment Status
 
 ```bash
-curl http://localhost:8092/api/v1/status/QR-1705600000000-A1B2C3
+curl http://localhost:8080/api/v1/status/QR-1705600000000-A1B2C3
 ```
 
 Response:
@@ -224,19 +224,19 @@ Response:
 
 ## Health & Metrics
 
-- Health: `http://localhost:8092/q/health`
-- Metrics: `http://localhost:8092/q/metrics`
-- OpenAPI: `http://localhost:8092/q/openapi`
+- Health: `http://localhost:8080/q/health`
+- Metrics: `http://localhost:8080/q/metrics`
+- OpenAPI: `http://localhost:8080/openapi`
 
 ## Docker
 
 ```bash
 # Build
-docker build -t payu/qris-simulator:1.0.0 .
+docker build -f Containerfile -t payu/qris-simulator:1.0.0 .
 
 # Run
 docker run -d --name qris-simulator \
   -e DB_URL=jdbc:postgresql://host.docker.internal:5434/qris_simulator \
-  -p 8092:8092 \
+  -p 8080:8080 \
   payu/qris-simulator:1.0.0
 ```

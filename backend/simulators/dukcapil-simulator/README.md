@@ -40,7 +40,7 @@ This simulator provides a realistic test environment for Indonesian Civil Regist
 
 ### Prerequisites
 
-- Java 21+
+- Java 25+
 - Maven 3.9+
 - PostgreSQL 16+ (or use Docker)
 
@@ -58,13 +58,13 @@ docker run -d --name dukcapil-db \
 ### Run in Development Mode
 
 ```bash
-./mvnw quarkus:dev
+mvn quarkus:dev
 ```
 
 ### Run Tests
 
 ```bash
-./mvnw test
+mvn test
 ```
 
 ## Configuration
@@ -87,7 +87,7 @@ simulator:
 ### NIK Verification
 
 ```bash
-curl -X POST http://localhost:8091/api/v1/verify \
+curl -X POST http://localhost:8080/api/v1/verify \
   -H "Content-Type: application/json" \
   -d '{
     "nik": "3201234567890001",
@@ -117,7 +117,7 @@ Response:
 ### Face Matching
 
 ```bash
-curl -X POST http://localhost:8091/api/v1/match-photo \
+curl -X POST http://localhost:8080/api/v1/match-photo \
   -H "Content-Type: application/json" \
   -d '{
     "nik": "3201234567890001",
@@ -145,7 +145,7 @@ Response:
 ### Get Citizen Data
 
 ```bash
-curl http://localhost:8091/api/v1/nik/3201234567890001
+curl http://localhost:8080/api/v1/nik/3201234567890001
 ```
 
 Response:
@@ -189,19 +189,19 @@ Response:
 
 ## Health & Metrics
 
-- Health: `http://localhost:8091/q/health`
-- Metrics: `http://localhost:8091/q/metrics`
-- OpenAPI: `http://localhost:8091/q/openapi`
+- Health: `http://localhost:8080/q/health`
+- Metrics: `http://localhost:8080/q/metrics`
+- OpenAPI: `http://localhost:8080/openapi`
 
 ## Docker
 
 ```bash
 # Build
-docker build -t payu/dukcapil-simulator:1.0.0 .
+docker build -f Containerfile -t payu/dukcapil-simulator:1.0.0 .
 
 # Run
 docker run -d --name dukcapil-simulator \
   -e DB_URL=jdbc:postgresql://host.docker.internal:5433/dukcapil_simulator \
-  -p 8091:8091 \
+  -p 8080:8080 \
   payu/dukcapil-simulator:1.0.0
 ```
