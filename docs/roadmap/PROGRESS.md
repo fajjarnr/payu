@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Koreksi path konfigurasi Wallet Service di guide database/cache (2026-12-18)
+
+- **`docs/guides/DATABASE_CACHE_OPTIMIZATION.md`**: path Wallet Service `application.yaml` dikoreksi ke `application.yml` (wallet hanya punya `.yml`); Account Service `application.yaml` dipertahankan (file ada).
+- **Kontrak & verifikasi**: assertion path di `test_database_cache_optimization_guide_live_errata_matches_repo` (`test_services_doc_contract.py`) mem-pin path benar, menolak path wallet lama, dan memeriksa premise file; `python3 -m unittest tests.infrastructure.test_services_doc_contract` — 83 tests OK. Tanpa mutasi cluster.
+
 ## Redaksi kredensial seeder + scope live RUNBOOK k6 (2026-12-18)
 
 - **`scripts/setup/keycloak-seeder.sh`**: password customer/admin hardcoded diganti env wajib fail-fast `KEYCLOAK_CUSTOMER_PASSWORD` dan `KEYCLOAK_ADMIN_USER_PASSWORD` sebelum call cluster; output tidak mencetak password.

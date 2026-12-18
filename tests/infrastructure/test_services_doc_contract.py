@@ -1883,6 +1883,28 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("PAYU_CACHE_PROVIDER", dev_cache)
         self.assertIn("PAYU_CACHE_HOTROD_SERVER_LIST", dev_cache)
         self.assertIn("value: hotrod", dev_cache)
+        # Service Configuration paths must match actual resource files:
+        # wallet uses application.yml (no application.yaml); account and
+        # transaction locations resolve as documented.
+        self.assertIn(
+            "`backend/wallet-service/src/main/resources/application.yml`",
+            text)
+        self.assertNotIn(
+            "`backend/wallet-service/src/main/resources/application.yaml`",
+            text)
+        self.assertIn(
+            "`backend/account-service/src/main/resources/application.yaml`",
+            text)
+        for rel in (
+            "backend/wallet-service/src/main/resources/application.yml",
+            "backend/account-service/src/main/resources/application.yaml",
+            "backend/transaction-service/src/main/resources/application.yml",
+        ):
+            self.assertTrue((REPO_ROOT / rel).is_file(), f"missing {rel}")
+        self.assertFalse(
+            (REPO_ROOT / "backend" / "wallet-service" / "src" / "main"
+             / "resources" / "application.yaml").is_file(),
+            "wallet premise changed: application.yaml now exists")
 
     def test_webhook_handling_guide_live_errata_matches_repo(self):
         # Guide calls webhook idempotency "Redis-based" and points at generic

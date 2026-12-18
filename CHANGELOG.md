@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Wallet Service config path drift in database cache guide — 2026-12-18)
+
+- **`docs/guides/DATABASE_CACHE_OPTIMIZATION.md`**: lokasi konfigurasi Wallet Service dikoreksi dari `backend/wallet-service/src/main/resources/application.yaml` (tidak ada) ke `application.yml`; lokasi Account Service `application.yaml` tetap karena file memang ada.
+- **Kontrak & verifikasi**: `test_database_cache_optimization_guide_live_errata_matches_repo` di `test_services_doc_contract.py` mem-pin path baru, menolak path wallet lama, dan menjaga premise file `application.yml`/`application.yaml` yang dirujuk ada. `python3 -m unittest tests.infrastructure.test_services_doc_contract` — 83 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (SERVICES security matrix still claimed live mesh mTLS — 2026-12-18)
 
 - **`docs/roadmap/SERVICES.md` Platform Readiness Matrix**: row `Security (Zero-Trust)` tidak lagi mengklaim live `mTLS STRICT dev/uat, PERMISSIVE sit`; kini menyatakan mTLS stack target/code-ready dan live sandbox147 belum mesh PayU (0 sidecar PayU, 0 PeerAuthentication/AuthorizationPolicy, merujuk `GATEWAY_ARCH.md` live drift). Klaim RLS/Coraza/Wazuh dipertahankan.

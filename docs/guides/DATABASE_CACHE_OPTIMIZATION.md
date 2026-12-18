@@ -374,7 +374,7 @@ Key optimizations:
 
 ### Wallet Service
 
-**Location:** `backend/wallet-service/src/main/resources/application.yaml`
+**Location:** `backend/wallet-service/src/main/resources/application.yml`
 
 Key optimizations:
 - Primary + read replica datasource
