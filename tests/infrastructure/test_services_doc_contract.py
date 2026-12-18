@@ -1272,6 +1272,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("sso-dev.apps.payu.ocp.fajjjar.my.id/realms/payu", text)
         for token in ("V124__seed_dev_journey_wallets.sql",
                       "V113__seed_dev_journey_users.sql",
+                      "backend/wallet-service/src/main/resources/db/migration/V124__seed_dev_journey_wallets.sql",
+                      "backend/account-service/src/main/resources/db/migration/V113__seed_dev_journey_users.sql",
                       "keycloak-realm-import.yaml",
                       "keycloak-client-secret-sync",
                       "payu-database-1"):
@@ -1283,6 +1285,8 @@ class ServicesDocContractTest(unittest.TestCase):
             / "rhbk-secrets.yaml"
         ).read_text(encoding="utf-8")
         self.assertIn("name: payu-keycloak-admin", admin_secrets)
+        self.assertNotIn(".../db/migration/V124", text)
+        self.assertNotIn(".../db/migration/V113", text)
         self.assertTrue(
             (REPO_ROOT / "backend" / "wallet-service" / "src" / "main" / "resources"
              / "db" / "migration" / "V124__seed_dev_journey_wallets.sql").is_file()

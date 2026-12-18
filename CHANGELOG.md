@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Dev seed runbook abbreviated migration paths — 2026-12-18)
+
+- **`docs/operations/runbooks/dev-seed.md`**: dua path migration yang disingkat (`backend/wallet-service/.../db/migration/V124...`, `backend/account-service/.../db/migration/V113...`) diganti path lengkap repo-relative yang benar; isi status/errata/redaksi dipertahankan.
+- **Kontrak & verifikasi**: `test_dev_seed_runbook_live_status_and_no_secret_literals` mem-pin kedua path lengkap + menolak bentuk `...`; premise file `is_file()` tetap ada. `python3 -m unittest tests.infrastructure.test_services_doc_contract` — 83 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (payu-preprod mesh overlay failed kustomize render — 2026-12-18)
 
 - **`infrastructure/platform/mesh/overlays/payu-preprod/peer-authentication.yaml`**: key `portLevelMtls` ditulis unquoted `8080:` sehingga YAML mem-parse int key dan `oc kustomize infrastructure/platform/mesh/overlays/payu-preprod` gagal (`json: unsupported type: map[interface {}]interface {}`); sekarang dikutip `"8080"` seperti overlay dev/uat.

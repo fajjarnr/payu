@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Path migration lengkap di dev-seed runbook (2026-12-18)
+
+- **`docs/operations/runbooks/dev-seed.md`**: path terpotong `.../db/migration/V124...` / `V113...` diganti path repo-relative lengkap; premise file sudah diverifikasi ada.
+- **Verifikasi**: `test_dev_seed_runbook_live_status_and_no_secret_literals` 83 tests OK. Tanpa mutasi cluster.
+
 ## Fix render mesh overlay payu-preprod (2026-12-18)
 
 - **`infrastructure/platform/mesh/overlays/payu-preprod/peer-authentication.yaml`**: `8080:` dikutip menjadi `"8080"` agar `oc kustomize` preprod overlay berhasil (sebelumnya error `map[interface {}]interface {}`). Overlay dev/uat sudah quoted.

@@ -24,7 +24,7 @@ Panduan lengkap + perintah yang sudah terverifikasi live ada di bagian 4-7.
 
 ## 1. Wallets — automatic via Flyway
 
-`backend/wallet-service/.../db/migration/V124__seed_dev_journey_wallets.sql`
+`backend/wallet-service/src/main/resources/db/migration/V124__seed_dev_journey_wallets.sql`
 (SYSTEM bypass + `ON CONFLICT (account_id) DO NOTHING`, no ledger rows —
 ledger is created by transfers, never hand-seeded). Runs on every
 wallet-service boot/migrate. Balances mirror `db/seed/wallet-test-data.sql`
@@ -44,7 +44,7 @@ Snapshot historis live 2026-10-20 (cluster baru): 5 row, semua `ACTIVE`, saldo
 
 ## 2. Users/Profiles/Accounts — automatic via Flyway
 
-`backend/account-service/.../db/migration/V113__seed_dev_journey_users.sql`
+`backend/account-service/src/main/resources/db/migration/V113__seed_dev_journey_users.sql`
 (closes FE-AUDIT-007: `User` rows linked by Keycloak sub so
 ownership-gated endpoints stop 403). Notes:
 
