@@ -141,6 +141,36 @@ class ChaosSafetyContractTest(unittest.TestCase):
             self.assertIn("kind: RoleBinding", text, rel)
             self.assertNotIn("name: kraken-chaos-admin-payu-preprod", text, rel)
 
+    def test_chaos_verify_script_matches_per_env_litmus_agent_and_pipeline_rbac(self):
+        import yaml
+
+        script = (REPO_ROOT / "scripts" / "chaos-verify.sh").read_text(encoding="utf-8")
+        self.assertIn("oc get crd chaosengines.litmuschaos.io chaosexperiments.litmuschaos.io chaosresults.litmuschaos.io", script)
+        self.assertIn('oc get deployment litmus-agent -n "$NS"', script)
+        self.assertIn('oc get pods -n "$NS" -l app=litmus', script)
+        self.assertIn('oc get role pipeline-chaos-access -n "$NS"', script)
+        self.assertIn('oc get rolebinding pipeline-chaos-access -n "$NS"', script)
+        self.assertNotIn("payu-tekton-litmus-gate", script)
+        self.assertNotIn("-n litmus", script)
+        for env in ("payu-sit", "payu-uat", "payu-preprod"):
+            rbac_path = CHAOS_ROOT / "overlays" / env / "rbac.yaml"
+            docs = [d for d in yaml.safe_load_all(rbac_path.read_text(encoding="utf-8")) if d]
+            kinds = {(d["kind"], d["metadata"]["name"]) for d in docs}
+            self.assertIn(("Role", "pipeline-chaos-access"), kinds, env)
+            self.assertIn(("RoleBinding", "pipeline-chaos-access"), kinds, env)
+            agent_path = CHAOS_ROOT / "overlays" / env / "litmus-agent.yaml"
+            agent_text = agent_path.read_text(encoding="utf-8")
+            agent_docs = [d for d in yaml.safe_load_all(agent_text) if d]
+            self.assertTrue(
+                any(
+                    d["kind"] == "Deployment"
+                    and d["metadata"]["name"] == "litmus-agent"
+                    and d["spec"]["template"]["metadata"]["labels"].get("app") == "litmus"
+                    for d in agent_docs
+                ),
+                env,
+            )
+
     def test_chaos_gate_tasks_assert_scope_before_apply(self):
         for rel in (
             "infrastructure/platform/cicd/tekton/tasks/litmus-gate-task.yaml",

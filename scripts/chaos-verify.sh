@@ -6,11 +6,14 @@ set -euo pipefail
 REPORT_DIR="reports/chaos"
 mkdir -p "$REPORT_DIR"
 echo "[chaos-verify] CHAOS-ENV-001 Litmus + Kraken/Cerberus verification"
-echo "[chaos-verify] 1) Litmus operator (ns litmus, 6 pods, CRDs)"
-oc get pods -n litmus --no-headers 2>&1 | tee "$REPORT_DIR/litmus-pods.log"
-oc get pods -n litmus -l app.kubernetes.io/name=chaos-operator-ce --no-headers 2>&1 | tee -a "$REPORT_DIR/litmus-pods.log" || echo "WARN: chaos-operator-ce not found in litmus"
+echo "[chaos-verify] 1) Litmus CRDs + per-ns litmus-agent (payu-sit/uat/preprod)"
 oc get crd chaosengines.litmuschaos.io chaosexperiments.litmuschaos.io chaosresults.litmuschaos.io --no-headers 2>&1 | tee "$REPORT_DIR/litmus-crd.log"
 oc explain chaosengine --api-version=litmuschaos.io/v1alpha1 2>&1 | head -20 | tee -a "$REPORT_DIR/litmus-crd.log"
+for NS in payu-sit payu-uat payu-preprod; do
+  echo "--- $NS ---" | tee -a "$REPORT_DIR/litmus-pods.log"
+  oc get deployment litmus-agent -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/litmus-pods.log" || echo "WARN: litmus-agent deployment missing in $NS" | tee -a "$REPORT_DIR/litmus-pods.log"
+  oc get pods -n "$NS" -l app=litmus --no-headers 2>&1 | tee -a "$REPORT_DIR/litmus-pods.log" || echo "WARN: litmus pods missing in $NS" | tee -a "$REPORT_DIR/litmus-pods.log"
+done
 echo "[chaos-verify] 2) Litmus RBAC per non-prod ns (payu-sit/uat/preprod)"
 for NS in payu-sit payu-uat payu-preprod; do
   echo "--- $NS ---" | tee -a "$REPORT_DIR/litmus-rbac.log"
@@ -22,8 +25,8 @@ for NS in payu-sit payu-uat payu-preprod; do
 done
 echo "[chaos-verify] 2b) Pipeline SA cross-ns RBAC (CHAOS-RBAC-001)"
 for NS in payu-sit payu-uat payu-preprod; do
-  oc get role payu-tekton-litmus-gate -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/pipeline-rbac.log" || echo "WARN: payu-tekton-litmus-gate Role missing in $NS" | tee -a "$REPORT_DIR/pipeline-rbac.log"
-  oc get rolebinding payu-tekton-litmus-gate -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/pipeline-rbac.log" || echo "WARN: pipeline RBAC missing in $NS" | tee -a "$REPORT_DIR/pipeline-rbac.log"
+  oc get role pipeline-chaos-access -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/pipeline-rbac.log" || echo "WARN: pipeline-chaos-access Role missing in $NS" | tee -a "$REPORT_DIR/pipeline-rbac.log"
+  oc get rolebinding pipeline-chaos-access -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/pipeline-rbac.log" || echo "WARN: pipeline-chaos-access RoleBinding missing in $NS" | tee -a "$REPORT_DIR/pipeline-rbac.log"
 done
 echo "[chaos-verify] 3) Kraken/Cerberus in payu-preprod only (non-prod app-scoped chaos)"
 for NS in payu-preprod; do
