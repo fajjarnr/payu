@@ -130,6 +130,7 @@ export default function ScheduledTransfersPage() {
   });
 
   const handleOpenEditModal = (transfer: ScheduledTransfer) => {
+    if (updateTransfer.isError) updateTransfer.reset();
     withViewTransition(() =>
       flushSync(() => {
         setSelectedTransfer(transfer);
@@ -144,6 +145,7 @@ export default function ScheduledTransfersPage() {
   };
 
   const handleOpenCancelModal = (transfer: ScheduledTransfer) => {
+    if (cancelTransfer.isError) cancelTransfer.reset();
     withViewTransition(() =>
       flushSync(() => {
         setSelectedTransfer(transfer);
@@ -155,33 +157,40 @@ export default function ScheduledTransfersPage() {
   const handleUpdate = async () => {
     if (!selectedTransfer) return;
 
-    await updateTransfer.mutateAsync({
-      id: selectedTransfer.id,
-      data: {
-        amount: parseCurrencyExact(editForm.amount),
-        description: editForm.description,
-        scheduleType: editForm.scheduleType,
-      },
-    });
-
-    withViewTransition(() =>
-      flushSync(() => {
-        setIsEditModalOpen(false);
-        setSelectedTransfer(null);
-      }),
-    );
+    try {
+      await updateTransfer.mutateAsync({
+        id: selectedTransfer.id,
+        data: {
+          amount: parseCurrencyExact(editForm.amount),
+          description: editForm.description,
+          scheduleType: editForm.scheduleType,
+        },
+      });
+      withViewTransition(() =>
+        flushSync(() => {
+          setIsEditModalOpen(false);
+          setSelectedTransfer(null);
+        }),
+      );
+    } catch {
+      // Inline alert shows the failure; keep the modal open for retry.
+    }
   };
 
   const handleCancel = async () => {
     if (!selectedTransfer) return;
 
-    await cancelTransfer.mutateAsync(selectedTransfer.id);
-    withViewTransition(() =>
-      flushSync(() => {
-        setIsCancelModalOpen(false);
-        setSelectedTransfer(null);
-      }),
-    );
+    try {
+      await cancelTransfer.mutateAsync(selectedTransfer.id);
+      withViewTransition(() =>
+        flushSync(() => {
+          setIsCancelModalOpen(false);
+          setSelectedTransfer(null);
+        }),
+      );
+    } catch {
+      // Inline alert shows the failure; keep the modal open for retry.
+    }
   };
 
   const handlePause = async (transfer: ScheduledTransfer) => {

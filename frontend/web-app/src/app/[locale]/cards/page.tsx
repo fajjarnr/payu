@@ -114,6 +114,7 @@ export default function CardsPage() {
 
   const handleOpenLimitModal = () => {
     if (cardsData && cardsData.length > 0) {
+      if (updateCard.isError) updateCard.reset();
       const card = cardsData[0];
       setSelectedCard(card);
       setLimitForm({
@@ -126,6 +127,7 @@ export default function CardsPage() {
 
   const handleOpenDeleteModal = () => {
     if (cardsData && cardsData.length > 0) {
+      if (deleteCard.isError) deleteCard.reset();
       setSelectedCard(cardsData[0]);
       setIsDeleteModalOpen(true);
     }
@@ -135,21 +137,28 @@ export default function CardsPage() {
     if (!selectedCard || parseCurrencyExact(limitForm.dailyLimit) === "0")
       return;
 
-    await updateCard.mutateAsync({
-      cardId: selectedCard.id,
-      data: {
-        dailyLimit: parseCurrencyExact(limitForm.dailyLimit),
-      },
-    });
-
-    setIsLimitModalOpen(false);
+    try {
+      await updateCard.mutateAsync({
+        cardId: selectedCard.id,
+        data: {
+          dailyLimit: parseCurrencyExact(limitForm.dailyLimit),
+        },
+      });
+      setIsLimitModalOpen(false);
+    } catch {
+      // Inline alert shows the failure; keep the modal open for retry.
+    }
   };
 
   const handleDeleteCard = async () => {
     if (!selectedCard) return;
 
-    await deleteCard.mutateAsync(selectedCard.id);
-    setIsDeleteModalOpen(false);
+    try {
+      await deleteCard.mutateAsync(selectedCard.id);
+      setIsDeleteModalOpen(false);
+    } catch {
+      // Inline alert shows the failure; keep the modal open for retry.
+    }
   };
 
   const operations = [
