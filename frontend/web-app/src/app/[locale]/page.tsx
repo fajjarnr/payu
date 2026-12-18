@@ -44,7 +44,7 @@ function Feature({ span, tone = "plain", icon, title, desc, children }: FeatureP
 
   return (
     <article
-      className={`payu-mkt-feature payu-span-${span}`}
+      className={`payu-mkt-feature payu-span-${span} payu-mkt-reveal`}
       style={{
         position: "relative",
         overflow: "hidden",
@@ -209,6 +209,24 @@ export default async function LandingPage() {
           .payu-mkt-grid > .payu-span-7 { grid-column: span 7; }
           .payu-mkt-grid > .payu-span-5 { grid-column: span 5; }
           .payu-mkt-grid > .payu-span-4 { grid-column: span 4; }
+        }
+        @keyframes payu-mkt-reveal-in {
+          from { opacity: 0; transform: translateY(16px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @supports (animation-timeline: view()) {
+          .payu-mkt-reveal {
+            animation: payu-mkt-reveal-in linear both;
+            animation-timeline: view();
+            animation-range: entry 8% cover 32%;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .payu-mkt-reveal {
+            animation: none;
+            opacity: 1;
+            transform: none;
+          }
         }
       `}</style>
 
@@ -456,7 +474,7 @@ export default async function LandingPage() {
             </div>
             <div className="payu-mkt-steps">
               {steps.map((step, index) => (
-                <div key={step.title} className="payu-mkt-step">
+                <div key={step.title} className="payu-mkt-step payu-mkt-reveal">
                   <span
                     style={{
                       fontSize: 13,
@@ -481,7 +499,7 @@ export default async function LandingPage() {
         <section id="keamanan" style={{ scrollMarginTop: 96, paddingBottom: "clamp(48px, 7vw, 96px)" }}>
           <div className="payu-mkt-container">
             <div
-              className="payu-mkt-security"
+              className="payu-mkt-security payu-mkt-reveal"
               style={{
                 position: "relative",
                 isolation: "isolate",
@@ -569,6 +587,7 @@ export default async function LandingPage() {
         <section style={{ paddingBottom: "clamp(48px, 7vw, 96px)" }}>
           <div className="payu-mkt-container">
             <div
+              className="payu-mkt-reveal"
               style={{
                 display: "flex",
                 flexWrap: "wrap",
