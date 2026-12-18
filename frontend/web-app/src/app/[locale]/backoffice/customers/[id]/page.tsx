@@ -70,16 +70,16 @@ export default function CustomerCaseDetailPage() {
  return (
   <Space orientation="vertical" size={24} style={{ width: '100%' }}>
    <Card
-     title={<Typography.Title level={4} style={{ margin: 0 }}>Customer Case: {customerCase.caseNumber}</Typography.Title>}
+     title={<Typography.Title level={4} style={{ margin: 0 }}>Tiket Nasabah: {customerCase.caseNumber}</Typography.Title>}
      extra={<Typography.Text type="secondary">{customerCase.subject}</Typography.Text>}
    >
     <Descriptions column={1} bordered>
-     <Descriptions.Item label="User ID">{customerCase.userId}</Descriptions.Item>
-     <Descriptions.Item label="Case Type">{customerCase.caseType}</Descriptions.Item>
-     <Descriptions.Item label="Priority">{customerCase.priority}</Descriptions.Item>
-     <Descriptions.Item label="Description"><Typography.Text style={{ whiteSpace: 'pre-wrap' }}>{customerCase.description}</Typography.Text></Descriptions.Item>
-     <Descriptions.Item label="Current Status">{customerCase.status}</Descriptions.Item>
-     <Descriptions.Item label="Latest Notes">{customerCase.notes}</Descriptions.Item>
+     <Descriptions.Item label="ID Pengguna">{customerCase.userId}</Descriptions.Item>
+     <Descriptions.Item label="Jenis Kasus">{customerCase.caseType}</Descriptions.Item>
+     <Descriptions.Item label="Prioritas">{customerCase.priority}</Descriptions.Item>
+     <Descriptions.Item label="Deskripsi"><Typography.Text style={{ whiteSpace: 'pre-wrap' }}>{customerCase.description}</Typography.Text></Descriptions.Item>
+     <Descriptions.Item label="Status Saat Ini">{customerCase.status}</Descriptions.Item>
+     <Descriptions.Item label="Catatan Terbaru">{customerCase.notes}</Descriptions.Item>
     </Descriptions>
    </Card>
 
@@ -133,22 +133,22 @@ export default function CustomerCaseDetailPage() {
    ) : (
    <Card
     style={{ viewTransitionName: 'case-update' }}
-    title={<Typography.Title level={4} style={{ margin: 0 }}>Update Case</Typography.Title>}
+    title={<Typography.Title level={4} style={{ margin: 0 }}>Perbarui Kasus</Typography.Title>}
    >
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
      <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-      <Typography.Text strong>New Status</Typography.Text>
+      <Typography.Text strong>Status Baru</Typography.Text>
       <Select
        id="status"
        style={{ width: '100%' }}
        value={newStatus || undefined}
-       placeholder="Select Status"
+       placeholder="Pilih Status"
        onChange={(value) => setNewStatus(value as CustomerCaseStatus)}
        options={Object.values(CustomerCaseStatus).map((s) => ({ value: s, label: s }))}
       />
      </Space>
      <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-      <Typography.Text strong>Notes</Typography.Text>
+      <Typography.Text strong>Catatan</Typography.Text>
       <Input.TextArea
        id="notes"
        rows={3}
@@ -167,8 +167,8 @@ export default function CustomerCaseDetailPage() {
         loading={mutation.isPending}
         disabled={mutation.isPending || !newStatus}
       >
-       Update Case
-      </Button>
+       Perbarui Kasus
+       </Button>
      </Flex>
     </Space>
    </Card>

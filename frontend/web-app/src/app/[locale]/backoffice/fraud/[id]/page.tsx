@@ -68,18 +68,18 @@ export default function FraudCaseDetailPage() {
  return (
   <Space orientation="vertical" size={24} style={{ width: '100%' }}>
    <Card
-     title={<Typography.Title level={4} style={{ margin: 0 }}>Fraud Case Details</Typography.Title>}
-     extra={<Typography.Text type="secondary">Case ID: {fraudCase.id}</Typography.Text>}
+     title={<Typography.Title level={4} style={{ margin: 0 }}>Detail Kasus Penipuan</Typography.Title>}
+     extra={<Typography.Text type="secondary">ID Kasus: {fraudCase.id}</Typography.Text>}
    >
     <Descriptions column={1} bordered>
-     <Descriptions.Item label="User ID">{fraudCase.userId}</Descriptions.Item>
-     <Descriptions.Item label="Account Number">{fraudCase.accountNumber}</Descriptions.Item>
-     <Descriptions.Item label="Transaction ID">{fraudCase.transactionId}</Descriptions.Item>
-     <Descriptions.Item label="Transaction Amount">{fraudCase.amount}</Descriptions.Item>
-     <Descriptions.Item label="Risk Level">{fraudCase.riskLevel}</Descriptions.Item>
-     <Descriptions.Item label="Fraud Type">{fraudCase.fraudType}</Descriptions.Item>
-     <Descriptions.Item label="Description">{fraudCase.description}</Descriptions.Item>
-     <Descriptions.Item label="Current Status">{fraudCase.status}</Descriptions.Item>
+     <Descriptions.Item label="ID Pengguna">{fraudCase.userId}</Descriptions.Item>
+     <Descriptions.Item label="Nomor Rekening">{fraudCase.accountNumber}</Descriptions.Item>
+     <Descriptions.Item label="ID Transaksi">{fraudCase.transactionId}</Descriptions.Item>
+     <Descriptions.Item label="Nominal Transaksi">{fraudCase.amount}</Descriptions.Item>
+     <Descriptions.Item label="Tingkat Risiko">{fraudCase.riskLevel}</Descriptions.Item>
+     <Descriptions.Item label="Jenis Penipuan">{fraudCase.fraudType}</Descriptions.Item>
+     <Descriptions.Item label="Deskripsi">{fraudCase.description}</Descriptions.Item>
+     <Descriptions.Item label="Status Saat Ini">{fraudCase.status}</Descriptions.Item>
     </Descriptions>
    </Card>
 
@@ -138,11 +138,11 @@ export default function FraudCaseDetailPage() {
    {!decision && (fraudCase.status === FraudCaseStatus.OPEN || fraudCase.status === FraudCaseStatus.UNDER_INVESTIGATION) && (
     <Card
      style={{ viewTransitionName: 'fraud-decision' }}
-     title={<Typography.Title level={4} style={{ margin: 0 }}>Resolve Case</Typography.Title>}
+     title={<Typography.Title level={4} style={{ margin: 0 }}>Selesaikan Kasus</Typography.Title>}
     >
      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-       <Typography.Text strong>Notes</Typography.Text>
+       <Typography.Text strong>Catatan</Typography.Text>
        <Input.TextArea
         id="notes"
         rows={3}
@@ -157,7 +157,7 @@ export default function FraudCaseDetailPage() {
         loading={mutation.isPending && mutation.variables === FraudCaseStatus.UNDER_INVESTIGATION}
         disabled={mutation.isPending}
        >
-        Investigate
+        Investigasi
        </Button>
        <Button
         type="primary"
@@ -165,21 +165,21 @@ export default function FraudCaseDetailPage() {
         loading={mutation.isPending && mutation.variables === FraudCaseStatus.RESOLVED}
         disabled={mutation.isPending}
        >
-        Resolve (Confirmed Fraud)
+        Selesaikan (Fraud Terkonfirmasi)
        </Button>
        <Button
         onClick={() => mutation.mutate(FraudCaseStatus.FALSE_POSITIVE)}
         loading={mutation.isPending && mutation.variables === FraudCaseStatus.FALSE_POSITIVE}
         disabled={mutation.isPending}
        >
-        False Positive
+        Positif Palsu
        </Button>
        <Button
         onClick={() => mutation.mutate(FraudCaseStatus.CLOSED)}
         loading={mutation.isPending && mutation.variables === FraudCaseStatus.CLOSED}
         disabled={mutation.isPending}
        >
-        Close
+        Tutup
        </Button>
       </Flex>
      </Space>

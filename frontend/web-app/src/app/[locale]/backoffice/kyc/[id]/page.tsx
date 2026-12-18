@@ -68,21 +68,21 @@ export default function KycReviewDetailPage() {
  return (
   <Space orientation="vertical" size={24} style={{ width: '100%' }}>
    <Card
-     title={<Typography.Title level={4} style={{ margin: 0 }}>KYC Application Details</Typography.Title>}
+     title={<Typography.Title level={4} style={{ margin: 0 }}>Detail Pengajuan KYC</Typography.Title>}
      extra={<Typography.Text type="secondary">{review.fullName} - {review.userId}</Typography.Text>}
    >
     <Descriptions column={1} bordered>
-     <Descriptions.Item label="Document Type">{review.documentType}</Descriptions.Item>
-     <Descriptions.Item label="Document Number">{review.documentNumber}</Descriptions.Item>
-     <Descriptions.Item label="Address">{review.address}</Descriptions.Item>
-     <Descriptions.Item label="Phone Number">{review.phoneNumber}</Descriptions.Item>
-     <Descriptions.Item label="Document Image">
+     <Descriptions.Item label="Jenis Dokumen">{review.documentType}</Descriptions.Item>
+     <Descriptions.Item label="Nomor Dokumen">{review.documentNumber}</Descriptions.Item>
+     <Descriptions.Item label="Alamat">{review.address}</Descriptions.Item>
+     <Descriptions.Item label="Nomor Telepon">{review.phoneNumber}</Descriptions.Item>
+     <Descriptions.Item label="Gambar Dokumen">
        {/* In a real app, use next/image and handle auth/signed URLs */}
        <a href={review.documentUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ant-color-primary)' }}>
-        View Document
+        Lihat Dokumen
        </a>
      </Descriptions.Item>
-     <Descriptions.Item label="Current Status">{review.status}</Descriptions.Item>
+     <Descriptions.Item label="Status Saat Ini">{review.status}</Descriptions.Item>
     </Descriptions>
    </Card>
 
@@ -139,11 +139,11 @@ export default function KycReviewDetailPage() {
    {!decision && review.status === BackofficeKycStatus.PENDING && (
     <Card
      style={{ viewTransitionName: 'kyc-decision' }}
-     title={<Typography.Title level={4} style={{ margin: 0 }}>Make Decision</Typography.Title>}
+     title={<Typography.Title level={4} style={{ margin: 0 }}>Ambil Keputusan</Typography.Title>}
     >
      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-       <Typography.Text strong>Notes</Typography.Text>
+       <Typography.Text strong>Catatan</Typography.Text>
        <Input.TextArea
         id="notes"
         rows={3}
@@ -158,7 +158,7 @@ export default function KycReviewDetailPage() {
         loading={mutation.isPending && mutation.variables === BackofficeKycStatus.APPROVED}
         disabled={mutation.isPending}
        >
-        Approve
+        Setujui
        </Button>
        <Button
         danger
@@ -166,14 +166,14 @@ export default function KycReviewDetailPage() {
         loading={mutation.isPending && mutation.variables === BackofficeKycStatus.REJECTED}
         disabled={mutation.isPending}
        >
-        Reject
+        Tolak
        </Button>
        <Button
         onClick={() => mutation.mutate(BackofficeKycStatus.REQUIRES_ADDITIONAL_INFO)}
         loading={mutation.isPending && mutation.variables === BackofficeKycStatus.REQUIRES_ADDITIONAL_INFO}
         disabled={mutation.isPending}
        >
-        Request Info
+        Minta Informasi
        </Button>
       </Flex>
      </Space>
