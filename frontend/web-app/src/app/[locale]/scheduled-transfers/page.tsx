@@ -1,7 +1,8 @@
 'use client';
 
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { flushSync } from "react-dom";
 import DashboardLayout from "@/components/DashboardLayout";
 import PageHeader from "@/components/PageHeader";
 import {
@@ -28,6 +29,7 @@ import { useUIStore } from '@/stores';
 import type { ScheduledTransfer } from '@/services/TransactionService';
 import { addCurrency, asMoney, formatCurrency, parseCurrencyExact } from '@/lib/currency';
 import { ON_BRAND, ON_LIME } from '@/theme/tokens';
+import { useAnimatedMoney, withViewTransition } from '@/lib/motion';
 
 const { Title, Text } = Typography;
 
@@ -106,6 +108,15 @@ export default function ScheduledTransfersPage() {
   const [selectedTransfer, setSelectedTransfer] = useState<ScheduledTransfer | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [nowMs, setNowMs] = useState(0);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setNowMs(Date.now()));
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
+  }, []);
 
   const [editForm, setEditForm] = useState<{
     amount: string;
@@ -118,18 +129,26 @@ export default function ScheduledTransfersPage() {
   });
 
   const handleOpenEditModal = (transfer: ScheduledTransfer) => {
-    setSelectedTransfer(transfer);
-    setEditForm({
-      amount: transfer.amount,
-      description: transfer.description || '',
-      scheduleType: transfer.scheduleType,
-    });
-    setIsEditModalOpen(true);
+    withViewTransition(() =>
+      flushSync(() => {
+        setSelectedTransfer(transfer);
+        setEditForm({
+          amount: transfer.amount,
+          description: transfer.description || '',
+          scheduleType: transfer.scheduleType,
+        });
+        setIsEditModalOpen(true);
+      }),
+    );
   };
 
   const handleOpenCancelModal = (transfer: ScheduledTransfer) => {
-    setSelectedTransfer(transfer);
-    setIsCancelModalOpen(true);
+    withViewTransition(() =>
+      flushSync(() => {
+        setSelectedTransfer(transfer);
+        setIsCancelModalOpen(true);
+      }),
+    );
   };
 
   const handleUpdate = async () => {
@@ -144,14 +163,24 @@ export default function ScheduledTransfersPage() {
       },
     });
 
-    setIsEditModalOpen(false);
+    withViewTransition(() =>
+      flushSync(() => {
+        setIsEditModalOpen(false);
+        setSelectedTransfer(null);
+      }),
+    );
   };
 
   const handleCancel = async () => {
     if (!selectedTransfer) return;
 
     await cancelTransfer.mutateAsync(selectedTransfer.id);
-    setIsCancelModalOpen(false);
+    withViewTransition(() =>
+      flushSync(() => {
+        setIsCancelModalOpen(false);
+        setSelectedTransfer(null);
+      }),
+    );
   };
 
   const handlePause = async (transfer: ScheduledTransfer) => {
@@ -237,6 +266,24 @@ export default function ScheduledTransfersPage() {
       .join('')
       .toUpperCase();
 
+  const formatCountdown = (nextDate: string) => {
+    if (!nowMs) return '';
+    const diff = new Date(nextDate).getTime() - nowMs;
+    const abs = Math.abs(diff);
+    const formatter = new Intl.RelativeTimeFormat(bcp47Locale, {
+      numeric: 'auto',
+    });
+    if (abs < 60_000) return formatter.format(Math.round(diff / 1000), 'second');
+    if (abs < 3_600_000) return formatter.format(Math.round(diff / 60_000), 'minute');
+    if (abs < 86_400_000) return formatter.format(Math.round(diff / 3_600_000), 'hour');
+    return formatter.format(Math.round(diff / 86_400_000), 'day');
+  };
+
+  const animatedMonthlyTotal = useAnimatedMoney(
+    String(scheduledThisMonthTotal),
+    { fromZero: true },
+  );
+
   const scheduleLine = (transfer: ScheduledTransfer) => {
     const next = new Date(transfer.nextExecutionDate).toLocaleDateString(
       bcp47Locale,
@@ -265,7 +312,16 @@ export default function ScheduledTransfersPage() {
             <ScheduledStat
               label={t('statScheduledThisMonth')}
               icon={Calendar}
-              value={formatCurrency(scheduledThisMonthTotal, { locale: bcp47Locale })}
+              value={
+                <>
+                  <span aria-hidden="true">
+                    {formatCurrency(animatedMonthlyTotal, { locale: bcp47Locale })}
+                  </span>
+                  <span className="sr-only">
+                    {formatCurrency(scheduledThisMonthTotal, { locale: bcp47Locale })}
+                  </span>
+                </>
+              }
               foot={t('statActiveFoot', { count: activeTransfers.length })}
             />
           </Col>
@@ -331,6 +387,11 @@ export default function ScheduledTransfersPage() {
                           gap: 12,
                           padding: '14px 0',
                           borderBottom: `1px solid ${token.colorBorderSecondary}`,
+                          viewTransitionName:
+                            selectedTransfer?.id === transfer.id &&
+                            (isEditModalOpen || isCancelModalOpen)
+                              ? 'schedule-focus'
+                              : undefined,
                         }}
                       >
                         <span
@@ -358,6 +419,9 @@ export default function ScheduledTransfersPage() {
                           </div>
                           <Text type="secondary" style={{ fontSize: 12 }}>
                             {scheduleLine(transfer)}
+                            {transfer.status === 'ACTIVE' && nowMs > 0
+                              ? ` · ${formatCountdown(transfer.nextExecutionDate)}`
+                              : ''}
                           </Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -425,51 +489,75 @@ export default function ScheduledTransfersPage() {
               {upcomingTransfers.length === 0 ? (
                 <Text type="secondary">{t('weekEmpty')}</Text>
               ) : (
-                <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-                  {upcomingTransfers.map((transfer, index) => (
-                    <div key={transfer.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ position: 'relative' }}>
+                  {upcomingTransfers.length > 1 && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: 17,
+                        top: 18,
+                        bottom: 18,
+                        width: 2,
+                        borderRadius: 9999,
+                        background: token.colorBorderSecondary,
+                      }}
+                    />
+                  )}
+                  <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                    {upcomingTransfers.map((transfer, index) => (
                       <div
-                        style={{
-                          width: 36,
-                          height: 36,
-                          flex: 'none',
-                          borderRadius: 9999,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 600,
-                          fontSize: 12,
-                          ...(index === 0
-                            ? { backgroundColor: token.colorPrimary, color: onPrimary }
-                            : {
-                                backgroundColor: token.colorPrimaryBg,
-                                border: `1px solid ${token.colorPrimaryBorder}`,
-                                color: token.colorPrimaryText,
-                              }),
-                        }}
+                        key={transfer.id}
+                        className="payu-timeline-item"
+                        style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative' }}
                       >
-                        {new Date(transfer.nextExecutionDate).getDate()}
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <Text
-                          strong
+                        <div
                           style={{
-                            display: 'block',
-                            fontSize: 13,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
+                            width: 36,
+                            height: 36,
+                            flex: 'none',
+                            borderRadius: 9999,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 600,
+                            fontSize: 12,
+                            zIndex: 1,
+                            ...(index === 0
+                              ? { backgroundColor: token.colorPrimary, color: onPrimary }
+                              : {
+                                  backgroundColor: token.colorPrimaryBg,
+                                  border: `1px solid ${token.colorPrimaryBorder}`,
+                                  color: token.colorPrimaryText,
+                                }),
                           }}
                         >
-                          {transfer.description || t('defaultDescription')}
-                        </Text>
-                        <Text type="secondary" style={{ fontSize: 12 }}>
-                          {formatCurrency(transfer.amount, { locale: bcp47Locale })}
-                        </Text>
+                          {new Date(transfer.nextExecutionDate).getDate()}
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <Text
+                            strong
+                            style={{
+                              display: 'block',
+                              fontSize: 13,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {transfer.description || t('defaultDescription')}
+                          </Text>
+                          <Text type="secondary" style={{ fontSize: 12 }}>
+                            {formatCurrency(transfer.amount, { locale: bcp47Locale })}
+                            {nowMs > 0
+                              ? ` · ${formatCountdown(transfer.nextExecutionDate)}`
+                              : ''}
+                          </Text>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </Space>
+                    ))}
+                  </Space>
+                </div>
               )}
             </Card>
           </Col>
@@ -477,7 +565,7 @@ export default function ScheduledTransfersPage() {
       </Space>
 
       {/* Edit Modal */}
-      <Modal open={isEditModalOpen} onCancel={() => setIsEditModalOpen(false)} footer={null} centered width={512} title={<Title level={2} style={{ marginBottom: 4 }}>{t('editModalTitle')}</Title>}>
+      <Modal open={isEditModalOpen} onCancel={() => withViewTransition(() => flushSync(() => { setIsEditModalOpen(false); setSelectedTransfer(null); }))} footer={null} centered width={512} title={<Title level={2} style={{ marginBottom: 4 }}>{t('editModalTitle')}</Title>}>
         <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           <Text type="secondary">
             {t('editModalDescription')}
@@ -532,7 +620,7 @@ export default function ScheduledTransfersPage() {
 
           <Row justify="end" gutter={8}>
             <Col>
-              <Button onClick={() => setIsEditModalOpen(false)}>
+              <Button onClick={() => withViewTransition(() => flushSync(() => { setIsEditModalOpen(false); setSelectedTransfer(null); }))}>
                 {t('cancelButton')}
               </Button>
             </Col>
@@ -549,7 +637,7 @@ export default function ScheduledTransfersPage() {
       </Modal>
 
       {/* Cancel Confirmation Modal */}
-      <Modal open={isCancelModalOpen} onCancel={() => setIsCancelModalOpen(false)} footer={null} centered width={512} title={<Title level={2} style={{ marginBottom: 4, color: 'var(--ant-color-error)' }}>{t('cancelModalTitle')}</Title>}>
+      <Modal open={isCancelModalOpen} onCancel={() => withViewTransition(() => flushSync(() => { setIsCancelModalOpen(false); setSelectedTransfer(null); }))} footer={null} centered width={512} title={<Title level={2} style={{ marginBottom: 4, color: 'var(--ant-color-error)' }}>{t('cancelModalTitle')}</Title>}>
         <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           <Text type="secondary">
             {t('cancelModalDescription')}
@@ -566,7 +654,7 @@ export default function ScheduledTransfersPage() {
 
           <Row justify="end" gutter={8}>
             <Col>
-              <Button onClick={() => setIsCancelModalOpen(false)}>
+              <Button onClick={() => withViewTransition(() => flushSync(() => { setIsCancelModalOpen(false); setSelectedTransfer(null); }))}>
                 {t('cancelButton')}
               </Button>
             </Col>

@@ -407,7 +407,8 @@ p, li { text-wrap: pretty; }
   }
 }
 
-.payu-participant-row {
+.payu-participant-row,
+.payu-timeline-item {
   animation: participant-in var(--duration-normal) var(--ease-arrive) both;
 }
 
@@ -514,7 +515,8 @@ p, li { text-wrap: pretty; }
   .payu-chart-reveal,
   .payu-frost,
   .payu-id-scan,
-  .payu-participant-row {
+  .payu-participant-row,
+  .payu-timeline-item {
     animation: none;
   }
 
