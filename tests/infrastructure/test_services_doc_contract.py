@@ -2303,6 +2303,58 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("DEPLOY-010", todos)
 
 
+    def test_pentest_report_live_errata_matches_repo(self):
+        # PENTEST_REPORT.md (PENTEST-2025-001, Jan 2025, 8 services) marks
+        # itself SIGNED OFF, Overall compliant and production-deployment
+        # authorized with no live scope; add dated sandbox147 errata scoping
+        # those claims as a historical audit snapshot and pin live gaps.
+        path = REPO_ROOT / "docs" / "security" / "PENTEST_REPORT.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# PayU Digital Banking Platform\n# Final Penetration Testing Report"))
+        top = text[:text.index("## Executive Summary")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("PENTEST-2025-001", top)
+        self.assertIn("22 Januari 2025", top)
+        self.assertIn("8 layanan", top)
+        self.assertIn("snapshot audit historis", top)
+        self.assertIn("bukan sertifikasi produksi live", top)
+        self.assertIn("SIGNED OFF", top)
+        self.assertIn("Overall compliant", top)
+        self.assertIn("APPROVED FOR PRODUCTION DEPLOYMENT", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33", top)
+        self.assertIn("`payu` (prod) 0/0", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("Vault/VSO", top)
+        self.assertIn("ESO di `external-secrets`", top)
+        self.assertIn("logging/Loki", top)
+        self.assertIn("APIManager", top)
+        self.assertIn("DEPLOY-010", top)
+        self.assertIn("0 sidecar PayU", top)
+        self.assertIn("chaos", top)
+        # Premise guarded by the report's own historical scope/date markers.
+        self.assertIn("> **Report ID**: PENTEST-2025-001", text)
+        self.assertIn("> **Report Date**: 2025-01-22", text)
+        self.assertIn("8 microservices (account, transaction, wallet, auth, KYC, billing, notification, analytics, gateway)", text)
+        # Body preserved: key findings, sign-off and sections remain.
+        for token in (
+            "> **Report Status**: ✅ **SIGNED OFF**",
+            "0 Critical vulnerabilities",
+            "**APPROVED FOR PRODUCTION DEPLOYMENT**",
+            "## 7. Sign-off",
+            "### 7.4 Production Deployment Authorization",
+            "**Status**: ✅ **AUTHORIZED FOR PRODUCTION DEPLOYMENT**",
+            "## 8. Appendices",
+            "**Last Updated**: 2025-01-22",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: prod gates are real roadmap entries.
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
+        self.assertIn("DEPLOY-ENV-001", todos)
+        self.assertIn("DEPLOY-010", todos)
+
+
     def test_pentest_schedule_live_errata_matches_repo(self):
         # PENTEST_SCHEDULE.md carried "Depends on OpenShift cluster restoration"
         # though live sandbox147 is OCP 4.22.25 with payu-preprod live; scope
