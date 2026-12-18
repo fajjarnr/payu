@@ -101,8 +101,9 @@ export default function CardsPage() {
     "\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022";
   const cardExpiry = primaryCard?.expiryDate ?? "--/--";
   // Placeholder glyphs are display-only; the create call needs a real holder name.
-  const cardOwner =
-    primaryCard?.cardHolder ?? user?.fullName ?? user?.username ?? "";
+  const cardOwner = (
+    primaryCard?.cardHolder ?? user?.fullName ?? user?.username ?? ""
+  ).trim();
   const cardLast4 = cardNumber.slice(-4);
   const isFrozen = primaryCard?.status === "FROZEN";
 
@@ -114,11 +115,11 @@ export default function CardsPage() {
   const dailyLimitPercent = Math.min(100, rawPercent);
 
   const handleCreateCard = () => {
-    if (!authAccountId) return;
+    if (!authAccountId || !cardOwner) return;
     createCard.mutate(
       {
         accountId: authAccountId,
-        cardHolderName: cardOwner || "CARD HOLDER",
+        cardHolderName: cardOwner,
         dailyLimit: asMoney("25000000.0000"),
       },
       { onError: () => toast.error(t("createCardError")) },
@@ -230,7 +231,7 @@ export default function CardsPage() {
               <Button
                 type="primary"
                 onClick={handleCreateCard}
-                disabled={createCard.isPending || !authAccountId}
+                disabled={createCard.isPending || !authAccountId || !cardOwner}
               icon={createCard.isPending ? <Loader2 spin /> : <Plus />}
             >
               {t("newCard")}
