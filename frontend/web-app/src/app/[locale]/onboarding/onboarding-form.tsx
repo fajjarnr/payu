@@ -783,14 +783,16 @@ export default function OnboardingForm() {
                             shape="circle"
                             icon={
                               showPassword ? (
-                                <EyeOff style={{ width: 20, height: 20 }} />
+                                <EyeOff style={{ width: 20, height: 20 }} aria-hidden="true" />
                               ) : (
-                                <Eye style={{ width: 20, height: 20 }} />
+                                <Eye style={{ width: 20, height: 20 }} aria-hidden="true" />
                               )
                             }
                             onClick={() => setShowPassword(!showPassword)}
                             aria-label={
-                              showPassword ? "Hide password" : "Show password"
+                              showPassword
+                                ? t("step2.hidePassword")
+                                : t("step2.showPassword")
                             }
                           />
                         }
@@ -822,9 +824,9 @@ export default function OnboardingForm() {
                             shape="circle"
                             icon={
                               showConfirmPassword ? (
-                                <EyeOff style={{ width: 20, height: 20 }} />
+                                <EyeOff style={{ width: 20, height: 20 }} aria-hidden="true" />
                               ) : (
-                                <Eye style={{ width: 20, height: 20 }} />
+                                <Eye style={{ width: 20, height: 20 }} aria-hidden="true" />
                               )
                             }
                             onClick={() =>
@@ -832,8 +834,8 @@ export default function OnboardingForm() {
                             }
                             aria-label={
                               showConfirmPassword
-                                ? "Hide password"
-                                : "Show password"
+                                ? t("step2.hidePassword")
+                                : t("step2.showPassword")
                             }
                           />
                         }
