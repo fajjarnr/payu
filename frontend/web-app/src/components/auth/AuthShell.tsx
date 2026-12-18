@@ -73,6 +73,7 @@ export default function AuthShell({
               color: BRAND_PANEL_FG,
               position: "relative",
               overflow: "hidden",
+              viewTransitionName: "auth-brand-panel",
             }}
           >
             <div
@@ -106,7 +107,7 @@ export default function AuthShell({
             <div style={{ position: "relative", zIndex: 1 }}>
               <Link
                 href="/"
-                className="payu-focus-ring"
+                className="payu-focus-ring animate-amount-settle"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -172,7 +173,7 @@ export default function AuthShell({
               </Link>
             </div>
 
-            <div style={{ position: "relative", zIndex: 1, maxWidth: "30ch" }}>
+            <div className="animate-amount-settle" style={{ position: "relative", zIndex: 1, maxWidth: "30ch" }}>
               {/* Brand copy is marketing text, not document structure:
                   rendered before the form heading in DOM, so it must not
                   be a heading element (A11Y-AUTHSHELL-HEADING-001). */}
@@ -252,9 +253,10 @@ export default function AuthShell({
               justifyContent: "center",
               padding: "clamp(1.5rem, 4vw, 4rem)",
               background: "var(--ant-color-bg-container)",
+              viewTransitionName: "auth-form-panel",
             }}
           >
-            <div style={{ width: "100%", maxWidth: 420 }}>
+            <div className="animate-amount-settle" style={{ width: "100%", maxWidth: 420 }}>
               {/* Below lg the brand column is hidden, so mobile auth screens
                   get this compact lockup: same mark and wordmark as the
                   desktop column, on the light surface, linking home. */}
