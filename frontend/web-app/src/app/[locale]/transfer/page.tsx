@@ -189,6 +189,18 @@ export default function TransferPage() {
   const [showBeneficiaryModal, setShowBeneficiaryModal] = useState(false);
   const [beneficiaryNickname, setBeneficiaryNickname] = useState("");
   const [beneficiaryAccountNumber, setBeneficiaryAccountNumber] = useState("");
+
+  const openBeneficiaryModal = () => {
+    setBeneficiaryNickname("");
+    setBeneficiaryAccountNumber("");
+    setShowBeneficiaryModal(true);
+  };
+
+  const closeBeneficiaryModal = () => {
+    setShowBeneficiaryModal(false);
+    setBeneficiaryNickname("");
+    setBeneficiaryAccountNumber("");
+  };
   // Snapshot of form values captured when the review step opens. The form
   // branch unmounts on review, and the AntD store does not survive the
   // swap reliably, so the review tree and submit read from this snapshot.
@@ -1885,7 +1897,7 @@ export default function TransferPage() {
                     <Button
                       type="text"
                       htmlType="button"
-                      onClick={() => setShowBeneficiaryModal(true)}
+                      onClick={openBeneficiaryModal}
                       aria-label="Tambah penerima"
                       data-testid="add-beneficiary-button"
                       style={{
@@ -2049,7 +2061,7 @@ export default function TransferPage() {
           title="Tambah Penerima"
           open={showBeneficiaryModal}
           onOk={handleBeneficiarySubmit}
-          onCancel={() => setShowBeneficiaryModal(false)}
+          onCancel={closeBeneficiaryModal}
           confirmLoading={createBeneficiary.isPending}
           okText="Simpan"
           cancelText="Batal"
