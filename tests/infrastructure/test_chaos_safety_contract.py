@@ -164,5 +164,101 @@ class ChaosSafetyContractTest(unittest.TestCase):
             self.assertIn("must not match payu/openshift-*/kube-*", text, rel)
 
 
+    def test_chaos_pipelines_and_tasks_pin_existing_overlays_and_resource_names(self):
+        import yaml
+
+        tekton = REPO_ROOT / "infrastructure" / "platform" / "cicd" / "tekton"
+        litmus_overlay = "infrastructure/platform/chaos/overlays/payu-sit"
+        kraken_overlay = "infrastructure/platform/chaos/overlays/payu-preprod"
+
+        def load_docs(path):
+            return [d for d in yaml.safe_load_all(path.read_text(encoding="utf-8")) if d]
+
+        def overlay_objects(rel):
+            engines, jobs = set(), set()
+            self.assertTrue((REPO_ROOT / rel / "kustomization.yaml").is_file(), rel)
+            for yaml_path in sorted((REPO_ROOT / rel).glob("*.yaml")):
+                for doc in load_docs(yaml_path):
+                    if doc.get("kind") == "ChaosEngine":
+                        engines.add(doc["metadata"]["name"])
+                    elif doc.get("kind") == "Job":
+                        jobs.add(doc["metadata"]["name"])
+            return engines, jobs
+
+        litmus_engines, _ = overlay_objects(litmus_overlay)
+        _, kraken_jobs = overlay_objects(kraken_overlay)
+        self.assertEqual(litmus_engines, {"payu-sit-chaos"})
+        self.assertEqual(kraken_jobs, {"kraken-run"})
+        litmus_name = next(iter(litmus_engines))
+        kraken_name = next(iter(kraken_jobs))
+
+        pipelines = [
+            p for p in sorted((tekton / "pipelines").rglob("*.yaml"))
+            if p.name != "kustomization.yaml"
+        ]
+        self.assertGreaterEqual(len(pipelines), 31)
+        for path in pipelines:
+            pipeline = load_docs(path)[0]
+            tasks = {t["name"]: t for t in pipeline["spec"]["tasks"]}
+            for gate, kustomize_dir, name_param, expected_name in (
+                ("litmus", litmus_overlay, "CHAOSENGINE_NAME", litmus_name),
+                ("kraken", kraken_overlay, "JOB_NAME", kraken_name),
+            ):
+                params = {p["name"]: p["value"] for p in tasks[gate]["params"]}
+                rel = path.relative_to(REPO_ROOT)
+                self.assertEqual(params["KUSTOMIZE_DIR"], kustomize_dir, f"{rel}:{gate}")
+                self.assertEqual(params[name_param], expected_name, f"{rel}:{gate}")
+                self.assertTrue(
+                    (REPO_ROOT / params["KUSTOMIZE_DIR"] / "kustomization.yaml").is_file(),
+                    f"{rel}:{gate} KUSTOMIZE_DIR must exist",
+                )
+
+        for rel, kind in (
+            ("infrastructure/platform/cicd/tekton/tasks/litmus-gate-task.yaml", "litmus"),
+            ("infrastructure/platform/cicd/tekton/catalog/litmus-gate-task.yaml", "litmus"),
+            ("infrastructure/platform/cicd/tekton/tasks/kraken-gate-task.yaml", "kraken"),
+            ("infrastructure/platform/cicd/tekton/catalog/kraken-gate-task.yaml", "kraken"),
+        ):
+            task = load_docs(REPO_ROOT / rel)[0]
+            defaults = {p["name"]: p.get("default") for p in task["spec"]["params"]}
+            if kind == "litmus":
+                self.assertEqual(defaults["KUSTOMIZE_DIR"], litmus_overlay, rel)
+                self.assertEqual(defaults["CHAOSENGINE_NAME"], litmus_name, rel)
+            else:
+                self.assertEqual(defaults["KUSTOMIZE_DIR"], kraken_overlay, rel)
+                self.assertEqual(defaults["JOB_NAME"], kraken_name, rel)
+            self.assertTrue(
+                (REPO_ROOT / defaults["KUSTOMIZE_DIR"] / "kustomization.yaml").is_file(),
+                f"{rel} KUSTOMIZE_DIR default must exist",
+            )
+
+        drift = (
+            "infrastructure/platform/chaos/litmus",
+            "infrastructure/platform/security/chaos/litmus",
+            "infrastructure/platform/security/chaos/kraken",
+            "$(params.service-name)-chaos",
+            "{name: JOB_NAME, value: kraken}",
+        )
+        roots = [tekton / "pipelines", tekton / "tasks", tekton / "catalog"]
+        offenders = []
+        for root in roots:
+            for path in sorted(root.rglob("*.yaml")):
+                text = path.read_text(encoding="utf-8")
+                for token in drift:
+                    if token in text:
+                        offenders.append(f"{path.relative_to(REPO_ROOT)}: {token}")
+        self.assertEqual(offenders, [], "\n".join(offenders))
+
+        script = (REPO_ROOT / "scripts" / "chaos-verify.sh").read_text(encoding="utf-8")
+        script_drift = (
+            "infrastructure/platform/security/chaos/litmus",
+            "infrastructure/platform/security/chaos/kraken",
+        )
+        self.assertIn(litmus_overlay, script)
+        self.assertIn(kraken_overlay, script)
+        for token in script_drift:
+            self.assertNotIn(token, script)
+
+
 if __name__ == "__main__":
     unittest.main()

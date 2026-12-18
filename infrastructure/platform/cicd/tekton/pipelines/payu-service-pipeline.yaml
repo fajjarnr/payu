@@ -149,7 +149,7 @@ spec:
         name: litmus-chaos-gate
         kind: Task
       workspaces: [{name: source, workspace: source}]
-      params: [{name: NAMESPACE, value: payu-$(params.target-env)}, {name: KUSTOMIZE_DIR, value: infrastructure/platform/chaos/litmus}, {name: CHAOSENGINE_NAME, value: $(params.service-name)-chaos}, {name: TIMEOUT_SECONDS, value: "60"}]
+      params: [{name: NAMESPACE, value: payu-$(params.target-env)}, {name: KUSTOMIZE_DIR, value: infrastructure/platform/chaos/overlays/payu-sit}, {name: CHAOSENGINE_NAME, value: payu-sit-chaos}, {name: TIMEOUT_SECONDS, value: "60"}]
     - name: kraken
       runAfter: [litmus]
       when: [{input: $(params.target-env), operator: in, values: ["preprod"]}]
@@ -157,7 +157,7 @@ spec:
         name: kraken-chaos-gate
         kind: Task
       workspaces: [{name: source, workspace: source}]
-      params: [{name: NAMESPACE, value: payu-$(params.target-env)}, {name: KUSTOMIZE_DIR, value: infrastructure/platform/security/chaos/kraken}, {name: JOB_NAME, value: kraken}, {name: TIMEOUT, value: "300"}]
+      params: [{name: NAMESPACE, value: payu-$(params.target-env)}, {name: KUSTOMIZE_DIR, value: infrastructure/platform/chaos/overlays/payu-preprod}, {name: JOB_NAME, value: kraken-run}, {name: TIMEOUT, value: "300"}]
     - name: gitops-writeback
       runAfter: [kraken]
       taskRef:

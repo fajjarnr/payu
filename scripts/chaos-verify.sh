@@ -55,11 +55,11 @@ if oc get clusterrolebinding -o jsonpath='{range .items[*]}{.metadata.name}{"="}
 fi
 echo "OK: zero chaos resources and SCC grants in production (payu)" | tee -a "$REPORT_DIR/prod-zero-chaos.log"
 echo "[chaos-verify] 4) Dry-run ChaosEngine (no cluster mutation)"
-oc apply --dry-run=client -k infrastructure/platform/security/chaos/litmus --validate=true 2>&1 | tee "$REPORT_DIR/chaosengine-dryrun.log"
-oc create --dry-run=client -o yaml -f infrastructure/platform/security/chaos/litmus/chaosengine.yaml 2>&1 | head -40 | tee -a "$REPORT_DIR/chaosengine-dryrun.log" || \
-  oc apply --dry-run=client -f infrastructure/platform/security/chaos/litmus/chaosengine.yaml 2>&1 | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
+oc apply --dry-run=client -k infrastructure/platform/chaos/overlays/payu-sit --validate=true 2>&1 | tee "$REPORT_DIR/chaosengine-dryrun.log"
+oc create --dry-run=client -o yaml -f infrastructure/platform/chaos/overlays/payu-sit/chaosengine.yaml 2>&1 | head -40 | tee -a "$REPORT_DIR/chaosengine-dryrun.log" || \
+  oc apply --dry-run=client -f infrastructure/platform/chaos/overlays/payu-sit/chaosengine.yaml 2>&1 | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
 echo "[chaos-verify] 4b) Dry-run Kraken/Cerberus"
-oc apply --dry-run=client -k infrastructure/platform/security/chaos/kraken --validate=true 2>&1 | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
+oc apply --dry-run=client -k infrastructure/platform/chaos/overlays/payu-preprod --validate=true 2>&1 | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
 echo "[chaos-verify] 5) Pods per env (rtk oc get pods --no-headers)"
 for NS in payu-sit payu-uat payu-preprod payu payu-dev; do
   echo "--- $NS ---" | tee -a "$REPORT_DIR/pods.log"
