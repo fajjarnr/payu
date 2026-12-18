@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import type { CSSProperties } from "react";
+import { flushSync } from "react-dom";
+import type { CSSProperties, ReactNode } from "react";
+import { withViewTransition } from "@/lib/motion";
 import {
   Store,
   Search,
@@ -32,6 +34,28 @@ import type { Partner } from "@/services";
 import StatCards from "../_components/StatCards";
 import PageHeader from "@/components/PageHeader";
 import PanelTitle from "../_components/PanelTitle";
+
+function highlightMatch(text: string, query: string): ReactNode {
+  const term = query.trim();
+  if (!term) return text;
+  const index = text.toLowerCase().indexOf(term.toLowerCase());
+  if (index < 0) return text;
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark
+        style={{
+          background: "var(--ant-color-primary-bg)",
+          color: "var(--ant-color-primary-text)",
+          padding: 0,
+        }}
+      >
+        {text.slice(index, index + term.length)}
+      </mark>
+      {text.slice(index + term.length)}
+    </>
+  );
+}
 
 const labelStyle: CSSProperties = {
   fontSize: 12,
@@ -99,8 +123,12 @@ export default function PartnersPage() {
     phone: string;
   }) => {
     await registerPartner.mutateAsync(values);
-    setIsModalOpen(false);
-    form.resetFields();
+    withViewTransition(() =>
+      flushSync(() => {
+        setIsModalOpen(false);
+        form.resetFields();
+      }),
+    );
   };
 
   const columns: TableColumnsType<PartnerRow> = [
@@ -120,10 +148,10 @@ export default function PartnersPage() {
           />
           <Space orientation="vertical" size={0}>
             <Typography.Text strong style={{ fontSize: 14 }}>
-              {partner.name}
+              {highlightMatch(partner.name, searchTerm)}
             </Typography.Text>
             <Typography.Text type="secondary" strong style={labelStyle}>
-              {partner.id}
+              {highlightMatch(String(partner.id), searchTerm)}
             </Typography.Text>
           </Space>
         </Flex>
@@ -228,11 +256,13 @@ export default function PartnersPage() {
         title={<PanelTitle title="Daftar mitra" subtitle="Dikelola oleh tim integrasi" />}
         styles={{ body: { padding: 0, overflow: "hidden" } }}
       >
+        <div style={{ viewTransitionName: "partners-list" }}>
         <Table<PartnerRow>
           scroll={{ x: "max-content" }}
           columns={columns}
           dataSource={partners}
           rowKey="id"
+          rowClassName={() => "payu-participant-row"}
           pagination={false}
           loading={isLoading}
           locale={{
@@ -241,6 +271,7 @@ export default function PartnersPage() {
               : "Tidak ada mitra ditemukan",
           }}
         />
+        </div>
         <Divider style={{ margin: 0 }} />
         <Flex
           align="center"
