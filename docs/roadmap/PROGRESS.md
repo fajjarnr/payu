@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift Litmus compatibility guide ke live sandbox147 (2026-12-18)
+
+- **`docs/guides/LITMUS_CHAOS_OPENSHIFT_COMPATIBILITY.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope laporan `2026-05-02` (OCP 4.22.6, CRI-O 1.33.10) sebagai bukti historis cluster sebelumnya; live sandbox147 OCP 4.22.25 tanpa CRD `chaosengines.litmuschaos.io` (NotFound), tanpa namespace/pod `litmus`, dan tanpa eksekusi Litmus/Krkn live, sehingga helper experiment tidak boleh dijalankan di shared cluster. Body laporan dan path SCC `infrastructure/platform/security/litmus/scc.yaml` dipertahankan.
+- **Kontrak & verifikasi**: `test_litmus_compat_guide_live_errata_and_premises_match_repo` di `test_services_doc_contract.py` mem-pin errata, kelestarian body, premise SCC (`litmus-chaos`, `allowHostPID: true`), ketiadaan path SCC lama `infrastructure/platform/chaos/litmus-scc.yaml`, dan overlay chaos `payu-sit`/`payu-uat`/`payu-preprod`. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 103 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift incident response ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/INCIDENT_RESPONSE.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat OCP 4.22.25 live dengan Alertmanager `openshift-monitoring/main` 2/2 Ready, tanpa integrasi PagerDuty/Opsgenie/Slack/status-page terkonfigurasi (manifest repo masih placeholder), dan live nonprod `payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33, `payu` prod 0/0 blocked `DEPLOY-ENV-001`. Klaim `(OCP destroyed)` dikoreksi; kanal/eskalasi/on-call di-scope target-only. Body dipertahankan.

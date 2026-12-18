@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Litmus compatibility guide live errata — 2026-12-18)
+
+- **`docs/guides/LITMUS_CHAOS_OPENSHIFT_COMPATIBILITY.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope laporan `2026-05-02` (OCP 4.22.6, CRI-O 1.33.10) sebagai bukti historis cluster sebelumnya, mencatat live sandbox147 OCP 4.22.25 tanpa CRD Litmus (`oc get crd chaosengines.litmuschaos.io` → NotFound), tanpa namespace/pod `litmus`, dan tanpa eksekusi Litmus/Krkn live; helper experiment tidak boleh dijalankan di shared cluster. Path SCC `infrastructure/platform/security/litmus/scc.yaml` dan body laporan dipertahankan.
+- **Kontrak & verifikasi**: `test_litmus_compat_guide_live_errata_and_premises_match_repo` di `test_services_doc_contract.py` mem-pin errata, kelestarian body, premise manifest SCC (`litmus-chaos`, `allowHostPID: true`), ketiadaan path SCC lama, dan overlay chaos `payu-sit`/`payu-uat`/`payu-preprod`. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 103 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Incident response live errata — 2026-12-18)
 
 - **`docs/operations/INCIDENT_RESPONSE.md` disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top mencatat OCP 4.22.25 live dengan built-in Alertmanager `openshift-monitoring/main` 2/2 Ready, tanpa integrasi PagerDuty/Opsgenie/Slack/status-page terkonfigurasi (manifest repo `pagerduty-integration.yaml` hanya placeholder), serta live nonprod `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, dan `payu` (prod) 0/0 blocked `DEPLOY-ENV-001`. Klaim `(OCP destroyed)`/`no alerting integration active` diganti status akurat; kanal komunikasi, eskalasi, dan rotasi on-call di-scope target-only hingga dikonfigurasi. Body dipertahankan.

@@ -2012,5 +2012,48 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("kind: ConfigMap", manifest)
         self.assertIn("YOUR_PAGERDUTY_SERVICE_KEY", manifest)
 
+    def test_litmus_compat_guide_live_errata_and_premises_match_repo(self):
+        # Compatibility report is dated historical evidence (2026-05-02,
+        # OCP 4.22.6/CRI-O 1.33.10). Live sandbox147 OCP 4.22.25 has no
+        # Litmus CRDs/namespace/pods; pin the errata, preserved body, and
+        # repo manifest premises.
+        path = REPO_ROOT / "docs" / "guides" / "LITMUS_CHAOS_OPENSHIFT_COMPATIBILITY.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# LitmusChaos OpenShift 4.22 + CRI-O Compatibility Report"))
+        top = text[:text.index("## Executive Summary")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("OpenShift 4.22.25", top)
+        self.assertIn("chaosengines.litmuschaos.io", top)
+        self.assertIn("NotFound", top)
+        self.assertIn("tanpa namespace/pod `litmus`", top)
+        self.assertIn("tanpa eksekusi Litmus/Krkn live", top)
+        self.assertIn("bukti historis", top)
+        self.assertIn("OCP 4.22.6", top)
+        self.assertIn("CRI-O 1.33.10", top)
+        self.assertIn("jangan jalankan helper experiment di shared cluster", top)
+        for token in (
+            "## Executive Summary",
+            "## Compatibility Matrix",
+            "## Root Cause Analysis",
+            "## Required RBAC / SCC Setup (Applied)",
+            "## Recommended Workarounds",
+            "## Files",
+            "## References",
+            "pod-delete",
+            "futex_wait",
+        ):
+            self.assertIn(token, text)
+        scc = REPO_ROOT / "infrastructure" / "platform" / "security" / "litmus" / "scc.yaml"
+        self.assertTrue(scc.is_file())
+        scc_text = scc.read_text(encoding="utf-8")
+        self.assertIn("name: litmus-chaos", scc_text)
+        self.assertIn("allowHostPID: true", scc_text)
+        self.assertIn("infrastructure/platform/security/litmus/scc.yaml", text)
+        self.assertFalse((REPO_ROOT / "infrastructure" / "platform" / "chaos" / "litmus-scc.yaml").exists())
+        chaos = REPO_ROOT / "infrastructure" / "platform" / "chaos" / "overlays"
+        for env in ("payu-sit", "payu-uat", "payu-preprod"):
+            self.assertTrue((chaos / env / "kustomization.yaml").is_file(), env)
+            self.assertTrue((chaos / env / "litmus-agent.yaml").is_file(), env)
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,7 @@
 # LitmusChaos OpenShift 4.22 + CRI-O Compatibility Report (updated from 4.20 — retain history below)
 
+> **Status live sandbox147 (2026-12-18) — ERRATA**: Live sandbox147 menjalankan OpenShift 4.22.25 tanpa CRD Litmus (`oc get crd chaosengines.litmuschaos.io` → NotFound), tanpa namespace/pod `litmus` (`oc get ns litmus` → NotFound), dan tanpa eksekusi Litmus/Krkn live. Laporan bertanggal 2026-05-02 di bawah adalah bukti historis dari cluster sebelumnya (OCP 4.22.6, CRI-O 1.33.10), bukan status live sandbox147; jangan jalankan helper experiment di shared cluster.
+
 > **Status**: Documented — Known upstream limitation
 > **Date**: 2026-05-02
 > **Affected**: Litmus 3.28.0 (go-runner helper binary)
