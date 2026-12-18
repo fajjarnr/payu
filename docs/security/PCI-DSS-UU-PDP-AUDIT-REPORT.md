@@ -8,6 +8,8 @@
 > **Version**: 1.0
 > **Review Cycle**: Quarterly
 
+> **Status live sandbox147 (2026-12-18) — ERRATA:** laporan tanggal 20 Februari 2026 ini (`SEC-AUDIT-2026-002`) beserta skor (`PCI-DSS 94/100`, `UU PDP 96/100`, `OJK 95/100`, `Overall 95/100` — `Compliant`) dan seluruh status kontrol `Compliant` di body (termasuk klaim `Key externalization via Vault`, `cert-manager + Let's Encrypt`, `Trivy, Clair integration`, `Snyk monitoring`) adalah snapshot audit historis berbasis bukti kode/audit, bukan sertifikasi produksi live. Live OpenShift sandbox147 (OCP 4.22.25): `payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` (prod) 0/0 workload terblokir `DEPLOY-ENV-001`; Vault/VSO absen (secret live lewat ESO di `external-secrets`), logging/Loki absen, 3scale `APIManager` absen (`DEPLOY-010`), PayU mesh tidak ter-deploy (0 sidecar PayU), dan tidak ada chaos. Sertifikasi prod masih menunggu gate; body laporan dan tabel dipertahankan sebagai snapshot audit.
+
 ---
 
 ## Executive Summary

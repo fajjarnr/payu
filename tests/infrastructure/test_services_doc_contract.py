@@ -2258,6 +2258,51 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "mesh").is_dir())
 
 
+    def test_pci_dss_uu_pdp_audit_report_live_errata_matches_repo(self):
+        # PCI-DSS-UU-PDP-AUDIT-REPORT.md (Feb 2026) states scores
+        # 94/96/95/95 Compliant and Compliant control statuses (Vault,
+        # cert-manager, Trivy/Clair, Snyk) as live compliance; scope them as
+        # historical audit snapshot and record live sandbox147 gaps.
+        path = REPO_ROOT / "docs" / "security" / "PCI-DSS-UU-PDP-AUDIT-REPORT.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# PayU Digital Banking Platform\n# PCI-DSS v4.0 & UU PDP Compliance Audit Report"))
+        top = text[:text.index("## Executive Summary")]
+        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("Audit Date**: February 20, 2026", top)
+        self.assertIn("snapshot audit historis", top)
+        self.assertIn("bukan sertifikasi produksi live", top)
+        self.assertIn("OCP 4.22.25", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod` 33/33", top)
+        self.assertIn("`payu` (prod) 0/0", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn("Vault/VSO", top)
+        self.assertIn("ESO di `external-secrets`", top)
+        self.assertIn("logging/Loki", top)
+        self.assertIn("APIManager", top)
+        self.assertIn("DEPLOY-010", top)
+        self.assertIn("0 sidecar PayU", top)
+        self.assertIn("chaos", top)
+        # Body preserved: score premise, evidence claims, sign-off remain.
+        for token in (
+            "| **PCI-DSS v4.0** | 94/100 | Compliant |",
+            "| **UU PDP** | 96/100 | Compliant |",
+            "| **OJK Regulations** | 95/100 | Compliant |",
+            "| **Overall** | **95/100** | **Compliant** |",
+            "Key externalization via Vault",
+            "cert-manager + Let's Encrypt",
+            "Trivy, Clair integration",
+            "Snyk monitoring",
+            "## 7. Sign-off",
+            "*End of Report*",
+        ):
+            self.assertIn(token, text)
+        # Premise guard: prod gates are real roadmap entries.
+        todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
+        self.assertIn("DEPLOY-ENV-001", todos)
+        self.assertIn("DEPLOY-010", todos)
+
+
     def test_pentest_schedule_live_errata_matches_repo(self):
         # PENTEST_SCHEDULE.md carried "Depends on OpenShift cluster restoration"
         # though live sandbox147 is OCP 4.22.25 with payu-preprod live; scope
