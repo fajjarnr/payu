@@ -89,6 +89,24 @@ class ChaosSafetyContractTest(unittest.TestCase):
                     offenders.append(f"{path.relative_to(REPO_ROOT)}: {token}")
         self.assertEqual(offenders, [], "\n".join(offenders))
 
+    def test_kraken_configmaps_parse_and_separate_globals_from_scenarios(self):
+        import yaml
+
+        for rel in (
+            "infrastructure/platform/security/chaos/kraken/kraken-config.yaml",
+            "infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml",
+        ):
+            docs = [d for d in yaml.safe_load_all((REPO_ROOT / rel).read_text(encoding="utf-8")) if d]
+            cm = next(d for d in docs if d.get("kind") == "ConfigMap" and d["metadata"]["name"] == "kraken-config")
+            config = yaml.safe_load(cm["data"]["config.yaml"])
+            scenarios = yaml.safe_load(cm["data"]["pod-scenarios.yml"])
+            for key in ("kraken", "cerberus", "tunings", "health_checks"):
+                self.assertIn(key, config, rel)
+            self.assertNotIn("cerberus", cm["data"]["pod-scenarios.yml"], rel)
+            self.assertIsInstance(scenarios, list, rel)
+            self.assertEqual(scenarios[0]["id"], "kill-pods", rel)
+            self.assertEqual(scenarios[0]["config"]["namespace_pattern"], "^payu-preprod$", rel)
+
     def test_preprod_kraken_scenario_is_pinned_to_nonprod_app_pods(self):
         for rel in (
             "infrastructure/platform/security/chaos/kraken/kraken-config.yaml",

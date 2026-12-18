@@ -20,6 +20,19 @@ data:
       chaos_scenarios:
         - pod_disruption_scenarios:
             - /tmp/kraken-config/pod-scenarios.yml
+    cerberus:
+      cerberus_enabled: true
+      cerberus_url: "http://cerberus.payu-preprod.svc.cluster.local:8080"
+      check_applicaton_routes: false
+    tunings:
+      wait_duration: 60
+      iterations: 1
+      daemon_mode: false
+    health_checks:
+      interval: 5
+      config:
+        - url: https://console-openshift-console.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
+          exit_on_failure: true
   pod-scenarios.yml: |
     - id: kill-pods
       config:
@@ -29,19 +42,3 @@ data:
         kill: 1
         krkn_pod_recovery_time: 120
         exclude_label: ""
-
-    cerberus:
-      cerberus_enabled: true
-      cerberus_url: "http://cerberus.payu-preprod.svc.cluster.local:8080"
-      check_applicaton_routes: false
-
-    tunings:
-      wait_duration: 60
-      iterations: 1
-      daemon_mode: false
-
-    health_checks:
-      interval: 5
-      config:
-        - url: https://console-openshift-console.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
-          exit_on_failure: true

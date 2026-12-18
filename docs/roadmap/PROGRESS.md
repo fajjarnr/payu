@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Fix konfigurasi Krkn: key global keluar dari pod-scenarios.yml (2026-12-18)
+
+- **`infrastructure/platform/security/chaos/kraken/kraken-config.yaml` + `infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml`**: `cerberus`/`performance_monitoring`/`telemetry`/`elastic`/`tunings`/`health_checks` dipindah ke `config.yaml`; `pod-scenarios.yml` kini YAML list valid berisi skenario `kill-pods` pinned `^payu-preprod$` / `account-service`. Tanpa eksekusi chaos live (CRD/operator Litmus/Krkn tidak terpasang di cluster shared).
+- **Kontrak & verifikasi**: `test_kraken_configmaps_parse_and_separate_globals_from_scenarios` (parse kedua ConfigMap) + dry-run kustomize preprod; 117 tests OK.
+
 ## Sinkronisasi versi live web-app dev `1.18.164` di header docs (2026-12-18)
 
 - **`docs/roadmap/TODOS.md` / `SERVICES.md` / `INFRASTRUCTURE_DEPLOYMENT.md`**: klaim present-tense `payu-dev` web-app `1.18.163` dikoreksi ke live `1.18.164` (verifikasi `/api/health` version `1.18.164`, tag `v1.18.164`, overlay dev `newTag` `1.18.164`); hasil E2E 464/464 tetap di-scope pada web-app `1.18.163` dan `Last Release` tetap `v1.18.163` (sit/uat/preprod masih `1.18.163`).
