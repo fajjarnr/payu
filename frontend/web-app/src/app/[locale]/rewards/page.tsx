@@ -27,6 +27,7 @@ import {
   Button,
   Card,
   Col,
+  Empty,
   Row,
   Space,
   Tabs,
@@ -534,6 +535,9 @@ export default function RewardsPage() {
                       {t("history")}
                     </Typography.Title>
                     <Card styles={{ body: { padding: 0 } }}>
+                      {recentPoints.length === 0 ? (
+                        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("historyEmpty")} />
+                      ) : (
                       <div>
                         {recentPoints.map((point, index) => (
                           <div
@@ -604,6 +608,7 @@ export default function RewardsPage() {
                           </div>
                         ))}
                       </div>
+                      )}
                     </Card>
                   </Space>
                 </Space>
@@ -853,6 +858,9 @@ export default function RewardsPage() {
                       {t("cashbackHistory")}
                     </Typography.Title>
                     <Card styles={{ body: { padding: 0 } }}>
+                      {cashbackHistory.length === 0 ? (
+                        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("cashbackHistoryEmpty")} />
+                      ) : (
                       <div>
                         {cashbackHistory.map((cb, index) => (
                           <div
@@ -935,6 +943,7 @@ export default function RewardsPage() {
                           </div>
                         ))}
                       </div>
+                      )}
                     </Card>
                   </Space>
                 </Space>
