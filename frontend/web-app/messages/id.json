@@ -753,7 +753,14 @@
     "sell": "Jual",
     "delta": "Δ",
     "ratesUnavailable": "Tabel kurs semua mata uang belum tersedia.",
-    "rateDisclaimer": "Kurs dapat berubah. Nilai final tampil di halaman konfirmasi."
+    "rateDisclaimer": "Kurs dapat berubah. Nilai final tampil di halaman konfirmasi.",
+    "fxSuccessTitle": "Pertukaran berhasil",
+    "fxSuccessSubtitle": "Order pertukaran mata uang sudah tercatat.",
+    "fxReceiptFrom": "Anda kirim",
+    "fxReceiptTo": "Anda terima",
+    "fxReceiptRate": "Kurs",
+    "fxReceiptTime": "Waktu",
+    "fxAgain": "Tukar lagi"
   },
   "rewards": {
     "title": "Hadiah",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import type { CSSProperties } from "react";
 import {
   Alert,
@@ -42,6 +43,7 @@ import {
 } from "@/lib/currency";
 import DashboardLayout from "@/components/DashboardLayout";
 import { notify } from "@/lib/notify";
+import { useAnimatedMoney, withViewTransition } from "@/lib/motion";
 import { useTranslations } from "next-intl";
 import { ON_PRIMARY } from '@/theme/tokens';
 
@@ -84,6 +86,15 @@ export default function ExchangePage() {
   const [estimatedAmount, setEstimatedAmount] = useState<Money | null>(null);
   // R-06: a failed estimate must be visible, not a silently empty preview.
   const [estimateError, setEstimateError] = useState(false);
+  const [receipt, setReceipt] = useState<{
+    fromCurrency: string;
+    toCurrency: string;
+    fromAmount: Money;
+    toAmount: Money;
+    rate: Money;
+    at: string;
+  } | null>(null);
+  const animatedEstimate = useAnimatedMoney(estimatedAmount ?? "0");
 
   const conversionMutation = useFxConversion();
 
@@ -95,9 +106,16 @@ export default function ExchangePage() {
   } = useFxConversions(!!accountId);
 
   const handleSwap = useCallback(() => {
-    form.setFieldsValue({ fromCurrency: toCurrency, toCurrency: fromCurrency });
-    setEstimatedAmount(null);
-    setEstimateError(false);
+    withViewTransition(() =>
+      flushSync(() => {
+        form.setFieldsValue({
+          fromCurrency: toCurrency,
+          toCurrency: fromCurrency,
+        });
+        setEstimatedAmount(null);
+        setEstimateError(false);
+      }),
+    );
   }, [form, fromCurrency, toCurrency]);
 
   // BUG-FE-022: Use ref for estimateMutation to avoid infinite loop
@@ -141,7 +159,7 @@ export default function ExchangePage() {
 
   // Per-currency symbol + decimals via the shared helper (SUPPORTED_CURRENCIES
   // holds the symbol/decimal lookup; lib owns the grouping/rounding).
-  const formatFxAmount = (value: Money | number, currencyCode: string) => {
+  const formatFxAmount = (value: Money | string | number, currencyCode: string) => {
     const currency = SUPPORTED_CURRENCIES[currencyCode];
     if (!currency) return `${value} ${currencyCode}`;
 
@@ -173,7 +191,20 @@ export default function ExchangePage() {
         amount: parseCurrencyExact(data.amount),
       },
       {
-        onSuccess: () => {
+        onSuccess: (result) => {
+          const paid = {
+            fromCurrency: data.fromCurrency,
+            toCurrency: data.toCurrency,
+            fromAmount: result?.fromAmount ?? parseCurrencyExact(data.amount),
+            toAmount: result?.toAmount ?? estimatedAmount ?? parseCurrencyExact("0"),
+            rate: result?.exchangeRate ?? fxRate?.rate ?? parseCurrencyExact("0"),
+            at: new Date().toLocaleString(bcp47Locale, {
+              day: "2-digit",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          };
           notify.info(
             t("exchangeSuccess", {
               amount: formatFxAmount(
@@ -184,8 +215,13 @@ export default function ExchangePage() {
             }),
             "success",
           );
-          form.setFieldsValue({ amount: "" });
-          setEstimatedAmount(null);
+          withViewTransition(() =>
+            flushSync(() => {
+              form.setFieldsValue({ amount: "" });
+              setEstimatedAmount(null);
+              setReceipt(paid);
+            }),
+          );
         },
         onError: (error: Error) => {
           // React Query passes an Error-derived value; access axios shape safely.
@@ -247,7 +283,14 @@ export default function ExchangePage() {
                   pointerEvents: "none",
                 }}
               />
-              <div style={{ position: "relative", zIndex: 1 }}>
+              {!receipt && (
+              <div
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  viewTransitionName: "fx-surface",
+                }}
+              >
                 <Form
                   form={form}
                   onFinish={onValid}
@@ -277,7 +320,11 @@ export default function ExchangePage() {
                   {/* Currency Selector Row */}
                   <Row gutter={[16, 16]} align="bottom">
                     {/* From Currency */}
-                    <Col xs={24} md={11}>
+                    <Col
+                      xs={24}
+                      md={11}
+                      style={{ viewTransitionName: `fx-${fromCurrency}` }}
+                    >
                       <Form.Item
                         name="fromCurrency"
                         rules={[rule("fromCurrency")]}
@@ -327,7 +374,11 @@ export default function ExchangePage() {
                     </Col>
 
                     {/* To Currency */}
-                    <Col xs={24} md={11}>
+                    <Col
+                      xs={24}
+                      md={11}
+                      style={{ viewTransitionName: `fx-${toCurrency}` }}
+                    >
                       <Form.Item
                         name="toCurrency"
                         rules={[rule("toCurrency")]}
@@ -471,10 +522,13 @@ export default function ExchangePage() {
                               =
                             </Typography.Text>
                             <Typography.Title
+                              key={String(fxRate.rate)}
+                              className="animate-amount-settle"
                               level={2}
                               style={{
                                 margin: 0,
                                 color: "var(--ant-color-primary-text)",
+                                fontVariantNumeric: "tabular-nums",
                               }}
                             >
                               {formatExactDecimal(
@@ -549,8 +603,16 @@ export default function ExchangePage() {
                           >
                             {t("exchangeYouWillReceive")}
                           </Typography.Text>
-                          <Typography.Title level={2} style={{ margin: 0 }}>
-                            {formatFxAmount(displayAmount, toCurrency)}
+                          <Typography.Title
+                            level={2}
+                            style={{ margin: 0, fontVariantNumeric: "tabular-nums" }}
+                          >
+                            <span aria-hidden="true">
+                              {formatFxAmount(animatedEstimate, toCurrency)}
+                            </span>
+                            <span className="sr-only">
+                              {formatFxAmount(displayAmount, toCurrency)}
+                            </span>
                           </Typography.Title>
                         </div>
                         <div
@@ -633,6 +695,131 @@ export default function ExchangePage() {
                   </div>
                 </Form>
               </div>
+              )}
+              {receipt && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    position: "relative",
+                    zIndex: 1,
+                    viewTransitionName: "fx-surface",
+                  }}
+                >
+                  <div style={{ textAlign: "center", marginBottom: 24 }}>
+                    <div
+                      className="animate-seal-lock"
+                      style={{
+                        width: 80,
+                        height: 80,
+                        margin: "0 auto 16px",
+                        borderRadius: "50%",
+                        background: "var(--ant-color-primary-bg)",
+                        display: "grid",
+                        placeItems: "center",
+                      }}
+                    >
+                      <CheckCircle
+                        style={{
+                          width: 36,
+                          height: 36,
+                          color: "var(--ant-color-primary-text)",
+                        }}
+                      />
+                    </div>
+                    <Typography.Title level={2} style={{ margin: 0 }}>
+                      {tx("fxSuccessTitle")}
+                    </Typography.Title>
+                    <Typography.Text type="secondary">
+                      {tx("fxSuccessSubtitle")}
+                    </Typography.Text>
+                  </div>
+                  <div
+                    className="animate-receipt-unfold"
+                    style={{
+                      border: "1px solid var(--ant-color-primary-border)",
+                      background: "var(--ant-color-primary-bg)",
+                      borderRadius: 16,
+                      padding: 20,
+                    }}
+                  >
+                    <Row justify="space-between" align="middle">
+                      <div>
+                        <Typography.Text
+                          strong
+                          style={{ ...labelStyle, display: "block", marginBottom: 4 }}
+                        >
+                          {tx("fxReceiptFrom")}
+                        </Typography.Text>
+                        <Typography.Title
+                          level={3}
+                          className="animate-amount-settle"
+                          style={{ margin: 0, fontVariantNumeric: "tabular-nums" }}
+                        >
+                          {formatFxAmount(receipt.fromAmount, receipt.fromCurrency)}
+                        </Typography.Title>
+                      </div>
+                      <ArrowRightLeft
+                        aria-hidden="true"
+                        style={{
+                          width: 20,
+                          height: 20,
+                          color: "var(--ant-color-primary-text)",
+                        }}
+                      />
+                      <div style={{ textAlign: "right" }}>
+                        <Typography.Text
+                          strong
+                          style={{ ...labelStyle, display: "block", marginBottom: 4 }}
+                        >
+                          {tx("fxReceiptTo")}
+                        </Typography.Text>
+                        <Typography.Title
+                          level={3}
+                          style={{
+                            margin: 0,
+                            color: "var(--ant-color-primary-text)",
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {formatFxAmount(receipt.toAmount, receipt.toCurrency)}
+                        </Typography.Title>
+                      </div>
+                    </Row>
+                    <Row justify="space-between" style={{ marginTop: 16 }}>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {tx("fxReceiptRate")}
+                      </Typography.Text>
+                      <Typography.Text strong style={{ fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+                        1 {receipt.fromCurrency} ={" "}
+                        {formatExactDecimal(receipt.rate, 4, bcp47Locale)}{" "}
+                        {receipt.toCurrency}
+                      </Typography.Text>
+                    </Row>
+                    <Row justify="space-between" style={{ marginTop: 8 }}>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {tx("fxReceiptTime")}
+                      </Typography.Text>
+                      <Typography.Text strong style={{ fontSize: 12 }}>
+                        {receipt.at}
+                      </Typography.Text>
+                    </Row>
+                  </div>
+                  <Button
+                    type="primary"
+                    block
+                    size="large"
+                    style={{ marginTop: 24 }}
+                    onClick={() =>
+                      withViewTransition(() =>
+                        flushSync(() => setReceipt(null)),
+                      )
+                    }
+                  >
+                    {tx("fxAgain")}
+                  </Button>
+                </div>
+              )}
             </Card>
 
             {/* FigCraft .panel below the converter: trend detail stays honest without chart data. */}
