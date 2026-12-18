@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **MobileNav 5 tab (2026-10-07)**: dashboard/transfer/qris/cards/settings dengan tap target min 44px dan label uppercase.
 
 ## [Unreleased]
+### Fixed (Onboarding guide live scope + path/credential drift — 2026-12-18)
+
+- **`docs/guides/ONBOARDING.md` disinkronkan ke repo dan live sandbox147**: blok `Status live sandbox147 (2026-12-18)` di top mencatat deployment live OpenShift sandbox147 (`payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33, `payu` prod 0/0 blocked `DEPLOY-ENV-001`, route dev `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`) dan men-scope Podman Compose + `localhost:*` sebagai local development (BUKAN target validasi deployment). Path script fiktif `./scripts/{verify-env,setup,setup-dev}.sh` dikoreksi ke `./scripts/setup/...`; kredensial lokal literal `P@ssw0rd123` dihapus dan diarahkan ke output script setup untuk lokal / Secret `payu-keycloak-admin` di Vault untuk live. Body onboarding dipertahankan. Pin kontrak `test_onboarding_guide_live_scope_paths_and_no_credential_literals` ditambahkan.
 ### Fixed (Alert runbooks live drift — 2026-12-18)
 
 - **Alert runbooks disinkronkan ke live sandbox147**: blok `Status live sandbox147 (2026-12-18) — ERRATA` ditambahkan di top `docs/operations/runbooks/{error-budget,high-error-rate,service-degradation,slo-availability}.md` men-scope namespace `payu` (prod, 0 workload live, `DEPLOY-ENV-001`), `http://prometheus.payu.svc:9090`, dan perintah `DeploymentConfig`/`dc/` sebagai target/historis; live non-prod `payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33, monitoring `openshift-monitoring/prometheus-k8s` (9091/9092), dan manifest PayU memakai `apps/v1` `Deployment`. Body runbook dipertahankan. Pin kontrak `test_alert_runbooks_live_errata_matches_repo` ditambahkan.

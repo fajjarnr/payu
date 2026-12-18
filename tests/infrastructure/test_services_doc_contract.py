@@ -1312,5 +1312,48 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("apiVersion: apps/v1", deployment)
         self.assertIn("kind: Deployment", deployment)
 
+
+    def test_onboarding_guide_live_scope_paths_and_no_credential_literals(self):
+        # ONBOARDING.md is local-development onboarding; live deployment is
+        # OpenShift sandbox147. Script paths must exist and local default
+        # credentials must not be hardcoded in docs.
+        path = REPO_ROOT / "docs" / "guides" / "ONBOARDING.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# PayU Developer Onboarding Guide"))
+        top = text[:text.index("---")]
+        self.assertIn("Status live sandbox147 (2026-12-18)", top)
+        self.assertIn("OpenShift sandbox147", top)
+        self.assertIn("`payu-dev` 32/32", top)
+        self.assertIn("`payu-sit`/`payu-uat`/`payu-preprod`", top)
+        self.assertIn("33/33", top)
+        self.assertIn("DEPLOY-ENV-001", top)
+        self.assertIn(
+            "payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", top)
+        self.assertIn("local development", top)
+        self.assertIn("BUKAN target validasi deployment", top)
+        self.assertIn("scripts/setup/", top)
+        for rel in (
+            "scripts/setup/verify-env.sh",
+            "scripts/setup/setup.sh",
+            "scripts/setup/setup-dev.sh",
+            "infrastructure/local/podman/podman-compose.yml",
+        ):
+            self.assertIn(rel, text)
+            self.assertTrue((REPO_ROOT / rel).is_file(), rel)
+        # Old missing top-level paths must not appear.
+        for stale in (
+            "./scripts/verify-env.sh",
+            "./scripts/setup.sh",
+            "./scripts/setup-dev.sh",
+        ):
+            self.assertNotIn(stale, text)
+        # Literal local credential must not be documented.
+        self.assertNotIn("P@ssw0rd123", text)
+        self.assertIn("Kredensial lokal default ditampilkan oleh output script setup", text)
+        self.assertIn("payu-keycloak-admin", text)
+        # Body preserved: local onboarding still present.
+        self.assertIn("http://localhost:3001", text)
+        self.assertIn("frontend/web-app", text)
+
 if __name__ == "__main__":
     unittest.main()

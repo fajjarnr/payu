@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Doc drift ONBOARDING guide ke live sandbox147 + path/credential (2026-12-18)
+
+- **`docs/guides/ONBOARDING.md`**: blok `Status live sandbox147 (2026-12-18)` di top mencatat deployment live OpenShift sandbox147 (`payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33, `payu` prod 0/0 blocked `DEPLOY-ENV-001`, route dev web `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`) dan men-scope Podman Compose/`localhost:*` sebagai local development (BUKAN target validasi deployment). Path fiktif `./scripts/{verify-env,setup,setup-dev}.sh` dikoreksi ke `./scripts/setup/{verify-env,setup,setup-dev}.sh`; kredensial lokal literal `P@ssw0rd123` dihapus, diarahkan ke output script setup (lokal) dan Secret `payu-keycloak-admin` di Vault (live). Body onboarding dipertahankan.
+- **Kontrak & verifikasi**: `test_onboarding_guide_live_scope_paths_and_no_credential_literals` di `test_services_doc_contract.py` mem-pin errata live scope, keberadaan file script + compose, ketiadaan path lama dan literal `P@ssw0rd123`, serta kelestarian body lokal. `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` 91 tests OK. Tanpa mutasi cluster.
+
 ## Doc drift runbook alert ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/runbooks/{error-budget,high-error-rate,service-degradation,slo-availability}.md`**: blok `Status live sandbox147 (2026-12-18) — ERRATA` di top men-scope namespace `payu` (prod; live 0 deployment/service/pod, terblokir `DEPLOY-ENV-001`), endpoint `http://prometheus.payu.svc:9090` (live monitoring di `openshift-monitoring` service `prometheus-k8s` port 9091/9092), dan perintah `DeploymentConfig`/`dc/` (repo 0 manifest `kind: DeploymentConfig`, workload PayU `apps/v1` `Deployment`) sebagai target/historis. Live non-prod: `payu-dev` 32/32, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready. Peringatan larangan patch/scale/hapus `payu` prod tanpa persetujuan; body target dipertahankan.

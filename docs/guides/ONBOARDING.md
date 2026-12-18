@@ -1,5 +1,7 @@
 # PayU Developer Onboarding Guide
 
+> **Status live sandbox147 (2026-12-18):** deployment live berjalan di OpenShift sandbox147 (`payu-dev` 32/32 Ready, `payu-sit`/`payu-uat`/`payu-preprod` 33/33 Ready, `payu` prod 0/0 blocked `DEPLOY-ENV-001`; route web dev `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`). Podman Compose dan endpoint `localhost:*` di panduan ini hanya untuk **local development** dan BUKAN target validasi deployment. Script setup ada di `scripts/setup/` (`setup-dev.sh`, `setup.sh`, `verify-env.sh`). Kredensial lokal default ditampilkan oleh output script setup; untuk lingkungan live, baca Secret dari Vault (`payu-keycloak-admin`), jangan pakai kredensial lokal.
+
 > **Your guide to first-day setup, environment configuration, and development workflow.**
 
 Selamat datang di PayU Digital Banking Platform! Panduan ini akan membantumu menyiapkan lingkungan pengembangan serta memahami struktur dan alur kerja platform kami.
@@ -34,12 +36,12 @@ Pastikan *tooling* berikut terinstall di mesin lokalmu. Gunakan script verifikas
 ### Verifikasi Cepat
 ```bash
 # Jalankan script verifikasi dependensi
-./scripts/verify-env.sh --deps
+./scripts/setup/verify-env.sh --deps
 ```
 
 Jika ada yang kurang, kamu bisa menjalankan script setup otomatis (mendukung Ubuntu, Fedora, macOS):
 ```bash
-./scripts/setup.sh
+./scripts/setup/setup.sh
 ```
 
 ---
@@ -70,7 +72,7 @@ git config --global init.defaultBranch main
 Cara termudah untuk memulai adalah menggunakan script `setup-dev.sh`:
 ```bash
 # Clone, build, dan jalankan seluruh servis infrasruktur + backend
-./scripts/setup-dev.sh
+./scripts/setup/setup-dev.sh
 ```
 Script ini akan:
 1. Verifikasi dependensi.
@@ -137,7 +139,7 @@ payu/
 
 ## 🏃 5. Running & Accessing Services
 
-Setelah menjalankan `./scripts/setup-dev.sh`, berikut adalah endpoint penting:
+Setelah menjalankan `./scripts/setup/setup-dev.sh`, berikut adalah endpoint penting:
 
 | Service | URL | Description |
 |:--------|:-----|:------------|
@@ -148,8 +150,7 @@ Setelah menjalankan `./scripts/setup-dev.sh`, berikut adalah endpoint penting:
 | **Jaeger UI** | http://localhost:16686 | Distributed Tracing |
 
 ### Kredensial Default (Local)
-- **Keycloak Admin**: `admin` / `P@ssw0rd123`
-- **Customer Account**: `customer1` / `P@ssw0rd123`
+Kredensial lokal default ditampilkan oleh output script setup (`./scripts/setup/setup-dev.sh`). Untuk lingkungan live sandbox147, baca Secret `payu-keycloak-admin` dari Vault; jangan memakai kredensial lokal.
 
 ---
 
@@ -201,7 +202,7 @@ podman ps -a                        # Lihat status seluruh container
 ```bash
 podman-compose down
 podman volume rm payu_postgres_data  # Hapus data DB (HATI-HATI!)
-./scripts/setup-dev.sh --clean
+./scripts/setup/setup-dev.sh --clean
 ```
 
 Untuk panduan lebih lengkap, lihat **[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)**.
