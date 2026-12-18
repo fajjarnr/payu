@@ -334,7 +334,7 @@ export default function CampaignsPage() {
             rowClassName={() => "payu-participant-row"}
             pagination={false}
             loading={isLoading}
-            locale={{ emptyText: "No campaigns found" }}
+            locale={{ emptyText: "Tidak ada kampanye ditemukan" }}
           />
         )}
         <Divider style={{ margin: 0 }} />
@@ -355,11 +355,11 @@ export default function CampaignsPage() {
               letterSpacing: "0.1em",
             }}
           >
-            Showing{" "}
+            Menampilkan{" "}
             <span style={{ color: "var(--ant-color-text)" }}>
               {filteredCampaigns.length}
             </span>{" "}
-            campaigns
+            kampanye
           </p>
         </Flex>
       </Card>
