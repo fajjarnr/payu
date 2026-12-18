@@ -200,9 +200,21 @@ export default function TransactionsPage() {
   };
 
   const handleCancelClick = (transaction: Transaction) => {
-    setSelectedTransaction(transaction);
-    setIsCancelDialogOpen(true);
+    withViewTransition(() =>
+      flushSync(() => {
+        setSelectedTransaction(transaction);
+        setIsCancelDialogOpen(true);
+      }),
+    );
   };
+
+  const closeCancelDialog = () =>
+    withViewTransition(() =>
+      flushSync(() => {
+        setIsCancelDialogOpen(false);
+        setSelectedTransaction(null);
+      }),
+    );
 
   const openDetail = (transaction: Transaction) =>
     withViewTransition(() => flushSync(() => setDetailTransaction(transaction)));
@@ -658,7 +670,7 @@ export default function TransactionsPage() {
       </Space>
 
       {/* Cancel Confirmation Dialog */}
-      <Modal open={isCancelDialogOpen} onCancel={() => setIsCancelDialogOpen(false)} footer={null} centered width={512} title={<Typography.Title level={4} style={{ marginBottom: 4 }}><Space size={8}><AlertCircle style={{ width: 20, height: 20, color: token.colorError }} />{t('cancelTransactionTitle')}</Space></Typography.Title>}>
+      <Modal open={isCancelDialogOpen} onCancel={closeCancelDialog} footer={null} centered width={512} title={<Typography.Title level={4} style={{ marginBottom: 4 }}><Space size={8}><AlertCircle style={{ width: 20, height: 20, color: token.colorError }} />{t('cancelTransactionTitle')}</Space></Typography.Title>}>
         <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           <Typography.Text type="secondary">
             {t('cancelConfirm')}
@@ -685,7 +697,7 @@ export default function TransactionsPage() {
           )}
           <Row justify="end" gutter={8}>
             <Col>
-              <Button onClick={() => setIsCancelDialogOpen(false)}>
+              <Button onClick={closeCancelDialog}>
                 {t('cancel')}
               </Button>
             </Col>
