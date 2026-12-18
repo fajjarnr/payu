@@ -1848,7 +1848,7 @@ Testing Native Features (5% of time):
 
 > For lab/development environment, external banking integrations use simulators.
 
-### 13.1 BI-FAST Simulator (8090)
+### 13.1 BI-FAST Simulator (8080)
 
 ```text
 bi-fast-simulator (Quarkus Native)
@@ -1873,7 +1873,7 @@ Features:
 | MANDIRI   | 1111222233     | Test Blocked | Blocked |
 | BNI       | 9999888877     | Test Timeout | Timeout |
 
-### 13.2 Dukcapil Simulator (8091)
+### 13.2 Dukcapil Simulator (8080)
 
 ```text
 dukcapil-simulator (Quarkus Native)
@@ -1897,7 +1897,7 @@ Features:
 | 3201234567890003 | BLOCKED USER | Blocked | N/A         |
 | 3299999999999999 | INVALID NIK  | Invalid | N/A         |
 
-### 13.3 QRIS Simulator (8092)
+### 13.3 QRIS Simulator (8080)
 
 ```text
 qris-simulator (Quarkus Native)
@@ -1913,7 +1913,7 @@ Features:
 • Multiple merchant simulation
 ```
 
-### 13.4 Biller Simulator (8093)
+### 13.4 Biller Simulator (8080)
 
 ```text
 biller-simulator (Quarkus Native)
@@ -1927,7 +1927,7 @@ Features:
 • Transaction history and reconciliation simulator
 ```
 
-### 13.5 VA Simulator (8085)
+### 13.5 VA Simulator (8080)
 
 ```text
 va-simulator (Quarkus Native)

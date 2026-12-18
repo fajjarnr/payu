@@ -176,11 +176,15 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertTrue(linked.is_file())
 
     def test_simulator_readmes_match_pom_ports_and_build_files(self):
-        for name in ("bi-fast-simulator", "dukcapil-simulator", "qris-simulator"):
+        for name in ("bi-fast-simulator", "dukcapil-simulator", "qris-simulator", "va-simulator"):
             base = REPO_ROOT / "backend" / "simulators" / name
             readme = (base / "README.md").read_text(encoding="utf-8")
             pom = (base / "pom.xml").read_text(encoding="utf-8")
-            app = (base / "src" / "main" / "resources" / "application.yaml").read_text(encoding="utf-8")
+            app_path = base / "src" / "main" / "resources" / (
+                "application.yaml" if (base / "src" / "main" / "resources" / "application.yaml").is_file()
+                else "application.yml"
+            )
+            app = app_path.read_text(encoding="utf-8")
             self.assertIn("<release>25</release>", pom, name)
             self.assertIn("port: 8080", app, name)
             self.assertTrue((base / "Containerfile").is_file(), name)
@@ -197,6 +201,34 @@ class ScriptPathsContractTest(unittest.TestCase):
             if name in ("dukcapil-simulator", "qris-simulator"):
                 self.assertNotIn("/q/openapi", readme, name)
                 self.assertIn("http://localhost:8080/openapi", readme, name)
+            if name == "va-simulator":
+                for token in ("/api/v1/va/inquiry", "/api/v1/va/pay", "/api/v1/va/register",
+                              "/api/v1/va/{vaNumber}", "/api/v1/health",
+                              "PAYU_CALLBACK_SIGNATURE_SECRET"):
+                    self.assertIn(token, readme)
+                self.assertIn("mvn test", readme)
+
+    def test_simulator_port_docs_match_runtime_8080(self):
+        stale = ("8090", "8091", "8092", "8093", "8085")
+        index = (REPO_ROOT / "docs" / "INDEX.md").read_text(encoding="utf-8")
+        sim_table = index[index.index("### External Service Simulators"):index.index("## Infrastructure")]
+        self.assertEqual(5, sim_table.count("| 8080"))
+        for port in stale:
+            self.assertNotIn(port, sim_table)
+        self.assertNotIn("not yet mapped in default compose", index)
+
+        arch = (REPO_ROOT / "docs" / "architecture" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+        start = arch.index("## 13. External Service Simulators")
+        end = arch.index("\n## ", start + 1)
+        sim_arch = arch[start:end]
+        self.assertEqual(5, sim_arch.count("(8080)"))
+        for port in stale:
+            self.assertNotIn(f"({port})", sim_arch)
+
+        catalog = (REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md").read_text(encoding="utf-8")
+        self.assertIn("| **Port** | 8080 (container) |", catalog[catalog.index("### va-simulator"):])
+        self.assertIn("[README.md](../../backend/simulators/va-simulator/README.md)", catalog)
+        self.assertTrue((REPO_ROOT / "backend" / "simulators" / "va-simulator" / "README.md").is_file())
 
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")

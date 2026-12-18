@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Dokumen port simulator 8080 + README va-simulator (2026-12-18)
+
+- **`docs/INDEX.md` / `ARCHITECTURE.md` / `SERVICE_CATALOG.md` / `backend/simulators/va-simulator/README.md`**: port stale 8085/8090-8093 diganti 8080; README VA ditambahkan sesuai resource aktual + contract test.
+- **Verifikasi**: `test_simulator_readmes_match_pom_ports_and_build_files` + `test_simulator_port_docs_match_runtime_8080`; 8 tests scripts OK. Tanpa mutasi cluster.
+
 ## Akurasi README simulator: Java 25, mvn, port 8080 (2026-12-18)
 
 - **`backend/simulators/{bi-fast,dukcapil,qris}-simulator/README.md`**: Java/Maven/port/Docker/OpenAPI path disinkronkan dengan pom, application.yaml, Containerfile aktual; token basi dihapus.

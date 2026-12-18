@@ -406,9 +406,9 @@
 | Attribute | Value |
 |-----------|-------|
 | **Technology** | Java 25, Quarkus 3.x |
-| **Port** | 8085 (container) |
+| **Port** | 8080 (container) |
 | **Responsibilities** | Virtual Account (VA) payment simulation |
-| **Documentation** | [README.md](../../backend/simulators/va-simulator/) |
+| **Documentation** | [README.md](../../backend/simulators/va-simulator/README.md) |
 
 ---
 

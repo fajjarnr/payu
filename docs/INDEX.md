@@ -59,13 +59,13 @@ Welcome to the PayU Developer Documentation. This platform provides comprehensiv
 
 | Simulator          | Purpose                            | Port   |
 | ------------------ | ---------------------------------- | ------ |
-| bi-fast-simulator  | Mock for BI-FAST infrastructure    | 8090   |
-| dukcapil-simulator | Mock for Identity verification     | 8091   |
-| qris-simulator     | Mock for QRIS payment engine       | 8092   |
-| biller-simulator   | Mock for PPOB billers (PLN/PDAM)   | 8093   |
-| va-simulator       | Mock for Virtual Account providers | 8085   |
+| bi-fast-simulator  | Mock for BI-FAST infrastructure    | 8080   |
+| dukcapil-simulator | Mock for Identity verification     | 8080   |
+| qris-simulator     | Mock for QRIS payment engine       | 8080   |
+| biller-simulator   | Mock for PPOB billers (PLN/PDAM)   | 8080   |
+| va-simulator       | Mock for Virtual Account providers | 8080   |
 
-*\* Simulators not yet mapped in default compose, using default internal ports.*
+*\* All simulators use container port 8080; compose may map alternate host ports as configured in `infrastructure/local/podman/podman-compose.yml`.*
 
 ## Infrastructure
 

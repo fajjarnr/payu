@@ -12,7 +12,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### Fixed (Simulator READMEs stale Java/Maven/ports — 2026-12-18)
+### Fixed (Simulator doc ports 8080 + VA simulator README - 2026-12-18)
+
+- **`docs/INDEX.md` / `docs/architecture/ARCHITECTURE.md` / `docs/architecture/SERVICE_CATALOG.md`**: port simulator diseragamkan ke `8080` sesuai `application.y*ml` + `Containerfile`; link dokumentasi `va-simulator` diarahkan ke `README.md`; catatan stale "not yet mapped in default compose" dikoreksi.
+- **`backend/simulators/va-simulator/README.md`**: ditambahkan dokumentasi endpoint aktual (`/api/v1/va/register|inquiry|pay`, `/api/v1/va/{vaNumber}`, `/api/v1/health`), response code, header `X-Simulate`/`X-Idempotency-Key`, kebutuhan `PAYU_CALLBACK_SIGNATURE_SECRET`, H2 test, Java 25/mvn, Docker `Containerfile`, port 8080.
+- **Kontrak & verifikasi**: `test_simulator_readmes_match_pom_ports_and_build_files` mencakup `va-simulator`; `test_simulator_port_docs_match_runtime_8080` mem-pin tabel/heading/katalog. `python3 -m unittest tests.infrastructure.test_scripts_paths_contract` - 8 tests OK.
+
+### Fixed (Simulator READMEs stale Java/Maven/ports - 2026-12-18)
 
 - **`backend/simulators/{bi-fast,dukcapil,qris}-simulator/README.md`**: `Java 21+` dikoreksi ke `Java 25+` (pom `<release>25</release>`), `./mvnw` ke `mvn` (tidak ada `mvnw`), port contoh `localhost:8090/8091/8092` dan `-p 809x:809x` ke `8080` (application.yaml/Containerfile), `docker build` memakai `-f Containerfile`; dukcapil/qris OpenAPI path `http://localhost:8080/openapi` sesuai konfigurasi.
 - **Kontrak & verifikasi**: `test_simulator_readmes_match_pom_ports_and_build_files` mem-pin README vs pom/application.yaml/Containerfile dan menolak token lama. `python3 -m unittest tests.infrastructure.test_scripts_paths_contract` — 7 tests OK. Tanpa mutasi cluster.
