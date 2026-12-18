@@ -156,6 +156,17 @@ class ScriptPathsContractTest(unittest.TestCase):
         for name in ("backend", "backend/shared", "infrastructure"):
             self.assertTrue((REPO_ROOT / name).is_dir(), name)
 
+    def test_validate_api_examples_point_at_existing_gateway_spec(self):
+        script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")
+        self.assertNotIn("account-api.yaml", script)
+        self.assertIn("docs/openapi/gateway.json", script)
+        self.assertIn("docs/openapi/*.json", script)
+        self.assertIn('"gateway*.json"', script)
+        self.assertTrue((REPO_ROOT / "docs" / "openapi" / "gateway.json").is_file())
+        api_standards = (REPO_ROOT / "docs" / "api" / "API_STANDARDS.md").read_text(encoding="utf-8")
+        self.assertNotIn("docs/openapi/account-api.yaml", api_standards)
+        self.assertIn("docs/openapi/gateway.json", api_standards)
+
     def test_apply_cluster_infra_paths_exist(self):
         path = REPO_ROOT / "scripts" / "apply-cluster-infra.sh"
         self.assertTrue(path.is_file())

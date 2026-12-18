@@ -152,7 +152,7 @@ npm install -g @stoplight/spectral-cli
 
 ```bash
 # Validasi file tunggal (Context7 + Stripe/Adyen X- prefix verified)
-./scripts/validation/validate-api.sh docs/openapi/account-api.yaml
+./scripts/validation/validate-api.sh docs/openapi/gateway.json
 
 # Validasi semua spek di project
 ./scripts/validation/validate-api.sh

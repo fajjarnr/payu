@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (validate-api examples pointed at missing spec and discovery missed gateway.json — 2026-12-18)
+
+- **`scripts/validation/validate-api.sh`**: contoh usage `docs/openapi/account-api.yaml` / `*.yaml` dikoreksi ke `docs/openapi/gateway.json` / `*.json`; pola default `gateway*.json` ditambahkan agar file generated Quarkus ikut terdeteksi.
+- **`docs/api/API_STANDARDS.md`**: quick-start memakai `docs/openapi/gateway.json`.
+- **Kontrak & verifikasi**: `test_validate_api_examples_point_at_existing_gateway_spec` mem-pin contoh/pattern + premise file. `python3 -m unittest tests.infrastructure.test_scripts_paths_contract` — 5 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (apply-cluster-infra referenced moved/missing manifests — 2026-12-18)
 
 - **`scripts/apply-cluster-infra.sh`**: seluruh `oc apply` path disinkronkan ke manifest aktual (`observability/logging/{lokistack,cluster-logging-rbac}.yaml`, `observability/monitoring/cluster-observability.yaml`, `observability/network-observability/*`, `security/acs/rhacs.yaml`, `cicd/argocd/argocd-cr.yaml`, `devportal/backstage/rhdh.yaml`); next-step memakai `foundation/namespaces/overlays/shared`, `workloads/overlays/payu-dev`, dan `security/vault/vault-init-job.yaml` (`-n payu-dev`). Path legacy `logging.openshift.io/v1` clusterlogforwarder tidak dipakai.

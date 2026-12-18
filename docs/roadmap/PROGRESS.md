@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Fix contoh validate-api + discovery gateway.json (2026-12-18)
+
+- **`scripts/validation/validate-api.sh`**: usage memakai `docs/openapi/gateway.json`/`*.json`; pattern `gateway*.json` ditambahkan. `docs/api/API_STANDARDS.md` quick start disinkronkan.
+- **Verifikasi**: `test_validate_api_examples_point_at_existing_gateway_spec`; 5 tests scripts OK. Tanpa mutasi cluster.
+
 ## Fix path manifest di apply-cluster-infra.sh (2026-12-18)
 
 - **`scripts/apply-cluster-infra.sh`**: path `oc apply` dipetakan ke manifest aktual (logging, monitoring, netobserv, ACS, argocd-cr, backstage rhdh) dan next-step ke overlay `payu-dev`/`shared` + vault-init job bener; path lama dihapus.

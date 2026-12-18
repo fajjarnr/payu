@@ -54,19 +54,19 @@ EXAMPLES:
     ./scripts/validation/validate-api.sh
 
     # Validate specific files
-    ./scripts/validation/validate-api.sh docs/openapi/account-api.yaml
+    ./scripts/validation/validate-api.sh docs/openapi/gateway.json
 
     # Validate with custom ruleset and JSON output
-    ./scripts/validation/validate-api.sh -r custom-rules.yaml -f json docs/openapi/*.yaml
+    ./scripts/validation/validate-api.sh -r custom-rules.yaml -f json docs/openapi/*.json
 
     # Validate and save reports
-    ./scripts/validation/validate-api.sh -o reports/ docs/openapi/*.yaml
+    ./scripts/validation/validate-api.sh -o reports/ docs/openapi/*.json
 
     # Watch mode for development
-    ./scripts/validation/validate-api.sh -w docs/openapi/account-api.yaml
+    ./scripts/validation/validate-api.sh -w docs/openapi/gateway.json
 
     # Parallel validation with verbose output
-    ./scripts/validation/validate-api.sh -p -v -j 8 docs/openapi/*.yaml
+    ./scripts/validation/validate-api.sh -p -v -j 8 docs/openapi/*.json
 
 EOF
 }
@@ -135,6 +135,7 @@ find_openapi_files() {
         "openapi*.yaml"
         "openapi*.yml"
         "openapi*.json"
+        "gateway*.json"
         "*api*.yaml"
         "*api*.yml"
         "swagger*.yaml"
