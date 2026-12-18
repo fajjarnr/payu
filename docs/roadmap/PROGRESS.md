@@ -8,7 +8,7 @@
 ## Doc drift runbook dev-seed + literal secret ke live sandbox147 (2026-12-18)
 
 - **`docs/operations/runbooks/dev-seed.md`**: blok `Status live sandbox147 (2026-12-18)` di top men-scope klaim cluster lama `payu-drrpz`/domain `fajjjar`/bukti live 2026-10-20–22 sebagai snapshot historis, bukan status live sandbox147. Host live dicatat: `sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (Route `payu-keycloak` -n `payu-sso`, OIDC discovery 200), `payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com` (Route `web-app` -n `payu-dev`), dan CNPG `payu-database-1/2/3` Running. `EXT_HOST` dan contoh issuer diarahkan ke host sandbox147; komentar password admin literal dihapus dan diarahkan tetap membaca Secret `payu-keycloak-admin`.
-- **Kontrak & verifikasi**: `test_dev_seed_runbook_live_status_and_no_secret_literals` di `test_services_doc_contract.py` mem-pin blok status, host live, ketiadaan literal `admin-password-2026!`/EXT_HOST lama, kelestarian langkah seed, dan premise guard `rhbk-secrets.yaml` + migrasi V113/V124. Tanpa mutasi cluster.
+- **Kontrak & verifikasi**: `test_dev_seed_runbook_live_status_and_no_secret_literals` di `test_services_doc_contract.py` mem-pin blok status, host live, ketiadaan literal `admin-password-2026!`, `payu-backend-secret-dev-2026`, dan EXT_HOST lama, keberadaan placeholder `<static-dev-secret-ditolak>`, kelestarian langkah seed, dan premise guard `rhbk-secrets.yaml` + migrasi V113/V124. Tanpa mutasi cluster.
 
 ## Doc drift MOP_3SCALE ke live sandbox147 (2026-12-18)
 

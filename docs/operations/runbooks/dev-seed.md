@@ -207,11 +207,11 @@ Snapshot historis live 2026-10-20: `sub=8d177115-af87-47d5-8b94-a09e7cfa55bc`,
 
 Dev memakai ESO `Password` generator (`infrastructure/workloads/overlays/payu-dev/keycloak-client-secret-generator.yaml`)
 yang menghasilkan nilai **acak** untuk `payu-keycloak-client-secrets`. Repo pin
-statis di `keycloak-realm-import.yaml` (`payu-backend-secret-dev-2026!`) **DITOLAK**
-realm di cluster baru:
+statis di `keycloak-realm-import.yaml` (placeholder `<static-dev-secret-ditolak>`)
+**DITOLAK** realm di cluster baru:
 
 ```
-POST .../realms/payu/protocol/openid-connect/token  client_secret=payu-backend-secret-dev-2026!
+POST .../realms/payu/protocol/openid-connect/token  client_secret=<static-dev-secret-ditolak>
 {"error":"unauthorized_client","error_description":"Invalid client or Invalid client credentials"}
 ```
 

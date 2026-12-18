@@ -1160,6 +1160,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("snapshot historis", top)
         self.assertIn("BUKAN status live sandbox147", top)
         self.assertNotIn("admin-password-2026!", text)
+        self.assertNotIn("payu-backend-secret-dev-2026", text)
+        self.assertIn("<static-dev-secret-ditolak>", text)
         self.assertIn("payu-keycloak-admin", text)
         self.assertIn('export EXT_HOST="sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"', text)
         self.assertNotIn('export EXT_HOST="sso-dev.apps.payu.ocp.fajjjar.my.id"', text)
