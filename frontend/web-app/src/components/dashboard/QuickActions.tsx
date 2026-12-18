@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { flushSync } from "react-dom";
+import { withViewTransition } from "@/lib/motion";
 import {
   ArrowRightLeft,
   QrCode,
@@ -101,16 +103,23 @@ export default function QuickActions({
   const [isEditMode, setIsEditMode] = useState(false);
 
   const moveItem = (id: string, dir: -1 | 1) => {
-    setItems((prev) => {
-      const idx = prev.findIndex((item) => item.id === id);
-      const next = idx + dir;
-      if (idx < 0 || next < 0 || next >= prev.length) return prev;
-      const newItems = [...prev];
-      [newItems[idx], newItems[next]] = [newItems[next], newItems[idx]];
-      onReorder?.(newItems);
-      return newItems;
-    });
+    withViewTransition(() =>
+      flushSync(() =>
+        setItems((prev) => {
+          const idx = prev.findIndex((item) => item.id === id);
+          const next = idx + dir;
+          if (idx < 0 || next < 0 || next >= prev.length) return prev;
+          const newItems = [...prev];
+          [newItems[idx], newItems[next]] = [newItems[next], newItems[idx]];
+          onReorder?.(newItems);
+          return newItems;
+        }),
+      ),
+    );
   };
+
+  const toggleEditMode = () =>
+    withViewTransition(() => flushSync(() => setIsEditMode((editing) => !editing)));
 
   return (
     <Card
@@ -151,7 +160,7 @@ export default function QuickActions({
             type={isEditMode ? "primary" : "default"}
             size="small"
             data-testid="edit-quick-actions-button"
-            onClick={() => setIsEditMode(!isEditMode)}
+            onClick={toggleEditMode}
             aria-label={isEditMode ? t("doneEditingLabel") : t("editActionsLabel")}
             aria-pressed={isEditMode}
           >
@@ -162,7 +171,7 @@ export default function QuickActions({
 
         {/* Reorder hint in edit mode */}
         {isEditMode && (
-          <Card size="small" style={{ backgroundColor: "var(--ant-color-primary-bg)" }} role="status" aria-live="polite">
+          <Card className="animate-receipt-unfold" size="small" style={{ backgroundColor: "var(--ant-color-primary-bg)" }} role="status" aria-live="polite">
             <Space size={12}>
               <GripVertical style={{ width: 20, height: 20 }} aria-hidden="true" />
               <Text type="secondary" style={{ fontSize: 12 }}>
@@ -183,6 +192,7 @@ export default function QuickActions({
               gridTemplateColumns:
                 "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
               gap: 12,
+              viewTransitionName: "quick-actions-grid",
             }}
           >
             {items.map((action, index) => (
@@ -242,6 +252,7 @@ function QuickActionItem({
         onKeyDown={handleKeyDown}
         aria-label={action.ariaLabel}
         style={{
+          viewTransitionName: `quick-action-${action.id}`,
           position: "relative",
           display: "flex",
           flexDirection: "column",
