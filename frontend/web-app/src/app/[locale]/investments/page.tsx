@@ -1,11 +1,15 @@
 'use client';
 
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Alert, Button, Space, Row, Col, Card, Typography } from 'antd';
+import { CheckCircle } from '@/components/icons';
+import { useAnimatedMoney, withViewTransition } from '@/lib/motion';
 import { useInvestmentAccount, useBuyDeposit, useSellInvestment, useCreateInvestmentAccount } from '@/hooks';
 import { useTranslations } from 'next-intl';
 import { asMoney, formatCurrency } from '@/lib/currency';
-import { BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED } from '@/theme/tokens';
+import { BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED, LIME_ACCENT } from '@/theme/tokens';
 import { notify as toast } from '@/lib/notify';
 
 export default function InvestmentsPage() {
@@ -22,6 +26,15 @@ export default function InvestmentsPage() {
   const createAccount = useCreateInvestmentAccount();
 
   const hasAccount = Boolean(account) && !accountError;
+  const [actionReceipt, setActionReceipt] = useState<{
+    kind: 'BUY' | 'SELL';
+    amount: string;
+    at: string;
+  } | null>(null);
+  const animatedValue = useAnimatedMoney(
+    account && !accountError ? String(account.totalBalance) : '0',
+    { fromZero: true },
+  );
 
   // ponytail: minimal wiring for I1-I5 — buy/sell via real mutations, no extra modal abstraction
   const handleBuy = async () => {
@@ -32,6 +45,20 @@ export default function InvestmentsPage() {
       }
       await buyDeposit.mutateAsync({ accountId: acc.id, amount: asMoney('1000000'), tenure: 12 });
       toast.success(t('buySuccess'));
+      withViewTransition(() =>
+        flushSync(() =>
+          setActionReceipt({
+            kind: 'BUY',
+            amount: asMoney('1000000'),
+            at: new Date().toLocaleString(bcp47Locale, {
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          }),
+        ),
+      );
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : t('buyFailed'));
     }
@@ -45,6 +72,20 @@ export default function InvestmentsPage() {
       }
       await sellInvestment.mutateAsync({ accountId: account.id, transactionId: account.id, amount: asMoney('500000') });
       toast.success(t('sellSuccess'));
+      withViewTransition(() =>
+        flushSync(() =>
+          setActionReceipt({
+            kind: 'SELL',
+            amount: asMoney('500000'),
+            at: new Date().toLocaleString(bcp47Locale, {
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          }),
+        ),
+      );
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : t('sellFailed'));
     }
@@ -92,11 +133,20 @@ export default function InvestmentsPage() {
                   fontVariantNumeric: 'tabular-nums',
                 }}
               >
-                {loadingAccount
-                  ? '...'
-                  : account && !accountError
-                    ? formatCurrency(account.totalBalance, { withDecimals: false })
-                    : t('accountUnavailable')}
+                {loadingAccount ? (
+                  '...'
+                ) : account && !accountError ? (
+                  <>
+                    <span aria-hidden="true">
+                      {formatCurrency(animatedValue, { withDecimals: false })}
+                    </span>
+                    <span className="sr-only">
+                      {formatCurrency(account.totalBalance, { withDecimals: false })}
+                    </span>
+                  </>
+                ) : (
+                  t('accountUnavailable')
+                )}
               </Typography.Title>
               {/* R-06: a failed load gets an error and a retry, not just a dash. */}
               {accountError && !loadingAccount && (
@@ -144,6 +194,60 @@ export default function InvestmentsPage() {
                   {sellInvestment.isPending ? t('processing') : t('sellProduct')}
                 </Button>
               </Space>
+              {actionReceipt && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="animate-receipt-unfold"
+                  style={{
+                    marginTop: 16,
+                    border: '1px solid rgba(255,255,255,0.32)',
+                    borderRadius: 16,
+                    padding: 16,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}
+                >
+                  <div
+                    className="animate-seal-lock"
+                    style={{
+                      width: 40,
+                      height: 40,
+                      flex: 'none',
+                      borderRadius: '50%',
+                      background: 'rgba(159, 232, 112, 0.16)',
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                  >
+                    <CheckCircle style={{ width: 20, height: 20, color: LIME_ACCENT }} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Typography.Text strong style={{ color: BRAND_PANEL_FG, display: 'block' }}>
+                      {actionReceipt.kind === 'BUY' ? t('buySuccess') : t('sellSuccess')}
+                    </Typography.Text>
+                    <Typography.Text style={{ color: BRAND_PANEL_MUTED, fontSize: 12 }}>
+                      {formatCurrency(actionReceipt.amount)} · {actionReceipt.at}
+                    </Typography.Text>
+                  </div>
+                  <Button
+                    size="small"
+                    onClick={() =>
+                      withViewTransition(() =>
+                        flushSync(() => setActionReceipt(null)),
+                      )
+                    }
+                    style={{
+                      background: 'transparent',
+                      color: BRAND_PANEL_FG,
+                      borderColor: 'rgba(255,255,255,0.32)',
+                    }}
+                  >
+                    {t('closeReceipt')}
+                  </Button>
+                </div>
+              )}
             </Card>
           </Col>
 

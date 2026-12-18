@@ -735,7 +735,8 @@
     "sellProduct": "Jual",
     "accountLoadError": "Gagal memuat akun investasi",
     "retry": "Coba lagi",
-    "portfolioValueLabel": "Nilai portofolio"
+    "portfolioValueLabel": "Nilai portofolio",
+    "closeReceipt": "Tutup"
   },
   "exchange": {
     "title": "Valuta asing",
