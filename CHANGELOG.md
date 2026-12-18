@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (chaos-verify aborted before static/zero-prod checks without CRDs — 2026-12-18)
+
+- **`scripts/chaos-verify.sh`**: `set -euo pipefail` caused the script to exit at step 1 when Litmus CRDs are absent (current shared sandbox147 has no Litmus/Krkn operators), so step 3b zero-prod assertion, static overlay validation, and steps 5–7 never ran. Missing CRDs now set `CRD_MISSING=1` and are reported; both overlays are rendered offline via `oc kustomize` (fails script via `STATIC_FAIL` if rendering breaks), `oc apply --dry-run` failures due to absent CRDs are logged as WARN, and the script still exits non-zero at the end when CRDs are missing (fail-closed).
+- **Kontrak & verifikasi**: `test_chaos_verify_script_matches_per_env_litmus_agent_and_pipeline_rbac` mem-pin `oc kustomize` sit/preprod + `CRD_MISSING`; run live menghasilkan semua section 1–7, `OK: zero chaos resources and SCC grants in production (payu)`, `OK: oc kustomize payu-sit/payu-preprod`, exit 1 (fail-closed, CRDs absent). `python3 -m unittest tests.infrastructure.test_services_doc_contract tests.infrastructure.test_chaos_safety_contract tests.infrastructure.test_gateway_arch_doc_contract` — 117 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Kraken pod-scenarios YAML malformed — 2026-12-18)
 
 - **`infrastructure/platform/security/chaos/kraken/kraken-config.yaml` dan `infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml`**: key global Krkn (`cerberus`, `performance_monitoring`, `telemetry`, `elastic`, `tunings`, `health_checks`) dipindah dari `pod-scenarios.yml` ke `config.yaml` — sebelumnya `pod-scenarios.yml` adalah YAML invalid (list diikuti mapping top-level, `yaml.safe_load` gagal) sehingga `kraken-run` tidak bisa startup. Skenario tetap app-level pinned `^payu-preprod$` / `account-service` / `kill: 1`.

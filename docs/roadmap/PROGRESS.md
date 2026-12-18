@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## chaos-verify.sh: lanjut ke static/zero-prod checks saat CRD absen (2026-12-18)
+
+- **`scripts/chaos-verify.sh`**: guard `CRD_MISSING`/`STATIC_FAIL`; `oc kustomize` offline render untuk overlay sit/preprod; `oc apply --dry-run` yang gagal karena CRD absen dicatat WARN tanpa menghentikan script; exit tetap non-zero fail-closed saat Litmus CRD tidak terpasang.
+- **Verifikasi live**: semua section 1–7 dieksekusi, `OK: zero chaos resources and SCC grants in production (payu)`, `OK: oc kustomize payu-sit` + `payu-preprod`, exit 1 (CRD absen). 117 tests OK.
+
 ## Fix konfigurasi Krkn: key global keluar dari pod-scenarios.yml (2026-12-18)
 
 - **`infrastructure/platform/security/chaos/kraken/kraken-config.yaml` + `infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml`**: `cerberus`/`performance_monitoring`/`telemetry`/`elastic`/`tunings`/`health_checks` dipindah ke `config.yaml`; `pod-scenarios.yml` kini YAML list valid berisi skenario `kill-pods` pinned `^payu-preprod$` / `account-service`. Tanpa eksekusi chaos live (CRD/operator Litmus/Krkn tidak terpasang di cluster shared).

@@ -168,6 +168,10 @@ class ChaosSafetyContractTest(unittest.TestCase):
         self.assertIn('oc get pods -n "$NS" -l app=litmus', script)
         self.assertIn('oc get role pipeline-chaos-access -n "$NS"', script)
         self.assertIn('oc get rolebinding pipeline-chaos-access -n "$NS"', script)
+        self.assertIn('oc kustomize infrastructure/platform/chaos/overlays/payu-sit', script)
+        self.assertIn('oc kustomize infrastructure/platform/chaos/overlays/payu-preprod', script)
+        self.assertIn("CRD_MISSING=1", script)
+        self.assertIn("STATIC_FAIL=1", script)
         self.assertNotIn("payu-tekton-litmus-gate", script)
         self.assertNotIn("-n litmus", script)
         for env in ("payu-sit", "payu-uat", "payu-preprod"):

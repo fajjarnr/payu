@@ -4,11 +4,16 @@ set -euo pipefail
 # Ponytail: checks operator + CRDs + RBAC per promoted ns + ChaosEngine dry-run + kraken/cerberus + pipeline SA
 # Usage: ./scripts/chaos-verify.sh
 REPORT_DIR="reports/chaos"
+CRD_MISSING=0
+STATIC_FAIL=0
 mkdir -p "$REPORT_DIR"
 echo "[chaos-verify] CHAOS-ENV-001 Litmus + Kraken/Cerberus verification"
 echo "[chaos-verify] 1) Litmus CRDs + per-ns litmus-agent (payu-sit/uat/preprod)"
-oc get crd chaosengines.litmuschaos.io chaosexperiments.litmuschaos.io chaosresults.litmuschaos.io --no-headers 2>&1 | tee "$REPORT_DIR/litmus-crd.log"
-oc explain chaosengine --api-version=litmuschaos.io/v1alpha1 2>&1 | head -20 | tee -a "$REPORT_DIR/litmus-crd.log"
+if ! oc get crd chaosengines.litmuschaos.io chaosexperiments.litmuschaos.io chaosresults.litmuschaos.io --no-headers 2>&1 | tee "$REPORT_DIR/litmus-crd.log"; then
+  echo "WARN: Litmus CRDs missing — dynamic checks skipped, static validation still runs" | tee -a "$REPORT_DIR/litmus-crd.log"
+  CRD_MISSING=1
+fi
+oc explain chaosengine --api-version=litmuschaos.io/v1alpha1 2>&1 | head -20 | tee -a "$REPORT_DIR/litmus-crd.log" || echo "WARN: chaosengine schema unavailable" | tee -a "$REPORT_DIR/litmus-crd.log"
 for NS in payu-sit payu-uat payu-preprod; do
   echo "--- $NS ---" | tee -a "$REPORT_DIR/litmus-pods.log"
   oc get deployment litmus-agent -n "$NS" --no-headers 2>&1 | tee -a "$REPORT_DIR/litmus-pods.log" || echo "WARN: litmus-agent deployment missing in $NS" | tee -a "$REPORT_DIR/litmus-pods.log"
@@ -57,12 +62,22 @@ if oc get clusterrolebinding -o jsonpath='{range .items[*]}{.metadata.name}{"="}
   echo "FAIL: chaos ClusterRoleBinding bound to cluster-admin" | tee -a "$REPORT_DIR/prod-zero-chaos.log"; exit 1
 fi
 echo "OK: zero chaos resources and SCC grants in production (payu)" | tee -a "$REPORT_DIR/prod-zero-chaos.log"
-echo "[chaos-verify] 4) Dry-run ChaosEngine (no cluster mutation)"
-oc apply --dry-run=client -k infrastructure/platform/chaos/overlays/payu-sit --validate=true 2>&1 | tee "$REPORT_DIR/chaosengine-dryrun.log"
-oc create --dry-run=client -o yaml -f infrastructure/platform/chaos/overlays/payu-sit/chaosengine.yaml 2>&1 | head -40 | tee -a "$REPORT_DIR/chaosengine-dryrun.log" || \
-  oc apply --dry-run=client -f infrastructure/platform/chaos/overlays/payu-sit/chaosengine.yaml 2>&1 | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
-echo "[chaos-verify] 4b) Dry-run Kraken/Cerberus"
-oc apply --dry-run=client -k infrastructure/platform/chaos/overlays/payu-preprod --validate=true 2>&1 | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
+echo "[chaos-verify] 4) Static render + dry-run ChaosEngine (no cluster mutation)"
+if oc kustomize infrastructure/platform/chaos/overlays/payu-sit > "$REPORT_DIR/payu-sit-rendered.yaml"; then
+  echo "OK: oc kustomize payu-sit" | tee "$REPORT_DIR/chaosengine-dryrun.log"
+else
+  echo "FAIL: oc kustomize payu-sit" | tee "$REPORT_DIR/chaosengine-dryrun.log"
+  STATIC_FAIL=1
+fi
+oc apply --dry-run=client -k infrastructure/platform/chaos/overlays/payu-sit --validate=true 2>&1 | tee -a "$REPORT_DIR/chaosengine-dryrun.log" || echo "WARN: sit oc dry-run skipped (CRDs absent; see static render above)" | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
+echo "[chaos-verify] 4b) Static render + dry-run Kraken/Cerberus"
+if oc kustomize infrastructure/platform/chaos/overlays/payu-preprod > "$REPORT_DIR/payu-preprod-rendered.yaml"; then
+  echo "OK: oc kustomize payu-preprod" | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
+else
+  echo "FAIL: oc kustomize payu-preprod" | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
+  STATIC_FAIL=1
+fi
+oc apply --dry-run=client -k infrastructure/platform/chaos/overlays/payu-preprod --validate=true 2>&1 | tee -a "$REPORT_DIR/chaosengine-dryrun.log" || echo "WARN: preprod oc dry-run skipped (CRDs absent; see static render above)" | tee -a "$REPORT_DIR/chaosengine-dryrun.log"
 echo "[chaos-verify] 5) Pods per env (rtk oc get pods --no-headers)"
 for NS in payu-sit payu-uat payu-preprod payu payu-dev; do
   echo "--- $NS ---" | tee -a "$REPORT_DIR/pods.log"
@@ -83,4 +98,12 @@ for NS in payu-dev payu-sit payu-uat payu-preprod payu; do
 done
 echo "[chaos-verify] 7) Gate skip-infra removed check"
 grep -R "skipping gate\|skip.*infra\|Chaos infra unavailable" infrastructure/platform/cicd/tekton/catalog/litmus-gate-task.yaml infrastructure/platform/cicd/tekton/catalog/kraken-gate-task.yaml infrastructure/platform/cicd/tekton/tasks/litmus-gate-task.yaml infrastructure/platform/cicd/tekton/tasks/kraken-gate-task.yaml 2>&1 | tee "$REPORT_DIR/skip-check.log" && echo "WARN: skip-infra still present" | tee -a "$REPORT_DIR/skip-check.log" || echo "OK: skip-infra removed (no skip strings found)" | tee -a "$REPORT_DIR/skip-check.log"
+if [ "$STATIC_FAIL" -ne 0 ]; then
+  echo "[chaos-verify] FAIL: static render validation failed" | tee -a "$REPORT_DIR/summary.log"
+  exit 1
+fi
+if [ "$CRD_MISSING" -ne 0 ]; then
+  echo "[chaos-verify] WARN: Litmus CRDs unavailable — dynamic chaos checks skipped; static render + zero-prod assertions completed" | tee -a "$REPORT_DIR/summary.log"
+  exit 1
+fi
 echo "[chaos-verify] done → $REPORT_DIR"
