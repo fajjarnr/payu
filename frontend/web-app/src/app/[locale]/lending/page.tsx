@@ -131,6 +131,13 @@ export default function LendingPage() {
     (offer) => offer.status === "APPROVED",
   );
 
+  const formatPayLaterDate = (value?: string) => {
+    if (!value) return "--";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "--";
+    return date.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  };
+
   const payLaterStats = {
     creditLimit: payLaterData?.creditLimit ?? "0",
     usedLimit: payLaterData?.usedLimit ?? "0",
@@ -139,9 +146,9 @@ export default function LendingPage() {
     dueDate: payLaterData?.dueDate ?? "--",
     transactions: (payLaterTxns ?? []).map((t) => ({
       id: String(t.id),
-      merchant: t.merchantName ?? "Unknown",
+      merchant: t.merchantName?.trim() || "Tidak diketahui",
       amount: t.amount,
-      date: t.createdAt ?? "--",
+      date: formatPayLaterDate(t.createdAt),
       status: t.type === "PAYMENT" ? "paid" : "pending",
     })),
   };
