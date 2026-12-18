@@ -92,6 +92,7 @@ export default function MobileNav({ items }: { items?: MobileNavItem[] }) {
                   <span
                     data-testid="mobile-nav-active-indicator"
                     aria-hidden="true"
+                    className="animate-amount-settle"
                     style={{
                       position: "absolute",
                       top: 2,
@@ -99,13 +100,15 @@ export default function MobileNav({ items }: { items?: MobileNavItem[] }) {
                       height: 4,
                       borderRadius: 9999,
                       backgroundColor: "var(--ant-color-primary)",
+                      viewTransitionName: "mobile-nav-active-indicator",
                     }}
                   />
                 )}
                 <Icon
+                  key={active ? "active" : "idle"}
                   className={
                     active
-                      ? "h-5 w-5 shrink-0 stroke-[2.5px] sm:h-6 sm:w-6"
+                      ? "animate-amount-settle h-5 w-5 shrink-0 stroke-[2.5px] sm:h-6 sm:w-6"
                       : "h-5 w-5 shrink-0 stroke-[2px] sm:h-6 sm:w-6"
                   }
                   aria-hidden="true"
