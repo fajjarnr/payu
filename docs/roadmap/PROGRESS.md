@@ -12,6 +12,13 @@
 - **Docs**: `CRUD_TESTS_GUIDE.md` errata live + repo-relative + `oc`; README/RUNBOOK mencantumkan env wajib.
 - **Verifikasi**: `test_secret_hygiene_contract.py` 6 tests OK. Tanpa mutasi cluster.
 
+## Redaksi kredensial e2e/crud/seed scripts (2026-12-18)
+
+- **`scripts/e2e`**: `env.sh` mewajibkan `E2E_CUSTOMER_PASSWORD`; 17 script auth memakai env; README memakai placeholder env.
+- **`scripts/crud-test.sh` + `crud-full-test.sh`**: literal client secret/password dihapus; wajib `KEYCLOAK_CLIENT_SECRET`/`E2E_CUSTOMER_PASSWORD`.
+- **`scripts/setup/seed-data.sh` + `setup-dev.sh`**: default password literal dihapus; output tidak mencetak password.
+- **Verifikasi**: `test_secret_hygiene_contract.py` 7 tests OK, `bash -n` semua scripts OK. Tanpa mutasi cluster.
+
 ## Redaksi literal kredensial script helper + path Keycloak 26 (2026-12-18)
 
 - **`scripts/setup/keycloak-seeder.sh`**: kredensial admin hardcoded diganti env wajib `KEYCLOAK_ADMIN_PASSWORD` + override URL/user/realm; path `/auth/realms`/`/auth/admin/realms` dikoreksi ke `/realms`/`/admin/realms`; host lama dihapus.

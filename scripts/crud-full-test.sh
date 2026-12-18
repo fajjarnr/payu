@@ -3,17 +3,19 @@
 GATEWAY="http://localhost:8080"
 KC="http://localhost:8099"
 ACCT="574e8801-a8da-4272-b6ff-493cd9b71685"
+KEYCLOAK_CLIENT_SECRET="${KEYCLOAK_CLIENT_SECRET:?set KEYCLOAK_CLIENT_SECRET from approved secret}"
+E2E_CUSTOMER_PASSWORD="${E2E_CUSTOMER_PASSWORD:?set E2E_CUSTOMER_PASSWORD from approved secret}"
 
 get_token() {
   local t
   t=$(podman exec payu-gateway-service curl -s -X POST "http://keycloak:8080/realms/payu/protocol/openid-connect/token" \
     -H "Content-Type: application/x-www-form-urlencoded" \
     -d "client_id=payu-backend" \
-    -d "client_secret=payu-backend-d3v-0nly-a7c2f1e8b4d9063e5c8a2b7f1d4e9a3c" \
+    -d "client_secret=${KEYCLOAK_CLIENT_SECRET}" \
     -d "grant_type=password" \
     -d "username=customer1" \
-    -d "password=Test1234!" 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
-  [ -z "$t" ] && t=$(curl -s -X POST "${KC}/realms/payu/protocol/openid-connect/token" -H "Content-Type: application/x-www-form-urlencoded" -d "client_id=payu-backend" -d "client_secret=payu-backend-d3v-0nly-a7c2f1e8b4d9063e5c8a2b7f1d4e9a3c" -d "grant_type=password" -d "username=customer1" -d "password=Test1234!" 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))")
+    -d "password=${E2E_CUSTOMER_PASSWORD}" 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
+  [ -z "$t" ] && t=$(curl -s -X POST "${KC}/realms/payu/protocol/openid-connect/token" -H "Content-Type: application/x-www-form-urlencoded" -d "client_id=payu-backend" -d "client_secret=${KEYCLOAK_CLIENT_SECRET}" -d "grant_type=password" -d "username=customer1" -d "password=${E2E_CUSTOMER_PASSWORD}" 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))")
   echo "$t"
 }
 
@@ -52,7 +54,7 @@ for p in "/api/v1/accounts" "/api/v1/accounts/lookup?phone=08123456789"; do
 done
 
 echo "=== AUTH ==="
-code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${GATEWAY}/api/v1/auth/login" -H "Content-Type: application/json" -d '{"username":"customer1","password":"Test1234!"}')
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${GATEWAY}/api/v1/auth/login" -H "Content-Type: application/json" -d "{\"username\":\"customer1\",\"password\":\"${E2E_CUSTOMER_PASSWORD}\"}")
 check "$code"; printf "%-6s %-55s %s\n" "POST" "/api/v1/auth/login" "$code"
 
 echo "=== WALLET ==="

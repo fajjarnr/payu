@@ -2,6 +2,8 @@
 GATEWAY="http://localhost:8080"
 KC="http://localhost:8099"
 ACCT="574e8801-a8da-4272-b6ff-493cd9b71685"
+KEYCLOAK_CLIENT_SECRET="${KEYCLOAK_CLIENT_SECRET:?set KEYCLOAK_CLIENT_SECRET from approved secret}"
+E2E_CUSTOMER_PASSWORD="${E2E_CUSTOMER_PASSWORD:?set E2E_CUSTOMER_PASSWORD from approved secret}"
 
 get_token() {
   local t
@@ -9,19 +11,19 @@ get_token() {
   t=$(podman exec payu-gateway-service curl -s -X POST "http://keycloak:8080/realms/payu/protocol/openid-connect/token" \
     -H "Content-Type: application/x-www-form-urlencoded" \
     -d "client_id=payu-backend" \
-    -d "client_secret=payu-backend-d3v-0nly-a7c2f1e8b4d9063e5c8a2b7f1d4e9a3c" \
+    -d "client_secret=${KEYCLOAK_CLIENT_SECRET}" \
     -d "grant_type=password" \
     -d "username=customer1" \
-    -d "password=Test1234!" 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
+    -d "password=${E2E_CUSTOMER_PASSWORD}" 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
   if [ -z "$t" ]; then
     # Fallback to external
     t=$(curl -s -X POST "${KC}/realms/payu/protocol/openid-connect/token" \
       -H "Content-Type: application/x-www-form-urlencoded" \
       -d "client_id=payu-backend" \
-      -d "client_secret=payu-backend-d3v-0nly-a7c2f1e8b4d9063e5c8a2b7f1d4e9a3c" \
+      -d "client_secret=${KEYCLOAK_CLIENT_SECRET}" \
       -d "grant_type=password" \
       -d "username=customer1" \
-      -d "password=Test1234!" 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))" 2>/dev/null)
+      -d "password=${E2E_CUSTOMER_PASSWORD}" 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))" 2>/dev/null)
   fi
   echo "$t"
 }
@@ -65,7 +67,7 @@ echo "Token: ${TOKEN:0:20}..."
 echo ""
 
 echo "=== AUTH ==="
-RESP=$(curl -s -X POST "${GATEWAY}/api/v1/auth/login" -H "Content-Type: application/json" -d '{"username":"customer1","password":"Test1234!"}' 2>/dev/null)
+RESP=$(curl -s -X POST "${GATEWAY}/api/v1/auth/login" -H "Content-Type: application/json" -d "{\"username\":\"customer1\",\"password\":\"${E2E_CUSTOMER_PASSWORD}\"}" 2>/dev/null)
 SUCCESS=$(echo "$RESP" | python3 -c "import sys,json;print(json.load(sys.stdin).get('success','false'))" 2>/dev/null)
 echo "POST /api/v1/auth/login -> ${SUCCESS}"
 

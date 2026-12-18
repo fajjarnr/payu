@@ -195,6 +195,46 @@ class SecretHygieneContractTest(unittest.TestCase):
             text = (REPO_ROOT / rel).read_text(encoding="utf-8")
             self.assertIn("K6_EXISTING_TEST_PASSWORD", text, rel)
 
+    def test_e2e_crud_and_seed_scripts_require_env_credentials(self):
+        forbidden = (
+            "P@ssw0rd123",
+            "Test1234!",
+            "payu-backend-d3v-0nly",
+            "admin-password-2026!",
+        )
+        scan = [
+            *sorted((REPO_ROOT / "scripts" / "e2e").glob("*.sh")),
+            REPO_ROOT / "scripts" / "e2e" / "README.md",
+            REPO_ROOT / "scripts" / "crud-test.sh",
+            REPO_ROOT / "scripts" / "crud-full-test.sh",
+            REPO_ROOT / "scripts" / "setup" / "seed-data.sh",
+            REPO_ROOT / "scripts" / "setup" / "setup-dev.sh",
+        ]
+        for path in scan:
+            text = path.read_text(encoding="utf-8")
+            for token in forbidden:
+                self.assertNotIn(token, text, f"{path.relative_to(REPO_ROOT)}: {token}")
+
+        env_sh = (REPO_ROOT / "scripts" / "e2e" / "env.sh").read_text(encoding="utf-8")
+        self.assertIn("E2E_CUSTOMER_PASSWORD:?", env_sh)
+        for path in sorted((REPO_ROOT / "scripts" / "e2e").glob("*.sh")):
+            if path.name == "env.sh":
+                continue
+            text = path.read_text(encoding="utf-8")
+            if "openid-connect/token" in text:
+                self.assertIn("E2E_CUSTOMER_PASSWORD", text, path.name)
+
+        for rel in ("scripts/crud-test.sh", "scripts/crud-full-test.sh"):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("KEYCLOAK_CLIENT_SECRET:?", text, rel)
+            self.assertIn("E2E_CUSTOMER_PASSWORD:?", text, rel)
+
+        seed = (REPO_ROOT / "scripts" / "setup" / "seed-data.sh").read_text(encoding="utf-8")
+        self.assertIn("KEYCLOAK_TEST_USER_PASSWORD:?", seed)
+        readme = (REPO_ROOT / "scripts" / "e2e" / "README.md").read_text(encoding="utf-8")
+        for token in ("E2E_CUSTOMER_PASSWORD", "KEYCLOAK_ADMIN_PASSWORD"):
+            self.assertIn(token, readme)
+
     def test_k6_readme_uses_live_sso_paths(self):
         path = REPO_ROOT / "tests" / "performance" / "k6" / "README.md"
         text = path.read_text(encoding="utf-8")

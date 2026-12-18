@@ -149,7 +149,7 @@ verify_seed_data() {
 
     print_info "Testing API access..."
 
-    TEST_USER_PWD="${KEYCLOAK_TEST_USER_PASSWORD:-P@ssw0rd123}"
+    TEST_USER_PWD="${KEYCLOAK_TEST_USER_PASSWORD:?set KEYCLOAK_TEST_USER_PASSWORD from approved secret}"
     LOGIN_RESPONSE=$(curl -s -X POST "$GATEWAY_URL/api/v1/auth/login" \
         -H "Content-Type: application/json" \
         -d "{\"username\":\"customer1\",\"password\":\"$TEST_USER_PWD\"}")
@@ -207,9 +207,10 @@ EOF
     print_success "Seed data initialization complete!"
     echo ""
     echo "Test Credentials:"
-    echo "  customer1 | P@ssw0rd123 | customer1@payu.fajjjar.my.id"
-    echo "  customer2 | P@ssw0rd123 | customer2@payu.fajjjar.my.id"
-    echo "  admin     | P@ssw0rd123 | admin@payu.fajjjar.my.id"
+    echo "  customer1 | customer1@payu.fajjjar.my.id"
+    echo "  customer2 | customer2@payu.fajjjar.my.id"
+    echo "  admin     | admin@payu.fajjjar.my.id"
+    echo "  (password dari KEYCLOAK_TEST_USER_PASSWORD, tidak dicetak)"
 }
 
 main "$@"

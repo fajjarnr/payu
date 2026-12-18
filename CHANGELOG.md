@@ -12,6 +12,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Remaining hardcoded credentials in e2e/crud/seed scripts — 2026-12-18)
+
+- **`scripts/e2e/*.sh`**: semua password literal dihapus; `scripts/e2e/env.sh` mewajibkan env fail-fast `E2E_CUSTOMER_PASSWORD` dan script auth memakai nilai env tersebut.
+- **`scripts/e2e/README.md`**: example password/admin password diganti env placeholder (`E2E_CUSTOMER_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`) dan tabel env diperluas.
+- **`scripts/crud-test.sh`, `scripts/crud-full-test.sh`**: client secret/password literal dihapus; wajib env `KEYCLOAK_CLIENT_SECRET` + `E2E_CUSTOMER_PASSWORD`.
+- **`scripts/setup/seed-data.sh`, `scripts/setup/setup-dev.sh`**: default password literal dihapus (wajib `KEYCLOAK_TEST_USER_PASSWORD`); output tidak lagi mencetak password.
+- **Kontrak & verifikasi**: `test_e2e_crud_and_seed_scripts_require_env_credentials` di `test_secret_hygiene_contract.py` memindai scripts/e2e/crud/seed/setup-dev dan pin kontrak env; seluruh `bash -n` bersih. `python3 -m unittest tests.infrastructure.test_secret_hygiene_contract` — 7 tests OK. Tanpa mutasi cluster.
+
 ### Fixed (Hardcoded credentials in k6 load-test configs and guide — 2026-12-18)
 
 - **`tests/performance/k6/config.js` + `config.local.js`**: fallback password literal dihapus; `TEST_USERS` mengambil `__ENV.K6_EXISTING_TEST_PASSWORD` tanpa default.

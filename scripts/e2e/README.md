@@ -15,7 +15,7 @@ oc get pods -n payu-dev | grep gateway-service
 #    (lihat section "JWT Bootstrap" di bawah)
 
 # 4. Test customer1 user exists in Keycloak payu realm
-#    password: P@ssw0rd123
+#    password: ${E2E_CUSTOMER_PASSWORD} (dari approved secret)
 ```
 
 ## Quick Start
@@ -50,7 +50,7 @@ ADMIN_TOKEN=$(curl -skS -X POST \
   -d "client_id=admin-cli" \
   -d "grant_type=password" \
   -d "username=admin" \
-  -d "password=admin-password-2026!" | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))")
+  -d "password=${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD from approved secret}" | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))")
 
 echo "$ADMIN_TOKEN" > /tmp/admin-master-jwt.txt
 ```
@@ -75,13 +75,15 @@ curl -skS -X POST \
   -d "client_secret=$(cat /tmp/client-secret.txt)" \
   -d "grant_type=password" \
   -d "username=customer1" \
-  -d "password=P@ssw0rd123" | python3 -c "import json,sys; print('OK' if 'access_token' in json.load(sys.stdin) else 'FAIL')"
+  -d "password=${E2E_CUSTOMER_PASSWORD}" | python3 -c "import json,sys; print('OK' if 'access_token' in json.load(sys.stdin) else 'FAIL')"
 ```
 
 ## Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `E2E_CUSTOMER_PASSWORD` | (wajib) | Password user test customer1 dari approved secret |
+| `KEYCLOAK_ADMIN_PASSWORD` | (wajib untuk bootstrap) | Password admin Keycloak dari approved secret |
 | `GATEWAY_MODE` | `internal` | `internal` (via oc exec) atau `apicast` (external URL) |
 | `USERKEY` | `9a3f2bf...` | 3scale user_key (Application key di payu-product) |
 | `HOST` | `https://payu-product-payu-apicast-production...` | APIcast production endpoint |

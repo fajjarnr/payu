@@ -32,7 +32,7 @@ refresh_jwt() {
         -d "client_secret=${client_secret}" \
         -d "grant_type=password" \
         -d "username=customer1" \
-        -d "password=P@ssw0rd123" 2>/dev/null)
+        -d "password=${E2E_CUSTOMER_PASSWORD}" 2>/dev/null)
     local token
     token=$(echo "$result" | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))" 2>/dev/null)
     if [ -z "$token" ]; then

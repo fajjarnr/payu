@@ -2,6 +2,7 @@
 # Usage: PAYU_ENV=payu-uat bash scripts/e2e/wallet-balance.sh
 # Defaults preserve the historical payu-dev behavior byte-for-byte.
 PAYU_ENV="${PAYU_ENV:-payu-dev}"
+E2E_CUSTOMER_PASSWORD="${E2E_CUSTOMER_PASSWORD:?set E2E_CUSTOMER_PASSWORD from approved secret}"
 case "$PAYU_ENV" in
   payu-dev)    SSO_HOST="sso-dev.apps.payu.ocp.fajjjar.my.id"; APP_HOST="payu-dev.apps.payu.ocp.fajjjar.my.id" ;;
   payu-sit)    SSO_HOST="sso-sit.apps.payu.ocp.fajjjar.my.id"; APP_HOST="app-sit.apps.payu.ocp.fajjjar.my.id" ;;
