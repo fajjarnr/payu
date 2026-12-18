@@ -389,6 +389,11 @@ p, li { text-wrap: pretty; }
   border-bottom-right-radius: 8px;
 }
 
+/* Pocket goal fills transition instead of jumping. */
+.payu-goal-progress .ant-progress-bg {
+  transition: width var(--duration-focal) var(--ease-arrive);
+}
+
 /* Split bill participant rows settle in when added. */
 @keyframes participant-in {
   from {
@@ -514,7 +519,8 @@ p, li { text-wrap: pretty; }
   }
 
   .payu-card-flip,
-  .payu-card-face {
+  .payu-card-face,
+  .payu-goal-progress .ant-progress-bg {
     transition: none;
   }
 }

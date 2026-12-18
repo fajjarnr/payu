@@ -1,10 +1,35 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { MutationPresets } from '@/lib/mutation-config';
 import WalletService from '@/services/WalletService';
 import type { CreatePocketRequest } from '@/services/WalletService';
-import type { Money } from '@/types';
+import type { Money, Pocket } from '@/types';
+import { addCurrency } from '@/lib/currency';
+
+async function patchPocketBalance(
+  qc: QueryClient,
+  pocketId: string,
+  amount: Money,
+  sign: 1 | -1,
+) {
+  await qc.cancelQueries({ queryKey: ['pockets'] });
+  const previous = qc.getQueryData<Pocket[]>(['pockets']);
+  qc.setQueryData<Pocket[]>(['pockets'], (old) =>
+    old?.map((pocket) =>
+      pocket.id === pocketId
+        ? {
+            ...pocket,
+            balance:
+              sign === 1
+                ? addCurrency(pocket.balance, amount)
+                : addCurrency(pocket.balance, `-${amount}`),
+          }
+        : pocket,
+    ),
+  );
+  return { previous };
+}
 
 export function usePockets() {
   return useQuery({
@@ -60,7 +85,11 @@ export function useCreditPocket() {
     mutationFn: ({ pocketId, amount, description }: { pocketId: string; amount: Money; description?: string }) =>
       WalletService.creditPocket(pocketId, amount, description ?? ''),
     ...MutationPresets.financial,
-    onSuccess: () => {
+    onMutate: ({ pocketId, amount }) => patchPocketBalance(qc, pocketId, amount, 1),
+    onError: (_error, _vars, snapshots) => {
+      if (snapshots) qc.setQueryData(['pockets'], snapshots.previous);
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['pockets'] });
       qc.invalidateQueries({ queryKey: ['pocket'] });
     },
@@ -74,7 +103,11 @@ export function useDebitPocket() {
     mutationFn: ({ pocketId, amount, description }: { pocketId: string; amount: Money; description?: string }) =>
       WalletService.debitPocket(pocketId, amount, description ?? ''),
     ...MutationPresets.financial,
-    onSuccess: () => {
+    onMutate: ({ pocketId, amount }) => patchPocketBalance(qc, pocketId, amount, -1),
+    onError: (_error, _vars, snapshots) => {
+      if (snapshots) qc.setQueryData(['pockets'], snapshots.previous);
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['pockets'] });
       qc.invalidateQueries({ queryKey: ['pocket'] });
     },

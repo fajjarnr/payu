@@ -3,6 +3,7 @@
 /* eslint-disable no-restricted-syntax -- display percentage uses Number for chart width, not Money arithmetic (ADR-0047 display only) */
 
 import React, { useState } from "react";
+import { flushSync } from "react-dom";
 import {
   Plus,
   Target,
@@ -56,6 +57,7 @@ import {
 } from "antd";
 import { BRAND_PANEL_BG, BRAND_PANEL_FG, BRAND_PANEL_MUTED, LIME_ACCENT, ON_LIME } from "@/theme/tokens";
 import { notify as toast } from "@/lib/notify";
+import { useAnimatedMoney, withViewTransition } from "@/lib/motion";
 import {
   addCurrency,
   formatCurrency,
@@ -116,6 +118,8 @@ export default function PocketsPage() {
   const freezePocket = useFreezePocket();
   const unfreezePocket = useUnfreezePocket();
   const closePocket = useClosePocket();
+  const previewTarget = parseCurrencyExact(newPocketTarget || "0");
+  const animatedPreviewTarget = useAnimatedMoney(previewTarget);
 
   const { data: balance, isLoading: balanceLoading } = useQuery({
     queryKey: ["wallet-balance", accountId],
@@ -176,9 +180,13 @@ export default function PocketsPage() {
         description: "Top up pocket",
       });
       toast.success(t("creditSuccess"));
-      setIsCreditModalOpen(false);
-      setAmount("");
-      setSelectedPocketForAction(null);
+      withViewTransition(() =>
+        flushSync(() => {
+          setIsCreditModalOpen(false);
+          setAmount("");
+          setSelectedPocketForAction(null);
+        }),
+      );
     } catch {
       toast.error(t("creditError"));
     }
@@ -199,9 +207,13 @@ export default function PocketsPage() {
         description: "Withdraw from pocket",
       });
       toast.success(t("debitSuccess"));
-      setIsDebitModalOpen(false);
-      setAmount("");
-      setSelectedPocketForAction(null);
+      withViewTransition(() =>
+        flushSync(() => {
+          setIsDebitModalOpen(false);
+          setAmount("");
+          setSelectedPocketForAction(null);
+        }),
+      );
     } catch {
       toast.error(t("debitError"));
     }
@@ -252,6 +264,15 @@ export default function PocketsPage() {
     setSelectedPocketForAction(pocket);
     setIsCloseModalOpen(true);
   };
+
+  const animatedTotal = useAnimatedMoney(
+    String(totalBalance?.totalBalance ?? "0"),
+    { fromZero: true },
+  );
+  const animatedLiquidity = useAnimatedMoney(
+    String(balance?.balance ?? "0"),
+    { fromZero: true },
+  );
 
   // Real data from DB via usePockets — no mock
   const savingGoals = (pocketsData ?? [])
@@ -359,7 +380,12 @@ export default function PocketsPage() {
               level={2}
               style={{ margin: "12px 0 0", color: BRAND_PANEL_FG, fontVariantNumeric: "tabular-nums" }}
             >
-              {formatCurrency(totalBalance?.totalBalance ?? "0", { locale: bcp47Locale })}
+              <span aria-hidden="true">
+                {formatCurrency(animatedTotal, { locale: bcp47Locale })}
+              </span>
+              <span className="sr-only">
+                {formatCurrency(totalBalance?.totalBalance ?? "0", { locale: bcp47Locale })}
+              </span>
             </Typography.Title>
             <Space size={12} style={{ marginTop: 24 }} wrap>
               <Button
@@ -456,9 +482,18 @@ export default function PocketsPage() {
                           style={{ height: 48, width: 256 }}
                         />
                       ) : (
-                        formatCurrency(balance?.balance ?? "0", {
-                          locale: bcp47Locale,
-                        })
+                        <>
+                          <span aria-hidden="true">
+                            {formatCurrency(animatedLiquidity, {
+                              locale: bcp47Locale,
+                            })}
+                          </span>
+                          <span className="sr-only">
+                            {formatCurrency(balance?.balance ?? "0", {
+                              locale: bcp47Locale,
+                            })}
+                          </span>
+                        </>
                       )}
                     </Typography.Title>
                   </div>
@@ -578,9 +613,14 @@ export default function PocketsPage() {
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
-                {formatCurrency(totalBalance?.totalBalance ?? "0", {
-                  locale: bcp47Locale,
-                })}
+                <span aria-hidden="true">
+                  {formatCurrency(animatedTotal, { locale: bcp47Locale })}
+                </span>
+                <span className="sr-only">
+                  {formatCurrency(totalBalance?.totalBalance ?? "0", {
+                    locale: bcp47Locale,
+                  })}
+                </span>
               </Typography.Title>
             </div>
 
@@ -726,9 +766,10 @@ export default function PocketsPage() {
                               level={3}
                               style={{ marginBottom: 0 }}
                             >
-                              {formatCurrency(pocket.balance, {
-                                locale: bcp47Locale,
-                              })}
+                              <PocketAmount
+                                amount={String(pocket.balance)}
+                                fromZero
+                              />
                             </Typography.Title>
                             {pocket.target && (
                               <Typography.Text
@@ -743,16 +784,36 @@ export default function PocketsPage() {
                             )}
                           </Flex>
                           {pocket.target && (
-                            <Progress
-                              aria-label={t("pocketProgressLabel", {
-                                name: pocket.name,
-                              })}
-                              percent={Math.min(percentage, 100)}
-                              showInfo={false}
-                              strokeColor={token.colorPrimary}
-                              trailColor={token.colorFillTertiary}
-                              size="small"
-                            />
+                            <>
+                              <Progress
+                                className="payu-goal-progress"
+                                aria-label={t("pocketProgressLabel", {
+                                  name: pocket.name,
+                                })}
+                                percent={Math.min(percentage, 100)}
+                                showInfo={false}
+                                strokeColor={token.colorPrimary}
+                                trailColor={token.colorFillTertiary}
+                                size="small"
+                              />
+                              <div
+                                aria-hidden="true"
+                                style={{ position: "relative", height: 4, marginTop: 2 }}
+                              >
+                                {[25, 50, 75].map((mark) => (
+                                  <span
+                                    key={mark}
+                                    style={{
+                                      position: "absolute",
+                                      left: `${mark}%`,
+                                      width: 1,
+                                      height: 4,
+                                      background: token.colorBorderSecondary,
+                                    }}
+                                  />
+                                ))}
+                              </div>
+                            </>
                           )}
                           <Flex justify="space-between" align="center">
                             <Tag
@@ -873,9 +934,7 @@ export default function PocketsPage() {
                                 level={3}
                                 style={{ marginBottom: 0 }}
                               >
-                                {formatCurrency(goal.current, {
-                                  locale: bcp47Locale,
-                                })}
+                                <PocketAmount amount={goal.current} />
                               </Typography.Title>
                               {goal.locked ? (
                                 <Tag
@@ -915,6 +974,7 @@ export default function PocketsPage() {
                             ) : (
                               <>
                                 <Progress
+                                  className="payu-goal-progress"
                                   aria-label={t("pocketProgressLabel", {
                                     name: goal.name,
                                   })}
@@ -1208,9 +1268,10 @@ export default function PocketsPage() {
                               level={3}
                               style={{ marginBottom: 0 }}
                             >
-                              {formatCurrency(pocket.balance, {
-                                locale: bcp47Locale,
-                              })}
+                              <PocketAmount
+                                amount={String(pocket.balance)}
+                                fromZero
+                              />
                             </Typography.Title>
                             <Typography.Text
                               strong
@@ -1223,6 +1284,7 @@ export default function PocketsPage() {
                             </Typography.Text>
                           </Flex>
                           <Progress
+                            className="payu-goal-progress"
                             aria-label={t("pocketProgressLabel", {
                               name: pocket.name,
                             })}
@@ -1469,6 +1531,65 @@ export default function PocketsPage() {
                   </Button>
                 </Flex>
               </div>
+              <Card
+                data-testid="pocket-create-preview"
+                style={{
+                  background:
+                    newPocketType === "GOAL"
+                      ? token.colorPrimaryBg
+                      : token.colorFillQuaternary,
+                  borderColor:
+                    newPocketType === "GOAL"
+                      ? token.colorPrimaryBorder
+                      : token.colorBorderSecondary,
+                }}
+              >
+                <Flex justify="space-between" align="center" gap={12}>
+                  <Flex align="center" gap={12}>
+                    <Flex
+                      align="center"
+                      justify="center"
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 24,
+                        background: token.colorPrimaryBg,
+                        color: token.colorPrimaryText,
+                      }}
+                    >
+                      {newPocketType === "GOAL" ? <Target /> : <Wallet />}
+                    </Flex>
+                    <div>
+                      <Typography.Text strong style={{ display: "block" }}>
+                        {newPocketName || t("newPocketTitle")}
+                      </Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {newPocketType === "GOAL"
+                          ? t("goalType")
+                          : t("savingsType")}
+                      </Typography.Text>
+                    </div>
+                  </Flex>
+                  <div style={{ textAlign: "right" }}>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {t("targetAmountLabel")}
+                    </Typography.Text>
+                    <Typography.Text
+                      strong
+                      style={{ display: "block", fontVariantNumeric: "tabular-nums" }}
+                    >
+                      <span aria-hidden="true">
+                        {formatCurrency(animatedPreviewTarget, {
+                          locale: bcp47Locale,
+                        })}
+                      </span>
+                      <span className="sr-only">
+                        {formatCurrency(previewTarget, { locale: bcp47Locale })}
+                      </span>
+                    </Typography.Text>
+                  </div>
+                </Flex>
+              </Card>
             </Space>
             <Flex justify="flex-end" gap={8}>
               <Button onClick={() => setIsCreateModalOpen(false)}>
@@ -1689,6 +1810,26 @@ export default function PocketsPage() {
         </Modal>
       </div>
     </DashboardLayout>
+  );
+}
+
+function PocketAmount({
+  amount,
+  fromZero = false,
+}: {
+  amount: string;
+  fromZero?: boolean;
+}) {
+  const shown = useAnimatedMoney(amount, { fromZero });
+  return (
+    <>
+      <span aria-hidden="true">
+        {formatCurrency(shown, { locale: "id-ID" })}
+      </span>
+      <span className="sr-only">
+        {formatCurrency(amount, { locale: "id-ID" })}
+      </span>
+    </>
   );
 }
 
