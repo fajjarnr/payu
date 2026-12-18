@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
+import { withViewTransition } from '@/lib/motion';
 import Image from 'next/image';
 import { theme, Button, Carousel, Skeleton, Typography, Tag, Alert } from 'antd';
 import { ChevronLeft, ChevronRight, Pause, Play } from '@/components/icons';
@@ -106,7 +108,7 @@ export default function BannerCarousel({
         <Alert
           type="error"
           showIcon
-          message={t('bannerLoadError')}
+          title={t('bannerLoadError')}
           action={
             <Button size="small" onClick={() => refetch()}>
               {t('retry')}
@@ -133,6 +135,12 @@ export default function BannerCarousel({
       onFocus={() => setIsHovered(true)}
       onBlur={() => setIsHovered(false)}
     >
+      <style>{`
+        @keyframes payu-banner-progress {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+      `}</style>
       <div className="relative w-full">
         <Carousel
           ref={carouselRef}
@@ -214,12 +222,40 @@ export default function BannerCarousel({
               icon={autoplayOn ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               aria-label={t(autoplayOn ? 'pauseAutoplay' : 'resumeAutoplay')}
               aria-pressed={!autoplayOn}
-              onClick={(e) => { e.preventDefault(); setUserPaused((p) => !p); }}
+              onClick={(e) => { e.preventDefault(); withViewTransition(() => flushSync(() => setUserPaused((p) => !p))); }}
               className="cms-arrow absolute bottom-2 right-2 z-10 h-11 w-11"
             />
           </>
         )}
       </div>
+      {banners.length > 1 && !reducedMotion && (
+        <div
+          aria-hidden="true"
+          style={{
+            marginTop: 10,
+            height: 4,
+            borderRadius: 4,
+            background: token.colorFillTertiary,
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            key={`${current}-${autoplayOn ? 'play' : 'pause'}`}
+            style={{
+              height: '100%',
+              width: '100%',
+              background: token.colorPrimary,
+              transformOrigin: 'left center',
+              animationName: 'payu-banner-progress',
+              animationDuration: `${autoPlayInterval}ms`,
+              animationTimingFunction: 'linear',
+              animationFillMode: 'both',
+              animationIterationCount: 1,
+              animationPlayState: isPaused ? 'paused' : 'running',
+            }}
+          />
+        </div>
+      )}
       {banners.length > 1 && (
         <div className="mt-3 flex justify-center gap-2" role="group" aria-label={t('bannerPagination')}>
           {banners.map((banner, index) => (
