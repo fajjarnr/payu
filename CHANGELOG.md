@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (DR runbook service count matches service catalog - 2026-12-18)
+
+- **`docs/operations/DISASTER_RECOVERY.md`**: inventory `22 microservices` → `24 microservices + 5 simulators` (sesuai 24 service + 5 simulator section di `SERVICE_CATALOG.md`).
+- **Kontrak & verifikasi**: `test_disaster_recovery_service_inventory_matches_catalog` merah dulu lalu hijau; contract suite hijau. Tanpa mutasi cluster.
+
 ### Fixed (PRODUCT stack and service templates aligned to Java 25 - 2026-12-18)
 
 - **`PRODUCT.md`**: stack kini Java 25 (Spring Boot 4.1, Quarkus 3.33).

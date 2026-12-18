@@ -34,7 +34,7 @@
 
 This Disaster Recovery (DR) Runbook provides comprehensive procedures for recovering the PayU Digital Banking Platform running on OpenShift 4.22+. The platform consists of:
 
-- **22 microservices** (Spring Boot 4.1, Quarkus 3.33, Python FastAPI)
+- **24 microservices + 5 simulators** (Spring Boot 4.1, Quarkus 3.33, Python FastAPI)
 - **PostgreSQL 16** with Crunchy PGO (primary/standby)
 - **AMQ Streams (Kafka 4.0)** with KRaft mode
 - **Red Hat Data Grid** (Infinispan) for caching

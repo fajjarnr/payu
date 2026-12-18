@@ -113,6 +113,17 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertIn("openjdk-25", text, rel)
             self.assertNotIn("openjdk-21", text, rel)
 
+    def test_disaster_recovery_service_inventory_matches_catalog(self):
+        catalog = (REPO_ROOT / "docs" / "architecture" / "SERVICE_CATALOG.md").read_text(encoding="utf-8")
+        sections = re.findall(r"^### ([a-z0-9-]+)$", catalog, re.M)
+        services = [s for s in sections if s.endswith("-service") or s == "loan-origination-process"]
+        simulators = [s for s in sections if s.endswith("-simulator")]
+        self.assertEqual(len(services), 24)
+        self.assertEqual(len(simulators), 5)
+        dr = (REPO_ROOT / "docs" / "operations" / "DISASTER_RECOVERY.md").read_text(encoding="utf-8")
+        self.assertIn("24 microservices + 5 simulators", dr)
+        self.assertNotIn("22 microservices", dr)
+
     def test_active_guides_and_prd_match_java25_boot4_and_mvn(self):
         self.assertIn("<java.version>25</java.version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))
         self.assertIn("<version>4.1.0</version>", (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8"))

@@ -1,5 +1,10 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## DR runbook inventory diselaraskan ke SERVICE_CATALOG (2026-12-18)
+
+- **Docs**: 24 microservices + 5 simulators; guard menghitung section catalog (24/5).
+- **Verifikasi**: test kontrak baru merah->hijau + contract suite hijau. Tanpa mutasi cluster.
+
 ## PRODUCT stack dan template layanan memakai Java 25 (2026-12-18)
 
 - **Docs/Templates**: PRODUCT.md Java 25/Boot 4.1/Quarkus 3.33; template builder/runtime memakai UBI9 openjdk-25.
