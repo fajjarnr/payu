@@ -242,14 +242,14 @@ class ScriptPathsContractTest(unittest.TestCase):
         self.assertIn("DUKCAPIL_URL=http://localhost:8091/api/v1", kyc_readme)
 
         sit_env = (REPO_ROOT / ".env.sit.example").read_text(encoding="utf-8")
-        for service in ("bifast", "dukcapil", "qris"):
-            self.assertIn(f"http://payu-{service}-simulator.payu-sit.svc:8080", sit_env)
-            self.assertNotIn(f"http://payu-{service}-simulator.payu-sit.svc:809", sit_env)
+        for service in ("bi-fast-simulator", "dukcapil-simulator", "qris-simulator"):
+            self.assertIn(f"http://{service}.payu-sit.svc:8080", sit_env)
+            self.assertNotIn(f"http://payu-{service}.payu-sit.svc", sit_env)
 
         tx_sit = (REPO_ROOT / "backend" / "transaction-service" / "src" / "main" / "resources" / "application-sit.yml").read_text(encoding="utf-8")
-        for service in ("bifast", "qris"):
-            self.assertIn(f"http://payu-{service}-simulator.payu-sit.svc:8080", tx_sit)
-            self.assertNotIn(f"http://payu-{service}-simulator.payu-sit.svc:809", tx_sit)
+        for service in ("bi-fast-simulator", "qris-simulator"):
+            self.assertIn(f"http://{service}.payu-sit.svc:8080", tx_sit)
+            self.assertNotIn(f"http://payu-{service}.payu-sit.svc", tx_sit)
 
         for name in ("bi-fast-simulator", "qris-simulator"):
             runtime = (REPO_ROOT / "backend" / "simulators" / name / "Containerfile.runtime").read_text(encoding="utf-8")
@@ -257,6 +257,28 @@ class ScriptPathsContractTest(unittest.TestCase):
             self.assertIn("EXPOSE 8080", runtime, name)
             self.assertNotIn("openjdk-21-runtime", runtime, name)
             self.assertNotRegex(runtime, r"EXPOSE 809[0-9]", name)
+
+    def test_runtime_containerfiles_use_java25_and_match_main_expose(self):
+        pom = (REPO_ROOT / "backend" / "pom.xml").read_text(encoding="utf-8")
+        self.assertIn("<java.version>25</java.version>", pom)
+        self.assertIn("<release>25</release>", pom)
+        def expose_lines(text):
+            return [line.strip() for line in text.splitlines() if line.startswith("EXPOSE ")]
+        runtimes = sorted(
+            list((REPO_ROOT / "backend").rglob("Containerfile.runtime"))
+            + list((REPO_ROOT / "backend").rglob("Dockerfile.runtime"))
+        )
+        self.assertGreaterEqual(len(runtimes), 9)
+        for runtime_path in runtimes:
+            rel = runtime_path.relative_to(REPO_ROOT)
+            runtime = runtime_path.read_text(encoding="utf-8")
+            self.assertIn("ubi9/openjdk-25-runtime:1.24-3", runtime, str(rel))
+            self.assertNotIn("openjdk-21-runtime", runtime, str(rel))
+            main = runtime_path.with_name("Containerfile")
+            self.assertTrue(main.is_file(), str(rel))
+            main_text = main.read_text(encoding="utf-8")
+            self.assertTrue(expose_lines(runtime), str(rel))
+            self.assertEqual(expose_lines(main_text), expose_lines(runtime), str(rel))
 
     def test_validate_api_examples_point_at_existing_gateway_spec(self):
         script = (REPO_ROOT / "scripts" / "validation" / "validate-api.sh").read_text(encoding="utf-8")

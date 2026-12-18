@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Runtime Containerfiles Java 25 + SIT simulator DNS (2026-12-18)
+
+- **Runtime containerfiles**: 9 file runtime backend diseragamkan ke `openjdk-25-runtime:1.24-3`; `EXPOSE` transaction/wallet/investment diperbaiki ke `8080`; comment notification dan COPY jar bi-fast dibetulkan.
+- **SIT DNS**: `.env.sit.example` + transaction `application-sit.yml` memakai Service aktual `bi-fast-simulator`/`dukcapil-simulator`/`qris-simulator` port 8080.
+- **Kontrak & verifikasi**: `test_runtime_containerfiles_use_java25_and_match_main_expose` + update assertion SIT; 163 tests OK. Tanpa mutasi cluster.
+
 ## Alignment URL cluster simulator/kyc + port runtime 8080 (2026-12-18)
 
 - **Config/runtime**: base kyc-service `DUKCAPIL_URL` -> `8080/api/v1`; `.env.sit.example` + transaction-service SIT defaults -> 8080; compose va-simulator `8085:8080` + healthcheck 8080; bi-fast/qris `Containerfile.runtime` -> openjdk 25 + EXPOSE 8080.

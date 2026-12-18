@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Runtime Containerfiles Java 25 + SIT simulator Service DNS - 2026-12-18)
+
+- **Runtime containerfiles**: seluruh `Containerfile.runtime`/`Dockerfile.runtime` backend (gateway, transaction, wallet, partner, investment, notification, simulator) kini `ubi9/openjdk-25-runtime:1.24-3` sesuai pom `<java.version>25</java.version>`/`<release>25</release>`, dan `EXPOSE` disamakan dengan `Containerfile` utama (`8080`; memperbaiki transaction `8003`, wallet `8004`, investment `8006`). Comment JDK 21 notification dan COPY jar bi-fast (salah `dukcapil-simulator`) diperbaiki.
+- **SIT simulator DNS**: `.env.sit.example` dan `transaction-service/application-sit.yml` memakai nama Service aktual `bi-fast-simulator.payu-sit.svc:8080`, `dukcapil-simulator.payu-sit.svc:8080`, `qris-simulator.payu-sit.svc:8080` (sebelumnya `payu-*-simulator` yang tak ada di namespace).
+- **Kontrak & verifikasi**: `test_runtime_containerfiles_use_java25_and_match_main_expose` memindai semua runtime Containerfile vs sibling `Containerfile`; assertion SIT diperbarui. 163 tests podman-compose/scripts/docs/security/chaos/gateway-arch OK. Tanpa mutasi cluster.
+
 ### Fixed (Simulator/kyc cluster URL and runtime container port alignment - 2026-12-18)
 
 - **KYC cluster URL**: `infrastructure/workloads/base/kyc-service/deployment.yaml` `DUKCAPIL_URL` corrected from `dukcapil-simulator:8091` to `http://dukcapil-simulator:8080/api/v1` (k8s Service port 8080); README Docker-run example aligned. Localhost `:8091` defaults/examples remain consistent with compose host mapping `8091:8080`.

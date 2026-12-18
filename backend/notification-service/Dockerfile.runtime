@@ -1,5 +1,5 @@
-# Runtime stage - Using minimal UBI9 OpenJDK 21 runtime
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24-2
+# Runtime stage - Using minimal UBI9 OpenJDK 25 runtime
+FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24-3
 
 LABEL maintainer="backend-team@payu.fajjjar.my.id"
 LABEL description="PayU notification-service"

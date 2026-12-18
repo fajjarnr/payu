@@ -1,5 +1,5 @@
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24-2
-COPY target/dukcapil-simulator-1.0.0-SNAPSHOT.jar /deployments/app.jar
+FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24-3
+COPY target/bi-fast-simulator-1.0.0-SNAPSHOT.jar /deployments/app.jar
 WORKDIR /deployments
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/deployments/app.jar"]

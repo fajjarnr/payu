@@ -1,7 +1,7 @@
 ####
 # Runtime-only Containerfile - Using pre-built Quarkus JAR
 ####
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24-2
+FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24-3
 
 # Metadata labels
 LABEL maintainer="backend-team@payu.fajjjar.my.id"
