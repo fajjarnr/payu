@@ -1,52 +1,55 @@
-# PayU MachineAutoscaler — current cluster (payu-c5pjf, ap-southeast-1)
-# Worker pool: 3 AZs (ap-southeast-1a, 1b, 1c).
-# Min 1 per AZ (3 total) = current baseline.
-# Max 2 per AZ (6 total) = live ceiling 2026-09-11; raise only with capacity evidence.
+# PayU MachineAutoscaler — sandbox147 (cluster-ztkm9, us-east-2)
+# CPU worker pool: 3 AZs (us-east-2a, 2b, 2c), m5.4xlarge (16 vCPU / 64 GiB).
+# Min = current live baseline per AZ (2/2/1 = 5 workers) so scale-down cannot
+# drop below present capacity. Max 4 per AZ (12 workers) + 3 masters = 15
+# nodes, matching ClusterAutoscaler resourceLimits (240 cores / 960 GiB).
+# GPU MachineSets (worker-gpu-us-east-2*) stay at 0 replicas — intentionally
+# NO MachineAutoscaler for them.
 ---
 apiVersion: autoscaling.openshift.io/v1beta1
 kind: MachineAutoscaler
 metadata:
-  name: payu-c5pjf-worker-ap-southeast-1a
+  name: payu-worker-us-east-2a
   namespace: openshift-machine-api
   annotations:
-    payu.io/updated-at: "2026-09-11"
-    payu.io/reason: "aligned to live cluster payu-c5pjf, min1/max2 per AZ"
+    payu.io/updated-at: "2026-12-18"
+    payu.io/reason: "sandbox147 cluster-ztkm9 CPU workers us-east-2a min2/max4"
 spec:
-  minReplicas: 1
-  maxReplicas: 2
+  minReplicas: 2
+  maxReplicas: 4
   scaleTargetRef:
     apiVersion: machine.openshift.io/v1beta1
     kind: MachineSet
-    name: payu-c5pjf-worker-ap-southeast-1a
+    name: cluster-ztkm9-xb98s-worker-us-east-2a
 ---
 apiVersion: autoscaling.openshift.io/v1beta1
 kind: MachineAutoscaler
 metadata:
-  name: payu-c5pjf-worker-ap-southeast-1b
+  name: payu-worker-us-east-2b
   namespace: openshift-machine-api
   annotations:
-    payu.io/updated-at: "2026-09-11"
-    payu.io/reason: "aligned to live cluster payu-c5pjf, min1/max2 per AZ"
+    payu.io/updated-at: "2026-12-18"
+    payu.io/reason: "sandbox147 cluster-ztkm9 CPU workers us-east-2b min2/max4"
 spec:
-  minReplicas: 1
-  maxReplicas: 2
+  minReplicas: 2
+  maxReplicas: 4
   scaleTargetRef:
     apiVersion: machine.openshift.io/v1beta1
     kind: MachineSet
-    name: payu-c5pjf-worker-ap-southeast-1b
+    name: cluster-ztkm9-xb98s-worker-us-east-2b
 ---
 apiVersion: autoscaling.openshift.io/v1beta1
 kind: MachineAutoscaler
 metadata:
-  name: payu-c5pjf-worker-ap-southeast-1c
+  name: payu-worker-us-east-2c
   namespace: openshift-machine-api
   annotations:
-    payu.io/updated-at: "2026-09-11"
-    payu.io/reason: "aligned to live cluster payu-c5pjf, min1/max2 per AZ"
+    payu.io/updated-at: "2026-12-18"
+    payu.io/reason: "sandbox147 cluster-ztkm9 CPU workers us-east-2c min1/max4"
 spec:
   minReplicas: 1
-  maxReplicas: 2
+  maxReplicas: 4
   scaleTargetRef:
     apiVersion: machine.openshift.io/v1beta1
     kind: MachineSet
-    name: payu-c5pjf-worker-ap-southeast-1c
+    name: cluster-ztkm9-xb98s-worker-us-east-2c
