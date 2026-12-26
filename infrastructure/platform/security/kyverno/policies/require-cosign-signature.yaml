@@ -39,8 +39,8 @@ spec:
         - keys:
             publicKeys: |-
               -----BEGIN PUBLIC KEY-----
-              MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqnLWMGXO/8pOLa3tIHy1v82WvmDB
-              TiGcTW0xfJyxetv9pEH4KV+ltDewSZ/D/DA3WMzkofG1m9Pnp5ro+ysVhw==
+              MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEuNu3DlQ4fGiaFUVYnd4XjYsLyeuB
+              80COLJMtFkd5cay7rIcgV+LDvOJVt88Zzl0SJRXqev+iz8a99OmCdzMa3w==
               -----END PUBLIC KEY-----
             # Signatures are stored in-registry only (no Rekor/CT log upload),
             # so skip Tlog/SCT verification and avoid sigstore TUF network calls.
@@ -50,11 +50,6 @@ spec:
               ignoreSCT: true
     exclude:
       any:
-      - resources:
-          selector:
-            matchExpressions:
-            - key: app.kubernetes.io/managed-by
-              operator: Exists
       - resources:
           selector:
             matchLabels:

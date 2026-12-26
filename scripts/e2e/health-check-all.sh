@@ -6,11 +6,7 @@ set -e
 . "$(dirname "$0")/env.sh"
 FAILED=0; POD=$(oc get pod -n "$PAYU_ENV" -l app.kubernetes.io/name=gateway-service -o jsonpath='{.items[0].metadata.name}')
 CS=$(tr -d '[:space:]' < $E2E_SECRET_FILE)
-JWT=$(curl -skS -X POST "https://$SSO_HOST/realms/payu/protocol/openid-connect/token" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  --data-urlencode "client_id=payu-backend" --data-urlencode "client_secret=$CS" \
-  --data-urlencode "grant_type=password" --data-urlencode "username=customer1" \
-  --data-urlencode "password=${E2E_CUSTOMER_PASSWORD}" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))" 2>/dev/null)
+JWT=$(payu_e2e_user_token customer1)
 
 check(){ local svc="$1"; shift; local c=$(oc exec -n "$PAYU_ENV" "$POD" -- timeout 5 curl -skS -o /dev/null -w "%{http_code}" "$@" 2>/dev/null || echo "TO"); [ "$c" = "200" ] && echo "  ✅ $svc" || echo "  ⚠️ $svc $c"; }
 

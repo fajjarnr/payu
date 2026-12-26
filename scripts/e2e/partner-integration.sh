@@ -14,9 +14,9 @@ get_jwt() {
     --data-urlencode "grant_type=password" --data-urlencode "username=$1" \
     --data-urlencode "password=${E2E_CUSTOMER_PASSWORD}" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))" 2>/dev/null
 }
-JWT=$(get_jwt customer1)
+JWT=$(payu_e2e_user_token customer1)
 [ ${#JWT} -lt 20 ] && { echo "FATAL: no JWT"; exit 1; }
-AJWT=$(get_jwt admin)
+AJWT=$(payu_e2e_user_token admin)
 [ ${#AJWT} -lt 20 ] && { echo "FATAL: no admin JWT"; exit 1; }
 
 ok(){ [ "$3" = "$2" ] && echo "  ✅ $1 HTTP=$3" || { echo "  ❌ $1 exp=$2 got=$3"; FAILED=1; }; true; }

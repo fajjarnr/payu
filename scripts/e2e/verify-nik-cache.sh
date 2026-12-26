@@ -43,7 +43,7 @@ refresh_jwt() {
     echo "$token"
 }
 
-JWT=$(refresh_jwt)
+JWT=$(payu_e2e_backend_token customer1)
 
 # Use the INTERNAL account-service URL (port 8080, in-cluster DNS)
 ACCT_URL="http://account-service.$PAYU_ENV.svc.cluster.local:8080"

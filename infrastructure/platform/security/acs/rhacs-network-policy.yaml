@@ -1,0 +1,28 @@
+# Kyverno generates default-deny in new PayU-labelled namespaces; RHACS needs
+# intra-namespace, router, monitoring, and cluster API/webhook connectivity.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rhacs-required-traffic
+  namespace: stackrox
+  labels:
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/component: security
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-ingress
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-monitoring
+        - ipBlock:
+            cidr: 10.0.0.0/8
+  egress:
+    - {}

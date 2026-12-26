@@ -34,7 +34,7 @@ refresh_jwt() {
     echo "$token"
 }
 
-JWT=$(refresh_jwt)
+JWT=$(payu_e2e_user_token customer1)
 
 assert_http() {
     local label="$1" expected="$2" actual="$3"

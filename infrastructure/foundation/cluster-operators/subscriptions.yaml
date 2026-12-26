@@ -254,6 +254,12 @@ spec:
   source: redhat-operators
   sourceNamespace: openshift-marketplace
   installPlanApproval: Automatic
+  config:
+    env:
+      # RHSB-2026-022 / KCS 7151037: reconcile Central/SecuredCluster while
+      # OLMv0 role aggregation stays enabled; guarded by the cluster-privilege VAP.
+      - name: IGNORE_UNSAFE_RBAC
+        value: "true"
 
 ---
 # Red Hat Developer Hub Operator (RHDH)

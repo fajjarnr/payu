@@ -53,7 +53,7 @@ refresh_jwt() {
     echo "$token"
 }
 
-JWT=$(refresh_jwt)
+JWT=$(payu_e2e_user_token customer1)
 
 
 assert_http() {
@@ -158,13 +158,13 @@ T2=$(run_test "T2: List with pagination (GET /api/v1/transactions?page=0&size=5)
     -H "Authorization: Bearer $JWT")
 assert_http "T2 paginated" "200" "$T2"
 
-T3=$(run_test "T3: List with status filter (GET /api/v1/transactions?status=SUCCESS)" \
-    "${BASE}/api/v1/transactions?accountId=${ACCT}&status=SUCCESS&user_key=$USERKEY" \
+T3=$(run_test "T3: List with status filter (GET /api/v1/transactions?status=COMPLETED)" \
+    "${BASE}/api/v1/transactions?accountId=${ACCT}&status=COMPLETED&user_key=$USERKEY" \
     -H "Authorization: Bearer $JWT")
 assert_http "T3 status filter" "200" "$T3"
 
 T4=$(run_test "T4: List with date range (GET /api/v1/transactions?startDate=...&endDate=...)" \
-    "${BASE}/api/v1/transactions?accountId=${ACCT}&startDate=2026-01-01&endDate=2026-12-31&user_key=$USERKEY" \
+    "${BASE}/api/v1/transactions?accountId=${ACCT}&startDate=2026-01-01T00:00:00Z&endDate=2026-12-31T23:59:59Z&user_key=$USERKEY" \
     -H "Authorization: Bearer $JWT")
 assert_http "T4 date range" "200" "$T4"
 

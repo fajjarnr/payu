@@ -1,0 +1,8 @@
+# Populated by OpenShift with the cluster trusted CA bundle (no CA bytes in Git).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-trusted-cabundle
+  namespace: kyverno
+  labels:
+    config.openshift.io/inject-trusted-cabundle: "true"

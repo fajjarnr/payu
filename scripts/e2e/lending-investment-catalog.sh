@@ -9,11 +9,7 @@ L="http://lending-service.$PAYU_ENV.svc.cluster.local:8080"
 I="http://investment-service.$PAYU_ENV.svc.cluster.local:8080"
 C="http://product-catalog-service.$PAYU_ENV.svc.cluster.local:8080"
 CS=$(tr -d '[:space:]' < $E2E_SECRET_FILE)
-JWT=$(curl -skS -X POST "https://$SSO_HOST/realms/payu/protocol/openid-connect/token" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  --data-urlencode "client_id=payu-backend" --data-urlencode "client_secret=$CS" \
-  --data-urlencode "grant_type=password" --data-urlencode "username=customer1" \
-  --data-urlencode "password=${E2E_CUSTOMER_PASSWORD}" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))" 2>/dev/null)
+JWT=$(payu_e2e_user_token customer1)
 [ ${#JWT} -lt 20 ] && { echo "FATAL: no JWT"; exit 1; }
 
 ok(){ [ "$3" = "$2" ] && echo "  ✅ $1 HTTP=$3" || { echo "  ❌ $1 exp=$2 got=$3"; FAILED=1; }; true; }

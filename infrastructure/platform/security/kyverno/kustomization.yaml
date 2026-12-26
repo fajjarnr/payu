@@ -16,7 +16,78 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
+  - namespace.yaml
+  - trusted-ca-bundle.yaml
+  - kyverno-hpa-rbac.yaml
   - policies/
+
+# Helm hook resources are for `helm install/delete`; plain kustomize apply must
+# not execute them (pre-delete hooks scale controllers to zero and remove
+# webhooks, breaking admission). Delete them from the rendered output.
+patches:
+  - target:
+      kind: Job
+      name: kyverno-rm-webhooks
+    patch: |-
+      $patch: delete
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: kyverno-rm-webhooks
+  - target:
+      kind: Job
+      name: kyverno-scale-to-zero
+    patch: |-
+      $patch: delete
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: kyverno-scale-to-zero
+  - target:
+      kind: Pod
+      name: kyverno-admission-controller-metrics
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-admission-controller-metrics
+  - target:
+      kind: Pod
+      name: kyverno-cleanup-controller-liveness
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-cleanup-controller-liveness
+  - target:
+      kind: Pod
+      name: kyverno-cleanup-controller-metrics
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-cleanup-controller-metrics
+  - target:
+      kind: Pod
+      name: kyverno-cleanup-controller-readiness
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-cleanup-controller-readiness
+  - target:
+      kind: Pod
+      name: kyverno-reports-controller-metrics
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-reports-controller-metrics
 
 helmCharts:
   - name: kyverno

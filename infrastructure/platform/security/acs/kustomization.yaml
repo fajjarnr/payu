@@ -3,6 +3,8 @@ kind: Kustomization
 
 resources:
   - namespace.yaml
+  - rhacs-require-cluster-privileges.yaml
   - rhacs.yaml
+  - rhacs-network-policy.yaml
   - security-policies.yaml
   - registry-reader-rbac.yaml

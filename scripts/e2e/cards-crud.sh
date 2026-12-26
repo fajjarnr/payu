@@ -54,7 +54,7 @@ refresh_jwt() {
     echo "$token"
 }
 
-JWT=$(refresh_jwt)
+JWT=$(payu_e2e_user_token customer1)
 echo "JWT: ${JWT:0:30}..."
 
 
