@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (audit live cluster sandbox2214 dan sinkronisasi kontrak dokumen - 2026-12-26)
+
+- **`docs/roadmap/TODOS.md`**: menambah `[BLOCKED: ENV-BOOTSTRAP-001]` dengan bukti audit read-only `oc` (0 namespace `payu-*`, 0 operator/CRD PayU, 0 PayU ArgoCD Application/ApplicationSet, 9 node Ready) dan men-demote snapshot sandbox147 ke catatan historis.
+- **`docs/roadmap/SERVICES.md`**, **`docs/operations/INFRASTRUCTURE_DEPLOYMENT.md`**, **`docs/roadmap/GATEWAY_ARCH.md`**, **`docs/architecture/ARCHITECTURE.md`**: status live diselaraskan ke sandbox2214 (OCP 4.18.59, belum di-bootstrap); snapshot sandbox147 dipertahankan sebagai historis; chaos live tetap deferred (static validation saja).
+- **Kontrak & verifikasi**: `tests/infrastructure/test_services_doc_contract.py` diperbarui untuk mengunci realitas sandbox2214; chaos safety contract 13/13 OK; `oc kustomize` render 5 workload + 3 chaos overlay OK. Tanpa mutasi cluster.
+
 ### Fixed (k6 Spring baseline scripts use public health endpoints - 2026-12-18)
 
 - **`tests/performance/k6-baseline/{financial,supporting}-services/*-service-crud.js`** (11 Spring services): health check `.../health` → `.../public/health`, sesuai `HealthController` masing-masing.

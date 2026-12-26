@@ -1196,6 +1196,8 @@ C4Component
 
 ### 7.2 Istio Service Mesh
 
+> **Superseded 2026-12-26 (sandbox2214)**: live cluster has 0 namespace `payu-*`, 0 operator PayU, 0 PayU ArgoCD Application/ApplicationSet (OCP 4.18.59); the sandbox147 errata below is historical. Tracker: `TODOS.md` `[BLOCKED: ENV-BOOTSTRAP-001]`.
+
 > **Status live sandbox147 (2026-12-18) — ERRATA**: klaim `LIVE di payu-dev (2026-10-21)` di section 7.2 (Sail Operator SM3, 24 meshed services, PeerAuthentication/STRICT di 4 env, Kiali/telemetry live) adalah snapshot cluster lama (`payu-drrpz`), **BUKAN status live sandbox147**. Live sandbox147 (OCP 4.22.25, read-only `oc`): tidak ada mesh PayU — 0 PeerAuthentication/AuthorizationPolicy di `payu-*`, 0 pod `payu-*` memakai sidecar `istio-proxy`, manifest `infrastructure/platform/mesh` belum di-apply; CRD Sail `sailoperator.io/v1` (`Istio`/`IstioCNI`) tidak terpasang. Cluster hanya punya SM2 CSV `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`, SMCP OpenDataHub `data-science-smcp` (`istio-system`, 5/5 ComponentsReady, Maistra 2.6.7), SMMR `default` member tunggal `redhat-ods-applications-auth-provider`, dan `PeerAuthentication default` STRICT di `istio-system`. Section 7.2 beserta diagram/ringkasan tech stack terkait tetap target normatif (ADR-0072/0073); gap dilacak di `GATEWAY_ARCH.md`/`TODOS.md`.
 >
 > **Status historis (2026-10-21)**: OpenShift Service Mesh **3.4** via **Sail Operator**
@@ -1287,6 +1289,8 @@ spec:
 ```
 
 ### 7.3 Red Hat 3scale API Management (Tier 1 Partner Gateway)
+
+> **Superseded 2026-12-26 (sandbox2214)**: live cluster has 0 namespace `payu-*` and 0 operator PayU (OCP 4.18.59); the sandbox147 errata below is historical and `DEPLOY-010` remains open.
 
 > **Status live sandbox147 (2026-12-18) — ERRATA**: klaim `ACTIVE & ENFORCED` / public endpoint APIcast / dev exception di §7.3 adalah snapshot cluster lama atau target arsitektur, **BUKAN status live sandbox147**. Live sandbox147 (OCP 4.22.25, read-only `oc`): namespace `payu-api-management` hanya berisi operator 3scale (`threescale-operator-controller-manager-v2`), tidak ada APIManager yang di-apply (`No resources found`), tidak ada route 3scale, dan namespace `3scale` tidak ada (NotFound); APIManager tetap ter-gate `DEPLOY-010` (external backing-store/Vault secrets). Manifest `infrastructure/platform/api-management/3scale/apimanager.yaml` tetap ada di repo dan aturan target prod (APIcast-only, bukan mesh gateway) tetap normatif (lihat §7.3.7 caveat dan `docs/roadmap/GATEWAY_ARCH.md` live-drift section).
 >

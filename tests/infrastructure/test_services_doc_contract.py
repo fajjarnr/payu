@@ -434,23 +434,27 @@ class ServicesDocContractTest(unittest.TestCase):
     def test_header_cluster_status_matches_deployed_state(self):
         # Header status is a present-tense sync line, not a dated
         # snapshot: it must describe the cluster that actually exists
-        # (OCP 4.22.25 sandbox147 control plane + worker MCP 5/5,
-        # partial bootstrap, 8 nodes Ready, no PayU workloads in prod
-        # envs yet, Playwright full gate 464/464).
+        # (sandbox2214 OCP 4.18.59: 9 nodes Ready, zero payu-* namespaces,
+        # zero PayU operators/ArgoCD apps, no PayU workloads).
         header = "\n".join(SERVICES_MD.read_text(encoding="utf-8").splitlines()[:8])
         self.assertNotIn("5.0.4", header)
+        self.assertNotIn("4.22.25", header)
         self.assertNotIn("33 deployment/env", header)
         self.assertNotIn("Argo CD per-service Synced", header)
-        self.assertIn("4.22.25", header)
-        self.assertIn("upgrade", header)
-        self.assertIn("sandbox147", header)
-        self.assertIn("8 node Ready", header)
-        self.assertIn("worker MCP `Updated=True 5/5`", header)
-        self.assertIn("464/464", header)
-        self.assertIn("bootstrap parsial", header)
+        self.assertIn("4.18.59", header)
+        self.assertIn("sandbox2214", header)
+        self.assertIn("9 node Ready", header)
+        self.assertIn("belum di-bootstrap", header)
+        self.assertIn("0 namespace `payu-*`", header)
         self.assertIn("belum ada workload PayU", header)
-        self.assertIn("belum diterapkan", header)
-        self.assertIn("web-app live `1.18.164`", header)
+        self.assertIn("0 PayU ArgoCD Application/ApplicationSet", header)
+        self.assertIn("ENV-BOOTSTRAP-001", header)
+        # Premise guard: repo defines the five env namespaces and the dev
+        # web-app overlay referenced by the historical sandbox147 snapshot.
+        ns = (REPO_ROOT / "infrastructure" / "foundation" / "namespaces"
+              / "base" / "namespaces.yaml").read_text(encoding="utf-8")
+        for name in ("payu-dev", "payu-sit", "payu-uat", "payu-preprod", "payu"):
+            self.assertIn(f"name: {name}", ns, name)
         dev_overlay = (
             REPO_ROOT / "infrastructure" / "workloads" / "overlays" / "payu-dev" / "web-app" / "kustomization.yaml"
         ).read_text(encoding="utf-8")
@@ -614,30 +618,44 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertTrue(any("BaseSimulation" in p.name for p in scala_dir.rglob("*.scala")))
 
     def test_todos_header_matches_deployed_state(self):
-        # The TODOS header is a present-tense sync line (like the
-        # SERVICES header): on the current sandbox147 cluster partial
-        # bootstrap exists (OCP 4.22.25 control plane + worker MCP 5/5,
-        # namespaces/operators/data-messaging present, 8 nodes Ready,
-        # payu-dev web-app live 1.18.164; Playwright 464/464 last run on
-        # web-app 1.18.163; no PayU workloads in prod envs yet).
-        # Older cluster snapshots must stay
-        # demoted to dated historical notes, and PLAT-DRIFT-001 must carry errata.
+        # The TODOS header is a present-tense sync line: on the current
+        # sandbox2214 cluster (read-only oc audit 2026-12-26) no payu-*
+        # namespace/operator/ArgoCD app exists, so promotion is paused.
+        # The previous sandbox147 snapshot stays as dated history outside
+        # the first 20 lines, and PLAT-DRIFT-001 must carry errata.
         text = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
         header = "\n".join(text.splitlines()[:20])
         self.assertIn("Core Banking MVP", header)
         self.assertNotIn("payu-sit` + `payu-uat` live", header)
         self.assertNotIn("OCP 5.0.4", header)
-        self.assertIn("4.22.25", header)
-        self.assertIn("upgrade", header)
-        self.assertIn("sandbox147", header)
-        self.assertIn("8 node Ready", header)
-        self.assertIn("worker MCP `Updated=True 5/5`", header)
-        self.assertIn("464/464", header)
-        self.assertIn("bootstrap parsial", header)
+        self.assertNotIn("4.22.25", header)
+        self.assertNotIn("sandbox147", header)
+        self.assertNotIn("464/464", header)
+        self.assertIn("sandbox2214", header)
+        self.assertIn("4.18.59", header)
+        self.assertIn("9 node Ready", header)
+        self.assertIn("belum di-bootstrap", header)
+        self.assertIn("0 namespace `payu-*`", header)
         self.assertIn("belum ada workload PayU", header)
+        self.assertIn("ENV-BOOTSTRAP-001", header)
         self.assertIn("| **Last Release** | `v1.18.163` (2026-12-17) |", header)
-        self.assertIn("web-app live `1.18.164`", header)
-        self.assertIn("pada web-app `1.18.163`", header)
+        self.assertNotIn("v1.18.150", header)
+        self.assertIn("snapshot historis sandbox147", text.lower())
+        active = text[text.index("## 🔴 Active Tickets"):]
+        self.assertIn("[BLOCKED: ENV-BOOTSTRAP-001]", active)
+        self.assertIn("[BLOCKED: DEPLOY-ENV-001]", active)
+        plat_drift = next(l for l in text.splitlines() if l.startswith("| PLAT-DRIFT-001"))
+        self.assertIn("Errata 2026-12-13", plat_drift)
+        self.assertIn("Errata 2026-12-17", plat_drift)
+        self.assertIn("Errata 2026-12-26", plat_drift)
+        self.assertIn("upgrade selesai", plat_drift)
+        self.assertIn("sandbox2214", plat_drift)
+        # Premise guard: repo still defines all five env namespaces plus cicd
+        # and pins the dev web-app image still referenced by history.
+        ns = (REPO_ROOT / "infrastructure" / "foundation" / "namespaces"
+              / "base" / "namespaces.yaml").read_text(encoding="utf-8")
+        for name in ("payu-dev", "payu-sit", "payu-uat", "payu-preprod", "payu", "payu-cicd"):
+            self.assertIn(f"name: {name}", ns, name)
         dev_overlay = (
             REPO_ROOT / "infrastructure" / "workloads" / "overlays" / "payu-dev" / "web-app" / "kustomization.yaml"
         ).read_text(encoding="utf-8")
@@ -646,11 +664,6 @@ class ServicesDocContractTest(unittest.TestCase):
             REPO_ROOT / "infrastructure" / "workloads" / "overlays" / "payu-dev" / "kustomization.yaml"
         ).read_text(encoding="utf-8")
         self.assertIn('newTag: "1.18.164"', root_overlay)
-        self.assertNotIn("v1.18.150", header)
-        plat_drift = next(l for l in text.splitlines() if l.startswith("| PLAT-DRIFT-001"))
-        self.assertIn("Errata 2026-12-13", plat_drift)
-        self.assertIn("Errata 2026-12-17", plat_drift)
-        self.assertIn("upgrade selesai", plat_drift)
 
     def test_ingress_and_env_snapshots_scoped_to_live_cluster(self):
         # Live sandbox147 has only IngressController default + router-default,
@@ -697,41 +710,60 @@ class ServicesDocContractTest(unittest.TestCase):
 
     def test_infrastructure_runbook_control_matches_live_cluster(self):
         # Shared MOP Document Control is a present-tense sync line:
-        # keep it on the live sandbox147 state (4.22.25, worker MCP 5/5,
-        # payu-dev 32/32 + Playwright 464/464, no promoted-env workloads).
+        # keep it on the live sandbox2214 state (OCP 4.18.59, 9 node
+        # Ready, zero payu-* namespaces/operators/PayU ArgoCD apps).
         path = REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md"
         text = path.read_text(encoding="utf-8")
         control = text[:text.index("## Execution Rules")]
-        row = next(l for l in control.splitlines() if l.startswith("| Current cluster (audit"))
-        self.assertIn("OCP 4.22.25", row)
+        rows = [l for l in control.splitlines() if l.startswith("| Current cluster (audit")]
+        self.assertEqual(1, len(rows))
+        row = rows[0]
+        self.assertIn("OCP 4.18.59", row)
         self.assertNotIn("4.20.49", row)
-        self.assertIn("worker MCP `Updated=True 5/5`", row)
-        self.assertIn("8 node Ready", row)
-        self.assertIn("32/32", row)
-        self.assertIn("464/464", row)
-        self.assertNotIn("17 failed", row)
-        self.assertIn("belum ada workload PayU di `payu` (prod)", row)
-        self.assertIn("`payu-sit`, `payu-uat`, `payu-preprod` bootstrapped 2026-12-18: 33/33 deployment Ready", row)
-        self.assertIn("web-app live `1.18.164`", row)
-        self.assertIn("pada web-app `1.18.163`", row)
-        self.assertIn("Flyway account v115/wallet v125", row)
-        self.assertNotIn("Flyway account v27/wallet v39", row)
+        self.assertNotIn("4.22.25", row)
+        self.assertIn("sandbox2214", row)
+        self.assertIn("9 node Ready", row)
+        self.assertIn("0 namespace `payu-*`", row)
+        self.assertIn("belum di-bootstrap", row)
+        self.assertIn("0 operator CNPG/AMQ Streams/AMQ Broker/RHBK/ESO/Vault/Litmus", row)
+        self.assertIn("0 PayU ArgoCD Application/ApplicationSet", row)
+        self.assertIn("0 CRD chaos", row)
+        self.assertIn("| Last verified date | 2026-12-26 |", control)
+        historical = next(l for l in control.splitlines()
+                          if l.startswith("| Last sandbox147 snapshot (historical)"))
+        self.assertIn("OCP 4.22.25", historical)
+        self.assertIn("32/32", historical)
+        self.assertIn("464/464", historical)
+        self.assertIn("33/33", historical)
+        self.assertIn("Flyway account v115/wallet v125", historical)
         for svc, expected in (("account-service", 115), ("wallet-service", 125)):
             mig = REPO_ROOT / "backend" / svc / "src" / "main" / "resources" / "db" / "migration"
             self.assertTrue(mig.is_dir(), mig)
             nums = [int(m.group(1)) for p in mig.glob("V*.sql")
                     if (m := re.match(r"V(\d+)__", p.name))]
             self.assertEqual(expected, max(nums), svc)
-        self.assertIn("worker autoscaling aktif: 3 MachineAutoscaler", row)
-        self.assertIn("Service Mesh/ICT dan ArgoCD Application objects belum diterapkan", row)
-        self.assertIn("0 sidecar `istio-proxy` di `payu-dev`", row)
-        self.assertIn("| Last verified date | 2026-12-18 |", control)
         self.assertNotIn("host masih domain lama", text)
         self.assertIn("Status live sandbox147 (2026-12-18)", text)
         self.assertIn("mesh PayU belum diterapkan ke `payu-dev`", text)
         self.assertIn("Operator CSV caveat (audit 2026-12-18)", control)
         self.assertIn("cert-manager-operator.v1.20.1", control)
         self.assertIn("openshift-gitops-operator.v1.21.11", control)
+        audit_start = text.index("### Fresh-cluster audit (sandbox2214, 2026-12-26)")
+        audit = text[audit_start:text.index("## Execution Rules")]
+        for token in (
+            "apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
+            "payu-cicd",
+            "payu-dev",
+            "payu-sit",
+            "payu-uat",
+            "payu-preprod",
+            "payu",
+            "NotFound",
+            "ApplicationSet `bootstrap`",
+            "0 CRD chaos",
+            "sandbox147",
+        ):
+            self.assertIn(token, audit, token)
 
     def test_gitops_handoff_and_dev_expectation_match_live_cluster(self):
         text = (REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md").read_text(encoding="utf-8")
@@ -911,21 +943,21 @@ class ServicesDocContractTest(unittest.TestCase):
 
     def test_summary_matches_cluster_reality(self):
         # Summary is undated/current: it must not claim money flow is live
-        # on payu-dev while sandbox147 only has a partial bootstrap with no
-        # PayU workloads.
+        # while sandbox2214 is unbootstrapped with zero PayU workloads.
         text = SERVICES_MD.read_text(encoding="utf-8")
         self.assertIn("## Summary", text)
         header = "\n".join(text.splitlines()[:10])
-        self.assertIn("sandbox147", header)
-        self.assertIn("bootstrap parsial", header)
+        self.assertIn("sandbox2214", header)
+        self.assertIn("belum di-bootstrap", header)
         self.assertIn("belum ada workload PayU", header)
         summary = text[text.index("## Summary"):]
         self.assertNotIn("money-flow live di `payu-dev`", summary)
         self.assertNotIn("LIVE (sandbox)", summary)
+        self.assertIn("sandbox2214", summary)
+        self.assertIn("0 namespace `payu-*`", summary)
+        self.assertIn("belum ada workload PayU", summary)
         self.assertIn("sandbox404", summary)
         self.assertIn("sandbox147", summary)
-        self.assertIn("bootstrap parsial", summary)
-        self.assertIn("belum ada workload PayU", summary)
         self.assertNotIn("E2E belum hijau", summary)
         self.assertIn("464/464", summary)
 
@@ -940,6 +972,7 @@ class ServicesDocContractTest(unittest.TestCase):
         text = path.read_text(encoding="utf-8")
         control = text[:text.index("## Execution Rules")]
         change_mode = next(l for l in control.splitlines() if l.startswith("| Change mode |"))
+        self.assertIn("sandbox2214 (2026-12-26) is unbootstrapped", change_mode)
         self.assertIn("direct overlay apply", change_mode)
         self.assertIn("no ArgoCD Application/ApplicationSet objects", change_mode)
         self.assertIn("target mode", change_mode)
@@ -949,6 +982,7 @@ class ServicesDocContractTest(unittest.TestCase):
         rule7 = next(l for l in rules.splitlines() if l.startswith("7. "))
         self.assertIn("target", rule7)
         self.assertIn("no Application/ApplicationSet objects", rule7)
+        self.assertIn("live sandbox2214 is unbootstrapped", rule7)
         self.assertIn("Production still requires its Argo sync window", rule7)
         self.assertNotIn("is enabled on the environment/platform/identity ApplicationSets", text)
 
@@ -972,6 +1006,7 @@ class ServicesDocContractTest(unittest.TestCase):
         rule10 = next(l for l in rules.splitlines() if l.startswith("10. "))
         self.assertIn("gateway-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", rule10)
         self.assertIn("spec.port.targetPort", rule10)
+        self.assertIn("Live sandbox2214 has no SIT namespace or Route", rule10)
         self.assertNotIn("gateway-sit.apps.fajjjar.my.id", rule10)
         self.assertNotIn("gateway-sit.apps.fajjjar.my.id", rules)
 

@@ -1,5 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
+## Audit live cluster sandbox2214: belum di-bootstrap, promosi dipause (2026-12-26)
+
+- **Live audit (read-only `oc`)**: OCP 4.18.59, domain `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com`, 9 node Ready (3 control-plane + 6 worker incl. 1 GPU-tainted, tanpa node pool chaos khusus); 0 namespace `payu-*` (`payu-cicd`/`payu-dev`/`payu-sit`/`payu-uat`/`payu-preprod`/`payu` NotFound); 0 operator CNPG/AMQ Streams/AMQ Broker/RHBK/ESO/Vault/Litmus; 0 PayU ArgoCD Application/ApplicationSet (hanya app RHOAI `ic-*` + ApplicationSet `bootstrap`); 0 CRD chaos.
+- **Docs**: `TODOS.md` menambah `[BLOCKED: ENV-BOOTSTRAP-001]`, `SERVICES.md`/`INFRASTRUCTURE_DEPLOYMENT.md`/`GATEWAY_ARCH.md`/`ARCHITECTURE.md` mencatat audit 2026-12-26 dan men-scope snapshot sandbox147 (2026-12-18) sebagai historis; `LESSONS.md` L-816.
+- **Verifikasi**: chaos safety contract 13/13 OK; `oc kustomize` 5 overlay workload + 3 overlay chaos OK; contract tests doc terkait hijau; baseline pre-existing failures tetap (4x dev-env-secrets red-by-design, `.agents/package.json` mismatch). Tanpa mutasi cluster.
+
 ## k6 Spring baseline health endpoint diselaraskan (2026-12-18)
 
 - **Tests**: 11 script layanan Spring memakai `/public/health`; guard mapping HealthController.
