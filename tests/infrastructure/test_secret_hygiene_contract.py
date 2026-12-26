@@ -312,17 +312,17 @@ class SecretHygieneContractTest(unittest.TestCase):
         self.assertIn("unknown PAYU_ENV=payu-bogus", result.stderr)
         self.assertNotIn("E2E_CUSTOMER_PASSWORD", result.stderr)
 
-    def test_e2e_env_uses_live_sandbox147_hosts(self):
+    def test_e2e_env_uses_live_sandbox_hosts(self):
         env_sh = (REPO_ROOT / "scripts" / "e2e" / "env.sh").read_text(encoding="utf-8")
         for host in (
-            "sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
-            "payu-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
-            "sso-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
-            "app-sit.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
-            "sso-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
-            "app-uat.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
-            "sso-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
-            "app-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "sso-dev.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
+            "payu-dev.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
+            "sso-sit.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
+            "app-sit.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
+            "sso-uat.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
+            "app-uat.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
+            "sso-preprod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
+            "app-preprod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
         ):
             self.assertIn(host, env_sh)
         self.assertNotIn("fajjjar", env_sh)
@@ -332,7 +332,7 @@ class SecretHygieneContractTest(unittest.TestCase):
             self.assertNotIn("payu-product-payu-apicast-production.apps.payu.ocp", text, path.name)
         readme = (REPO_ROOT / "scripts" / "e2e" / "README.md").read_text(encoding="utf-8")
         self.assertNotIn("fajjjar", readme)
-        self.assertIn("sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", readme)
+        self.assertIn("sso-dev.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com", readme)
         self.assertIn("APIcast", readme)
 
     def test_k6_readme_uses_live_sso_paths(self):
@@ -342,7 +342,7 @@ class SecretHygieneContractTest(unittest.TestCase):
         self.assertNotIn("gateway-dev.payu.fajjjar.my.id", text)
         self.assertNotIn("/auth/realms", text)
         self.assertIn("/realms/payu/.well-known/openid-configuration", text)
-        self.assertIn("sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com", text)
+        self.assertIn("sso-dev.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com", text)
 
 
 if __name__ == "__main__":

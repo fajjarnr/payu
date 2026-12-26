@@ -71,7 +71,7 @@ patches:
       - op: replace
         path: /spec/affinity/podAntiAffinityType
         value: preferred
-  # Fresh sandbox147 has no payu-backup-s3 secret in payu-uat (only 4 default
+  # Fresh sandbox2214 has no payu-backup-s3 secret in payu-uat (only 4 default
   # secrets), so keep barman-cloud enabled:false like dev (L-812) until that
   # secret exists; enabling without it fails ArchiveWAL and blocks rejoin.
   - target:

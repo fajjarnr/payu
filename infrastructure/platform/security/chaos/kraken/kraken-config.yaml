@@ -31,7 +31,7 @@ data:
     health_checks:
       interval: 5
       config:
-        - url: https://console-openshift-console.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
+        - url: https://console-openshift-console.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com
           exit_on_failure: true
   pod-scenarios.yml: |
     - id: kill-pods

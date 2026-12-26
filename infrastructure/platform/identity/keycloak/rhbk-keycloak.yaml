@@ -45,7 +45,7 @@ spec:
     httpsPort: 8443
 
   hostname:
-    hostname: https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
+    hostname: https://sso-dev.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com
     strict: true
     backchannelDynamic: false
 

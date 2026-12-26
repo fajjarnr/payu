@@ -11,7 +11,7 @@ ENVS = {
     "uat": "payu-uat",
     "preprod": "payu-preprod",
 }
-SANDBOX_DOMAIN = "apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
+SANDBOX_DOMAIN = "apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com"
 OLD_DOMAINS = ("apps.payu.ocp.fajjjar.my.id", "apps.fajjjar.my.id", "preprod.payu.fajjjar.my.id")
 EXPECTED_SERVICES = 30
 

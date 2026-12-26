@@ -89,7 +89,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             for item in lending["spec"]["template"]["spec"]["containers"][0]["env"]
         }
         self.assertEqual(
-            "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/realms/payu",
+            "https://sso-dev.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu",
             env["OIDC_ISSUER"],
         )
         self.assertEqual(
@@ -106,7 +106,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             and document.get("metadata", {}).get("name") == "payu-keycloak"
         )
         self.assertEqual(
-            "https://sso-dev.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "https://sso-dev.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
             keycloak["spec"]["hostname"]["hostname"],
         )
 
@@ -1701,7 +1701,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertEqual("payu-secrets", ref["name"])
         self.assertEqual("WS_TICKET_SECRET", ref["key"])
         self.assertEqual(
-            "wss://analytics-ws.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
+            "wss://analytics-ws.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com",
             env["WS_URL"]["value"],
         )
 

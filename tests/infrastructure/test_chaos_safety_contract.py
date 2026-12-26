@@ -124,7 +124,7 @@ class ChaosSafetyContractTest(unittest.TestCase):
             text = (REPO_ROOT / rel).read_text(encoding="utf-8")
             self.assertIn('args: ["--config", "/tmp/kraken-config/config.yaml"]', text, rel)
             self.assertIn("mountPath: /tmp/kraken-config", text, rel)
-        console_url = "https://console-openshift-console.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
+        console_url = "https://console-openshift-console.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com"
         for rel in (
             "infrastructure/platform/security/chaos/kraken/kraken-config.yaml",
             "infrastructure/platform/security/chaos/kraken/cerberus-config.yaml",
@@ -135,7 +135,7 @@ class ChaosSafetyContractTest(unittest.TestCase):
     def test_cerberus_watch_url_routes_use_list_of_lists(self):
         import yaml
 
-        console_url = "https://console-openshift-console.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com"
+        console_url = "https://console-openshift-console.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com"
         for rel in (
             "infrastructure/platform/security/chaos/kraken/cerberus-config.yaml",
             "infrastructure/platform/chaos/overlays/payu-preprod/kraken.yaml",

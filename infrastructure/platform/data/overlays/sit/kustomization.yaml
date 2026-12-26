@@ -61,7 +61,7 @@ configMapGenerator:
       - namespace=payu-sit
 patches:
 # SIT PITR (Fase 2 2026-12-10) assumed secret payu-backup-s3 exists; on fresh
-# sandbox147 it is absent (only 4 default secrets), so keep barman-cloud
+# sandbox2214 it is absent (only 4 default secrets), so keep barman-cloud
 # enabled:false like dev (L-812) to avoid ArchiveWAL failures blocking
 # switchover/rejoin. Enable together with that namespace's payu-backup-s3.
 - target:

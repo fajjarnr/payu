@@ -1,4 +1,4 @@
-"""Autoscaling contract for sandbox147 / cluster-ztkm9 (single shared OCP cluster)."""
+"""Autoscaling contract for sandbox2214 / cluster-9l5kc (single shared OCP cluster)."""
 
 import unittest
 from pathlib import Path
@@ -9,9 +9,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 MACHINES_DIR = REPO_ROOT / "infrastructure" / "foundation" / "cluster-config" / "machines"
 CLUSTER_AUTOSCALER = MACHINES_DIR / "cluster-autoscaler.yaml"
 MACHINE_AUTOSCALERS = MACHINES_DIR / "worker-machineautoscalers.yaml"
-MACHINESET_PREFIX = "cluster-ztkm9-xb98s-worker-us-east-2"
+MACHINESET_PREFIX = "cluster-9l5kc-xx55g-worker-us-east-2"
 
-# Current live worker MachineSet replica baseline on sandbox147 (observed
+# Current live worker MachineSet replica baseline on sandbox2214 (observed
 # 2026-12-18): us-east-2a=2, us-east-2b=2, us-east-2c=1. Min pins baseline so
 # the autoscaler cannot scale below current capacity; max allows growth up to
 # 12 workers (3 masters + 12 workers = 15 nodes, matching resourceLimits).
@@ -43,7 +43,7 @@ class AutoscalingContractTest(unittest.TestCase):
         text = CLUSTER_AUTOSCALER.read_text(encoding="utf-8")
         self.assertNotIn("payu-c5pjf", text)
         self.assertNotIn("ap-southeast-1", text)
-        self.assertIn("cluster-ztkm9", text)
+        self.assertIn("cluster-9l5kc", text)
 
     def test_worker_machineautoscalers_target_live_machinesets(self):
         docs = [d for d in _docs(MACHINE_AUTOSCALERS) if d.get("kind") == "MachineAutoscaler"]

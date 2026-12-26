@@ -101,7 +101,7 @@ configMapGenerator:
     literals:
       - environment=preprod
       - namespace=payu-preprod
-      - consoleHostname=payu-kafka-console-payu-preprod.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com
+      - consoleHostname=payu-kafka-console-payu-preprod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com
 replacements:
   - source:
       kind: ConfigMap
