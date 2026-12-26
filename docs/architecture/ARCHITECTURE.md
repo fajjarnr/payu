@@ -1439,7 +1439,7 @@ Full chain proven: APIcast (user_key) → backend authrep (provider_key) → gat
 C4Deployment
   title PayU on OpenShift 4.22+ - Deployment
 
-  Deployment_Node(aws_region, "AWS Region: ap-southeast-1", "OpenShift cluster, 3 AZ (3 control-plane + 5 workers)") {
+  Deployment_Node(aws_region, "AWS Region: ap-southeast-1", "OpenShift cluster, 3 AZ (3 control-plane + 6 workers)") {
 
     Deployment_Node(platform_ns, "Platform Namespaces", "openshift-operators, payu-cicd, payu-sso, payu-api-management") {
       ContainerQueue(kafka_cluster, "AMQ Streams", "Kafka (payu-kafka)")
@@ -1819,7 +1819,7 @@ Testing Native Features (5% of time):
 
 | Component    | Realita saat ini (lab/prod-target)                          |
 | ------------ | ----------------------------------------------------------- |
-| Cluster      | OCP 4.22+, 8 nodes (3 control-plane + 5 workers) tersebar 3 AZ |
+| Cluster      | OCP 4.22+, 9 nodes (3 control-plane + 6 workers) tersebar 3 AZ |
 | PostgreSQL   | CNPG `payu-database` 3 instance (primary + 2 replica), `walStorage` WAL, Barman Cloud backup (S3-compatible) |
 | Vault        | Raft 3/3 + AWS KMS auto-unseal, snapshot S3 tiap 6 jam      |
 | Data Grid    | `payu-cache` operator-managed, `WellFormed`                 |

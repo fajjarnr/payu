@@ -35,6 +35,9 @@ spec:
   # internal image registry over TLS (strict verify, no skipTLSVerify).
   # Cluster-managed, rotates ~2y — refresh from configmap
   # openshift-service-ca.crt/service-ca.crt if scans start x509-failing.
+  # After applying this CR on a fresh cluster, run
+  # scripts/sync-rhacs-serving-ca.sh so Central also trusts the PayU
+  # cert-manager CA (content is dynamic, not committed to Git).
   tls:
     additionalCAs:
     - name: openshift-service-serving-signer
@@ -97,10 +100,11 @@ spec:
   clusterName: payu-openshift
   centralEndpoint: central.stackrox.svc:443
   admissionControl:
-    # Audit-first rollout 2026-09-11: sensor/collector detect, nothing blocked.
-    # Promote to Enabled/Fail after policy validation evidence on dev/sit.
-    enforcement: Disabled
-    failurePolicy: Ignore
+    # Promoted 2026-12-26 after Central policy validation (PolicyValidated=True;
+    # only PayU privileged-container policy has enforcement actions, scoped to
+    # sit/uat/preprod/payu; default policies have none).
+    enforcement: Enabled
+    failurePolicy: Fail
     bypass: BreakGlassAnnotation
   perNode:
     collector:
@@ -166,6 +170,9 @@ spec:
   - central.stackrox.svc
   - central.stackrox
   - central.stackrox.svc.cluster.local
+  # Operator-managed passthrough route host (sandbox2214). Keep in sync with
+  # the apps domain when re-targeting clusters.
+  - central-stackrox.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com
   issuerRef:
     name: payu-central-ca-issuer
     kind: Issuer

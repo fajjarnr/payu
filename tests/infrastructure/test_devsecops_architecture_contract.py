@@ -1403,19 +1403,18 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         )[1]
         self.assertNotIn("registrationSecret", secured_cluster["spec"])
 
-    def test_rhacs_admission_is_audit_first_until_policy_validation(self) -> None:
-        # Interim posture declared in rhacs.yaml (audit-first rollout
-        # 2026-09-11, commit 02e916bfe): promote to Enabled/Fail only after
-        # policy-validation evidence on dev/sit. This pin is a drift guard,
-        # not a security approval - promotion tracked by
-        # PLAT-RHACS-ADMISSION-001 (must flip manifest + this test together).
+    def test_rhacs_admission_is_enabled_after_policy_validation(self) -> None:
+        # Promoted 2026-12-26 (PLAT-RHACS-ADMISSION-001): Central reported
+        # PolicyValidated=True for the PayU privileged-container policy (only
+        # enforced policy; scoped sit/uat/preprod/payu) and default policies
+        # carry no enforcement actions. Manifest + pin flip together.
         documents = load_documents(
             REPO_ROOT / "infrastructure/platform/security/acs/rhacs.yaml"
         )
         secured_cluster = next(item for item in documents if item["kind"] == "SecuredCluster")
         admission = secured_cluster["spec"]["admissionControl"]
-        self.assertEqual("Disabled", admission["enforcement"])
-        self.assertEqual("Ignore", admission["failurePolicy"])
+        self.assertEqual("Enabled", admission["enforcement"])
+        self.assertEqual("Fail", admission["failurePolicy"])
         self.assertEqual("BreakGlassAnnotation", admission["bypass"])
         self.assertNotIn("listenOnCreates", admission)
         self.assertNotIn("listenOnUpdates", admission)

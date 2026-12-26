@@ -434,7 +434,7 @@ class ServicesDocContractTest(unittest.TestCase):
     def test_header_cluster_status_matches_deployed_state(self):
         # Header status is a present-tense sync line, not a dated
         # snapshot: it must describe the cluster that actually exists
-        # (sandbox2214 OCP 4.22.27: non-prod bootstrapped, 8 node Ready,
+        # (sandbox2214 OCP 4.22.27: non-prod bootstrapped, 9 node Ready,
         # 0 PayU ArgoCD apps, prod 0 workload).
         header = "\n".join(SERVICES_MD.read_text(encoding="utf-8").splitlines()[:8])
         self.assertNotIn("5.0.4", header)
@@ -444,7 +444,7 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("Argo CD per-service Synced", header)
         self.assertIn("4.22.27", header)
         self.assertIn("sandbox2214", header)
-        self.assertIn("8 node Ready", header)
+        self.assertIn("9 node Ready", header)
         self.assertIn("bootstrapped non-prod", header)
         self.assertIn("`payu-dev` 32/32", header)
         self.assertIn("`payu-preprod` 35/35", header)
@@ -640,7 +640,7 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("464/464", header)
         self.assertIn("sandbox2214", header)
         self.assertIn("4.22.27", header)
-        self.assertIn("8 node Ready", header)
+        self.assertIn("9 node Ready", header)
         self.assertIn("bootstrapped non-prod", header)
         self.assertIn("`payu-dev` 32/32", header)
         self.assertIn("CNPG `payu-database` 3/3 healthy", header)
@@ -720,7 +720,7 @@ class ServicesDocContractTest(unittest.TestCase):
 
     def test_infrastructure_runbook_control_matches_live_cluster(self):
         # Shared MOP Document Control is a present-tense sync line:
-        # keep it on the live sandbox2214 state (OCP 4.22.27, 8 node
+        # keep it on the live sandbox2214 state (OCP 4.22.27, 9 node
         # Ready, non-prod bootstrapped, 0 PayU ArgoCD apps, prod 0 workload).
         path = REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md"
         text = path.read_text(encoding="utf-8")
@@ -733,7 +733,7 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("4.22.25", row)
         self.assertNotIn("4.18.59", row)
         self.assertIn("sandbox2214", row)
-        self.assertIn("8 node Ready", row)
+        self.assertIn("9 node Ready", row)
         self.assertIn("bootstrapped non-prod", row)
         self.assertIn("`payu-dev` 32/32", row)
         self.assertIn("`payu-preprod` 35/35", row)
@@ -965,7 +965,7 @@ class ServicesDocContractTest(unittest.TestCase):
         header = "\n".join(text.splitlines()[:10])
         self.assertIn("sandbox2214", header)
         self.assertIn("bootstrapped non-prod", header)
-        self.assertIn("8 node Ready", header)
+        self.assertIn("9 node Ready", header)
         self.assertNotIn("belum di-bootstrap", header)
         summary = text[text.index("## Summary"):]
         self.assertNotIn("money-flow live di `payu-dev`", summary)

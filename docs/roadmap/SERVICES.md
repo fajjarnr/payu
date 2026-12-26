@@ -2,7 +2,7 @@
 
 > **Last Updated**: 26 December 2026 (live bootstrap non-prod sandbox2214; audit `oc` read-only)
 > **Total Services**: 29 (24 microservices + 5 simulators) + 1 frontend (web-app)
-> **OpenShift Status**: 🟡 Cluster OCP **4.22.27** (sandbox2214; domain `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com`; 8 node Ready = 3 control-plane + 5 worker; GPU machineset scaled 0): **bootstrapped non-prod**: `payu-dev` 32/32, `payu-sit` 33/33, `payu-uat` 33/33, `payu-preprod` 35/35 deployment Ready; CNPG `payu-database` 3/3 healthy di 4 env; Kafka/AMQ Broker/Keycloak Ready + realm `payu` `Done=True`; Service Mesh 3.4 (Istio/CNI v1.30.5) Healthy + sidecar `istio-proxy` aktif; 0 PayU ArgoCD Application/ApplicationSet (direct overlay apply); `payu` (prod) 0 workload; promosi prod tetap gate `PROD-READINESS`.
+> **OpenShift Status**: 🟡 Cluster OCP **4.22.27** (sandbox2214; domain `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com`; 9 node Ready = 3 control-plane + 6 worker (MachineAutoscaler min 2/2/1 max 4); GPU machineset scaled 0): **bootstrapped non-prod**: `payu-dev` 32/32, `payu-sit` 33/33, `payu-uat` 33/33, `payu-preprod` 35/35 deployment Ready; CNPG `payu-database` 3/3 healthy di 4 env; Kafka/AMQ Broker/Keycloak Ready + realm `payu` `Done=True`; Service Mesh 3.4 (Istio/CNI v1.30.5) Healthy + sidecar `istio-proxy` aktif; Kyverno HA 4 controller 2/2 + signed-image admission Enforce; RHACS Central/SecuredCluster Available + admission Enabled/Fail; 0 PayU ArgoCD Application/ApplicationSet (direct overlay apply); `payu` (prod) 0 workload; promosi prod tetap gate `PROD-READINESS`.
 >
 > **Sumber kebenaran status kerja**: [`TODOS.md`](./TODOS.md) + [`PROGRESS.md`](./PROGRESS.md) — file ini ringkasan arsitektur; tabel test di bawah snapshot historis 2026-08-11.
 

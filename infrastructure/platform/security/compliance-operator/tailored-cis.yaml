@@ -7,7 +7,7 @@ apiVersion: compliance.openshift.io/v1alpha1
 kind: TailoredProfile
 metadata:
   name: payu-cis
-  namespace: openshift-compliance
+  namespace: openshift-operators
   labels:
     app.kubernetes.io/part-of: payu
     app.kubernetes.io/component: compliance
