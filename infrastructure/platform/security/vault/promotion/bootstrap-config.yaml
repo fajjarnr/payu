@@ -12,9 +12,9 @@ data:
     set -eu
 
     : "${VAULT_TOKEN:?VAULT_TOKEN must contain the one-time initialization root token}"
-    export VAULT_ADDR="https://127.0.0.1:8200"
-    export VAULT_CACERT="/vault/ca/service-ca.crt"
-    export VAULT_TLS_SERVER_NAME="vault.payu-vault.svc.cluster.local"
+    export VAULT_ADDR="${VAULT_ADDR:-https://vault.payu-vault.svc.cluster.local:8200}"
+    export VAULT_CACERT="${VAULT_CACERT:-/vault/ca/service-ca.crt}"
+    export VAULT_TLS_SERVER_NAME="${VAULT_TLS_SERVER_NAME:-vault.payu-vault.svc.cluster.local}"
 
     vault secrets list -format=json | grep -q '"secret/"' ||
       vault secrets enable -path=secret kv-v2

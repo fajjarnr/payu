@@ -58,8 +58,8 @@ data:
     }
 
     seal "awskms" {
-      region = "ap-southeast-1"
-      kms_key_id = "arn:aws:kms:ap-southeast-1:405894847531:key/e0ad4932-933d-4de4-8caa-5b170630636e"
+      region = "us-east-2"
+      kms_key_id = "arn:aws:kms:us-east-2:869675794759:key/9ead6cbd-8099-42ec-9e9a-b70cace9cd71"
     }
 
     listener "tcp" {
@@ -400,6 +400,10 @@ spec:
               kubernetes.io/metadata.name: openshift-dns
       ports:
         - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+        - protocol: UDP
           port: 5353
         - protocol: TCP
           port: 5353
@@ -451,6 +455,22 @@ spec:
               kubernetes.io/metadata.name: openshift-dns
       ports:
         - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+        - protocol: UDP
           port: 5353
         - protocol: TCP
           port: 5353
+    - to:
+        - ipBlock:
+            cidr: 172.30.0.1/32
+      ports:
+        - protocol: TCP
+          port: 443
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/8
+      ports:
+        - protocol: TCP
+          port: 6443

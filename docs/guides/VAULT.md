@@ -1,6 +1,6 @@
 # Vault Integration Guide
 
-> **Status live sandbox147 (2026-12-18) — ERRATA:** panduan ini men-scope Vault server dan Podman Compose sebagai **local development only** (dev-only). Di live sandbox147, operator External Secrets (ESO) berjalan di namespace `external-secrets` (3 pod Running), sedangkan namespace/pod `vault` dan `vault-secrets-operator` tidak ada (`oc get ns vault` → NotFound); alur secret live memakai ESO/Kubernetes Secret, bukan Vault server yang di-deploy. Script lokal ada di `infrastructure/local/podman/config/init-vault.sh`, dan manifest Vault/ESO untuk OpenShift ada di `infrastructure/platform/security/vault/` (belum diterapkan live). Referensi path lama yang tidak ada di repo sudah dikoreksi ke path di atas.
+> **Status live sandbox2214 (2026-12-26):** Vault HA 3-node Raft live di `payu-vault` (leader `vault-0`, follower `vault-1`/`vault-2`) dengan TLS cert-manager, auto-unseal AWS KMS (`seal "awskms"`, `us-east-2`, key rotation aktif), dan snapshot CronJob ke S3 SSE-KMS terverifikasi. VSO `VaultConnection`/`VaultAuth` 5/5 healthy; `payu-cicd/redhat-registry-pull` **SecretSynced/Healthy/Ready** dari Vault KV (`secret/payu/cicd/redhat-registry`). Root token sudah di-revoke dan Secret root token dihapus; `vault-init-output` hanya menyimpan recovery keys. DR restore drill PASS pada 2026-12-26 (snapshot S3 dipulihkan ke instance scratch, `secret/payu/cicd/redhat-registry` terverifikasi via Kubernetes auth `vault-admin`). Bagian Podman Compose di bawah tetap **local development only**; manifest produksi ada di `infrastructure/platform/security/vault/promotion/`.
 
 This document describes the HashiCorp Vault integration for managing secrets in the PayU Digital Banking Platform.
 
@@ -112,24 +112,17 @@ Spring Cloud Vault will automatically inject these values from `secret/<service-
 
 ## Production Considerations
 
-For production deployment:
+Live sandbox2214 production-style topology:
 
-1. **Use Vault with TLS**: Enable HTTPS for secure communication
-2. **Use AppRole Authentication**: Replace static tokens with AppRole
-3. **Use Vault Auto-Authentication**: Configure Kubernetes authentication for OpenShift
-4. **Rotate Secrets Regularly**: Implement secret rotation policies
-5. **Audit Logging**: Enable audit logs for all secret access
-6. **Backup Vault Data**: Regularly backup Vault storage
+1. **TLS**: cert-manager `payu-vault-ca` issue `vault-server-tls`/`vault-vso-trust`; Vault listener TLS 1.3, VSO verifies CA (`/etc/pki/payu/service-ca.crt`).
+2. **Auth**: Kubernetes auth only; per-env roles `payu-sit`/`payu-uat`/`payu-preprod`/`payu-prod`/`payu-cicd` and `vault-snapshot`/`vault-admin`; static root token revoked after bootstrap.
+3. **Auto-unseal**: AWS KMS (`seal "awskms"`, key rotation enabled) via CCO `CredentialsRequest` credentials; 3-node Raft HA with PDB and anti-affinity.
+4. **Snapshots/DR**: CronJob `vault-raft-snapshot` every 6h to S3 bucket SSE-KMS (versioned, public access blocked); snapshot IAM policy includes `kms:Decrypt` for restore; DR restore drill PASS 2026-12-26.
+5. **Secrets**: `vault-init-output` holds recovery keys only (root token removed/revoked); runtime VSO secret `redhat-registry-pull` synced from Vault.
 
 ## OpenShift Deployment
 
-For OpenShift deployment, configure Vault using:
-
-- Vault Operator (recommended)
-- External Vault service
-- Kubernetes authentication method
-
-See `infrastructure/platform/security/vault/` for OpenShift-specific manifests (Vault, ESO bridge/ExternalSecrets, dan subscription operator `external-secrets-operator`).
+Apply `infrastructure/platform/security/vault/promotion/` (namespace, CCO CredentialsRequests for KMS/snapshot, cert-manager TLS, 3-node Raft StatefulSet, ESO/VSO auth, snapshot CronJob) and run the one-time `vault-init-job.yaml` (creates KV-v2, Kubernetes auth, per-env policies/roles). Do not store root token or recovery keys in Git; sanitize `vault-init-output` after bootstrap. DR drill manifest: `infrastructure/platform/security/vault/promotion/dr-drill.yaml`.
 
 ## Security Best Practices
 

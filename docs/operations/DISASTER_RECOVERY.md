@@ -5,6 +5,8 @@
 
 > **Version**: 2.0 | **Last Updated**: February 20, 2026 | **Status**: Production Ready
 >
+> **Update live sandbox2214 (2026-12-26):** Vault HA 3-node Raft live di `payu-vault` dengan awskms auto-unseal, snapshot S3 SSE-KMS, dan DR restore drill PASS (snapshot `raft/20261226T234207Z.snap` dipulihkan; `payu/cicd/redhat-registry` terverifikasi). `payu-drill` adalah namespace sementara saat drill dan sudah dihapus setelah verifikasi.
+>
 > **Scope**: OpenShift 4.22+ | 22 Microservices | Multi-AZ Deployment
 
 ---

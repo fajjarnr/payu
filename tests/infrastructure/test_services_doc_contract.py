@@ -1675,21 +1675,21 @@ class ServicesDocContractTest(unittest.TestCase):
 
 
     def test_vault_guide_live_errata_and_paths_match_repo(self):
-        # VAULT.md describes local dev Vault/Podman; live sandbox147 runs
-        # ESO in external-secrets (3 pods Running) with no vault or
-        # vault-secrets-operator namespace/pods. Actual local init script
-        # and platform Vault/ESO manifests must be referenced.
+        # VAULT.md describes local dev Vault/Podman plus live sandbox2214
+        # Vault HA/DR/VSO state. Actual local init script and platform
+        # Vault/ESO manifests must be referenced.
         path = REPO_ROOT / "docs" / "guides" / "VAULT.md"
         text = path.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# Vault Integration Guide"))
         top = text[:text.index("## Overview")]
-        self.assertIn("Status live sandbox147 (2026-12-18) — ERRATA", top)
+        self.assertIn("Status live sandbox2214 (2026-12-26)", top)
         self.assertIn("local development only", top)
-        self.assertIn("external-secrets", top)
-        self.assertIn("3 pod Running", top)
-        self.assertIn("vault-secrets-operator", top)
-        self.assertIn("NotFound", top)
-        self.assertIn("ESO/Kubernetes Secret", top)
+        self.assertIn("3-node Raft live", top)
+        self.assertIn("awskms", top)
+        self.assertIn("VaultConnection", top)
+        self.assertIn("redhat-registry-pull", top)
+        self.assertIn("DR restore drill PASS", top)
+        self.assertIn("infrastructure/platform/security/vault/promotion/", top)
         for rel in (
             "infrastructure/local/podman/config/init-vault.sh",
             "infrastructure/platform/security/vault/",
