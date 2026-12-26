@@ -1,6 +1,6 @@
 # Vault Integration Guide
 
-> **Status live sandbox2214 (2026-12-26):** Vault HA 3-node Raft live di `payu-vault` (leader `vault-0`, follower `vault-1`/`vault-2`) dengan TLS cert-manager, auto-unseal AWS KMS (`seal "awskms"`, `us-east-2`, key rotation aktif), dan snapshot CronJob ke S3 SSE-KMS terverifikasi. VSO `VaultConnection`/`VaultAuth` 5/5 healthy; `payu-cicd/redhat-registry-pull` **SecretSynced/Healthy/Ready** dari Vault KV (`secret/payu/cicd/redhat-registry`). Root token sudah di-revoke dan Secret root token dihapus; `vault-init-output` hanya menyimpan recovery keys. DR restore drill PASS pada 2026-12-26 (snapshot S3 dipulihkan ke instance scratch, `secret/payu/cicd/redhat-registry` terverifikasi via Kubernetes auth `vault-admin`). Bagian Podman Compose di bawah tetap **local development only**; manifest produksi ada di `infrastructure/platform/security/vault/promotion/`.
+> **Status live sandbox2214 (2026-12-26):** Vault HA 3-node Raft live di `payu-vault` (failover tested: delete leader `vault-0` → `vault-1` elected leader, pod auto-unsealed via KMS) dengan TLS cert-manager, auto-unseal AWS KMS (`seal "awskms"`, `us-east-2`, key rotation aktif), dan snapshot CronJob ke S3 SSE-KMS terverifikasi. VSO `VaultConnection`/`VaultAuth` 5/5 healthy; `payu-cicd/redhat-registry-pull` **SecretSynced/Healthy/Ready** dari Vault KV (`secret/payu/cicd/redhat-registry`). Root token sudah di-revoke dan Secret root token dihapus; `vault-init-output` hanya menyimpan recovery keys. DR restore drill PASS pada 2026-12-26 (snapshot S3 dipulihkan ke instance scratch, `secret/payu/cicd/redhat-registry` terverifikasi via Kubernetes auth `vault-admin`). Bagian Podman Compose di bawah tetap **local development only**; manifest produksi ada di `infrastructure/platform/security/vault/promotion/`.
 
 This document describes the HashiCorp Vault integration for managing secrets in the PayU Digital Banking Platform.
 
@@ -116,7 +116,7 @@ Live sandbox2214 production-style topology:
 
 1. **TLS**: cert-manager `payu-vault-ca` issue `vault-server-tls`/`vault-vso-trust`; Vault listener TLS 1.3, VSO verifies CA (`/etc/pki/payu/service-ca.crt`).
 2. **Auth**: Kubernetes auth only; per-env roles `payu-sit`/`payu-uat`/`payu-preprod`/`payu-prod`/`payu-cicd` and `vault-snapshot`/`vault-admin`; static root token revoked after bootstrap.
-3. **Auto-unseal**: AWS KMS (`seal "awskms"`, key rotation enabled) via CCO `CredentialsRequest` credentials; 3-node Raft HA with PDB and anti-affinity.
+3. **Auto-unseal**: AWS KMS (`seal "awskms"`, key rotation enabled) via CCO `CredentialsRequest` credentials; 3-node Raft HA with PDB/anti-affinity, leader failover tested (`vault-0` pod delete → `vault-1` leader, auto-unseal OK); file audit device enabled to stdout.
 4. **Snapshots/DR**: CronJob `vault-raft-snapshot` every 6h to S3 bucket SSE-KMS (versioned, public access blocked); snapshot IAM policy includes `kms:Decrypt` for restore; DR restore drill PASS 2026-12-26.
 5. **Secrets**: `vault-init-output` holds recovery keys only (root token removed/revoked); runtime VSO secret `redhat-registry-pull` synced from Vault.
 
