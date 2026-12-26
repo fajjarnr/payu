@@ -41,6 +41,10 @@ All notable changes to this project will be documented in this file.
 - **RHACS scanner residual**: Central/SecuredCluster and M2M exchange remain healthy; `scanner-v4-matcher` stalls importing `bundles/rhel-vex.json.zst` (also after restart), so `rhacs-m2m-smoke` TaskRun still reports `matcher is not initialized`; other imported vulnerability bundles are persisted in `scanner-v4-db` and skipped by fingerprint on restart.
 - **Cluster capacity**: worker MachineSet `us-east-2c` scaled 2→4 during TAS rollout (11 node Ready live vs 9-node baseline); compliance worker scan scheduling constrained by CPU requests (99% on two workers; stateless pods rebalanced to underutilized workers without config changes).
 
+### Fixed (mesh control-plane network policy live - 2026-12-26)
+
+- **Istiod NetworkPolicy**: Kyverno `generate-default-deny-networkpolicy` generated `default-deny-all` in `istio-system`, blocking istiod egress to the Kubernetes API (`dial tcp 172.30.0.1:443: i/o timeout`) and Istio validation webhooks. Added `infrastructure/platform/mesh/base/network-policies.yaml` (`allow-istiod-platform`: ingress on 8080/15010/15012/15014/15017, egress allow-all per proven OVN pattern) and wired it into `mesh/base/kustomization.yaml`; removed duplicate `default-deny-all` from `mesh/ingress/network-policies.yaml` because Kyverno `background-controller` owns its labels. Verified istiod error logs stop, ingress server-side dry-run rc0, and `verify-overlay-drift.sh payu-dev` reports `OK: no overlay drift in payu-dev`.
+
 ### Fixed (production-readiness platform gates - 2026-12-26)
 
 - **Env secret isolation**: `dev-env-secrets` dihapus dari workload base; seluruh deployment/overlay memakai per-env `payu-secrets`; VaultStaticSecret dev-env dihapus dari `promotion-common`.

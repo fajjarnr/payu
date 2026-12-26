@@ -1,0 +1,37 @@
+# Kyverno generates default-deny-all in every namespace labelled
+# app.kubernetes.io/part-of=payu, including istio-system. Without an explicit
+# allowance istiod cannot reach the Kubernetes API (dial tcp 172.30.0.1:443:
+# i/o timeout), xDS clients cannot connect, and the validation webhook times
+# out. Keep ingress limited to istiod's control-plane ports; egress allow-all
+# follows the proven OVN-Kubernetes pattern (fine-grained egress rules in this
+# cluster time out, same as allow-vso-platform-egress).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-istiod-platform
+  namespace: istio-system
+  labels:
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/component: service-mesh
+    app.kubernetes.io/managed-by: kustomize
+spec:
+  podSelector:
+    matchLabels:
+      app: istiod
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 15010
+        - protocol: TCP
+          port: 15012
+        - protocol: TCP
+          port: 15014
+        - protocol: TCP
+          port: 15017
+  egress:
+    - {}

@@ -1,4 +1,6 @@
-# Network policy for the Istio ingress gateway namespace.
+# Network policies for the Istio ingress gateway namespace (additive to the
+# Kyverno-generated default-deny-all; owning it here caused a server-side-apply
+# conflict because Kyverno manages that object's labels).
 #
 # Ingress: only the OpenShift router may reach the gateway, and only
 # on the gateway port. The router pods are matched by the
@@ -8,17 +10,6 @@
 # Egress: the gateway needs istiod (xDS 15012, webhook 15017), the payu-dev
 # service ports (8080 HTTP, 9090 gRPC) and DNS. It needs no other egress:
 # the router is the only client and the APIcast edge does not exist in dev.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: default-deny-all
-  namespace: payu-mesh-gateway
-spec:
-  podSelector: {}
-  policyTypes:
-    - Ingress
-    - Egress
----
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

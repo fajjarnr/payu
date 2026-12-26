@@ -23,6 +23,7 @@ kind: Kustomization
 
 resources:
   - namespace.yaml
+  - network-policies.yaml
   - istio-cni.yaml
   - service-mesh.yaml
 
