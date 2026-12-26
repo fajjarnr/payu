@@ -6385,6 +6385,8 @@ synchronized (lock) {
 
 **Decision**: Stopped the install (2026-07-31), uninstalled cluster-logging/loki-operator and namespaces, restored manifests. CIS control remains FAIL → INFRA-029 (needs SIEM sink decision).
 
+**Resolution (2026-12-26, sandbox2214)**: Re-ran successfully with Logging 6.6.4 + Loki Operator 6.6.4 both subscribed in `openshift-logging` under one empty `OperatorGroup` (AllNamespaces); namespace deliberately omits `app.kubernetes.io/part-of=payu` (L-143). LokiStack `loki`: `1x.small`, schema v13 (`2026-12-25`), `gp3-csi`, `storage.secret` name `loki-storage` assembled at runtime from Noobaa OBC `payu-loki` (no creds in Git), `limits` use integer MB fields and `limits.tenants` map; no `visualization`, no template `resources`/`route` fields in CRD. ClusterLogForwarder `payu-log-forwarder` uses `observability.openshift.io/v1`, `type: lokiStack`, serviceAccount `logcollector` with collector RBAC; after readiness, gateway query returned streams for `application`, `infrastructure`, and `audit`; CIS/PCI `audit-log-forwarding-enabled` flipped to PASS. Compliance node scans need ~20m CPU headroom on every worker because openscap creates one pod per node; one full worker (18m free) made worker scans ERROR until a stateless pod was rescheduled.
+
 ### L-145: Next.js 16 CSP Nonce butuh Dynamic Rendering (2026-07-31)
 
 **Context**: Login page blank meski CSP nonce + `x-nonce` sudah diset di proxy/middleware.

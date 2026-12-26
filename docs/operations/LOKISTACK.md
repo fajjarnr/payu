@@ -1,6 +1,6 @@
 # LokiStack for Centralized Log Management
 
-> **Status live sandbox147 (2026-12-18):** logging stack **belum di-deploy**; namespace `openshift-logging` tidak ada (`oc get ns openshift-logging` → NotFound) dan tidak ada pod Loki/Vector/ClusterLogging. Manifests di `infrastructure/platform/observability/logging/` adalah target deployment; `kustomization.yaml` saat ini hanya merender Namespace + OperatorGroup + Subscription (`oc kustomize` → 3 objek), operator belum terpasang.
+> **Status live sandbox2214 (2026-12-26):** OpenShift Logging 6.6.4 + Loki Operator 6.6.4 terpasang AllNamespaces di `openshift-logging`; LokiStack `loki` (1x.small, schema v13, `gp3-csi`) **Ready**; ObjectBucketClaim `payu-loki` Bound dan Secret runtime `loki-storage` dibentuk dari OBC (tidak ada kredensial di Git); `ClusterLogForwarder` `payu-log-forwarder` (`observability.openshift.io/v1`) **Ready** meneruskan log `application`, `infrastructure`, dan `audit` ke Loki; query log audit via gateway berhasil. `kustomization.yaml` di `infrastructure/platform/observability/logging/` merender 6 resource (`oc kustomize`). Catatan: Logging 6.6 tidak lagi memiliki CRD `ClusterLogging`; collector dikendalikan `ClusterLogForwarder` v1.
 
 ## Overview
 
@@ -90,64 +90,65 @@ LokiStack is an OpenShift-native implementation of Loki, a horizontally-scalable
 ### Quick Start
 
 ```bash
-# Set S3 credentials (optional - can be set later)
-export S3_ACCESS_KEY="your-access-key"
-export S3_SECRET_KEY="your-secret-key"
-
-# Deploy logging namespace + operator subscription (namespace, OperatorGroup, Subscription)
+# Deploy namespace, AllNamespaces OperatorGroup + Logging 6.6/Loki Operator
+# subscriptions, OBC, LokiStack, collector RBAC, and ClusterLogForwarder
 oc apply -k infrastructure/platform/observability/logging
 
-# Check status (operator subscription/OperatorGroup)
+# Check operator + workload status
 oc get subscription,operatorgroup -n openshift-logging
+oc get lokistack loki clusterlogforwarder payu-log-forwarder -n openshift-logging
 ```
+
+Storage credentials are never stored in Git: the `ObjectBucketClaim` creates the
+bucket and its runtime Secret, then the `loki-storage` Secret keys expected by
+LokiStack (`endpoint`, `bucketnames`, `access_key_id`, `access_key_secret`,
+`region`, `insecure`, `s3forcepathstyle`) are assembled live from that Secret.
 
 ### Manual Deployment
 
 ```bash
-# 1. Create namespaces
+# 1. Namespace (no app.kubernetes.io/part-of=payu label) + operators
 oc apply -f infrastructure/platform/observability/logging/logging-namespace.yaml
-
-# 2. Deploy operators
 oc apply -f infrastructure/platform/observability/logging/logging-operator.yaml
 
-# 3. Wait for operators to be ready
-oc wait --for=condition=ready pod -l name=loki-operator -n openshift-logging --timeout=300s
+# 2. Wait for both 6.6.4 CSVs
+oc get csv -n openshift-logging | grep -E 'cluster-logging|loki-operator'
 
-# 4. Configure storage secrets
-# Edit infrastructure/platform/observability/logging/lokistack-storage-secret.yaml
-# with your S3 credentials
-oc apply -f infrastructure/platform/observability/logging/lokistack-storage-secret.yaml
+# 3. Provision Noobaa bucket (OBC) and assemble runtime loki-storage Secret
+oc apply -f infrastructure/platform/observability/logging/lokistack-obc.yaml
+# copy AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY + bucketName from OBC Secret into
+# openshift-logging/loki-storage (fields documented above), never into Git
 
-# 5. Deploy LokiStack
+# 4. Deploy LokiStack + collector RBAC + ClusterLogForwarder (observability v1)
 oc apply -f infrastructure/platform/observability/logging/lokistack.yaml
-
-# 6. Wait for LokiStack to be ready
-oc wait --for=condition=ready lokistack loki -n openshift-logging --timeout=600s
-
-# 7. Deploy ClusterLogging
-oc apply -f infrastructure/platform/observability/logging/clusterlogging.yaml
-
-# 8. Deploy ClusterLogForwarder
+oc apply -f infrastructure/platform/observability/logging/cluster-logging-rbac.yaml
 oc apply -f infrastructure/platform/observability/logging/clusterlogforwarder.yaml
 
-# 9. Deploy alert rules and route
-oc apply -f infrastructure/platform/observability/logging/loki-alert-rules.yaml
-oc apply -f infrastructure/platform/observability/logging/loki-route.yaml
+# 5. Wait for readiness
+oc wait --for=condition=Ready lokistack/loki -n openshift-logging --timeout=600s
+oc wait --for=condition=Ready clusterlogforwarder.observability.openshift.io/payu-log-forwarder -n openshift-logging --timeout=300s
 ```
+
+To remove the stack: `oc delete -k infrastructure/platform/observability/logging`.
 
 ## Configuration
 
 ### S3 Storage
 
-Update `lokistack-storage-secret.yaml` with your S3-compatible storage credentials:
+`lokistack-obc.yaml` provisions the Noobaa bucket via ObjectBucketClaim; no S3
+credentials are committed to Git. Assemble the runtime `openshift-logging/loki-storage`
+Secret from the bound OBC Secret (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`)
+and the OBC `bucketName`:
 
 ```yaml
 stringData:
-  endpoint: http://s3.openshift-storage.svc  # Your S3 endpoint
-  access_key_id: ${S3_ACCESS_KEY}             # Your access key
-  access_key_secret: ${S3_SECRET_KEY}        # Your secret key
-  bucketnames: payu-loki                      # Bucket name
-  region: us-east-1                           # S3 region
+  endpoint: http://s3.openshift-storage.svc
+  access_key_id: <OBC AWS_ACCESS_KEY_ID>
+  access_key_secret: <OBC AWS_SECRET_ACCESS_KEY>
+  bucketnames: payu-loki-9l5kc
+  region: us-east-1
+  insecure: "true"
+  s3forcepathstyle: "true"
 ```
 
 ### Log Retention
@@ -171,18 +172,15 @@ spec:
   limits:
     global:
       ingestion:
-        ingestionBurstSize: 16MB
-        ingestionRate: 16MB
+        ingestionBurstSize: 16
+        ingestionRate: 16
+        perStreamRateLimit: 20
+        perStreamRateLimitBurst: 40
 ```
 
-### Alert Rules
-
-Customize alert rules in `loki-alert-rules.yaml`. Default alerts include:
-
-- **HighErrorRate**: Error rate exceeds threshold
-- **HighLatency**: 95th percentile latency exceeds threshold
-- **DatabaseConnectionError**: Database connection errors detected
-- **ServiceDown**: No logs received from service
+Fields are integer MB units in the LokiStack v1 CRD. LokiStack ruler rules are
+enabled (`spec.rules.enabled: true`) and discover PrometheusRule/AlertingRule
+resources in namespaces labeled `app.kubernetes.io/part-of: payu`.
 
 ## Usage
 
@@ -329,14 +327,18 @@ spec:
 
 ### RBAC
 
-- ServiceAccount: `loki-promtail`
-- ClusterRole: Read access to pods, namespaces, nodes
-- ClusterRoleBinding: Binds role to service account
+- ServiceAccount: `logcollector` in `openshift-logging`
+- ClusterRoleBindings: `collect-audit-logs`, `collect-application-logs`,
+  `collect-infrastructure-logs`, `logging-collector-logs-writer`
+- `ClusterLogForwarder` authenticates to LokiStack with a projected
+  `serviceAccount` token (`lokiStack.authentication.token.from: serviceAccount`)
 
 ### Secrets
 
-- `loki-storage`: S3 storage credentials
-- `loki-token`: Authentication token for log forwarding
+- `loki-storage`: S3 storage credentials assembled at runtime from the Noobaa OBC
+  (not stored in Git)
+- No static `loki-token` Secret is needed in Logging 6.6; collector auth uses the
+  bound service-account token
 
 ## Scaling
 
@@ -392,7 +394,7 @@ LokiStack data is stored in S3. Configure S3 bucket versioning and lifecycle pol
 To restore from backup:
 
 1. Create new S3 bucket with backup data
-2. Update `lokistack-storage-secret.yaml` with new bucket
+2. Update the runtime `openshift-logging/loki-storage` Secret endpoint/bucket credentials
 3. Redeploy LokiStack
 
 ## Testing
@@ -437,4 +439,4 @@ For issues or questions:
 
 ---
 
-**Last Updated:** December 18, 2026
+**Last Updated:** December 26, 2026

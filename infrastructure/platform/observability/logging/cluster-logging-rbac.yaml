@@ -3,33 +3,15 @@ kind: ServiceAccount
 metadata:
   name: logcollector
   namespace: openshift-logging
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: logcollector-role
-rules:
-  - apiGroups: [""]
-    resources: ["pods", "namespaces", "nodes"]
-    verbs: ["get", "list", "watch"]
+  labels:
+    app.kubernetes.io/part-of: payu
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: logcollector-binding
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: logcollector-role
-subjects:
-  - kind: ServiceAccount
-    name: logcollector
-    namespace: openshift-logging
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: logcollector-audit-binding
+  name: payu-logcollector-audit
+  labels:
+    app.kubernetes.io/part-of: payu
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -42,7 +24,9 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: logcollector-application-binding
+  name: payu-logcollector-application
+  labels:
+    app.kubernetes.io/part-of: payu
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -55,7 +39,9 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: logcollector-infrastructure-binding
+  name: payu-logcollector-infrastructure
+  labels:
+    app.kubernetes.io/part-of: payu
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -68,83 +54,13 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: logcollector-loki-writer-binding
+  name: payu-logcollector-loki-writer
+  labels:
+    app.kubernetes.io/part-of: payu
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: logging-collector-logs-writer
-subjects:
-  - kind: ServiceAccount
-    name: logcollector
-    namespace: openshift-logging
----
-apiVersion: observability.openshift.io/v1
-kind: ClusterLogForwarder
-metadata:
-  name: instance
-  namespace: openshift-logging
-spec:
-  serviceAccount:
-    name: logcollector
-  outputs:
-    - name: loki-output
-      type: lokiStack
-      tls:
-        insecureSkipVerify: true
-      lokiStack:
-        target:
-          name: payu-loki
-          namespace: openshift-logging
-        authentication:
-          token:
-            from: serviceAccount
-  pipelines:
-    - name: payu-app-logs
-      inputRefs:
-        - application
-      outputRefs:
-        - loki-output
-      filterRefs: []
-    - name: payu-infra-logs
-      inputRefs:
-        - infrastructure
-      outputRefs:
-        - loki-output
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: logcollector-write-application-binding
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: cluster-logging-write-application-logs
-subjects:
-  - kind: ServiceAccount
-    name: logcollector
-    namespace: openshift-logging
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: logcollector-write-infrastructure-binding
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: cluster-logging-write-infrastructure-logs
-subjects:
-  - kind: ServiceAccount
-    name: logcollector
-    namespace: openshift-logging
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: logcollector-write-audit-binding
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: cluster-logging-write-audit-logs
 subjects:
   - kind: ServiceAccount
     name: logcollector

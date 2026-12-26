@@ -1618,8 +1618,12 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             for document in documents
             if document["kind"] == "Subscription"
         }
-        self.assertEqual({"openshift-logging"}, set(subscriptions))
-        self.assertEqual("stable-6.6", subscriptions["openshift-logging"]["spec"]["channel"])
+        self.assertEqual({"openshift-logging", "loki-operator"}, set(subscriptions))
+        for sub in subscriptions.values():
+            self.assertEqual("stable-6.6", sub["spec"]["channel"])
+        groups = [d for d in documents if d["kind"] == "OperatorGroup"]
+        self.assertEqual(1, len(groups))
+        self.assertNotIn("targetNamespaces", groups[0]["spec"])
 
     def test_cluster_operators_does_not_declare_pipelines_subscription(self) -> None:
         # OCP pre-installs Subscription `openshift-pipelines-operator` (package
@@ -1740,10 +1744,19 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         root = REPO_ROOT / "infrastructure/platform/observability/logging"
         kustomization = load_documents(root / "kustomization.yaml")[0]
         self.assertEqual(
-            {"logging-namespace.yaml", "logging-operator.yaml"},
+            {
+                "logging-namespace.yaml",
+                "logging-operator.yaml",
+                "lokistack-obc.yaml",
+                "lokistack.yaml",
+                "cluster-logging-rbac.yaml",
+                "clusterlogforwarder.yaml",
+            },
             set(kustomization.get("resources", [])),
         )
         self.assertNotIn("secretGenerator", kustomization)
+        self.assertFalse((root / "lokistack-storage-secret.yaml").exists())
+        self.assertFalse((root / "lokistack-token-secret.yaml").exists())
 
     def test_canonical_build_pipeline_delegates_signing_to_chains(self) -> None:
         # Canonical pipeline delegates SLSA signing to Tekton Chains

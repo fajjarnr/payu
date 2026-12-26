@@ -11,28 +11,42 @@ spec:
     secret:
       name: loki-storage
       type: s3
-  storageClassName: standard
+    schemas:
+      - effectiveDate: "2026-12-25"
+        version: v13
+  storageClassName: gp3-csi
   tenants:
     mode: openshift-logging
   managementState: Managed
-  replicationFactor: 1
+  replication:
+    factor: 1
   rules:
     enabled: true
-    namespaceLabels:
-      - matchLabels:
-          app.kubernetes.io/part-of: payu
+    namespaceSelector:
+      matchLabels:
+        app.kubernetes.io/part-of: payu
   limits:
     global:
       ingestion:
-        ingestionBurstSize: 16MB
-        ingestionRate: 16MB
+        ingestionBurstSize: 16
+        ingestionRate: 16
+        perStreamRateLimit: 20
+        perStreamRateLimitBurst: 40
       retention:
         days: 30
-    perStreamRateLimit: 16MB
-    perTenant:
-      ingestionRate: 16MB
-      ingestionBurstSize: 32MB
-      maxStreamsPerUser: 0
+    tenants:
+      application:
+        ingestion:
+          ingestionBurstSize: 32
+          ingestionRate: 16
+      infrastructure:
+        ingestion:
+          ingestionBurstSize: 32
+          ingestionRate: 16
+      audit:
+        ingestion:
+          ingestionBurstSize: 32
+          ingestionRate: 16
   template:
     compactor:
       replicas: 1
@@ -40,37 +54,13 @@ spec:
       replicas: 1
     gateway:
       replicas: 1
-      route:
-        enabled: true
-        termination:
-          insecureEdgeTerminationPolicy: Redirect
-          tls:
-            insecureEdgeTerminationPolicy: Redirect
     indexGateway:
       replicas: 1
     ingester:
       replicas: 2
-      resources:
-        requests:
-          cpu: 100m
-          memory: 256Mi
-        limits:
-          cpu: 500m
-          memory: 512Mi
     querier:
       replicas: 1
     queryFrontend:
       replicas: 1
     ruler:
       replicas: 1
-      resources:
-        requests:
-          cpu: 100m
-          memory: 128Mi
-        limits:
-          cpu: 200m
-          memory: 256Mi
-  visualization:
-    type: grafana
-    grafana:
-      enabled: false

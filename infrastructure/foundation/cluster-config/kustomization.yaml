@@ -9,5 +9,6 @@ resources:
   - oauth.yaml
   - apiserver-encryption.yaml
   - efs-storage.yaml
+  - image-config.yaml
   - machines/cluster-autoscaler.yaml
   - machines/worker-machineautoscalers.yaml

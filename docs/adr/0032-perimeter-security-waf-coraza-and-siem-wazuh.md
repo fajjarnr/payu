@@ -214,7 +214,7 @@ Wazuh Manager mengorelasikan 5 sumber telemetri keamanan:
 - [DevSecOps Architecture](../architecture/DEVSECOPS_ARCHITECTURE.md)
 - [Incident Response Runbook](../operations/INCIDENT_RESPONSE.md)
 - [Wazuh Platform Helm Values](../../infrastructure/platform/security/wazuh/values.yaml)
-- [OpenShift Cluster Logging Forwarder](../../infrastructure/platform/security/logging/cluster-logging.yaml)
+- [OpenShift Cluster Logging Forwarder](../../infrastructure/platform/observability/logging/clusterlogforwarder.yaml)
 - [PCI-DSS v4.0 Evidence Report](../compliance/PCI-DSS-v4.0-Evidence-Report.md)
 
 ## Amendment — 2026-12-09 (Fase 0: realita repo)

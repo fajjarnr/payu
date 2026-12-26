@@ -1,8 +1,9 @@
 # PayU MachineAutoscaler — sandbox2214 (cluster-9l5kc, us-east-2)
 # CPU worker pool: 3 AZs (us-east-2a, 2b, 2c), m5.4xlarge (16 vCPU / 64 GiB).
-# Min = current live baseline per AZ (2/2/1 = 5 workers) so scale-down cannot
-# drop below present capacity. Max 4 per AZ (12 workers) + 3 masters = 15
-# nodes, matching ClusterAutoscaler resourceLimits (240 cores / 960 GiB).
+# Min = current live baseline per AZ (3/2/1 = 6 workers; us-east-2a min 3
+# retains LokiStack 1x.small ruler/ingester capacity out of scale-down) so
+# scale-down cannot drop below present capacity. Max 4 per AZ (12 workers) +
+# 3 masters = 15 nodes, matching ClusterAutoscaler resourceLimits (240 cores / 960 GiB).
 # GPU MachineSets (worker-gpu-us-east-2*) stay at 0 replicas — intentionally
 # NO MachineAutoscaler for them.
 ---
@@ -12,10 +13,10 @@ metadata:
   name: payu-worker-us-east-2a
   namespace: openshift-machine-api
   annotations:
-    payu.io/updated-at: "2026-12-18"
-    payu.io/reason: "sandbox2214 cluster-9l5kc CPU workers us-east-2a min2/max4"
+    payu.io/updated-at: "2026-12-26"
+    payu.io/reason: "sandbox2214 cluster-9l5kc CPU workers us-east-2a min3/max4 (LokiStack capacity)"
 spec:
-  minReplicas: 2
+  minReplicas: 3
   maxReplicas: 4
   scaleTargetRef:
     apiVersion: machine.openshift.io/v1beta1

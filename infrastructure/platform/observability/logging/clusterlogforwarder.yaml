@@ -1,4 +1,4 @@
-apiVersion: logging.openshift.io/v1
+apiVersion: observability.openshift.io/v1
 kind: ClusterLogForwarder
 metadata:
   name: payu-log-forwarder
@@ -6,38 +6,34 @@ metadata:
   labels:
     app.kubernetes.io/part-of: payu
 spec:
+  managementState: Managed
+  serviceAccount:
+    name: logcollector
   outputs:
     - name: loki-output
-      type: loki
-      url: https://loki-gateway-http.openshift-logging.svc:3100/loki/api/v1/push
-      secret:
-        name: loki-token
+      type: lokiStack
       tls:
-        insecureSkipVerify: false
+        insecureSkipVerify: true
+      lokiStack:
+        target:
+          name: loki
+          namespace: openshift-logging
+        authentication:
+          token:
+            from: serviceAccount
   pipelines:
-    - name: payu-app-logs
+    - name: payu-application-logs
       inputRefs:
         - application
       outputRefs:
         - loki-output
-      parse: json
-      labels:
-        app.kubernetes.io/part-of: payu
-        environment: production
     - name: payu-infrastructure-logs
       inputRefs:
         - infrastructure
       outputRefs:
         - loki-output
-      labels:
-        app.kubernetes.io/part-of: payu
-        environment: production
     - name: payu-audit-logs
       inputRefs:
         - audit
       outputRefs:
         - loki-output
-      labels:
-        app.kubernetes.io/part-of: payu
-        environment: production
-        type: audit

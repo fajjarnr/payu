@@ -11,12 +11,13 @@ CLUSTER_AUTOSCALER = MACHINES_DIR / "cluster-autoscaler.yaml"
 MACHINE_AUTOSCALERS = MACHINES_DIR / "worker-machineautoscalers.yaml"
 MACHINESET_PREFIX = "cluster-9l5kc-xx55g-worker-us-east-2"
 
-# Current live worker MachineSet replica baseline on sandbox2214 (observed
-# 2026-12-18): us-east-2a=2, us-east-2b=2, us-east-2c=1. Min pins baseline so
-# the autoscaler cannot scale below current capacity; max allows growth up to
-# 12 workers (3 masters + 12 workers = 15 nodes, matching resourceLimits).
+# Current live worker MachineSet replica baseline on sandbox2214 (updated
+# 2026-12-26): us-east-2a=3 (LokiStack 1x.small capacity), us-east-2b=2,
+# us-east-2c=1. Min pins baseline so the autoscaler cannot scale below current
+# capacity; max allows growth up to 12 workers (3 masters + 12 workers = 15
+# nodes, matching resourceLimits).
 EXPECTED_WORKERS = {
-    f"{MACHINESET_PREFIX}a": (2, 4),
+    f"{MACHINESET_PREFIX}a": (3, 4),
     f"{MACHINESET_PREFIX}b": (2, 4),
     f"{MACHINESET_PREFIX}c": (1, 4),
 }
@@ -57,7 +58,7 @@ class AutoscalingContractTest(unittest.TestCase):
             self.assertEqual(target["kind"], "MachineSet")
             seen[target["name"]] = (doc["spec"]["minReplicas"], doc["spec"]["maxReplicas"])
         self.assertEqual(seen, EXPECTED_WORKERS)
-        self.assertEqual(sum(mn for mn, _ in seen.values()), 5)
+        self.assertEqual(sum(mn for mn, _ in seen.values()), 6)
         self.assertEqual(sum(mx for _, mx in seen.values()), 12)
         for target in seen:
             self.assertNotIn("gpu", target)

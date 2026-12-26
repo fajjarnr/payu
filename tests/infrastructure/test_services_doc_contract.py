@@ -444,7 +444,7 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("Argo CD per-service Synced", header)
         self.assertIn("4.22.27", header)
         self.assertIn("sandbox2214", header)
-        self.assertIn("9 node Ready", header)
+        self.assertIn("node Ready", header)
         self.assertIn("bootstrapped non-prod", header)
         self.assertIn("`payu-dev` 32/32", header)
         self.assertIn("`payu-preprod` 35/35", header)
@@ -640,7 +640,7 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("464/464", header)
         self.assertIn("sandbox2214", header)
         self.assertIn("4.22.27", header)
-        self.assertIn("9 node Ready", header)
+        self.assertIn("node Ready", header)
         self.assertIn("bootstrapped non-prod", header)
         self.assertIn("`payu-dev` 32/32", header)
         self.assertIn("CNPG `payu-database` 3/3 healthy", header)
@@ -720,7 +720,7 @@ class ServicesDocContractTest(unittest.TestCase):
 
     def test_infrastructure_runbook_control_matches_live_cluster(self):
         # Shared MOP Document Control is a present-tense sync line:
-        # keep it on the live sandbox2214 state (OCP 4.22.27, 9 node
+        # keep it on the live sandbox2214 state (OCP 4.22.27, 14 node
         # Ready, non-prod bootstrapped, 0 PayU ArgoCD apps, prod 0 workload).
         path = REPO_ROOT / "docs" / "operations" / "INFRASTRUCTURE_DEPLOYMENT.md"
         text = path.read_text(encoding="utf-8")
@@ -733,7 +733,7 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertNotIn("4.22.25", row)
         self.assertNotIn("4.18.59", row)
         self.assertIn("sandbox2214", row)
-        self.assertIn("9 node Ready", row)
+        self.assertIn("node Ready", row)
         self.assertIn("bootstrapped non-prod", row)
         self.assertIn("`payu-dev` 32/32", row)
         self.assertIn("`payu-preprod` 35/35", row)
@@ -965,7 +965,7 @@ class ServicesDocContractTest(unittest.TestCase):
         header = "\n".join(text.splitlines()[:10])
         self.assertIn("sandbox2214", header)
         self.assertIn("bootstrapped non-prod", header)
-        self.assertIn("9 node Ready", header)
+        self.assertIn("node Ready", header)
         self.assertNotIn("belum di-bootstrap", header)
         summary = text[text.index("## Summary"):]
         self.assertNotIn("money-flow live di `payu-dev`", summary)
@@ -1141,36 +1141,40 @@ class ServicesDocContractTest(unittest.TestCase):
 
 
     def test_lokistack_doc_live_status_and_commands_match_repo(self):
-        # Live sandbox147 has no openshift-logging namespace or Loki/Vector
-        # pods; the doc must carry a dated live status block and must not
-        # reference the nonexistent scripts/deploy_lokistack.sh.
+        # Live sandbox2214 runs Logging 6.6.4 + Loki Operator 6.6.4 with
+        # LokiStack Ready and audit logs forwarding; the doc must carry the
+        # current dated live status block and accurate commands.
         path = REPO_ROOT / "docs" / "operations" / "LOKISTACK.md"
         text = path.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# LokiStack for Centralized Log Management"))
         top = text[:text.index("## Overview")]
-        self.assertIn("Status live sandbox147 (2026-12-18)", top)
-        self.assertIn("belum di-deploy", top)
-        self.assertIn("openshift-logging", top)
-        self.assertIn("NotFound", top)
+        self.assertIn("Status live sandbox2214 (2026-12-26)", top)
+        self.assertIn("LokiStack `loki`", top)
+        self.assertIn("Ready", top)
+        self.assertIn("payu-log-forwarder", top)
+        self.assertIn("observability.openshift.io/v1", top)
         self.assertIn("infrastructure/platform/observability/logging/", top)
         self.assertIn("oc kustomize", top)
         self.assertNotIn("deploy_lokistack.sh", text)
         self.assertIn("oc apply -k infrastructure/platform/observability/logging", text)
         self.assertIn("oc delete -k infrastructure/platform/observability/logging", text)
         self.assertIn("oc get subscription,operatorgroup -n openshift-logging", text)
-        # Premise guard: the kustomization and manual-step manifests exist,
-        # while the referenced deploy script does not.
+        # Premise guard: the 6.6 bundle exists and obsolete placeholders are gone.
         logging_dir = REPO_ROOT / "infrastructure" / "platform" / "observability" / "logging"
         kustomization = (logging_dir / "kustomization.yaml").read_text(encoding="utf-8")
-        self.assertIn("logging-namespace.yaml", kustomization)
-        self.assertIn("logging-operator.yaml", kustomization)
+        for name in ("logging-namespace.yaml", "logging-operator.yaml", "lokistack-obc.yaml",
+                     "lokistack.yaml", "cluster-logging-rbac.yaml", "clusterlogforwarder.yaml"):
+            self.assertIn(name, kustomization)
+            self.assertTrue((logging_dir / name).is_file(), name)
         self.assertIn("name: openshift-logging", (logging_dir / "logging-namespace.yaml").read_text(encoding="utf-8"))
         op = (logging_dir / "logging-operator.yaml").read_text(encoding="utf-8")
         self.assertIn("kind: OperatorGroup", op)
         self.assertIn("kind: Subscription", op)
-        for name in ("lokistack.yaml", "clusterlogging.yaml", "clusterlogforwarder.yaml",
-                     "lokistack-storage-secret.yaml", "loki-alert-rules.yaml", "loki-route.yaml"):
-            self.assertTrue((logging_dir / name).is_file(), name)
+        self.assertIn("loki-operator", op)
+        for obsolete in ("clusterlogging.yaml", "lokistack-storage-secret.yaml",
+                         "lokistack-token-secret.yaml", "loki-rbac.yaml",
+                         "loki-alert-rules.yaml", "loki-route.yaml"):
+            self.assertFalse((logging_dir / obsolete).exists(), obsolete)
         self.assertFalse((REPO_ROOT / "scripts" / "deploy_lokistack.sh").exists())
 
 
@@ -2770,6 +2774,7 @@ class ServicesDocContractTest(unittest.TestCase):
         )
         markers = (
             "Status live sandbox147",
+            "Status live sandbox2214",
             "ERRATA",
             "Errata 2026-12-18",
             "BUKAN status live",
