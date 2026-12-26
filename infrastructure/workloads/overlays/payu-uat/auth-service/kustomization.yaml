@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/auth-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-uat/auth-service
-    newTag: "1.18.74"
+    digest: sha256:c8927cb66fa3a4d4622959a8eee1493c17cf845725571be85cc5c4f9ad43ee63
 patches:
   - target:
       kind: Deployment

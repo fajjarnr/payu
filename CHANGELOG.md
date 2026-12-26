@@ -12,6 +12,24 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (live bootstrap sandbox2214 non-prod - 2026-12-26)
+
+- **Cluster/operators**: sandbox2214 dinaikkan ke OCP 4.22.27 (K8s v1.35.11) dengan 8 node Ready (3 control-plane + 5 worker; GPU machineset scaled 0); operator inti (CNPG v1.31.0, ESO v1.3.1, AMQ Streams v3.2.2, AMQ Broker 7.14.2, RHBK v26.8.4, cert-manager v1.21.1, GitOps v1.21.12, 3scale, compliance, RHTAS, Service Mesh 3.4 v1.30.5, Kiali, RHACS) CSV Succeeded; namespace `payu-cicd`/`payu-dev`/`payu-sit`/`payu-uat`/`payu-preprod`/`payu`/`payu-sso`/`payu-api-management`/`payu-mesh-gateway`/`payu-mesh-telemetry` aktif.
+- **Data/messaging/identity**: CNPG `payu-database` 3/3 healthy + 31 database + bootstrap job outbox/ShedLock/grants Complete di 4 env; Kafka + Artemis Ready; Keycloak Ready (1/1/2/2) + realm `payu` `Done=True` di 4 env; `unmanagedAttributePolicy=ENABLED`, journey users sit/uat, mapper `account_id` + `sub` di `payu-backend`/`payu-web-app`, `keycloak-client-secret-sync`/`keycloak-admin-password-sync` Complete; dev route `sso-dev` direct.
+- **Workloads/images**: root + 30 per-service digest pin non-prod/prod diselaraskan (`test_per_service_workload_images_match_root_pins` + `test_dev_per_service_tags_match_root_pins`); preprod simulator `OTEL_ENDPOINT` patch dilengkapi; workload Ready: `payu-dev` 32/32, `payu-sit`/`payu-uat` 33/33, `payu-preprod` 35/35; E2E web health 200 di 4 env, dev auth 6/6 + wallet 8/8 + health-check-all 14/14 OK, sit/uat auth 6/6 + wallet 8/8.
+- **Service Mesh 3.4**: Istio/IstioCNI v1.30.5 Healthy; PeerAuthentication/AuthorizationPolicy per-env + dev ingress/telemetry diterapkan; sidecar `istio-proxy` di 25/25 service per env; `verify-overlay-drift.sh payu-dev` OK.
+- **Sisa gate**: prod `PROD-READINESS`, `DEPLOY-010`, Vault HA/DR, TAS/Rekor/S3/KMS/EFS (`CICD-CHAIN-TLOG-001`), cache prod mTLS, Argo Rollouts, RHACS admission promotion, compliance CIS/PCI scans, live chaos deferred.
+
+### Fixed (production-readiness platform gates - 2026-12-26)
+
+- **Env secret isolation**: `dev-env-secrets` dihapus dari workload base; seluruh deployment/overlay memakai per-env `payu-secrets`; VaultStaticSecret dev-env dihapus dari `promotion-common`.
+- **Idempotency & error semantics**: gateway mengecualikan path callback eksternal dari Authorization/Idempotency filter; `ProductCatalogService` mengembalikan `ConflictException` 409 `PRODUCT_ALREADY_EXISTS`; `IdempotencyInterceptor`/`IdempotencyResponseBodyFilter` aman untuk async redispatch.
+- **Tenant & RLS**: username per-tenant (`V116`, entity/repo/adapter); blind-index backfill runner/batch (`V117`, `FOR UPDATE SKIP LOCKED`); boundary `@Transactional` di account/billing/lending/partner/wallet; scheduler cross-tenant SYSTEM snapshot; `TenantContextTaskDecorator` untuk `@Async`.
+- **Partner SNAP-BI**: `payu.idempotency.interceptor.path-pattern: "/**"` aktif; dokumentasi mewajibkan `X-Idempotency-Key` UUID v4 bersama header SNAP-BI.
+- **Compliance/CICD**: `scans.yaml` kembali mem-bind `ocp4-pci-dss-4-0` + `ocp4-pci-dss-node-4-0`; 31 PipelineRun Tekton memakai `redhat-registry-pull`; `vault-ci-credentials.yaml` masuk kustomization Tekton; seed user sit/uat/backoffice dilengkapi.
+- **Investment datasource**: `investment-service` memakai `datasource-starter` (`primary.hikari`) dengan kompatibilitas env `DB_*`/`DATABASE_*`; profile container tetap `auto-commit: false`.
+- **Sandbox2214 retarget & image pins**: domain/machineset/script aktif dipindai ke `sandbox2214`; image SIT/UAT/preprod/prod dipin ke digest build dev saat ini (30 per-service SIT/UAT/preprod; 30 prod overlay); `promotion-environment` per env diperbaiki.
+
 ### Fixed (audit live cluster sandbox2214 dan sinkronisasi kontrak dokumen - 2026-12-26)
 
 - **`docs/roadmap/TODOS.md`**: menambah `[BLOCKED: ENV-BOOTSTRAP-001]` dengan bukti audit read-only `oc` (0 namespace `payu-*`, 0 operator/CRD PayU, 0 PayU ArgoCD Application/ApplicationSet, 9 node Ready) dan men-demote snapshot sandbox147 ke catatan historis.

@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/backoffice-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-uat/backoffice-service
-    newTag: "1.18.74"
+    digest: sha256:c655ed91b7a19e20d4ac4fbbbb49125e6121902dc6e9c3330e9f80290ddc8934
 patches:
   - target:
       kind: Deployment

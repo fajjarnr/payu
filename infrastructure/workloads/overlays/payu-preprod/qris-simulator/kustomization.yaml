@@ -6,4 +6,15 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/qris-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/qris-simulator
-    newTag: "1.18.74"
+    digest: sha256:6317bfed66f76e3c2c6cc606505ab983b2e576ffc7e61ce0b39811290f33867b
+patches:
+  # OTEL_ENDPOINT must exist or Quarkus config expansion fails (SRCFG00011); mirrors dev.
+  - target:
+      kind: Deployment
+      name: qris-simulator
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: OTEL_ENDPOINT
+          value: "http://localhost:4317"

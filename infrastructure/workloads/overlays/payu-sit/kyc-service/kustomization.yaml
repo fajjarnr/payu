@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/kyc-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-sit/kyc-service
-    newTag: "1.18.74"
+    digest: sha256:164901c3ae4fdad1ea864f0e3cdb2d705c4a39ce26fc57d84e176ab824a1b5ec
 patches:
   - target:
       kind: Deployment

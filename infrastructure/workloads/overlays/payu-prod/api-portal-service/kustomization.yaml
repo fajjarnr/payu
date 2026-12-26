@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/api-portal-service
     newName: image-registry.openshift-image-registry.svc:5000/payu/api-portal-service
-    newTag: "1.18.74"
+    digest: sha256:f02d987d05b69c8e868f2be7ca49e4bced0f3824e18120c7c068798c09c843b6
 patches:
   - patch: |-
       apiVersion: apps/v1

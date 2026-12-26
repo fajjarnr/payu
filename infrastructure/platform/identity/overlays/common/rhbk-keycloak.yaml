@@ -314,6 +314,17 @@ spec:
               access.token.claim: "true"
               claim.name: nik
               jsonType.label: String
+          - name: account_id
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-attribute-mapper
+            consentRequired: false
+            config:
+              userinfo.token.claim: "true"
+              user.attribute: accountId
+              id.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: account_id
+              jsonType.label: String
           # SESSION-STORM-002: gateway AuthorizationFilter requires the `sub`
           # claim; realm access tokens were issued without it, so every
           # authenticated request failed gateway validation (INVALID_TOKEN).
@@ -343,6 +354,31 @@ spec:
         directAccessGrantsEnabled: true
         serviceAccountsEnabled: true
         protocol: openid-connect
+        protocolMappers:
+          # E2E/backend password-grant tokens: gateway requires `sub` and
+          # services read `account_id`; realm roles stay excluded by design.
+          - name: account_id
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-attribute-mapper
+            consentRequired: false
+            config:
+              userinfo.token.claim: "true"
+              user.attribute: accountId
+              id.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: account_id
+              jsonType.label: String
+          - name: sub
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-property-mapper
+            consentRequired: false
+            config:
+              userinfo.token.claim: "true"
+              user.attribute: id
+              id.token.claim: "true"
+              access.token.claim: "true"
+              claim.name: sub
+              jsonType.label: String
         defaultClientScopes:
           - account:verify
 

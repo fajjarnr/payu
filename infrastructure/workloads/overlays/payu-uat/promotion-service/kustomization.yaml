@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/promotion-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-uat/promotion-service
-    newTag: "1.18.133"
+    digest: sha256:9c02be4bd1d9d760c61123c4cacf740ef9e5d2b19414e9432ca3eaf34d4e918b
 patches:
   - target:
       kind: Deployment

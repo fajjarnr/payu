@@ -280,13 +280,19 @@ admin_ack_420() {
 
 upgrade_odf_subscriptions() {
   log 'Upgrade ODF CSVs that block the next minor upgrade'
-  local sub channel minor
+  local sub channel minor target pkg channels
   minor=$(version | cut -d. -f1-2)
+  target="stable-$minor"
   for sub in odf-operator odf-dependencies; do
     oc get subscription "$sub" -n openshift-storage >/dev/null 2>&1 || continue
     channel=$(oc get subscription "$sub" -n openshift-storage -o jsonpath='{.spec.channel}')
-    [ "$channel" = "stable-$minor" ] && continue
-    run oc patch subscription "$sub" -n openshift-storage --type=merge -p "{\"spec\":{\"channel\":\"stable-$minor\"}}"
+    [ "$channel" = "$target" ] && continue
+    pkg=$(oc get subscription "$sub" -n openshift-storage -o jsonpath='{.spec.name}')
+    channels=$(oc get packagemanifests -n openshift-marketplace "$pkg" -o jsonpath='{range .status.channels[*]}{.name} {end}' 2>/dev/null || true)
+    case " $channels " in
+      *" $target "*) run oc patch subscription "$sub" -n openshift-storage --type=merge -p "{\"spec\":{\"channel\":\"$target\"}}" ;;
+      *) echo "skip $sub: channel $target not present in catalog for $pkg" ;;
+    esac
   done
 }
 
@@ -313,7 +319,7 @@ remove_blocking_operators() {
 
 wait_upgradeable() {
   log 'Wait for CVO to report the cluster upgradeable'
-  local deadline=$((SECONDS + 600))
+  local deadline=$((SECONDS + 1800))
   while [ "$SECONDS" -lt "$deadline" ]; do
     if ! oc adm upgrade | grep -q 'Upgradeable=False'; then
       return 0
@@ -413,10 +419,13 @@ wait_upgradeable
 # EUS-to-EUS path: one y-stream hop per even minor version.
 for minor in 4.20 "$TARGET_MINOR"; do
   current=$(version)
-  case "$current" in
-    "$minor".*) echo "Already at ${minor}; skipping." ;;
-    *) upgrade_to_minor "$minor" ;;
-  esac
+  cur_minor=${current%.*}
+  cur_minor=${cur_minor#*.}
+  if [ "$cur_minor" -ge "${minor#*.}" ]; then
+    echo "Already at or past ${minor} (${current}); skipping."
+    continue
+  fi
+  upgrade_to_minor "$minor"
 done
 
 log 'Verification'

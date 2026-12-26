@@ -72,94 +72,94 @@ replicas:
 images:
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/account-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/account-service
-  digest: sha256:fe2a9625917505fedd638614bc4ecd6afa92bd84e03e9a06492ef5f87205df88
+  digest: sha256:3e7c786690bf245c9f1c0bacefb4d0e8273053c3d1434e187e6f015dab37ec46
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/analytics-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/analytics-service
-  digest: sha256:fbaf7300c494cb61a4e8494e1a49e27c2ea8820789a081ce807d2b26edea7bf0
+  digest: sha256:b83e21562c008b9802f38156b3e35ded4756ce4a4087a2439acad3c2018b2f12
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/api-portal-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/api-portal-service
-  digest: sha256:028ddd3358790a60156a79afbf8a4424f94a252d387072d7d30ae9ebb578caed
+  digest: sha256:f02d987d05b69c8e868f2be7ca49e4bced0f3824e18120c7c068798c09c843b6
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/auth-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/auth-service
-  digest: sha256:bf0295ddf1323dbd4cfef4cf5ff24ccccb445c7c50aa44e9790ce00df7600a42
+  digest: sha256:c8927cb66fa3a4d4622959a8eee1493c17cf845725571be85cc5c4f9ad43ee63
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/backoffice-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/backoffice-service
-  digest: sha256:9c66fa7f993dfe54c5e34d8c914dc73498977505234b52c5cbbc50cd1098526d
+  digest: sha256:c655ed91b7a19e20d4ac4fbbbb49125e6121902dc6e9c3330e9f80290ddc8934
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/billing-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/billing-service
-  digest: sha256:687febf90c2fd6c372223b80c2a4dbed9e261bd9827789be2b737cc9d9c20a49
+  digest: sha256:98d199c666790bca847f9422085bf750ec987063ccd2d9e4780ecde640909053
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/cms-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/cms-service
-  digest: sha256:e4a21c4f1b239e01c33d8bc81461c2ea5c7f8dcc55cd58d5152655ec344fb93f
+  digest: sha256:95e5b0c6509f0ce58a26fb47ab2dad454c97a09e3614b7e7036a23cc79314acc
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/compliance-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/compliance-service
-  digest: sha256:06c6ae807b1d2baaf9c5c1d0ca8ee081e92458b76938c7228dfc931fc13651e7
+  digest: sha256:775e46155ae04feda50b464499573723775009878eb03092d49a13ce2b5eee40
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/dispute-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/dispute-service
-  digest: sha256:3e1722894c6328044ae8aa08cc38adb894f9c7e458ad164d4e8478ca1cb745ed
+  digest: sha256:24c59d346cb466280fe1577b82c8abc486365046a108feb02221b1db20ecd222
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/fx-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/fx-service
-  digest: sha256:3f31c56f2ac46e51c721dda1e05b5682fa8f4525a6ca3d38ebc16584eb05d011
+  digest: sha256:be610db1fbe89154a4a2254e6130254487985b025f7e6df70c5f2879df073353
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/gateway-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/gateway-service
-  digest: sha256:9921db725f0adce951953d75ba234bb8511f335816009253b55576f58127d969
+  digest: sha256:c88f3a56f515e65a83959a2d1c6319723afef6fad2892f39c2e855a01a40cf8f
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/integration-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/integration-service
-  digest: sha256:d09c0a3c09115ccd914106c15140976bcaca323c5e5021b2b068e0c336ee0542
+  digest: sha256:9a5b959c76744110d50646cc2815ed78da194a6181a2cca897a26d320d4fbac1
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/investment-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/investment-service
-  digest: sha256:276137d5b27f32a6806696106068c2c611792ae03ad431edb0c5cd62916f0b85
+  digest: sha256:d7ebff6885c1b0d10346ed9632ff8cc4167001a339019c4ad2ffc3a241270d80
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/kyc-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/kyc-service
-  digest: sha256:d992f6ec00ea55c50d68a5988480f7734e6f3d3c69b1529382b9d91b63e04746
+  digest: sha256:164901c3ae4fdad1ea864f0e3cdb2d705c4a39ce26fc57d84e176ab824a1b5ec
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/lending-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/lending-service
-  digest: sha256:6f10ca169eb7ebac7e384790b595dfb8098bf8b951aed061eeacbc3980d06003
+  digest: sha256:4b47df56397c828963890e54e1087704478f2dc557997152f26f10f060fa31a3
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/loan-origination-process
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/loan-origination-process
-  digest: sha256:03b4ed1ab5c2c9a7c719a79ebee4dfb01780e1786b44e86d4ef1c3dbe2da4a4b
+  digest: sha256:e7db30e9cc68ca5e71cf4d90fd69ad4366ba7c477fe8f70c407fa3d02c553e5e
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/notification-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/notification-service
-  digest: sha256:90108ad2e4a170d8d3163af3dd9327f6eda8030c5563db70a2f6879749407e74
+  digest: sha256:14e3b7eeec693815b6e50be92201229e6cbb5b70176538fdd8f9ed054b891afc
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/partner-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/partner-service
-  digest: sha256:36ca14c64e4af6f7bcd3455529f22208c77903083e1563a82a18267046adc896
+  digest: sha256:12195ab5644fe068893821d40052879c1d5a489ebfcce012866a08683edf6850
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/product-catalog-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/product-catalog-service
-  digest: sha256:64971d81aac7d9a6751f10451faab3238db86b352d81cada67f0bbdfdb9f0f5a
+  digest: sha256:8994db2064297c24b97f739d65f2f11f74c9b3a5824e24500e231cec0ed61b15
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/promotion-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/promotion-service
-  digest: sha256:86c80bfc9d62e6806cbd4abfbc6927e5422b574fcc3609eb82eac04bc3ef57ea
+  digest: sha256:9c02be4bd1d9d760c61123c4cacf740ef9e5d2b19414e9432ca3eaf34d4e918b
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/statement-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/statement-service
-  digest: sha256:b7428aab0686d35032623869d8cea5c550e65b7c61fbc98d77c590029a409215
+  digest: sha256:5a7c69a895b6d27d88b2c0b5cb3f62c166509bf537ab80e33b15885270f88afe
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/support-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/support-service
-  digest: sha256:6466c8b4c34bdcee51d8d5c700916721a221cc4dcd325d01576433a9d1dedfd8
+  digest: sha256:3841c055e2c105e92077ee162639ad6aaa9a7612aa0bc5560fdb06b2ba2c1ebf
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/transaction-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/transaction-service
-  digest: sha256:48265fbd6c9efa82a17188da7a74411247eb8bdae3dc76319d53cc1cf4c23b35
+  digest: sha256:ec320be36a11b1dd2fbd6db3f6f1fe6135d0e78b76b6a4b08347652ca031d4ff
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/wallet-service
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/wallet-service
-  digest: sha256:45bf462c16a6e48e56646734c9479d872da5463c0c07c7883d5bd3980529f4a9
+  digest: sha256:47836e65b32c6bb98892e5dff39b1933183e9b251bef9781baa6ffa24299aab9
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/web-app
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/web-app
-  digest: sha256:7772ab68ba49fffcf062092dde21b097aa6bcc39360af8bd744c978477ccaad8
+  digest: sha256:145f57385396874b511d0831738582bed16147e56f4ca9d5e891bf9effdfe819
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/bi-fast-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/bi-fast-simulator
-  digest: sha256:2b809a4e9ba92d8b8b68c77cbdd0c8cf99632f0b925fd4074d7826eb75baf1c5
+  digest: sha256:0d2adb449ebd87233eb2cae7579f6417c13e5d545edead99da6569a432f28f65
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/biller-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/biller-simulator
-  digest: sha256:f35d18267ad85b3c03c24d2cf416cbdf8236053cdfad52f18dcbc88119813a8a
+  digest: sha256:226603ff938f8ef8fcd9a6ae7199517f0c50d6af8fff9340e8c143a8046b6a12
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/dukcapil-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/dukcapil-simulator
-  digest: sha256:ba5a5c98fb80e09568c680c4494068be534b8f645cd54252af4128ea2326d5bb
+  digest: sha256:4d37d5fe7a5f545513df216a3cd6568debf350ca04e5854e3a495f513dcfb277
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/qris-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/qris-simulator
-  digest: sha256:59545b13e37a7dc0dd1f26d254c84c41e439281708b03fafc51548f89ca0e418
+  digest: sha256:6317bfed66f76e3c2c6cc606505ab983b2e576ffc7e61ce0b39811290f33867b
 - name: image-registry.openshift-image-registry.svc:5000/payu-dev/va-simulator
   newName: image-registry.openshift-image-registry.svc:5000/payu-sit/va-simulator
-  digest: sha256:e554322cc594fa0973b5a67aef09138961ae06387e086d3d1af3186a3a8ec9c8
+  digest: sha256:230358cfec9432ea96823ae5eb02c45d996722df716dfaf67065a53f3a4257a2
 patches:
 # Development still consumes the shared Keycloak instance in payu-sso.
 - target:

@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/compliance-service
     newName: image-registry.openshift-image-registry.svc:5000/payu/compliance-service
-    newTag: "1.18.74"
+    digest: sha256:775e46155ae04feda50b464499573723775009878eb03092d49a13ce2b5eee40
 patches:
   - patch: |-
       apiVersion: apps/v1

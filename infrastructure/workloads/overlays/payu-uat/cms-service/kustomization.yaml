@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/cms-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-uat/cms-service
-    newTag: "1.18.74"
+    digest: sha256:95e5b0c6509f0ce58a26fb47ab2dad454c97a09e3614b7e7036a23cc79314acc
 patches:
   - target:
       kind: Deployment

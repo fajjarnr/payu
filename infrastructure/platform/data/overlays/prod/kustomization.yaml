@@ -55,5 +55,5 @@ generatorOptions:
 configMapGenerator:
   - name: promotion-environment
     literals:
-      - environment=sit
+      - environment=prod
       - namespace=payu

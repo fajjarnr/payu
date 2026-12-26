@@ -6,4 +6,4 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/biller-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu-sit/biller-simulator
-    newTag: "1.18.74"
+    digest: sha256:226603ff938f8ef8fcd9a6ae7199517f0c50d6af8fff9340e8c143a8046b6a12

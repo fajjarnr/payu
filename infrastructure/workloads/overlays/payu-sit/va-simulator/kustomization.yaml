@@ -6,4 +6,4 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/va-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu-sit/va-simulator
-    digest: sha256:7a3503595b0e210b0ecb04b14960feb9c5512a5192254b7351f48844a66b7e55
+    digest: sha256:230358cfec9432ea96823ae5eb02c45d996722df716dfaf67065a53f3a4257a2

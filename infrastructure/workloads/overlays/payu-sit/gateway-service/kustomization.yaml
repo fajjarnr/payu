@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/gateway-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-sit/gateway-service
-    newTag: "1.18.137"
+    digest: sha256:c88f3a56f515e65a83959a2d1c6319723afef6fad2892f39c2e855a01a40cf8f
 patches:
   - target:
       kind: Deployment

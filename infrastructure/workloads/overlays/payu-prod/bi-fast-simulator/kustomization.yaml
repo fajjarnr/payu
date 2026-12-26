@@ -6,4 +6,4 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/bi-fast-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu/bi-fast-simulator
-    newTag: "1.18.74"
+    digest: sha256:0d2adb449ebd87233eb2cae7579f6417c13e5d545edead99da6569a432f28f65

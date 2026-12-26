@@ -12,6 +12,7 @@ resources:
   - ../common
   - identity-dev-secrets.yaml
   - keycloak-db-secret-sync.yaml
+  - sso-route.yaml
   - ../../operator
 
 namespace: payu-sso
@@ -29,6 +30,9 @@ patches:
       - op: replace
         path: /spec/db/host
         value: payu-database-rw.payu-dev.svc.cluster.local
+      - op: replace
+        path: /spec/ingress/enabled
+        value: false
       - op: add
         path: /spec/hostname/hostname
         value: https://sso-dev.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com

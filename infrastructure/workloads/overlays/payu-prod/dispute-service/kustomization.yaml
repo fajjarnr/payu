@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/dispute-service
     newName: image-registry.openshift-image-registry.svc:5000/payu/dispute-service
-    newTag: "1.18.74"
+    digest: sha256:24c59d346cb466280fe1577b82c8abc486365046a108feb02221b1db20ecd222
 patches:
   - patch: |-
       apiVersion: apps/v1

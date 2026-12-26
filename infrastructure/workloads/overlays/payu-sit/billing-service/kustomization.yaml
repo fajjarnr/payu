@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/billing-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-sit/billing-service
-    newTag: "1.18.134"
+    digest: sha256:98d199c666790bca847f9422085bf750ec987063ccd2d9e4780ecde640909053
 patches:
   - target:
       kind: Deployment

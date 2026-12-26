@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/dukcapil-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu-uat/dukcapil-simulator
-    newTag: "1.18.74"
+    digest: sha256:4d37d5fe7a5f545513df216a3cd6568debf350ca04e5854e3a495f513dcfb277
 patches:
   # OTEL_ENDPOINT must exist or Quarkus config expansion fails (SRCFG00011); mirrors dev.
   - target:

@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/fx-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-preprod/fx-service
-    newTag: "1.18.98"
+    digest: sha256:be610db1fbe89154a4a2254e6130254487985b025f7e6df70c5f2879df073353
 patches:
   - target:
       kind: Deployment

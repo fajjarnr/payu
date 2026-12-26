@@ -6,4 +6,4 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/analytics-service
     newName: image-registry.openshift-image-registry.svc:5000/payu/analytics-service
-    newTag: "1.18.74"
+    digest: sha256:b83e21562c008b9802f38156b3e35ded4756ce4a4087a2439acad3c2018b2f12

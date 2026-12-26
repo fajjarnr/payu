@@ -6,4 +6,4 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/qris-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu/qris-simulator
-    newTag: "1.18.74"
+    digest: sha256:6317bfed66f76e3c2c6cc606505ab983b2e576ffc7e61ce0b39811290f33867b

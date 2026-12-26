@@ -38,6 +38,40 @@ class NonProdEnvironmentContractTest(unittest.TestCase):
                 self.assertRegex(entry.get("digest", ""), r"^sha256:[0-9a-f]{64}$", env_dir)
                 self.assertNotIn("newTag", entry, env_dir)
 
+    def test_per_service_workload_images_match_root_pins(self):
+        for env, env_dir in ENVS.items():
+            root = _load(f"infrastructure/workloads/overlays/{env_dir}/kustomization.yaml")
+            root_by_name = {i["newName"].split("/")[-1]: i for i in root["images"]}
+            dirs = sorted(
+                p for p in (REPO_ROOT / "infrastructure/workloads/overlays" / env_dir).iterdir()
+                if (p / "kustomization.yaml").is_file()
+            )
+            self.assertEqual(EXPECTED_SERVICES, len(dirs), env_dir)
+            for service_dir in dirs:
+                doc = _load(str(service_dir / "kustomization.yaml"))
+                images = doc.get("images", [])
+                self.assertEqual(1, len(images), f"{env_dir}/{service_dir.name}")
+                entry = images[0]
+                name = service_dir.name
+                self.assertIn(f"/{env_dir}/{name}", entry["newName"], f"{env_dir}/{name}")
+                self.assertRegex(entry.get("digest", ""), r"^sha256:[0-9a-f]{64}$", f"{env_dir}/{name}")
+                self.assertNotIn("newTag", entry, f"{env_dir}/{name}")
+                self.assertEqual(root_by_name[name]["digest"], entry["digest"], f"{env_dir}/{name}")
+
+    def test_dev_per_service_tags_match_root_pins(self):
+        env_dir = "payu-dev"
+        root = _load(f"infrastructure/workloads/overlays/{env_dir}/kustomization.yaml")
+        root_by_name = {i["newName"].split("/")[-1]: i for i in root["images"]}
+        dirs = sorted(
+            p for p in (REPO_ROOT / "infrastructure/workloads/overlays" / env_dir).iterdir()
+            if (p / "kustomization.yaml").is_file()
+        )
+        self.assertEqual(EXPECTED_SERVICES, len(dirs), env_dir)
+        for service_dir in dirs:
+            entry = _load(str(service_dir / "kustomization.yaml"))["images"][0]
+            name = service_dir.name
+            self.assertEqual(root_by_name[name].get("newTag"), entry.get("newTag"), f"{env_dir}/{name}")
+
     def test_nonprod_overlays_use_sandbox_cluster_domain(self):
         for env, env_dir in ENVS.items():
             roots = [

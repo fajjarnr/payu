@@ -1,10 +1,11 @@
 # 📈 PayU Platform — Progress & Engineering Scorecard
 
-## Audit live cluster sandbox2214: belum di-bootstrap, promosi dipause (2026-12-26)
+## Live bootstrap non-prod sandbox2214: siap, prod tetap digate (2026-12-26)
 
-- **Live audit (read-only `oc`)**: OCP 4.18.59, domain `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com`, 9 node Ready (3 control-plane + 6 worker incl. 1 GPU-tainted, tanpa node pool chaos khusus); 0 namespace `payu-*` (`payu-cicd`/`payu-dev`/`payu-sit`/`payu-uat`/`payu-preprod`/`payu` NotFound); 0 operator CNPG/AMQ Streams/AMQ Broker/RHBK/ESO/Vault/Litmus; 0 PayU ArgoCD Application/ApplicationSet (hanya app RHOAI `ic-*` + ApplicationSet `bootstrap`); 0 CRD chaos.
-- **Docs**: `TODOS.md` menambah `[BLOCKED: ENV-BOOTSTRAP-001]`, `SERVICES.md`/`INFRASTRUCTURE_DEPLOYMENT.md`/`GATEWAY_ARCH.md`/`ARCHITECTURE.md` mencatat audit 2026-12-26 dan men-scope snapshot sandbox147 (2026-12-18) sebagai historis; `LESSONS.md` L-816.
-- **Verifikasi**: chaos safety contract 13/13 OK; `oc kustomize` 5 overlay workload + 3 overlay chaos OK; contract tests doc terkait hijau; baseline pre-existing failures tetap (4x dev-env-secrets red-by-design, `.agents/package.json` mismatch). Tanpa mutasi cluster.
+- **Cluster (live `oc`)**: OCP 4.22.27 (K8s v1.35.11), domain `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com`, 8 node Ready (3 control-plane + 5 worker; GPU machineset scaled 0); 6 namespace PayU + `payu-sso` dibuat; operator inti CNPG v1.31.0, ESO v1.3.1, AMQ Streams v3.2.2, AMQ Broker 7.14.2, RHBK v26.8.4, cert-manager v1.21.1, GitOps v1.21.12, 3scale, compliance, RHTAS, Service Mesh 3.4 v1.30.5, Kiali, RHACS Succeeded (CSV copies per namespace diabaikan); 0 PayU ArgoCD Application/ApplicationSet (direct overlay apply); 0 CRD chaos.
+- **Data/messaging/identity**: CNPG `payu-database` 3/3 healthy di `payu-dev`/`payu-sit`/`payu-uat`/`payu-preprod`; 31 DB dibuat + bootstrap job outbox/ShedLock/grants Complete; Kafka 6 pod/env + Artemis `payu-broker` Ready; Keycloak Ready (`payu-sso` 1, `payu-sit` 1, `payu-uat` 2, `payu-preprod` 2) dan realm `payu` `Done=True`; `unmanagedAttributePolicy=ENABLED` + journey users sit/uat + mapper `account_id`/`sub` di `payu-backend`/`payu-web-app`; client secrets sync jobs Complete.
+- **Workloads/mesh/E2E**: `payu-dev` 32/32, `payu-sit`/`payu-uat` 33/33, `payu-preprod` 35/35 deployment Ready; `payu` (prod) 0 workload; image digest pins root+per-service selaras; Service Mesh 3.4 Healthy + PeerAuthentication/AuthorizationPolicy per-env dan sidecar `istio-proxy` (25/25 service terinjeksi per env) diterapkan; dev ingress/telemetry + `verify-overlay-drift.sh payu-dev` OK; web `/api/health` 200 di 4 env; dev E2E auth 6/6, wallet 8/8, health-check-all 14/14 OK (4 403 role-protected by design); sit/uat auth 6/6 + wallet 8/8; SSO discovery 200.
+- **Sisa gate**: prod bootstrap/approval `PROD-READINESS`, `DEPLOY-010` 3scale APIManager, Vault HA/DR, TAS/Rekor/S3/KMS/EFS credentials (`CICD-CHAIN-TLOG-001`), prod cache mTLS, Argo Rollouts, RHACS admission promotion, compliance CIS/PCI scans, live chaos (deferred).
 
 ## k6 Spring baseline health endpoint diselaraskan (2026-12-18)
 

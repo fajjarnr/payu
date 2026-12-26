@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/lending-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-uat/lending-service
-    newTag: "1.18.133"
+    digest: sha256:4b47df56397c828963890e54e1087704478f2dc557997152f26f10f060fa31a3
 patches:
   - target:
       kind: Deployment

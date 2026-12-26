@@ -9,7 +9,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/account-service
     newName: image-registry.openshift-image-registry.svc:5000/payu-sit/account-service
-    digest: sha256:fe2a9625917505fedd638614bc4ecd6afa92bd84e03e9a06492ef5f87205df88
+    digest: sha256:3e7c786690bf245c9f1c0bacefb4d0e8273053c3d1434e187e6f015dab37ec46
 
 patches:
   - target:

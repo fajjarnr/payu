@@ -6,7 +6,7 @@ resources:
 images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/loan-origination-process
     newName: image-registry.openshift-image-registry.svc:5000/payu/loan-origination-process
-    newTag: "1.18.74"
+    digest: sha256:e7db30e9cc68ca5e71cf4d90fd69ad4366ba7c477fe8f70c407fa3d02c553e5e
 patches:
   - patch: |-
       apiVersion: apps/v1

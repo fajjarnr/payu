@@ -56,7 +56,7 @@ generatorOptions:
 configMapGenerator:
   - name: promotion-environment
     literals:
-      - environment=sit
+      - environment=preprod
       - namespace=payu-preprod
 patches:
   # Single-AZ cluster (L-454, SIT L-494): REQUIRED zone anti-affinity
