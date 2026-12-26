@@ -1593,19 +1593,20 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             {
                 ("Profile", "ocp4-cis-node"),
                 ("TailoredProfile", "payu-cis"),
-                ("Profile", "ocp4-pci-dss-4-0"),
+                ("TailoredProfile", "payu-pci"),
                 ("Profile", "ocp4-pci-dss-node-4-0"),
             },
             profiles,
         )
         self.assertEqual("payu-weekly", binding["settingsRef"]["name"])
 
-        tailored = load_documents(
+        tailored_docs = load_documents(
             REPO_ROOT
             / "infrastructure/platform/security/compliance-operator/tailored-cis.yaml"
-        )[0]
-        self.assertEqual("payu-cis", tailored["metadata"]["name"])
-        self.assertEqual("ocp4-cis", tailored["spec"]["extends"])
+        )
+        by_name = {d["metadata"]["name"]: d for d in tailored_docs}
+        self.assertEqual("ocp4-cis", by_name["payu-cis"]["spec"]["extends"])
+        self.assertEqual("ocp4-pci-dss-4-0", by_name["payu-pci"]["spec"]["extends"])
 
     def test_logging_operators_use_supported_channels_and_namespaces(self) -> None:
         documents = load_documents(

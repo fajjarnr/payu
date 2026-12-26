@@ -9,18 +9,19 @@ metadata:
     app.kubernetes.io/component: supply-chain-security
 data:
   # Central serving CA (cert-manager private PKI, 10y issuer PayU Central CA).
-  # Stable across Central reinstalls and leaf renewals — no more refresh toil
-  # (L-453). Source: secret payu-central-ca-secret/tls.crt in ns stackrox.
+  # Source of truth: secret payu-central-ca-secret/tls.crt in ns stackrox;
+  # scripts/sync-rhacs-serving-ca.sh updates both this ConfigMap and Central's
+  # additionalCAs after issuance/rotation (L-453).
   ca.pem: |
     -----BEGIN CERTIFICATE-----
-    MIIBtjCCATugAwIBAgIUXoRWT8PdqDtLacHbqrIHOgnpxjswCgYIKoZIzj0EAwMw
-    GjEYMBYGA1UEAxMPUGF5VSBDZW50cmFsIENBMB4XDTI2MDkxMTEzNTYzNloXDTM2
-    MDkwODEzNTYzNlowGjEYMBYGA1UEAxMPUGF5VSBDZW50cmFsIENBMHYwEAYHKoZI
-    zj0CAQYFK4EEACIDYgAEMScj5DAJ78tlNrjMJKp0i0JApcPRylGQ4SMJzICZ1wXP
-    BC4NoJXnXVfdOsdXrgpbje2EtAs40lzZvYq8lhs4g2n1sNSl4vV9EeSR+/Wv3huu
-    qngrNtlDg71QtqPzbS1Ho0IwQDAOBgNVHQ8BAf8EBAMCAqQwDwYDVR0TAQH/BAUw
-    AwEB/zAdBgNVHQ4EFgQUf0aaaBICDbNl4HIcrgH6oJw5xdQwCgYIKoZIzj0EAwMD
-    aQAwZgIxAKPAbPIfRuX6aIGIHWAgc32lclNyeE7OAvBGVjMyKuCmtj857tqHomC1
-    dh+e6JcuHgIxAME4wOPOjlY05jGu/um0k4cZIqWjJEt40lbBo6KkMc8z8TiguKHj
-    20GEb2ZVDty9Iw==
+    MIIBtjCCATugAwIBAgIUH1jsJvu7UAwj8OrBTGLWF3HKr7QwCgYIKoZIzj0EAwMw
+    GjEYMBYGA1UEAxMPUGF5VSBDZW50cmFsIENBMB4XDTI2MTIyNjE5NTAzOVoXDTM2
+    MTIyMzE5NTAzOVowGjEYMBYGA1UEAxMPUGF5VSBDZW50cmFsIENBMHYwEAYHKoZI
+    zj0CAQYFK4EEACIDYgAEWs0K2gTnGhKXP7ZIP+rZ8thtacy0O04LwcnYbovgnM3t
+    EVhwk/h4eQXhAoz7qqSn9Pxpjx2vg/NUcZS+l0lMwuiRs3Wr60XZ9gAQayMoNPTL
+    feAZEkgRrUGtxw7GvKcOo0IwQDAOBgNVHQ8BAf8EBAMCAqQwDwYDVR0TAQH/BAUw
+    AwEB/zAdBgNVHQ4EFgQUC9dSmsTQQ6PPxnmAS5+CyVcfbKkwCgYIKoZIzj0EAwMD
+    aQAwZgIxAN/Plc7ndUVeVAPrMWe43lUXIzwhbpho6oOLNzR9xBN66DT6GzYy2drF
+    0P8TWur3+AIxAPmRV6/746VITrWx9wy4XuN1DzMx7tXmMVGAtMs8wp4dKjyLuWmQ
+    IHnTtUsSzK6k9Q==
     -----END CERTIFICATE-----

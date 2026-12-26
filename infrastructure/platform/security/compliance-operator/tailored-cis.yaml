@@ -21,4 +21,26 @@ spec:
     value: ^privileged$|^hostnetwork-v2$|^restricted-v2$|^restricted-v3$|^nonroot-v2$|^insights-runtime-extractor-scc|^nested-container$|^ceph-csi-op-scc$|^noobaa-endpoint$|^odf-blackbox-scc$|^pipelines-scc$|^rook-ceph$|^rook-ceph-csi$
   - name: ocp4-var-network-policies-namespaces-exempt-regex
     rationale: Operator-managed namespaces manage their own network policies.
-    value: ^(cert-manager|cert-manager-operator|default-broker|hypershift|kyverno|local-cluster|multicluster-engine|open-cluster-management.*|quay|rhacs-operator|rhdh-operator|showroom-.*|trusted-artifact-signer|vault-secrets-operator)$
+    value: ^(cert-manager|cert-manager-operator|default-broker|hypershift|istio-cni|istio-system|kyverno|local-cluster|multicluster-engine|open-cluster-management.*|payu-mesh-telemetry|quay|rhacs-operator|rhdh-operator|showroom-.*|trusted-artifact-signer|vault-secrets-operator)$
+---
+# PCI-DSS tailored profile: same operator-managed SCC/network exemptions as
+# payu-cis; the default PCI profile flags ODF/Pipelines/RHTAS SCCs otherwise.
+apiVersion: compliance.openshift.io/v1alpha1
+kind: TailoredProfile
+metadata:
+  name: payu-pci
+  namespace: openshift-operators
+  labels:
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/component: compliance
+spec:
+  description: PayU PCI-DSS profile with operator-managed exemptions
+  extends: ocp4-pci-dss-4-0
+  title: PayU PCI-DSS (Tailored)
+  setValues:
+  - name: ocp4-var-sccs-with-allowed-capabilities-regex
+    rationale: ODF, RHTAS and OpenShift Pipelines SCCs are operator-managed and need extra capabilities.
+    value: ^privileged$|^hostnetwork-v2$|^restricted-v2$|^restricted-v3$|^nonroot-v2$|^insights-runtime-extractor-scc|^nested-container$|^ceph-csi-op-scc$|^noobaa-endpoint$|^odf-blackbox-scc$|^pipelines-scc$|^rook-ceph$|^rook-ceph-csi$
+  - name: ocp4-var-network-policies-namespaces-exempt-regex
+    rationale: Operator-managed namespaces manage their own network policies.
+    value: ^(cert-manager|cert-manager-operator|default-broker|hypershift|istio-cni|istio-system|kyverno|local-cluster|multicluster-engine|open-cluster-management.*|payu-mesh-telemetry|quay|rhacs-operator|rhdh-operator|showroom-.*|trusted-artifact-signer|vault-secrets-operator)$

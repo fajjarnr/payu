@@ -1,0 +1,53 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: payu-3scale-system-db
+  namespace: payu-api-management
+  labels:
+    app.kubernetes.io/name: 3scale-system-db
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: payu-api-management
+spec:
+  description: 3scale system database (CNPG HA)
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.8@sha256:ed9bd4a26b152cf35f2c64e15f48126e3477ad222cfb04794562bdc999b8f0be
+  enablePDB: true
+  enableSuperuserAccess: false
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+  bootstrap:
+    initdb:
+      database: system
+      owner: system
+      encoding: UTF8
+      localeCType: C
+      localeCollate: C
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: 256MB
+      effective_cache_size: 768MB
+      work_mem: 8MB
+      maintenance_work_mem: 128MB
+      wal_level: replica
+      ssl_min_protocol_version: TLSv1.3
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: required
+      failoverQuorum: true
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+  storage:
+    size: 10Gi
+    storageClass: gp3-csi
+  walStorage:
+    size: 5Gi
+    storageClass: gp3-csi

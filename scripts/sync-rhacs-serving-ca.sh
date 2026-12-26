@@ -11,6 +11,12 @@ SECRET="${RHACS_CA_SECRET:-payu-central-ca-secret}"
 CA="$(oc get secret "$SECRET" -n "$NS" -o jsonpath='{.data.tls\.crt}' | base64 -d)"
 [ -n "$CA" ] || { echo "CA secret $NS/$SECRET has not been issued yet" >&2; exit 1; }
 
+# Pipeline RHACS tasks mount this ConfigMap as the Central CA bundle.
+printf '%s\n' "$CA" > /tmp/rhacs-central-ca.pem
+oc create configmap rhacs-central-ca -n payu-cicd --from-file=ca.pem=/tmp/rhacs-central-ca.pem \
+  --dry-run=client -o yaml | oc apply -f - >/dev/null
+rm -f /tmp/rhacs-central-ca.pem
+
 CAS_JSON="$(oc get "central.platform.stackrox.io/$CENTRAL" -n "$NS" -o jsonpath='{.spec.tls.additionalCAs}')"
 PATCH="$(CA="$CA" CAS_JSON="${CAS_JSON:-[]}" python3 - <<'PY'
 import json, os

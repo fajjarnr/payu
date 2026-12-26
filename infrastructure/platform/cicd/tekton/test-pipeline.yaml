@@ -195,6 +195,6 @@ spec:
             echo "=== Test Execution Summary ==="
             echo "Service: $(params.service-name)"
             echo "Type: $(params.service-type)"
-            echo "Date: $(date)"
+            date "+Date: %Y-%m-%dT%H:%M:%SZ"
             echo ""
             echo "Test pipeline completed."
