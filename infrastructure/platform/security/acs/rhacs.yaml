@@ -75,6 +75,13 @@ spec:
         minReplicas: 1
         replicas: 2
     matcher:
+      resources:
+        requests:
+          cpu: "1"
+          memory: "1536Mi"
+        limits:
+          cpu: "4"
+          memory: "3Gi"
       scaling:
         autoScaling: Enabled
         maxReplicas: 3

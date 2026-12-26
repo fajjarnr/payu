@@ -1,0 +1,30 @@
+# PCI-DSS 10.2.1 directory access audit rules required by the three
+# ocp4-pci-dss-node-4-0-master directory-access-var-log-* checks
+# (kube-apiserver, oauth-apiserver, openshift-apiserver audit logs).
+apiVersion: machineconfiguration.openshift.io/v1
+kind: MachineConfig
+metadata:
+  name: 99-master-audit-rules-var-log
+  labels:
+    machineconfiguration.openshift.io/role: master
+spec:
+  config:
+    ignition:
+      version: 3.5.0
+    storage:
+      files:
+        - path: /etc/audit/rules.d/30-access-var-log-kube-audit.rules
+          mode: 384
+          overwrite: true
+          contents:
+            source: data:,-a%20always%2Cexit%20-F%20dir=%2Fvar%2Flog%2Fkube-apiserver%2F%20-F%20perm=r%20-F%20auid%3E=1000%20-F%20auid%21=unset%20-F%20key=access-audit-trail%0A
+        - path: /etc/audit/rules.d/30-access-var-log-oauth-audit.rules
+          mode: 384
+          overwrite: true
+          contents:
+            source: data:,-a%20always%2Cexit%20-F%20dir=%2Fvar%2Flog%2Foauth-apiserver%2F%20-F%20perm=r%20-F%20auid%3E=1000%20-F%20auid%21=unset%20-F%20key=access-audit-trail%0A
+        - path: /etc/audit/rules.d/30-access-var-log-ocp-audit.rules
+          mode: 384
+          overwrite: true
+          contents:
+            source: data:,-a%20always%2Cexit%20-F%20dir=%2Fvar%2Flog%2Fopenshift-apiserver%2F%20-F%20perm=r%20-F%20auid%3E=1000%20-F%20auid%21=unset%20-F%20key=access-audit-trail%0A

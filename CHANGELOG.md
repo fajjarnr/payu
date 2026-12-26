@@ -45,6 +45,13 @@ All notable changes to this project will be documented in this file.
 
 - **Istiod NetworkPolicy**: Kyverno `generate-default-deny-networkpolicy` generated `default-deny-all` in `istio-system`, blocking istiod egress to the Kubernetes API (`dial tcp 172.30.0.1:443: i/o timeout`) and Istio validation webhooks. Added `infrastructure/platform/mesh/base/network-policies.yaml` (`allow-istiod-platform`: ingress on 8080/15010/15012/15014/15017, egress allow-all per proven OVN pattern) and wired it into `mesh/base/kustomization.yaml`; removed duplicate `default-deny-all` from `mesh/ingress/network-policies.yaml` because Kyverno `background-controller` owns its labels. Verified istiod error logs stop, ingress server-side dry-run rc0, and `verify-overlay-drift.sh payu-dev` reports `OK: no overlay drift in payu-dev`.
 
+### Fixed (compliance, CI access and scanner capacity - 2026-12-26)
+
+- **Master audit rules + compliance rescan**: added `infrastructure/platform/security/compliance-operator/master-audit-rules-machineconfig.yaml` (role master; three `/etc/audit/rules.d/30-access-var-log-*` PCI rules) wired into compliance kustomization; applied live, master MCP rolled 3/3 (`Updated=True`, nodes Ready). Set `image.config.openshift.io/cluster.spec.allowedRegistriesForImport` approved domains; rescan DONE **472 PASS / 7 FAIL / 43 MANUAL**, all four node scans CIS/PCI `COMPLIANT`; remaining unique fails: audit log forwarding, allowed registries (`registrySources`/MCO rollout), machine volume encryption (EBS), API-server audit-log-path check (live configmap already has path; scanner false negative).
+- **CI pull secret runtime**: seeded `payu-cicd/redhat-registry-pull` (`kubernetes.io/dockerconfigjson`) from cluster `openshift-config/pull-secret` so sandbox Tekton pulls resolve; no credential in Git, VaultStaticSecret remains unsynced until Vault HA (`CICD-SECRET-001` prod gate).
+- **RHACS Scanner V4 capacity**: raised `rhacs.yaml`/Central matcher resources to CPU request `1` / limit `4` (GOMAXPROCS 4) to speed vulnerability bundle import; completed bundles are fingerprint-skipped from `scanner-v4-db`, rhel-vex import remains in progress.
+- **E2E live re-verification**: `payu-dev` shell suite 19/19 passed; `payu-dev` auth 7/7, wallet 10/10, health 14/14; `payu-sit`/`payu-uat` auth 7/7 + wallet 10/10.
+
 ### Fixed (production-readiness platform gates - 2026-12-26)
 
 - **Env secret isolation**: `dev-env-secrets` dihapus dari workload base; seluruh deployment/overlay memakai per-env `payu-secrets`; VaultStaticSecret dev-env dihapus dari `promotion-common`.

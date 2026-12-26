@@ -9,3 +9,4 @@ namespace: openshift-operators
 resources:
   - scans.yaml
   - tailored-cis.yaml
+  - master-audit-rules-machineconfig.yaml
