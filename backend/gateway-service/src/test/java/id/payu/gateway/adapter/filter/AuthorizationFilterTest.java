@@ -100,6 +100,23 @@ class AuthorizationFilterTest {
     }
 
     @Test
+    @DisplayName("IDEMPOTENCY-GATEWAY-CALLBACK-001: external callbacks bypass JWT auth")
+    void testExternalCallbacksBypassJwt() {
+        for (String path : new String[]{
+                "/api/v1/disbursements/callback",
+                "/api/v1/payments/va/callback",
+                "/api/v1/transactions/interbank/callback"}) {
+            given()
+                .contentType("application/json")
+                .body("{}")
+                .when()
+                .post(path)
+                .then()
+                .statusCode(anyOf(is(200), is(202), is(400), is(404), is(503)));
+        }
+    }
+
+    @Test
     @DisplayName("Should reject request without Authorization header")
     void testMissingAuthorizationHeader() {
         given()

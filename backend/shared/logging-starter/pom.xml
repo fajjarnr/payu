@@ -47,6 +47,12 @@
             <artifactId>micrometer-tracing-bridge-otel</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- LOGGING-WEBFLUX-MDC-001: Slf4jThreadLocalAccessor restores MDC
+             from Reactor Context across async thread switches. -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>context-propagation</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.opentelemetry</groupId>
             <artifactId>opentelemetry-api</artifactId>

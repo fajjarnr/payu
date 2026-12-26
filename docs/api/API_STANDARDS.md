@@ -129,7 +129,9 @@ Gunakan **OAuth2 Bearer Token** via `Authorization` header.
 
 ## 🎭 Idempotency
 
-Operasi mutating (POST/PUT/PATCH) wajib mendukung header `X-Idempotency-Key` (UUID v4) untuk mencegah eksekusi ganda pada request yang sama.
+ Operasi mutating (POST/PUT/PATCH) wajib mendukung header `X-Idempotency-Key` (UUID v4) untuk mencegah eksekusi ganda pada request yang sama.
+
+Untuk endpoint mitra SNAP-BI (`/v1.0/*`, `/v1/partner/*`) header `X-Idempotency-Key` (UUID v4) wajib dikirim **selain** header SNAP-BI `X-EXTERNAL-ID`; `partner-service` mengaktifkan `@Idempotent` untuk seluruh path (`payu.idempotency.interceptor.path-pattern: "/**"`), sementara `partnerReferenceNo` tetap menjadi natural-key dedupe SNAP-BI.
 
 ---
 

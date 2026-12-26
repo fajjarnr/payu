@@ -159,6 +159,34 @@ class KeycloakRealmRolesContractTest(unittest.TestCase):
             "KeycloakRealmImport", [doc.get("kind") for doc in docs if isinstance(doc, dict)]
         )
 
+    def test_sit_and_uat_overlays_seed_all_journey_users(self) -> None:
+        expected = {
+            "customer1": "750e8400-e29b-41d4-a716-446655440001",
+            "customer2": "750e8400-e29b-41d4-a716-446655440004",
+            "admin": "750e8400-e29b-41d4-a716-446655440005",
+        }
+        for overlay in ("sit", "uat"):
+            with self.subTest(overlay=overlay):
+                result = render(f"infrastructure/platform/identity/overlays/{overlay}")
+                self.assertEqual(0, result.returncode, result.stderr)
+                realm_import = next(
+                    doc
+                    for doc in yaml.safe_load_all(result.stdout)
+                    if isinstance(doc, dict) and doc.get("kind") == "KeycloakRealmImport"
+                )
+                users = {
+                    user["username"]: user
+                    for user in realm_import["spec"]["realm"]["users"]
+                }
+                self.assertTrue({"customer1", "customer2", "admin", "backoffice"} <= set(users))
+                for username, account_id in expected.items():
+                    attributes = users[username].get("attributes") or {}
+                    self.assertEqual(
+                        [account_id],
+                        attributes.get("accountId"),
+                        f"{overlay}:{username} accountId",
+                    )
+
     def test_sit_overlay_roles_scope_survives_patches(self) -> None:
         result = render("infrastructure/platform/identity/overlays/sit")
         self.assertEqual(0, result.returncode, result.stderr)

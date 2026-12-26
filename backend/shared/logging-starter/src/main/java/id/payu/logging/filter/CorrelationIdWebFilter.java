@@ -1,25 +1,23 @@
 package id.payu.logging.filter;
 
 import id.payu.logging.config.PayuLoggingProperties;
-import org.slf4j.MDC;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
-import reactor.util.context.Context;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
  * Reactive WebFilter that manages correlation ID for incoming requests.
  * Equivalent of {@link CorrelationIdFilter} for WebFlux applications.
  *
- * <p>Correlation ID travels via Reactor Context ({@code contextWrite});
- * MDC is set on the subscribing thread via {@code doFirst} — synchronous
- * pipelines only. Async thread-switching inside the chain loses MDC and
- * leaks it on the subscribing thread (deferred defect
- * LOGGING-WEBFLUX-MDC-001, loop 63).
+ * <p>Correlation ID travels via Reactor Context ({@code contextWrite}) and
+ * the MDC map is restored on every signal/thread switch through Reactor's
+ * automatic context propagation (LOGGING-WEBFLUX-MDC-001).
  */
 public class CorrelationIdWebFilter implements WebFilter {
 
@@ -27,6 +25,7 @@ public class CorrelationIdWebFilter implements WebFilter {
 
     public CorrelationIdWebFilter(PayuLoggingProperties properties) {
         this.properties = properties;
+        ReactiveMdcPropagation.enable();
     }
 
     @Override
@@ -45,33 +44,21 @@ public class CorrelationIdWebFilter implements WebFilter {
         String finalCorrelationId = correlationId;
         String serviceName = properties.getServiceName() != null
                 ? properties.getServiceName() : "unknown-service";
+        Map<String, String> mdcValues = new LinkedHashMap<>();
+        putIfPresent(mdcValues, mdcKey, finalCorrelationId);
+        putIfPresent(mdcValues, "service", serviceName);
+        putIfPresent(mdcValues, "service_version", properties.getServiceVersion());
+        putIfPresent(mdcValues, "environment", properties.getEnvironment());
 
-        // LOGGING-TRACEID-MDC-001 contract (loop 150): snapshot inside doFirst
-        // (subscription thread), restore in doFinally. Reactor Context writes
-        // above are untouched.
-        java.util.Map<String, String> previous = new java.util.HashMap<>();
         return chain.filter(exchange)
-                .contextWrite(ctx -> ctx
+                .contextWrite(ctx -> ReactiveMdcPropagation.mergeMdc(ctx, mdcValues)
                         .put(mdcKey, finalCorrelationId)
-                        .put("service", serviceName))
-                .doFirst(() -> {
-                    previous.put(mdcKey, MDC.get(mdcKey));
-                    previous.put("service", MDC.get("service"));
-                    previous.put("service_version", MDC.get("service_version"));
-                    previous.put("environment", MDC.get("environment"));
-                    MDC.put(mdcKey, finalCorrelationId);
-                    MDC.put("service", serviceName);
-                    MDC.put("service_version", properties.getServiceVersion());
-                    MDC.put("environment", properties.getEnvironment());
-                })
-                .doFinally(signal -> {
-                    previous.forEach((key, value) -> {
-                        if (value != null) {
-                            MDC.put(key, value);
-                        } else {
-                            MDC.remove(key);
-                        }
-                    });
-                });
+                        .put("service", serviceName));
+    }
+
+    private static void putIfPresent(Map<String, String> target, String key, String value) {
+        if (key != null && value != null) {
+            target.put(key, value);
+        }
     }
 }

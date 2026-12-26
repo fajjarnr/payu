@@ -174,7 +174,7 @@ spec:
         - name: PAYU_CALLBACK_SIGNATURE_SECRET
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: WEBHOOK_SECRET
         - name: PAYU_DISBURSEMENT_CALLBACK_URL
           value: "http://transaction-service:8080/api/v1/disbursements/callback"
@@ -198,12 +198,12 @@ spec:
         - name: PAYU_SECURITY_ENCRYPTION_SALT
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: ENCRYPTION_SALT
               optional: true
         - name: WEBHOOK_SECURITY_SECRET
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: WEBHOOK_SECRET
               optional: true

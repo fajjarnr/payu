@@ -109,6 +109,7 @@ public class EscrowPersistenceAdapter implements EscrowPersistencePort {
         entity.setSettledAt(domain.getSettledAt());
         entity.setRefundedAt(domain.getRefundedAt());
         entity.setRefundReason(domain.getRefundReason());
+        entity.setTenantId(domain.getTenantId());
         return entity;
     }
 
@@ -133,6 +134,7 @@ public class EscrowPersistenceAdapter implements EscrowPersistencePort {
                 .refundReason(entity.getRefundReason())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
+                .tenantId(entity.getTenantId())
                 .build();
     }
 

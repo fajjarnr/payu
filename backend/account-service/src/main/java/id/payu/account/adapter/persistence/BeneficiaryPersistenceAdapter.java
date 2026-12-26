@@ -9,6 +9,7 @@ import id.payu.account.domain.model.BeneficiaryStatus;
 import id.payu.account.domain.port.out.BeneficiaryPersistencePort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +24,7 @@ public class BeneficiaryPersistenceAdapter implements BeneficiaryPersistencePort
     private final UserRepository userRepository;
 
     @Override
+    @Transactional
     public Beneficiary save(Beneficiary beneficiary) {
         BeneficiaryEntity entity = toEntity(beneficiary);
         BeneficiaryEntity saved = beneficiaryRepository.save(entity);
@@ -30,11 +32,13 @@ public class BeneficiaryPersistenceAdapter implements BeneficiaryPersistencePort
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Beneficiary> findById(UUID id) {
         return beneficiaryRepository.findById(id).map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Beneficiary> findActiveByUserId(UUID userId) {
         return beneficiaryRepository.findActiveByUserId(userId).stream()
                 .map(this::toDomain)
@@ -42,17 +46,20 @@ public class BeneficiaryPersistenceAdapter implements BeneficiaryPersistencePort
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countActiveByUserId(UUID userId) {
         return beneficiaryRepository.countActiveByUserId(userId);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Beneficiary> findByUserIdAndBankCodeAndAccountNumber(UUID userId, String bankCode, String accountNumber) {
         return beneficiaryRepository.findByUserIdAndBankCodeAndAccountNumber(userId, bankCode, accountNumber)
                 .map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByUserIdAndBankCodeAndAccountNumber(UUID userId, String bankCode, String accountNumber) {
         return beneficiaryRepository.existsByUserIdAndBankCodeAndAccountNumber(userId, bankCode, accountNumber);
     }

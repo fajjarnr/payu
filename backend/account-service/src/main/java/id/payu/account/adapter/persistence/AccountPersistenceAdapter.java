@@ -32,6 +32,7 @@ public class AccountPersistenceAdapter implements AccountPersistencePort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<id.payu.account.domain.model.Account> findById(UUID id) {
         return accountRepository.findById(id)
                 .map(this::toDomain);
@@ -44,21 +45,25 @@ public class AccountPersistenceAdapter implements AccountPersistencePort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByAccountNumber(String accountNumber) {
         return accountRepository.existsByAccountNumber(accountNumber);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<id.payu.account.domain.model.Account> findByUserIdAndAllowPhoneLookupTrue(UUID userId) {
         return accountRepository.findByUserIdAndAllowPhoneLookupTrue(userId).map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public java.util.List<id.payu.account.domain.model.Account> findByUserId(UUID userId) {
         return accountRepository.findByUserId(userId).stream().map(this::toDomain).toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<id.payu.account.domain.model.Account> findByAccountNumber(String accountNumber) {
         return accountRepository.findByAccountNumber(accountNumber).map(this::toDomain);
     }

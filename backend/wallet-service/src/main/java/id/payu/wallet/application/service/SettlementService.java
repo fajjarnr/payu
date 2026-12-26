@@ -4,6 +4,7 @@ import id.payu.wallet.domain.model.*;
 import id.payu.wallet.domain.port.in.SettlementUseCase;
 import id.payu.wallet.domain.port.in.SplitPaymentUseCase;
 import id.payu.wallet.domain.port.out.SettlementPersistencePort;
+import id.payu.security.multitenancy.TenantContext;
 import id.payu.wallet.domain.port.out.JournalPersistencePort;
 
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -374,13 +375,24 @@ public class SettlementService implements SettlementUseCase {
 
         LocalDate yesterday = LocalDate.now(clock).minusDays(1);
 
-        // Get all pending batches for yesterday
-        List<SettlementBatch> pendingBatches = settlementPersistencePort.findSettlementBatchesByDate(yesterday)
-                .stream()
-                .filter(b -> b.getStatus() == SettlementStatus.PENDING)
-                .collect(Collectors.toList());
+        // RLS-DECLARED-QUERY-TX-001: scheduler thread has no request tenant.
+        // Snapshot pending batches cross-tenant under SYSTEM, then process each
+        // batch under its owning tenant (the tx GUC stays SYSTEM).
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<SettlementBatch> pendingBatches;
+        try {
+            pendingBatches = settlementPersistencePort.findSettlementBatchesByDate(yesterday)
+                    .stream()
+                    .filter(b -> b.getStatus() == SettlementStatus.PENDING)
+                    .collect(Collectors.toList());
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
 
         for (SettlementBatch batch : pendingBatches) {
+            TenantContext.setTenantId(batch.getTenantId());
             try {
                 startProcessing(batch.getId(), "SYSTEM");
 
@@ -393,10 +405,20 @@ public class SettlementService implements SettlementUseCase {
             } catch (Exception e) {
                 log.error("Error processing settlement batch {}", batch.getId(), e);
                 failSettlement(batch.getId(), "Error: " + e.getMessage());
+            } finally {
+                restoreTenant(previous, previousExplicit);
             }
         }
 
         log.info("Completed scheduled daily settlement job");
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
+        }
     }
 
     private void populateSettlementEntries(SettlementBatch batch) {

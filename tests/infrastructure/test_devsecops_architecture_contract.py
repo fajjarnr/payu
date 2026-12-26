@@ -745,10 +745,9 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertIn("buildah login", script)
         self.assertIn("--password-stdin", script)
 
-        # Pin reflects the deployed binding of all PipelineRuns today
-        # (CICD-SECRET-001): secretName dockerconfig everywhere; rename to
-        # redhat-registry-pull when Vault/VSO is live (objective trigger in
-        # that ticket). Universal assert so runs cannot diverge silently.
+        # CICD-SECRET-001: all PipelineRuns bind the VaultStaticSecret output
+        # redhat-registry-pull (provisioned from secret/payu/cicd/redhat-registry
+        # after Vault/VSO are live). Universal assert so runs cannot diverge.
         bound_names = set()
         bound_count = 0
         for run_file in sorted(
@@ -761,7 +760,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                     if workspace.get("name") == "dockerconfig":
                         bound_names.add(workspace["secret"]["secretName"])
                         bound_count += 1
-        self.assertEqual({"dockerconfig"}, bound_names)
+        self.assertEqual({"redhat-registry-pull"}, bound_names)
         self.assertEqual(31, bound_count)
 
     def test_rhacs_registry_reader_is_least_privilege(self) -> None:
@@ -929,7 +928,6 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         }
         expected_secret_names = {
             "db-secrets",
-            "dev-env-secrets",
             "payu-broker-credentials-secret",
             "payu-cache-client-tls",
             "payu-cache-credentials",
@@ -1006,12 +1004,9 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                 self.assertEqual(expected_secret_names, secret_names)
 
     def test_promoted_workloads_do_not_render_dev_env_secret(self) -> None:
-        # RED BY DESIGN until PLAT-ENV-ISOLATION-001(a) lands: base
-        # dev-env-secrets (dev JWT/encryption/HMAC values) is consumed via
-        # secretKeyRef by 26 deployments (13 with required refs) in every
-        # env; removal needs per-env ESO/Vault secrets + blind-index/
-        # encryption data migration first. No skip/xfail - this method is
-        # the promotion gate for that ticket.
+        # PLAT-ENV-ISOLATION-001(a): promoted workloads consume per-env
+        # payu-secrets only; base dev-env-secrets is deleted and absent
+        # from every promoted render. No skip/xfail - promotion gate.
         for overlay in ("payu-sit", "payu-uat", "payu-preprod", "payu-prod"):
             with self.subTest(environment=overlay):
                 result = self.render(
@@ -1575,11 +1570,11 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             {scope["namespace"] for scope in spec["scope"]},
         )
 
-    def test_compliance_scan_uses_current_cis_profile(self) -> None:
+    def test_compliance_scan_binds_cis_and_pci_profiles(self) -> None:
         # Successor of the deleted cis-scan.yaml (8948b5237): ScanSetting and
         # ScanSettingBinding live in scans.yaml with top-level fields (the CRD
-        # prunes a spec wrapper). PCI-DSS profiles are no longer bound since
-        # that restructure — tracked as PLAT-CIS-PCI-001, not asserted away.
+        # prunes a spec wrapper). PLAT-CIS-PCI-001 re-binds the PCI-DSS
+        # profiles for the payment platform alongside CIS.
         documents = load_documents(
             REPO_ROOT
             / "infrastructure/platform/security/compliance-operator/scans.yaml"
@@ -1600,6 +1595,8 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             {
                 ("Profile", "ocp4-cis-node"),
                 ("TailoredProfile", "payu-cis"),
+                ("Profile", "ocp4-pci-dss-4-0"),
+                ("Profile", "ocp4-pci-dss-node-4-0"),
             },
             profiles,
         )
@@ -1691,9 +1688,9 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
     def test_payu_dev_root_overlay_wires_webapp_ws_ticket_secret(self) -> None:
         # WEB-OS-008: the BFF ws-ticket route 500s without WS_TICKET_SECRET
         # (route unit test pins the fail-closed branch). The per-service
-        # web-app overlay wires it from dev-env-secrets; the root
-        # direct-apply overlay must carry the same secretKeyRef (no
-        # plaintext value) or analytics live-update stays broken on dev.
+        # web-app overlay wires it from payu-secrets; the root direct-apply
+        # overlay must carry the same secretKeyRef (no plaintext value) or
+        # analytics live-update stays broken on dev.
         env = self._deployment_env(
             self._payu_dev_root_deployments(), "web-app"
         )
@@ -1701,7 +1698,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         entry = env["WS_TICKET_SECRET"]
         self.assertNotIn("value", entry)
         ref = entry["valueFrom"]["secretKeyRef"]
-        self.assertEqual("dev-env-secrets", ref["name"])
+        self.assertEqual("payu-secrets", ref["name"])
         self.assertEqual("WS_TICKET_SECRET", ref["key"])
         self.assertEqual(
             "wss://analytics-ws.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com",
@@ -2007,6 +2004,17 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             )
         ]
         self.assertEqual([], offenders)
+
+    def test_partner_service_idempotency_interceptor_covers_non_api_routes(self) -> None:
+        # IDEMPOTENCY-PARTNER-PATH-001: all 8 @Idempotent handlers live outside
+        # /api/**; partner-config must register the interceptor for /**.
+        config = load_documents(
+            REPO_ROOT / "backend/partner-service/src/main/resources/application.yml"
+        )[0]
+        self.assertEqual(
+            "/**",
+            config["payu"]["idempotency"]["interceptor"]["path-pattern"],
+        )
 
     def test_schemathesis_task_has_fuzz_path_timeout_and_fixed_seed(self) -> None:
         # CICD-FUZZ-001: SIT schemathesis flaked on request_timeout for garbage

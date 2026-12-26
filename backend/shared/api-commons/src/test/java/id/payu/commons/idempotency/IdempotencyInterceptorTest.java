@@ -3,8 +3,12 @@ package id.payu.commons.idempotency;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,7 +18,15 @@ import java.lang.reflect.Method;
 import java.security.Principal;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -194,6 +206,54 @@ class IdempotencyInterceptorTest {
     }
 
     @Test
+    void asyncHandlerIsNotRejectedOnAsyncRedispatch() throws Exception {
+        // INVESTMENT-BUY-CONFLICT-001 root cause: Spring re-invokes preHandle
+        // with DispatcherType.ASYNC after a CompletableFuture handler
+        // completes. The second pass saw the claim from the first pass and
+        // rejected the already-successful operation with 409 in-progress.
+        IdempotencyStressTest.InMemoryRepository repo = new IdempotencyStressTest.InMemoryRepository();
+        ObjectMapper mapper = new ObjectMapper();
+        IdempotencyService service = new IdempotencyService(repo, mapper);
+        IdempotencyInterceptor interceptor = new IdempotencyInterceptor(service, mapper);
+        AsyncTestController controller = new AsyncTestController();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
+                .addInterceptors(interceptor)
+                .addFilters(new IdempotencyRequestBodyFilter(), new IdempotencyResponseBodyFilter())
+                .build();
+
+        MvcResult started = mvc.perform(post("/api/v1/async-ops")
+                        .header("X-Idempotency-Key", KEY)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":100}"))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        MvcResult asyncResult = mvc.perform(asyncDispatch(started))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertThat(asyncResult.getResponse().getContentAsString()).contains("\"ok\":true");
+
+        assertThat(controller.invocations).as("controller invocations").hasValue(1);
+        assertThat(repo.saveIfAbsentCount).as("saveIfAbsent calls").hasValue(1);
+        IdempotencyEntry entry = repo.findByKey(IdempotencyKey.of(KEY)).orElseThrow();
+        assertThat(entry.getStatus()).isEqualTo(EntryStatus.COMPLETED);
+        assertThat(entry.getResponseBody()).isEqualTo("{\"ok\":true}");
+
+        // A retry with the same key replays the stored body without re-running
+        // the controller.
+        MvcResult retry = mvc.perform(post("/api/v1/async-ops")
+                        .header("X-Idempotency-Key", KEY)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":100}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andReturn();
+        assertThat(retry.getResponse().getContentAsString()).contains("\"ok\":true");
+        assertThat(controller.invocations).hasValue(1);
+    }
+
+    @Test
     void afterCompletionExceptionEvictsEvenWhenCacheErrorsOptedIn() throws Exception {
         IdempotencyService service = mock(IdempotencyService.class);
         IdempotencyInterceptor interceptor = new IdempotencyInterceptor(service, new ObjectMapper());
@@ -242,6 +302,18 @@ class IdempotencyInterceptorTest {
         interceptor.afterCompletion(wrapped, springWrapper, null, null);
 
         verify(service).delete(KEY);
+    }
+
+    @RestController
+    static class AsyncTestController {
+        final AtomicInteger invocations = new AtomicInteger();
+
+        @PostMapping("/api/v1/async-ops")
+        @Idempotent
+        public CompletableFuture<Map<String, Object>> create(@RequestBody Map<String, Object> request) {
+            invocations.incrementAndGet();
+            return CompletableFuture.completedFuture(Map.of("ok", true));
+        }
     }
 
     @RestController

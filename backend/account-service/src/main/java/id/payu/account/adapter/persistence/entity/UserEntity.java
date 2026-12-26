@@ -27,7 +27,9 @@ public class UserEntity {
     @Column(name = "external_id", unique = true, nullable = false)
     private String externalId; // Keycloak ID or other IAM ID
 
-    @Column(name = "username", unique = true, nullable = false)
+    // ACCOUNT-TENANT-USERNAME-001: uniqueness is per-tenant via V116
+    // composite index (tenant_id, username), not a global column constraint.
+    @Column(name = "username", nullable = false)
     @Sensitive
     private String username;
 

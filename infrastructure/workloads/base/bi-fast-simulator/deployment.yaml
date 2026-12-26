@@ -70,7 +70,7 @@ spec:
         - name: SIMULATOR_WEBHOOK_SECRET
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: WEBHOOK_SECRET
               optional: false
         - name: OTEL_SDK_DISABLED

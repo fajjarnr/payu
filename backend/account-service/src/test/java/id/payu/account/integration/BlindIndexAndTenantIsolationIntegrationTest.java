@@ -2,6 +2,7 @@ package id.payu.account.integration;
 
 import id.payu.account.adapter.client.DukcapilSimulatorClient;
 import id.payu.account.adapter.client.IdentityProviderAdapter;
+import id.payu.account.adapter.persistence.UserBlindIndexBackfillBatch;
 import id.payu.account.adapter.persistence.repository.UserRepository;
 import id.payu.account.application.service.UserApplicationService;
 import id.payu.account.domain.model.User;
@@ -66,6 +67,9 @@ class BlindIndexAndTenantIsolationIntegrationTest {
 
     @Autowired
     private BlindIndexService blindIndexService;
+
+    @Autowired
+    private UserBlindIndexBackfillBatch blindIndexBackfillBatch;
 
     @MockitoBean
     private DukcapilSimulatorClient dukcapilSimulatorClient;
@@ -161,6 +165,38 @@ class BlindIndexAndTenantIsolationIntegrationTest {
         Map<String, Object> row = jdbcTemplate.queryForMap(
                 "SELECT tenant_id FROM users WHERE id = ?::uuid", second.getId().toString());
         assertThat(row.get("tenant_id")).isEqualTo("tenant-b");
+    }
+
+    @Test
+    @DisplayName("same username may exist in a different tenant (V116 composite uniqueness)")
+    void sameUsernameAllowedInDifferentTenant() throws Exception {
+        String username = "shared-" + UUID.randomUUID().toString().substring(0, 8);
+        TenantContext.setTenantId("tenant-a");
+        register(uniqueEmail(), "+6281999000711", username);
+        TenantContext.setTenantId("tenant-b");
+        User second = register(uniqueEmail(), "+6281999000712", username);
+
+        assertThat(second.getId()).isNotNull();
+        Map<String, Object> row = jdbcTemplate.queryForMap(
+                "SELECT tenant_id FROM users WHERE id = ?::uuid", second.getId().toString());
+        assertThat(row.get("tenant_id")).isEqualTo("tenant-b");
+    }
+
+    @Test
+    @DisplayName("legacy V113 seed rows with NULL hashes are backfilled")
+    void legacySeededRowsAreBackfilled() {
+        TenantContext.setTenantId("default");
+        assertThat(userPersistencePort.existsByEmail("customer1@payu.fajjjar.my.id")).isFalse();
+        assertThat(blindIndexBackfillBatch.migrateNextBatch()).isGreaterThanOrEqualTo(6);
+
+        assertThat(userPersistencePort.existsByEmail("customer1@payu.fajjjar.my.id")).isTrue();
+        assertThat(userPersistencePort.existsByNik("3201234567890001")).isTrue();
+        Map<String, Object> row = jdbcTemplate.queryForMap(
+                "SELECT email_hash, phone_number_hash FROM users WHERE id = '650e8400-e29b-41d4-a716-446655440001'::uuid");
+        assertThat(row.get("email_hash")).isEqualTo(
+                blindIndexService.index("customer1@payu.fajjjar.my.id"));
+        assertThat(row.get("phone_number_hash")).isEqualTo(
+                blindIndexService.index("+6281234567890"));
     }
 
     @Test

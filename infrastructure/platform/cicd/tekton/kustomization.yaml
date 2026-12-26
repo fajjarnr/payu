@@ -8,8 +8,9 @@ resources:
   - pipelines.yaml
   - rhacs-central-ca.yaml
   - catalog/rhacs-ci-sa.yaml
-  # vault-ci-credentials.yaml is applied separately AFTER VSO/Vault is live:
-  # it declares VaultStaticSecret CRs and fails the whole root otherwise.
+  # CICD-SECRET-001: VaultStaticSecret output `redhat-registry-pull` feeds the
+  # buildah workspace; apply after VSO/Vault is live (CRD required).
+  - vault-ci-credentials.yaml
 
   # Tasks
   - tasks/argocd-sync-task.yaml

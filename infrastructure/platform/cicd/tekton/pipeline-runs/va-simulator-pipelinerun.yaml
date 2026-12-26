@@ -35,7 +35,7 @@ spec:
               storage: 5Gi
     - name: dockerconfig
       secret:
-        secretName: dockerconfig
+        secretName: redhat-registry-pull
     - name: m2-cache
       persistentVolumeClaim:
         claimName: m2-cache-shared

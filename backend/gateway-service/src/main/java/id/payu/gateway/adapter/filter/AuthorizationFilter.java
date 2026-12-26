@@ -73,6 +73,11 @@ public class AuthorizationFilter implements ContainerRequestFilter {
         "/q/",
         "/api/v1/bi-fast/callback",
         "/api/v1/qris/callback",
+        // IDEMPOTENCY-GATEWAY-CALLBACK-001: external callbacks authenticate
+        // with HMAC at transaction-service (CallbackSignatureFilter), not JWT.
+        "/api/v1/disbursements/callback",
+        "/api/v1/payments/va/callback",
+        "/api/v1/transactions/interbank/callback",
         "/api/v1/public/contents",      // Only public CMS content endpoint (BUG-AUTH-023)
         "/api/v1/products",             // Public product catalog endpoints
         "/api/v1/accounts/public/health",

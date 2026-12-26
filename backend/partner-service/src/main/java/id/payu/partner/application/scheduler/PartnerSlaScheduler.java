@@ -5,11 +5,13 @@ import id.payu.partner.adapter.persistence.repository.PartnerRepository;
 import id.payu.partner.application.metrics.PartnerOnboardingMetrics;
 import id.payu.partner.domain.PartnerStatus;
 import id.payu.outbox.service.OutboxService;
+import id.payu.security.multitenancy.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -31,24 +33,49 @@ public class PartnerSlaScheduler {
 
     @Scheduled(fixedDelay = 900000) // 15 minutes (ADR-0035)
     @SchedulerLock(name = "PartnerSlaScheduler_checkSla", lockAtLeastFor = "PT1S", lockAtMostFor = "PT5M")
+    @Transactional
     public void checkSla() {
-        List<PartnerEntity> pending = partnerRepository.findByStatus(PartnerStatus.PENDING_APPROVAL);
+        // RLS-DECLARED-QUERY-TX-001: scheduler has no request tenant; scan
+        // pending partners cross-tenant under SYSTEM, then emit per-partner
+        // events under the owning tenant.
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<PartnerEntity> pending;
+        try {
+            pending = partnerRepository.findByStatus(PartnerStatus.PENDING_APPROVAL);
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
         Instant now = Instant.now();
         for (PartnerEntity p : pending) {
             if (p.getRequestedAt() == null) continue;
-            Duration age = Duration.between(p.getRequestedAt(), now);
-            double hours = age.toMinutes() / 60.0;
-            metrics.recordPendingAgeHours(hours);
+            TenantContext.setTenantId(p.getTenantId());
+            try {
+                Duration age = Duration.between(p.getRequestedAt(), now);
+                double hours = age.toMinutes() / 60.0;
+                metrics.recordPendingAgeHours(hours);
 
-            long ageHours = age.toHours();
-            if (ageHours >= 24) {
-                metrics.recordPageEscalation();
-                metrics.recordSlaBreach();
-                publishEscalation(p, "PAGE", ageHours);
-            } else if (ageHours >= 4) {
-                metrics.recordTelegramEscalation();
-                publishEscalation(p, "TELEGRAM", ageHours);
+                long ageHours = age.toHours();
+                if (ageHours >= 24) {
+                    metrics.recordPageEscalation();
+                    metrics.recordSlaBreach();
+                    publishEscalation(p, "PAGE", ageHours);
+                } else if (ageHours >= 4) {
+                    metrics.recordTelegramEscalation();
+                    publishEscalation(p, "TELEGRAM", ageHours);
+                }
+            } finally {
+                restoreTenant(previous, previousExplicit);
             }
+        }
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
         }
     }
 

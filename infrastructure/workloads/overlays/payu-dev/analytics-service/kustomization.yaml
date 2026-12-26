@@ -50,5 +50,5 @@ patches:
                   - name: WS_TICKET_SECRET
                     valueFrom:
                       secretKeyRef:
-                        name: dev-env-secrets
+                        name: payu-secrets
                         key: WS_TICKET_SECRET

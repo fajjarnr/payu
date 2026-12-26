@@ -136,12 +136,12 @@ spec:
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: JWT_SECRET
         - name: WEBHOOK_PARTNER_1_SECRET
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: WEBHOOK_SECRET
         - name: JAVA_TOOL_OPTIONS
           value: "--enable-native-access=ALL-UNNAMED"
@@ -154,12 +154,12 @@ spec:
         - name: PAYU_SECURITY_ENCRYPTION_SALT
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: ENCRYPTION_SALT
               optional: true
         - name: WEBHOOK_SECURITY_SECRET
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: WEBHOOK_SECRET
               optional: true

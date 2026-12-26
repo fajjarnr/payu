@@ -1,5 +1,6 @@
 package id.payu.productcatalog.application.service;
 
+import id.payu.api.common.exception.ConflictException;
 import id.payu.productcatalog.domain.model.ProductDefinition;
 import id.payu.productcatalog.domain.model.ProductType;
 import id.payu.productcatalog.domain.port.out.ProductCatalogPersistencePort;
@@ -57,11 +58,12 @@ class ProductCatalogServiceTest {
 
         when(persistencePort.existsByCode("SAVINGS_EXISTING")).thenReturn(true);
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        ConflictException exception = assertThrows(
+                ConflictException.class,
                 () -> service.createProduct(existingProduct)
         );
 
+        assertEquals("PRODUCT_ALREADY_EXISTS", exception.getCode());
         assertTrue(exception.getMessage().contains("already exists"));
         verify(persistencePort, never()).save(any());
     }

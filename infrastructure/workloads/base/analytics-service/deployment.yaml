@@ -120,13 +120,13 @@ spec:
             - name: PAYU_SECURITY_ENCRYPTION_SALT
               valueFrom:
                 secretKeyRef:
-                  name: dev-env-secrets
+                  name: payu-secrets
                   key: ENCRYPTION_SALT
                   optional: true
             - name: WEBHOOK_SECURITY_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: dev-env-secrets
+                  name: payu-secrets
                   key: WEBHOOK_SECRET
                   optional: true
             # AI-AUTH-001: jwt_auth.py verifies the Keycloak RS256 signature against

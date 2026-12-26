@@ -1,6 +1,7 @@
 package id.payu.productcatalog.application.service;
 
 import id.payu.cache.annotation.CacheInvalidate;
+import id.payu.api.common.exception.ConflictException;
 import id.payu.cache.annotation.CacheWithTTL;
 import id.payu.productcatalog.domain.model.ProductDefinition;
 import id.payu.productcatalog.domain.model.ProductType;
@@ -37,7 +38,7 @@ public class ProductCatalogService implements ProductCatalogUseCase {
         log.info("Creating product: {}", product.getProductCode());
 
         if (persistencePort.existsByCode(product.getProductCode())) {
-            throw new IllegalArgumentException(
+            throw new ConflictException("PRODUCT_ALREADY_EXISTS",
                     "Product with code " + product.getProductCode() + " already exists");
         }
 

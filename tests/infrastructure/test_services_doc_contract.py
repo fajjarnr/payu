@@ -735,8 +735,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("32/32", historical)
         self.assertIn("464/464", historical)
         self.assertIn("33/33", historical)
-        self.assertIn("Flyway account v115/wallet v125", historical)
-        for svc, expected in (("account-service", 115), ("wallet-service", 125)):
+        self.assertIn("Flyway account v117/wallet v125", historical)
+        for svc, expected in (("account-service", 117), ("wallet-service", 125)):
             mig = REPO_ROOT / "backend" / svc / "src" / "main" / "resources" / "db" / "migration"
             self.assertTrue(mig.is_dir(), mig)
             nums = [int(m.group(1)) for p in mig.glob("V*.sql")
@@ -2280,7 +2280,7 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("`.agents/skills/REGISTRY.yaml` version `3.3.0`", top)
         self.assertIn("last_updated `2026-08-21`", top)
         self.assertIn("53 direktori skill", top)
-        self.assertIn("tidak ada `.agents/commands/` maupun `.agents/settings.json`", top)
+        self.assertIn("tidak ada `.agents/commands/`, `.agents/settings.json`, `.agents/package.json`", top)
         self.assertIn("`.claude` adalah satu symlink ke `.agents`", top)
         self.assertIn("historis v3.0.0", top)
         # Premise guard: actual repo state matches the errata.
@@ -2292,8 +2292,8 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertEqual(len(skill_dirs), 53)
         for name in ("agents", "skills", "workflows", "resources", "rules"):
             self.assertTrue((agents / name).is_dir(), name)
-        for name in ("package.json", "package-lock.json"):
-            self.assertTrue((agents / name).is_file(), name)
+        for name in ("package.json", "package-lock.json", "node_modules"):
+            self.assertFalse((agents / name).exists(), name)
         self.assertFalse((agents / "commands").exists())
         self.assertFalse((agents / "settings.json").exists())
         claude = REPO_ROOT / ".claude"

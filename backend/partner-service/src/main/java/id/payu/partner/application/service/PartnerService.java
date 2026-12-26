@@ -32,20 +32,24 @@ public class PartnerService {
     private final PartnerRepository partnerRepository;
     private final OutboxService outboxService;
 
+    @Transactional(readOnly = true)
     public List<PartnerDTO> getAllPartners() {
         return partnerRepository.findAll().stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public PartnerDTO getPartnerById(Long id) {
         return partnerRepository.findById(id).map(this::toDTO).orElse(null);
     }
 
+    @Transactional(readOnly = true)
     public java.util.Optional<PartnerDTO> findByEmail(String email) {
         return partnerRepository.findByEmail(email).map(this::toDTO);
     }
 
+    @Transactional(readOnly = true)
     public Optional<PartnerEntity> findByClientId(String clientId) {
         return partnerRepository.findByClientId(clientId);
     }

@@ -35,7 +35,7 @@ spec:
               storage: 5Gi
     - name: dockerconfig
       secret:
-        secretName: dockerconfig
+        secretName: redhat-registry-pull
     - name: m2-cache
       # Shared gp3 PVC (serial builds): warm .m2 across runs. First run
       # still cold (~20m); subsequent runs reuse artifacts (~3-5m).

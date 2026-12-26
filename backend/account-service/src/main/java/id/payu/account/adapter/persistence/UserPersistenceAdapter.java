@@ -49,37 +49,44 @@ public class UserPersistenceAdapter implements UserPersistencePort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<User> findById(UUID id) {
         return userRepository.findById(id).map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<User> findByEmail(String email) {
         return findByEmailHash(indexEmail(email));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByEmail(String email) {
         return userRepository.existsByEmailHashAndTenantId(indexEmail(email), TenantContext.getTenantId());
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByUsername(String username) {
-        return userRepository.existsByUsername(username);
+        return userRepository.existsByUsernameAndTenantId(username, TenantContext.getTenantId());
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByNik(String nik) {
         String hash = indexNik(nik);
         return hash != null && profileRepository.existsByNikHashAndTenantId(hash, TenantContext.getTenantId());
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<User> findByExternalId(String externalId) {
         return userRepository.findByExternalId(externalId).map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<User> findByPhoneNumber(String phoneNumber) {
         String hash = indexPhone(phoneNumber);
         return hash == null
@@ -110,6 +117,7 @@ public class UserPersistenceAdapter implements UserPersistencePort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public java.util.List<UUID> findAccountIdsByUserId(UUID userId) {
         return accountRepository.findByUserId(userId).stream()
                 .map(id.payu.account.adapter.persistence.entity.AccountEntity::getId)

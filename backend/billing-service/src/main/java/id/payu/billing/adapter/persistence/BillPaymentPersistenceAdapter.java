@@ -27,11 +27,13 @@ public class BillPaymentPersistenceAdapter implements BillPaymentPersistencePort
     private final BillPaymentRepository billPaymentRepository;
 
     @Override
+    @Transactional
     public BillPayment save(BillPayment payment) {
         return toDomain(billPaymentRepository.save(toEntity(payment)));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<BillPayment> findById(UUID id) {
         return billPaymentRepository.findById(id).map(this::toDomain);
     }
@@ -49,6 +51,7 @@ public class BillPaymentPersistenceAdapter implements BillPaymentPersistencePort
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<BillPayment> findByStatusIn(Collection<PaymentStatus> statuses) {
         return billPaymentRepository.findByStatusIn(statuses.stream().map(Enum::name).toList())
                 .stream().map(this::toDomain).toList();
@@ -62,6 +65,7 @@ public class BillPaymentPersistenceAdapter implements BillPaymentPersistencePort
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PaymentQueryUseCase.PaymentPage findByAccountId(String accountId, int page, int size) {
         org.springframework.data.domain.Page<BillPaymentEntity> result =
                 billPaymentRepository.findByAccountIdOrderByCreatedAtDesc(accountId, PageRequest.of(page, size));

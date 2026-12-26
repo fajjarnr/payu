@@ -172,7 +172,7 @@ spec:
         - name: PAYU_SECURITY_ENCRYPTION_SALT
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: ENCRYPTION_SALT
               optional: true
         # PARTNER-PROD-002: field-level encryption at rest. password derives the
@@ -193,6 +193,6 @@ spec:
         - name: WEBHOOK_SECURITY_SECRET
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: WEBHOOK_SECRET
               optional: true

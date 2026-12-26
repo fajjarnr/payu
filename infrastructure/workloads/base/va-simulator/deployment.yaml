@@ -71,7 +71,7 @@ spec:
         - name: PAYU_CALLBACK_SIGNATURE_SECRET
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: WEBHOOK_SECRET
         envFrom:
         - configMapRef:

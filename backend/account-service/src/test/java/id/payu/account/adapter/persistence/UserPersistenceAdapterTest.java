@@ -7,6 +7,7 @@ import id.payu.account.adapter.persistence.repository.ProfileRepository;
 import id.payu.account.adapter.persistence.repository.UserRepository;
 import id.payu.account.domain.model.User;
 import id.payu.security.crypto.BlindIndexService;
+import id.payu.security.multitenancy.TenantContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -111,10 +112,22 @@ class UserPersistenceAdapterTest {
     void existsByEmailAndUsername() {
         when(blindIndexService.index("a@b.id")).thenReturn("h");
         when(userRepository.existsByEmailHashAndTenantId("h", "default")).thenReturn(true);
-        when(userRepository.existsByUsername("user")).thenReturn(false);
+        when(userRepository.existsByUsernameAndTenantId("user", "default")).thenReturn(false);
 
         assertThat(adapter.existsByEmail("a@b.id")).isTrue();
         assertThat(adapter.existsByUsername("user")).isFalse();
+    }
+
+    @Test
+    void existsByUsernameScopesCheckToCurrentTenant() {
+        TenantContext.setTenantId("tenant-a");
+        try {
+            when(userRepository.existsByUsernameAndTenantId("user", "tenant-a")).thenReturn(true);
+            assertThat(adapter.existsByUsername("user")).isTrue();
+            verify(userRepository).existsByUsernameAndTenantId("user", "tenant-a");
+        } finally {
+            TenantContext.clear();
+        }
     }
 
     @Test

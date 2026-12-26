@@ -154,9 +154,9 @@ class ProductControllerIntegrationTest {
     }
 
     @Test
-    void shouldReturnBadRequestForDuplicateProduct() throws Exception {
-        // Loop 33 (C5 default): prod surfaces duplicate as IllegalArgumentException
-        // -> 400 via Rfc9457 handler. 409 semantics ticketed separately.
+    void shouldReturnConflictForDuplicateProduct() throws Exception {
+        // PRODUCT-DUPLICATE-409-001: duplicate product code is a 409 conflict
+        // with stable problem code PRODUCT_ALREADY_EXISTS.
         CreateProductRequest request = CreateProductRequest.builder()
                 .productCode("DUPLICATE_TEST")
                 .productType(ProductType.SAVINGS)
@@ -173,7 +173,8 @@ class ProductControllerIntegrationTest {
                         .header("Authorization", adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PRODUCT_ALREADY_EXISTS"));
     }
 
     @Test

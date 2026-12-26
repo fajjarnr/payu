@@ -5,6 +5,7 @@ import id.payu.lending.domain.port.out.LoanPersistencePort;
 import id.payu.lending.entity.LoanEntity;
 import id.payu.lending.repository.LoanRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +21,7 @@ public class LoanPersistenceAdapter implements LoanPersistencePort {
     }
 
     @Override
+    @Transactional
     public Loan save(Loan loan) {
         LoanEntity entity = toEntity(loan);
         LoanEntity saved = loanRepository.save(entity);
@@ -27,16 +29,19 @@ public class LoanPersistenceAdapter implements LoanPersistencePort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Loan> findById(UUID id) {
         return loanRepository.findById(id).map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Loan> findByExternalId(String externalId) {
         return loanRepository.findByExternalId(externalId).map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Loan> findByUserId(UUID userId) {
         return loanRepository.findByUserId(userId).stream()
                 .map(this::toDomain)
@@ -44,6 +49,7 @@ public class LoanPersistenceAdapter implements LoanPersistencePort {
     }
 
     @Override
+    @Transactional
     public void delete(Loan loan) {
         loanRepository.deleteById(loan.getId());
     }

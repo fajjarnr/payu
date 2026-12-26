@@ -57,7 +57,7 @@ patches:
               - name: WS_TICKET_SECRET
                 valueFrom:
                   secretKeyRef:
-                    name: dev-env-secrets
+                    name: payu-secrets
                     key: WS_TICKET_SECRET
   # kyc-service (Python): jwt_auth derives JWKS from KEYCLOAK_URL and
   # fails closed without it (jwt_auth.py "KEYCLOAK_URL not configured"

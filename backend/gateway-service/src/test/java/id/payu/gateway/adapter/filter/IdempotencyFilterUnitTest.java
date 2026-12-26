@@ -121,6 +121,34 @@ class IdempotencyFilterUnitTest {
     }
 
     @Test
+    void shouldExemptExternalCallbacksFromIdempotencyKeyRequirement() {
+        for (String path : new String[]{
+                "/api/v1/disbursements/callback",
+                "/api/v1/payments/va/callback",
+                "/api/v1/transactions/interbank/callback"}) {
+            ContainerRequestContext request = request(path, "{}", "anonymous");
+            AtomicReference<Response> aborted = abortResponse(request);
+            when(request.getHeaderString("X-Idempotency-Key")).thenReturn(null);
+
+            filter.filter(request);
+
+            assertEquals(null, aborted.get(), path);
+        }
+    }
+
+    @Test
+    void shouldStillRequireIdempotencyKeyOnFinancialPath() {
+        ContainerRequestContext request = request("/api/v1/payments", "{}", "user-1");
+        AtomicReference<Response> aborted = abortResponse(request);
+        when(request.getHeaderString("X-Idempotency-Key")).thenReturn(null);
+
+        filter.filter(request);
+
+        assertNotNull(aborted.get());
+        assertEquals(400, aborted.get().getStatus());
+    }
+
+    @Test
     void shouldFailClosedForFinancialRequestWhenCacheIsUnavailable() {
         ContainerRequestContext request = request("/api/v1/payments", "{\"amount\":200}", "user-1");
         when(cache.get(anyString())).thenReturn(Uni.createFrom().failure(new IllegalStateException("redis down")));

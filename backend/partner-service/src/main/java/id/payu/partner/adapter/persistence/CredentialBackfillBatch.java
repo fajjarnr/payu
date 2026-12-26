@@ -4,6 +4,7 @@ import id.payu.partner.adapter.persistence.entity.PartnerEntity;
 import id.payu.partner.adapter.persistence.entity.WebhookSubscriptionEntity;
 import id.payu.partner.adapter.persistence.repository.PartnerRepository;
 import id.payu.partner.adapter.persistence.repository.WebhookSubscriptionRepository;
+import id.payu.security.multitenancy.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,22 @@ class CredentialBackfillBatch {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     int migrateNextBatch() {
+        // FORCE RLS on partners/webhook_subscriptions: legacy rows span tenants.
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        try {
+            return migrateAllTenants();
+        } finally {
+            if (previousExplicit) {
+                TenantContext.setTenantId(previous);
+            } else {
+                TenantContext.clear();
+            }
+        }
+    }
+
+    private int migrateAllTenants() {
         int migrated = 0;
 
         List<PartnerEntity> partners = partnerRepository

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -77,6 +78,14 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response,
                              Object handler) throws Exception {
+
+        if (request.getDispatcherType() != DispatcherType.REQUEST) {
+            // Spring re-dispatches async results (CompletableFuture /
+            // DeferredResult) through preHandle/afterCompletion. The initial
+            // REQUEST already claimed the key and the handler ran; claiming
+            // again on ASYNC turns a successful operation into 409.
+            return true;
+        }
 
         if (!(handler instanceof HandlerMethod handlerMethod)) {
             return true;
@@ -355,7 +364,14 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             String encoding = response.getCharacterEncoding();
             if (encoding == null) encoding = StandardCharsets.UTF_8.name();
             String responseBody = "";
-            if (response instanceof org.springframework.web.util.ContentCachingResponseWrapper springWrapper) {
+            org.springframework.web.util.ContentCachingResponseWrapper springWrapper = null;
+            if (response instanceof org.springframework.web.util.ContentCachingResponseWrapper direct) {
+                springWrapper = direct;
+            } else if (request.getAttribute(IdempotencyResponseBodyFilter.RESPONSE_WRAPPER_ATTR)
+                    instanceof org.springframework.web.util.ContentCachingResponseWrapper stored) {
+                springWrapper = stored;
+            }
+            if (springWrapper != null) {
                 byte[] content = springWrapper.getContentAsByteArray();
                 if (content.length > 0) responseBody = new String(content, encoding);
             }

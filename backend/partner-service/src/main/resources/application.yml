@@ -66,3 +66,11 @@ logging:
   level:
     id.payu.partner: INFO
     org.springframework.web: INFO
+
+# IDEMPOTENCY-PARTNER-PATH-001: partner endpoints live outside /api/**
+# (v1, v1.0, legacy /merchants, /partners, /pay). The interceptor only acts on
+# @Idempotent handlers, so /** safely activates all 8 annotated mutations.
+payu:
+  idempotency:
+    interceptor:
+      path-pattern: "/**"

@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.core.task.TaskDecorator;
 
 /**
  * Auto-configuration for multi-tenancy components.
@@ -49,6 +50,11 @@ public class TenantConfiguration {
      * reject every write / hide every row from the app role. Static bean:
      * BeanPostProcessors must not depend on other beans.
      */
+    @Bean
+    public TaskDecorator tenantContextTaskDecorator() {
+        return new TenantContextTaskDecorator();
+    }
+
     @Bean
     public static org.springframework.beans.factory.config.BeanPostProcessor tenantDataSourceDecorator() {
         return new org.springframework.beans.factory.config.BeanPostProcessor() {

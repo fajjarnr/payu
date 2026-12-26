@@ -874,7 +874,7 @@ patches:
             - name: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
-                  name: dev-env-secrets
+                  name: payu-secrets
                   key: encryption-key
                   optional: false
 

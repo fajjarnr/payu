@@ -7,6 +7,7 @@ import id.payu.wallet.domain.port.in.JournalUseCase;
 import id.payu.wallet.domain.port.in.WalletUseCase;
 import id.payu.wallet.domain.port.out.EscrowPersistencePort;
 import id.payu.wallet.domain.port.out.WalletEventPublisherPort;
+import id.payu.security.multitenancy.TenantContext;
 
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -225,13 +226,26 @@ public class EscrowService implements EscrowUseCase {
     @Transactional
     @SchedulerLock(name = "EscrowService_processExpiredEscrows", lockAtLeastFor = "PT1S", lockAtMostFor = "PT5M")@Scheduled(fixedDelayString = "${escrow.expiry-check-interval-ms:300000}")
     public void processExpiredEscrows() {
-        List<EscrowTransaction> expired = escrowPersistencePort.findExpiredHeldEscrows(LocalDateTime.now());
+        // RLS-DECLARED-QUERY-TX-001: scheduled thread has no request tenant.
+        // Snapshot expired escrows cross-tenant under SYSTEM, then process each
+        // row under its owning tenant (the tx GUC stays SYSTEM while listeners
+        // and outbox writes see the owning tenant).
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        List<EscrowTransaction> expired;
+        try {
+            expired = escrowPersistencePort.findExpiredHeldEscrows(LocalDateTime.now());
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
         if (expired.isEmpty()) {
             return;
         }
 
         log.info("Processing {} expired escrows", expired.size());
         for (EscrowTransaction escrow : expired) {
+            TenantContext.setTenantId(escrow.getTenantId());
             try {
                 escrow.expire();
                 escrowPersistencePort.save(escrow);
@@ -243,7 +257,17 @@ public class EscrowService implements EscrowUseCase {
                 refundEscrow(escrow.getId(), "Auto-refund: escrow expired");
             } catch (Exception e) {
                 log.error("Failed to process expired escrow: id={}", escrow.getId(), e);
+            } finally {
+                restoreTenant(previous, previousExplicit);
             }
+        }
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
         }
     }
 

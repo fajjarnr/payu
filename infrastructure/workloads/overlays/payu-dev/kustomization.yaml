@@ -339,7 +339,7 @@ patches:
                   - name: WS_TICKET_SECRET
                     valueFrom:
                       secretKeyRef:
-                        name: dev-env-secrets
+                        name: payu-secrets
                         key: WS_TICKET_SECRET
   # ROOT-OVERLAY-DRIFT-001 F5 (mirror of overlays/payu-dev/account-service):
   # dev-only health visibility for canary evidence; dedicated patch (NOT
@@ -436,7 +436,7 @@ patches:
               - name: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
                 valueFrom:
                   secretKeyRef:
-                    name: dev-env-secrets
+                    name: payu-secrets
                     key: encryption-key
                     optional: false
 

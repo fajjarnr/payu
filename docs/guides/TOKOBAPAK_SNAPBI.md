@@ -42,7 +42,7 @@ signature    = Base64( HMAC-SHA512( clientSecret , stringToSign ) )
 ```
 
 - `accessToken` = `Bearer` token returned from B2B call (`SnapBiTokenService.generateAccessToken` `partner.jwt.secret`, 900s TTL `TokenResponse: Bearer 900`)
-- Headers required: `Authorization: Bearer <token>`, `X-TIMESTAMP`, `X-SIGNATURE`, `X-EXTERNAL-ID` (unique per request, forwarded as `X-Idempotency-Key` for `GatewayConfig`)
+- Headers required: `Authorization: Bearer <token>`, `X-TIMESTAMP`, `X-SIGNATURE`, `X-EXTERNAL-ID` (SNAP-BI external ID, unique per request), and `X-Idempotency-Key` (UUID v4, stable across retries of the same payment intent; platform standard enforced by `partner-service` `@Idempotent` — IDEMPOTENCY-PARTNER-PATH-001). `partnerReferenceNo` / `X-EXTERNAL-ID` remain the SNAP-BI natural-key dedupe; `X-Idempotency-Key` gives the shared starter replay cache.
 - Body must include `partnerReferenceNo`, `amount{value,currency:IDR}`, `sourceAccountNo`, `beneficiaryAccountNo` — missing → `4002501` (`SnapBiPaymentService:85`)
 
 ### 2.3 Timestamp window (`SnapBiController:67 isTimestampValid`)
@@ -161,16 +161,18 @@ TOKEN=$(curl -s ... | jq -r .accessToken)
 PAY_BODY='{"partnerReferenceNo":"ORDER-001","amount":{"value":110000,"currency":"IDR"},"sourceAccountNo":"ACC_TOKOBAPAK_ESCROW","beneficiaryAccountNo":"ACC_SELLER_001"}'
 HASH2=$(echo -n "$PAY_BODY" | openssl dgst -sha256 -hex | awk '{print $2}')
 TS2=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-STRING2="POST:/v1.0/transfer-va/payment:$TOKEN:$HASH2:$TS2"
-SIG2=$(echo -n "$STRING2" | openssl dgst -sha512 -hmac "$CLIENT_SECRET" -binary | base64)
+ STRING2="POST:/v1.0/transfer-va/payment:$TOKEN:$HASH2:$TS2"
+ SIG2=$(echo -n "$STRING2" | openssl dgst -sha512 -hmac "$CLIENT_SECRET" -binary | base64)
+ IDEM=$(uuidgen)  # UUID v4, reuse the same value when retrying this payment intent
 
-curl -s http://localhost:8080/v1.0/transfer-va/payment \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "X-TIMESTAMP: $TS2" \
-  -H "X-SIGNATURE: $SIG2" \
-  -H "X-EXTERNAL-ID: ORDER-001" \
-  -H "Content-Type: application/json" \
-  -d "$PAY_BODY" | jq
+ curl -s http://localhost:8080/v1.0/transfer-va/payment \
+   -H "Authorization: Bearer $TOKEN" \
+   -H "X-TIMESTAMP: $TS2" \
+   -H "X-SIGNATURE: $SIG2" \
+   -H "X-EXTERNAL-ID: ORDER-001" \
+   -H "X-Idempotency-Key: $IDEM" \
+   -H "Content-Type: application/json" \
+   -d "$PAY_BODY" | jq
 # → {"responseCode":"2002500","responseMessage":"Successful","partnerReferenceNo":"ORDER-001","payuReferenceNo":"PAYU-..."}
 ```
 

@@ -11,10 +11,14 @@ import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
+import reactor.core.scheduler.Schedulers;
 import reactor.util.context.ContextView;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,14 +30,10 @@ import static org.mockito.Mockito.when;
 /**
  * Characterization of {@link CorrelationIdWebFilter} (loop 63).
  *
- * <p>Scope honesty: this WebFlux twin is DORMANT today — every service
- * carrying spring-boot-starter-webflux compile-scope also carries the
- * servlet starter, so Spring deduces SERVLET and the REACTIVE beans in
- * PayuLoggingAutoConfiguration never activate. The MDC contract pinned
- * here is synchronous-only: {@code doFirst} sets MDC on the subscribing
- * thread; async thread-switching inside the chain loses it (deferred
- * defect LOGGING-WEBFLUX-MDC-001). Reactor Context carries only
- * {correlation_id, service}; service_version/environment are MDC-only.
+ * <p>LOGGING-WEBFLUX-MDC-001: MDC travels via Reactor Context and Reactor
+ * automatic context propagation restores it across async thread switches
+ * and clears it afterwards. Reactor Context carries correlation_id,
+ * service plus the MDC map; service_version/environment are MDC-only.
  * Subscribed via bare {@code block()} — no StepVerifier (reactor-test is
  * not on this module's test classpath).
  */
@@ -139,6 +139,41 @@ class CorrelationIdWebFilterTest {
         assertThat(MDC.get("service")).isEqualTo("preset-svc");
         assertThat(MDC.get("service_version")).isEqualTo("preset-ver");
         assertThat(MDC.get("environment")).isEqualTo("preset-env");
+    }
+
+    @Test
+    void propagatesMdcAcrossAsyncThreadSwitchWithoutLeaking() throws Exception {
+        requestHeaders.set("X-Correlation-Id", "cid-async");
+        Scheduler single = Schedulers.newSingle("mdc-correlation");
+        try {
+            WebFilterChain chain = mock(WebFilterChain.class);
+            when(chain.filter(any())).thenReturn(
+                    Mono.delay(Duration.ofMillis(5))
+                            .publishOn(single)
+                            .flatMap(tick -> Mono.defer(() -> {
+                                capturedMdc.set(Map.copyOf(MDC.getCopyOfContextMap() == null
+                                        ? Map.of() : MDC.getCopyOfContextMap()));
+                                return Mono.empty();
+                            })));
+            filter.filter(exchange, chain).block(Duration.ofSeconds(5));
+            assertThat(capturedMdc.get())
+                    .containsEntry("correlation_id", "cid-async")
+                    .containsEntry("service", "unknown-service")
+                    .containsEntry("service_version", "1.0.0")
+                    .containsEntry("environment", "dev");
+            assertThat(MDC.get("correlation_id")).isNull();
+
+            AtomicReference<Map<String, String>> leaked = new AtomicReference<>();
+            CountDownLatch done = new CountDownLatch(1);
+            single.schedule(() -> {
+                leaked.set(MDC.getCopyOfContextMap());
+                done.countDown();
+            });
+            assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(leaked.get()).isNull();
+        } finally {
+            single.dispose();
+        }
     }
 
     @Test

@@ -125,3 +125,43 @@ patches:
                 temporary: false
             realmRoles:
               - USER
+          - id: fc1eafbb-ea56-4bde-8d16-7253297f4756
+            username: admin
+            enabled: true
+            emailVerified: true
+            email: admin@payu.fajjjar.my.id
+            firstName: System
+            lastName: Administrator
+            attributes:
+              phoneNumber:
+                - "+628111111111"
+              externalId:
+                - "EXT-ADMIN-001"
+              accountId:
+                - "750e8400-e29b-41d4-a716-446655440005"
+            credentials:
+              - type: password
+                value: "P@ssw0rd123"
+                temporary: false
+            realmRoles:
+              - ADMIN
+              - USER
+          - username: backoffice
+            enabled: true
+            emailVerified: true
+            email: backoffice@payu.fajjjar.my.id
+            firstName: Backoffice
+            lastName: Staff
+            attributes:
+              phoneNumber:
+                - "+628222222222"
+              employeeId:
+                - "EMP-001"
+            credentials:
+              - type: password
+                value: "P@ssw0rd123"
+                temporary: false
+            realmRoles:
+              - BACKOFFICE
+              - COMPLIANCE_OFFICER
+              - USER

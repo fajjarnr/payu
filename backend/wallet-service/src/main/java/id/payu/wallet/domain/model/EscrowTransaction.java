@@ -45,6 +45,7 @@ public class EscrowTransaction {
     private String refundReason;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private String tenantId;
 
     public EscrowTransaction() {
     }
@@ -198,6 +199,8 @@ public class EscrowTransaction {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public String getTenantId() { return tenantId; }
+    public void setTenantId(String tenantId) { this.tenantId = tenantId; }
 
     public static class EscrowTransactionBuilder {
         private UUID id;
@@ -219,6 +222,7 @@ public class EscrowTransaction {
         private String refundReason;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
+        private String tenantId;
 
         EscrowTransactionBuilder() {}
 
@@ -241,12 +245,15 @@ public class EscrowTransaction {
         public EscrowTransactionBuilder refundReason(String refundReason) { this.refundReason = refundReason; return this; }
         public EscrowTransactionBuilder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
         public EscrowTransactionBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
+        public EscrowTransactionBuilder tenantId(String tenantId) { this.tenantId = tenantId; return this; }
 
         public EscrowTransaction build() {
-            return new EscrowTransaction(id, buyerAccountId, sellerAccountId, partnerId,
+            EscrowTransaction transaction = new EscrowTransaction(id, buyerAccountId, sellerAccountId, partnerId,
                     amount, feeAmount, currency, status, externalReferenceId, description,
                     reservationId, expiresAt, heldAt, releasedAt, settledAt, refundedAt,
                     refundReason, createdAt, updatedAt);
+            transaction.setTenantId(tenantId);
+            return transaction;
         }
     }
 }

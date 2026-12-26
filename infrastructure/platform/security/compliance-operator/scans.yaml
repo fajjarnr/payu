@@ -58,6 +58,12 @@ profiles:
   - apiGroup: compliance.openshift.io/v1alpha1
     kind: TailoredProfile
     name: payu-cis
+  - apiGroup: compliance.openshift.io/v1alpha1
+    kind: Profile
+    name: ocp4-pci-dss-4-0
+  - apiGroup: compliance.openshift.io/v1alpha1
+    kind: Profile
+    name: ocp4-pci-dss-node-4-0
 settingsRef:
   apiGroup: compliance.openshift.io/v1alpha1
   kind: ScanSetting

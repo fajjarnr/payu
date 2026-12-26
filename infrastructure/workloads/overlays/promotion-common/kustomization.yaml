@@ -7,15 +7,6 @@ resources:
 patches:
   - target:
       kind: Secret
-      name: dev-env-secrets
-    patch: |-
-      apiVersion: v1
-      kind: Secret
-      metadata:
-        name: dev-env-secrets
-      $patch: delete
-  - target:
-      kind: Secret
       name: db-secrets
     patch: |-
       apiVersion: v1

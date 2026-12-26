@@ -7,6 +7,7 @@ import id.payu.partner.adapter.persistence.repository.SnapBiPaymentRepository;
 import id.payu.partner.adapter.persistence.repository.SnapBiRefundRepository;
 import id.payu.partner.adapter.persistence.repository.SnapReconciliationCaseRepository;
 import id.payu.partner.domain.port.out.WalletSettlementPort;
+import id.payu.security.multitenancy.TenantContext;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -71,6 +72,19 @@ public class SnapBiReconciliationService {
     @Scheduled(fixedDelayString = "${payu.reconciliation.snap.interval-ms:3600000}")
     @Transactional
     public void reconcileSnapMovements() {
+        // RLS-DECLARED-QUERY-TX-001: reconciliation scans partner rows across
+        // tenants (snap_reconciliation_cases is FORCE RLS).
+        String previous = TenantContext.getTenantId();
+        boolean previousExplicit = TenantContext.isExplicitlySet();
+        TenantContext.setTenantId("SYSTEM");
+        try {
+            reconcileAllTenants();
+        } finally {
+            restoreTenant(previous, previousExplicit);
+        }
+    }
+
+    private void reconcileAllTenants() {
         Instant from = Instant.now().minus(Duration.ofHours(windowHours));
 
         // All records in the window (any status): COMPLETED rows are matched
@@ -209,6 +223,14 @@ public class SnapBiReconciliationService {
             return payuRefundNo.substring(REFUND_PREFIX.length());
         }
         return payuRefundNo;
+    }
+
+    private static void restoreTenant(String previous, boolean previousExplicit) {
+        if (previousExplicit) {
+            TenantContext.setTenantId(previous);
+        } else {
+            TenantContext.clear();
+        }
     }
 
     private static boolean isSnapReference(String ref) {

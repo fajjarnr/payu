@@ -6,6 +6,7 @@ import id.payu.lending.entity.RepaymentScheduleEntity;
 import id.payu.lending.repository.RepaymentScheduleRepository;
 
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -23,6 +24,7 @@ public class RepaymentSchedulePersistenceAdapter implements RepaymentSchedulePer
     }
 
     @Override
+    @Transactional
     public RepaymentSchedule save(RepaymentSchedule repaymentSchedule) {
         RepaymentScheduleEntity entity = toEntity(repaymentSchedule);
         RepaymentScheduleEntity savedEntity = repository.save(entity);
@@ -30,16 +32,19 @@ public class RepaymentSchedulePersistenceAdapter implements RepaymentSchedulePer
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<RepaymentSchedule> findById(UUID id) {
         return repository.findById(id).map(this::toDomain);
     }
 
     @Override
+    @Transactional
     public Optional<RepaymentSchedule> findByIdForUpdate(UUID id) {
         return repository.findByIdForUpdate(id).map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<RepaymentSchedule> findByLoanId(UUID loanId) {
         return repository.findByLoanId(loanId).stream()
                 .map(this::toDomain)
@@ -47,6 +52,7 @@ public class RepaymentSchedulePersistenceAdapter implements RepaymentSchedulePer
     }
 
     @Override
+    @Transactional
     public void deleteByLoanId(UUID loanId) {
         List<RepaymentScheduleEntity> entities = repository.findByLoanId(loanId);
         repository.deleteAll(entities);

@@ -156,7 +156,7 @@ spec:
         - name: PAYU_SECURITY_ENCRYPTION_SALT
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: ENCRYPTION_SALT
               optional: false
         - name: BLIND_INDEX_KEY
@@ -175,6 +175,6 @@ spec:
         - name: WEBHOOK_SECURITY_SECRET
           valueFrom:
             secretKeyRef:
-              name: dev-env-secrets
+              name: payu-secrets
               key: WEBHOOK_SECRET
               optional: true

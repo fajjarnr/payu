@@ -25,6 +25,7 @@ public class LoanPreApprovalPersistenceAdapter implements LoanPreApprovalPersist
     }
 
     @Override
+    @Transactional
     public LoanPreApproval save(LoanPreApproval preApproval) {
         log.info("Saving loan pre-approval for user: {}", preApproval.getUserId());
 
@@ -35,6 +36,7 @@ public class LoanPreApprovalPersistenceAdapter implements LoanPreApprovalPersist
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<LoanPreApproval> findById(UUID id) {
         log.info("Finding loan pre-approval by ID: {}", id);
         return loanPreApprovalRepository.findById(id)
@@ -54,6 +56,7 @@ public class LoanPreApprovalPersistenceAdapter implements LoanPreApprovalPersist
     }
 
     @Override
+    @Transactional
     public void deleteById(UUID id) {
         log.info("Deleting loan pre-approval by ID: {}", id);
         loanPreApprovalRepository.deleteById(id);

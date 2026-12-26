@@ -13,10 +13,14 @@ import org.slf4j.MDC;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
+import reactor.core.scheduler.Schedulers;
 import reactor.util.context.ContextView;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,11 +32,11 @@ import static org.mockito.Mockito.when;
 /**
  * Characterization of {@link TraceIdWebFilter} (loop 63).
  *
- * <p>Scope honesty: dormant WebFlux twin (no service deduces REACTIVE —
- * see CorrelationIdWebFilterTest). MDC is set on the subscribing thread
- * via {@code doFirst} (synchronous-only contract); this filter writes NO
- * Reactor Context entries at all. OpenTelemetry API 1.62 SpanContext
- * needs the 4-arg factory; sampled flags render as {@code "01"}.
+ * <p>LOGGING-WEBFLUX-MDC-001: trace MDC keys travel in Reactor Context and
+ * are restored across async thread switches by Reactor automatic context
+ * propagation. The filter writes the MDC map entry, not raw trace_id keys.
+ * OpenTelemetry API 1.62 SpanContext needs the 4-arg factory; sampled
+ * flags render as {@code "01"}.
  */
 class TraceIdWebFilterTest {
 
@@ -136,6 +140,42 @@ class TraceIdWebFilterTest {
             filter.filter(exchange, capturingChain()).block(Duration.ofSeconds(5));
         }
         assertThat(capturedMdc.get()).containsEntry("trace_id", TRACE_ID);
+    }
+
+    @Test
+    void propagatesTraceMdcAcrossAsyncThreadSwitchWithoutLeaking() throws Exception {
+        TraceIdWebFilter filter = new TraceIdWebFilter(new PayuLoggingProperties());
+        Scheduler single = Schedulers.newSingle("mdc-trace");
+        try {
+            WebFilterChain chain = mock(WebFilterChain.class);
+            when(chain.filter(any())).thenReturn(
+                    Mono.delay(java.time.Duration.ofMillis(5))
+                            .publishOn(single)
+                            .flatMap(tick -> Mono.defer(() -> {
+                                capturedMdc.set(Map.copyOf(MDC.getCopyOfContextMap() == null
+                                        ? Map.of() : MDC.getCopyOfContextMap()));
+                                return Mono.empty();
+                            })));
+            try (Scope ignored = Span.wrap(sampledSpanContext()).makeCurrent()) {
+                filter.filter(exchange, chain).block(java.time.Duration.ofSeconds(5));
+            }
+            assertThat(capturedMdc.get())
+                    .containsEntry("trace_id", TRACE_ID)
+                    .containsEntry("span_id", SPAN_ID)
+                    .containsEntry("trace_flags", "01");
+            assertThat(MDC.get("trace_id")).isNull();
+
+            AtomicReference<Map<String, String>> leaked = new AtomicReference<>();
+            CountDownLatch done = new CountDownLatch(1);
+            single.schedule(() -> {
+                leaked.set(MDC.getCopyOfContextMap());
+                done.countDown();
+            });
+            assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(leaked.get()).isNull();
+        } finally {
+            single.dispose();
+        }
     }
 
     @Test

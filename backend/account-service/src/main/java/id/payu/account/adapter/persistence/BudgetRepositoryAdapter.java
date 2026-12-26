@@ -5,6 +5,7 @@ import id.payu.account.domain.port.out.BudgetRepositoryPort;
 import id.payu.account.adapter.persistence.entity.BudgetEntity;
 import id.payu.account.adapter.persistence.repository.BudgetJpaRepository;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -22,6 +23,7 @@ public class BudgetRepositoryAdapter implements BudgetRepositoryPort {
     }
 
     @Override
+    @Transactional
     public Budget save(Budget budget) {
         BudgetEntity entity = toEntity(budget);
         BudgetEntity saved = budgetJpaRepository.save(entity);
@@ -29,12 +31,14 @@ public class BudgetRepositoryAdapter implements BudgetRepositoryPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Budget> findById(UUID id) {
         return budgetJpaRepository.findById(id)
                 .map(this::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Budget> findByUserId(UUID userId) {
         return budgetJpaRepository.findByUserId(userId).stream()
                 .map(this::toDomain)
@@ -42,6 +46,7 @@ public class BudgetRepositoryAdapter implements BudgetRepositoryPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Budget> findByUserIdAndCategory(UUID userId, String category) {
         return budgetJpaRepository.findByUserIdAndCategory(userId, category).stream()
                 .map(this::toDomain)
@@ -49,6 +54,7 @@ public class BudgetRepositoryAdapter implements BudgetRepositoryPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Budget> findActiveByUserId(UUID userId) {
         return budgetJpaRepository.findByUserIdAndActive(userId, true).stream()
                 .map(this::toDomain)
@@ -56,16 +62,19 @@ public class BudgetRepositoryAdapter implements BudgetRepositoryPort {
     }
 
     @Override
+    @Transactional
     public void deleteById(UUID id) {
         budgetJpaRepository.deleteById(id);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsByUserIdAndCategory(UUID userId, String category) {
         return budgetJpaRepository.existsByUserIdAndCategory(userId, category);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Budget> findBudgetsNeedingReset() {
         return budgetJpaRepository.findBudgetsNeedingReset(LocalDate.now()).stream()
                 .map(this::toDomain)

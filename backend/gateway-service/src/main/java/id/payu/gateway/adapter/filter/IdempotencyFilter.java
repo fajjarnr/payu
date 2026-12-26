@@ -112,6 +112,14 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
     private static final String SNAP_BI_TOKEN_PATH = "/auth/token";
     private static final String SNAP_BI_V10_TOKEN_PATH = "/access-token/b2b";
 
+    // IDEMPOTENCY-GATEWAY-CALLBACK-001: external callbacks are HMAC-verified
+    // and deduplicated by the transaction state machine, not the gateway.
+    private static final Set<String> CALLBACK_EXEMPT_PATHS = Set.of(
+        "/api/v1/disbursements/callback",
+        "/api/v1/payments/va/callback",
+        "/api/v1/transactions/interbank/callback"
+    );
+
     @Inject
     GatewayConfig config;
 
@@ -143,6 +151,10 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
 
         String method = requestContext.getMethod();
         if (!IDEMPOTENT_METHODS.contains(method)) {
+            return;
+        }
+
+        if (CALLBACK_EXEMPT_PATHS.contains(path)) {
             return;
         }
 
