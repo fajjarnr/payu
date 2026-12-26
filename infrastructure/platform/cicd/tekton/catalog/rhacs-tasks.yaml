@@ -72,7 +72,7 @@ spec:
       projected:
         sources:
           - serviceAccountToken:
-              audience: rhacs-ci
+              audience: central.stackrox.io
               expirationSeconds: 600
               path: token
     - name: rhacs-ca
@@ -158,7 +158,7 @@ spec:
       projected:
         sources:
           - serviceAccountToken:
-              audience: rhacs-ci
+              audience: central.stackrox.io
               expirationSeconds: 600
               path: token
     - name: rhacs-ca
@@ -232,7 +232,7 @@ spec:
       projected:
         sources:
           - serviceAccountToken:
-              audience: rhacs-ci
+              audience: central.stackrox.io
               expirationSeconds: 600
               path: token
     - name: rhacs-ca

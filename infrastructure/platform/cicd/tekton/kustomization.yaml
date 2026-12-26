@@ -62,8 +62,8 @@ resources:
   # ADR-0071 PIT nightly (core money 5 ≥70% via Tekton, off PR path)
   - cronjobs/pitest-nightly-cronjob.yaml
 
-  # RBAC (ArgoCD Application read for sync-wait gate)
-  - argocd-sync-rbac.yaml
-
-  # RBAC (pipeline SA -> payu-sit chaos resources for Litmus gate)
-  - litmus-gate-rbac.yaml
+  # Cross-namespace RBAC (argocd-sync-rbac.yaml for openshift-gitops +
+  # payu-dev/sit/uat; litmus-gate-rbac.yaml for payu-sit) is applied directly:
+  #   oc apply -f argocd-sync-rbac.yaml -f litmus-gate-rbac.yaml
+  # Including them here fails kustomize render because the top-level
+  # `namespace: payu-cicd` transformer rewrites their namespaces (L-799).

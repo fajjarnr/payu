@@ -636,12 +636,11 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         tekton_config = load_documents(
             REPO_ROOT / "infrastructure/platform/cicd/tekton/pipelines.yaml"
         )[0]
-        # Chains transparency pinned OFF until TAS/Rekor deployed (2743a9f2d:
-        # enabling without a Rekor host caused InternalError no such host;
-        # previously enabled on the old cluster in f2c769909). Strict
-        # verification gap recorded in DEVSECOPS_ARCHITECTURE.md; promotion
-        # tracked by CICD-CHAIN-TLOG-001.
-        self.assertEqual("false", tekton_config["spec"]["chain"]["transparency.enabled"])
+        # Transparency enabled 2026-12-26 (CICD-CHAIN-TLOG-001): RHTAS
+        # Securesign/Rekor live and reachable at the pinned Service URL; a
+        # smoke TaskRun produced chains.tekton.dev/signed=true + Rekor
+        # logIndex=0 (treeSize=1).
+        self.assertEqual("true", tekton_config["spec"]["chain"]["transparency.enabled"])
         self.assertEqual(
             "http://rekor-server.trusted-artifact-signer.svc",
             tekton_config["spec"]["chain"]["transparency.url"],
@@ -1429,7 +1428,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertNotIn("rox-admin-password", task_file)
         self.assertNotIn("ROX_API_TOKEN", task_file)
         self.assertNotIn("roxctl-api-token", task_file)
-        self.assertEqual(3, task_file.count("audience: rhacs-ci"))
+        self.assertEqual(3, task_file.count("audience: central.stackrox.io"))
         self.assertEqual(3, task_file.count("expirationSeconds: 600"))
         self.assertEqual(
             3,
@@ -1464,7 +1463,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertEqual(task_file, catalog_text, "rhacs task copies drifted")
         for text in (task_file, catalog_text):
             self.assertNotIn("roxctl-api-token", text)
-            self.assertEqual(3, text.count("audience: rhacs-ci"))
+            self.assertEqual(3, text.count("audience: central.stackrox.io"))
             self.assertEqual(3, text.count("expirationSeconds: 600"))
             self.assertNotIn("non-blocking", text)
             self.assertNotIn("continuing", text.lower())
@@ -1489,7 +1488,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             projected = identity["projected"]["sources"][0]["serviceAccountToken"]
             self.assertEqual(
                 {
-                    "audience": "rhacs-ci",
+                    "audience": "central.stackrox.io",
                     "expirationSeconds": 600,
                     "path": "token",
                 },
@@ -1644,6 +1643,13 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             "openshift-pipelines-operator-rh",
             {s["spec"]["name"] for s in subscriptions},
         )
+        pipelines_operator = load_documents(
+            REPO_ROOT / "infrastructure/platform/cicd/pipelines-operator.yaml"
+        )[0]
+        self.assertEqual("Subscription", pipelines_operator["kind"])
+        self.assertEqual("openshift-operators", pipelines_operator["metadata"]["namespace"])
+        self.assertEqual("pipelines-1.25", pipelines_operator["spec"]["channel"])
+        self.assertEqual("openshift-pipelines-operator-rh", pipelines_operator["spec"]["name"])
 
     def test_payu_dev_root_overlay_wires_auth_service_web_client_secret(self) -> None:
         # The direct-apply path (root payu-dev overlay) must wire the

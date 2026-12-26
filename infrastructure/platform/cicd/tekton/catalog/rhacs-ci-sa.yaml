@@ -10,7 +10,7 @@ metadata:
     app: payu
     type: security
 # Loop 186 (CICD-RHACS-TOKEN-001): identity for RHACS tasks. RHACS
-# tokens are projected per-TaskRun (audience rhacs-ci, 600s) via explicit
+# tokens are projected per-TaskRun (audience central.stackrox.io, 600s) via explicit
 # volumes in rhacs-tasks.yaml. Automount stays ON because PipelineRuns
 # bind this SA run-wide (Tekton has no per-task SA) and sibling tasks
 # (promote-image, argocd-sync, litmus, buildah) read the automounted SA

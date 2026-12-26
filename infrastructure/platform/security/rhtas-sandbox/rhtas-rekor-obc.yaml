@@ -1,0 +1,13 @@
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: rhtas-rekor-attestations
+  namespace: trusted-artifact-signer
+  labels:
+    app.kubernetes.io/name: rhtas-rekor-attestations
+    app.kubernetes.io/part-of: payu
+spec:
+  # Fixed name keeps Securesign rekor.attestations.url deterministic; the
+  # generated secret rhtas-rekor-attestations carries the Noobaa keys.
+  bucketName: payu-rhtas-rekor-attestations-9l5kc
+  storageClassName: openshift-storage.noobaa.io

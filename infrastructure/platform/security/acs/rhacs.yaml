@@ -8,13 +8,11 @@ metadata:
   namespace: stackrox
 spec:
   central:
-    # M2M short-lived access: validates pipeline service-account tokens
-    # (audience rhacs-ci, see payu-cicd tekton task rhacs-image-scan) against
-    # the cluster SA issuer. Secret content follows RHACS declarative config
-    # schema (short-lived-token type GENERIC).
-    declarativeConfiguration:
-      secrets:
-        - name: rhacs-m2m-config
+    # M2M short-lived access for payu-cicd/rhacs-ci (issuer
+    # https://kubernetes.default.svc, audience central.stackrox.io) is added
+    # to Central's existing KUBE_SERVICE_ACCOUNT config by
+    # scripts/configure-rhacs-m2m.sh; RHACS allows one M2M config per issuer
+    # (the config-controller owns that issuer).
     # Serving cert from cert-manager (stable private CA) instead of Central's
     # auto-generated cert: reinstalls used to rotate the CA and silently break
     # every pipeline scan (x509 unknown authority, L-453). Leaf auto-renews;

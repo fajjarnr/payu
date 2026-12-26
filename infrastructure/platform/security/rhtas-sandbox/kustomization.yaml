@@ -1,0 +1,113 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Sandbox/ODF-backed TAS overlay: OBC (Noobaa S3) for Rekor attestations,
+# CephFS RWX for TUF, hostname anti-affinity for CNPG/Redis because the
+# sandbox has 3 small AZs. Production remains ../rhtas (AWS S3/KMS/EFS).
+resources:
+  - ../rhtas
+  - rhtas-rekor-obc.yaml
+  - networkpolicy-noobaa.yaml
+
+patches:
+  - target:
+      group: cloudcredential.openshift.io
+      version: v1
+      kind: CredentialsRequest
+      name: payu-rhtas-artifact-storage
+    patch: |-
+      $patch: delete
+      apiVersion: cloudcredential.openshift.io/v1
+      kind: CredentialsRequest
+      metadata:
+        name: payu-rhtas-artifact-storage
+  - target:
+      group: cloudcredential.openshift.io
+      version: v1
+      kind: CredentialsRequest
+      name: payu-rhtas-postgres-backup
+    patch: |-
+      $patch: delete
+      apiVersion: cloudcredential.openshift.io/v1
+      kind: CredentialsRequest
+      metadata:
+        name: payu-rhtas-postgres-backup
+  - target:
+      group: postgresql.cnpg.io
+      version: v1
+      kind: Cluster
+      name: rhtas-postgres
+    patch: |-
+      - op: replace
+        path: /spec/affinity/topologyKey
+        value: kubernetes.io/hostname
+      - op: remove
+        path: /spec/plugins
+  - target:
+      group: barmancloud.cnpg.io
+      version: v1
+      kind: ObjectStore
+      name: rhtas-postgres-backup
+    patch: |-
+      $patch: delete
+      apiVersion: barmancloud.cnpg.io/v1
+      kind: ObjectStore
+      metadata:
+        name: rhtas-postgres-backup
+  - target:
+      group: postgresql.cnpg.io
+      version: v1
+      kind: ScheduledBackup
+      name: rhtas-postgres-daily
+    patch: |-
+      $patch: delete
+      apiVersion: postgresql.cnpg.io/v1
+      kind: ScheduledBackup
+      metadata:
+        name: rhtas-postgres-daily
+  - target:
+      kind: StatefulSet
+      name: rhtas-redis
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/affinity/podAntiAffinity/requiredDuringSchedulingIgnoredDuringExecution/0/topologyKey
+        value: kubernetes.io/hostname
+  - target:
+      kind: PersistentVolumeClaim
+      name: rhtas-tuf
+    patch: |-
+      - op: replace
+        path: /spec/storageClassName
+        value: ocs-storagecluster-cephfs
+  - target:
+      group: rhtas.redhat.com
+      version: v1alpha1
+      kind: Securesign
+      name: securesign-ha
+    patch: |-
+      - op: replace
+        path: /spec/tuf/pvc/storageClass
+        value: ocs-storagecluster-cephfs
+      - op: replace
+        path: /spec/rekor/attestations/url
+        value: "s3://payu-rhtas-rekor-attestations-9l5kc?endpoint=http://s3.openshift-storage.svc:80&use_path_style=true&disable_https=true"
+      - op: replace
+        path: /spec/rekor/auth/env
+        value:
+          - name: AWS_ACCESS_KEY_ID
+            valueFrom:
+              secretKeyRef:
+                name: rhtas-rekor-attestations
+                key: AWS_ACCESS_KEY_ID
+          - name: AWS_SECRET_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: rhtas-rekor-attestations
+                key: AWS_SECRET_ACCESS_KEY
+          - name: AWS_REGION
+            value: us-east-2
+          - name: REDIS_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: rhtas-redis-auth
+                key: password

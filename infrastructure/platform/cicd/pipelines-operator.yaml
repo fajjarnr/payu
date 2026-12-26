@@ -1,0 +1,16 @@
+# OpenShift Pipelines operator subscription.
+# Kept outside foundation/cluster-operators/subscriptions.yaml: the old
+# cluster preinstalled the operator with channel pipelines-1.18; sandbox2214
+# starts clean, so pin the channel available in the current redhat-operators
+# catalog (pipelines-1.25 -> CSV v1.25.0).
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: openshift-pipelines-operator
+  namespace: openshift-operators
+spec:
+  channel: pipelines-1.25
+  installPlanApproval: Automatic
+  name: openshift-pipelines-operator-rh
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace

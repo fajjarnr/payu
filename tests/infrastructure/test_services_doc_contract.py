@@ -2642,10 +2642,10 @@ class ServicesDocContractTest(unittest.TestCase):
 
     def test_slsa_level3_roadmap_live_errata_matches_repo(self):
         # SLSA-Level-3-Roadmap.md claims provenance attestation is already
-        # enabled via Tekton Chains and marks Gap Analysis rows ✅ though
-        # pipelines.yaml pins transparency.enabled: "false" until TAS/Rekor
-        # is deployed (CICD-CHAIN-TLOG-001). The roadmap must carry a dated
-        # errata scoping those checkmarks as target/partial, not live SLSA L3.
+        # enabled via Tekton Chains and marks Gap Analysis rows ✅. It must
+        # carry a dated errata scoping those checkmarks as target/partial,
+        # not live SLSA L3; 2026-12-26 update records sandbox2214 TAS/Rekor +
+        # transparency enabled (CICD-CHAIN-TLOG-001 closed).
         path = REPO_ROOT / "docs" / "security" / "SLSA-Level-3-Roadmap.md"
         text = path.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# SLSA Level 3 — Hermetic Builds & Build Isolation"))
@@ -2656,7 +2656,7 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("already enabled via Tekton Chains", top)
         for row in ("Reproducible builds", "Provenance attestation", "Build isolation"):
             self.assertIn(row, top)
-        self.assertIn('transparency.enabled: "false"', top)
+        self.assertIn('transparency.enabled: "true"', top)
         self.assertIn("rekor-server.trusted-artifact-signer.svc", top)
         self.assertIn("CICD-CHAIN-TLOG-001", top)
         self.assertIn("OCP 4.22.25", top)
@@ -2671,11 +2671,11 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("DEPLOY-010", top)
         self.assertIn("0 sidecar PayU", top)
         self.assertIn("chaos", top)
-        # Premise guard: source pins transparency OFF with TAS/Rekor URL,
+        # Premise guard: source pins transparency ON with TAS/Rekor URL,
         # and the roadmap ticket exists.
         pipelines = (REPO_ROOT / "infrastructure" / "platform" / "cicd"
                      / "tekton" / "pipelines.yaml").read_text(encoding="utf-8")
-        self.assertIn('transparency.enabled: "false"', pipelines)
+        self.assertIn('transparency.enabled: "true"', pipelines)
         self.assertIn("http://rekor-server.trusted-artifact-signer.svc", pipelines)
         todos = (REPO_ROOT / "docs" / "roadmap" / "TODOS.md").read_text(encoding="utf-8")
         self.assertIn("CICD-CHAIN-TLOG-001", todos)

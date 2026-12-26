@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rhtas-allow-noobaa-s3
+  namespace: trusted-artifact-signer
+  labels:
+    app.kubernetes.io/name: rhtas-allow-noobaa-s3
+    app.kubernetes.io/part-of: payu
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-storage
+        - ipBlock:
+            cidr: 172.30.0.0/16
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
