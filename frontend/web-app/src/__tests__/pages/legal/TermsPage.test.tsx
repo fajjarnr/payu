@@ -28,12 +28,12 @@ describe('TermsPage', () => {
   it('renders all section headings', () => {
     renderWithIntl(<TermsPage />);
     
-    expect(screen.getByText('1. Penerimaan Ketentuan')).toBeInTheDocument();
-    expect(screen.getByText('2. Deskripsi Layanan')).toBeInTheDocument();
-    expect(screen.getByText('3. Tanggung Jawab Pengguna')).toBeInTheDocument();
-    expect(screen.getByText('4. Privasi dan Keamanan')).toBeInTheDocument();
-    expect(screen.getByText('5. Batasan Tanggung Jawab')).toBeInTheDocument();
-    expect(screen.getByText('6. Perubahan Ketentuan')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1. Penerimaan Ketentuan', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '2. Deskripsi Layanan', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '3. Tanggung Jawab Pengguna', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '4. Privasi dan Keamanan', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '5. Batasan Tanggung Jawab', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '6. Perubahan Ketentuan', level: 2 })).toBeInTheDocument();
   });
 
   it('renders contact email in footer', () => {

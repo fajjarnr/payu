@@ -28,12 +28,12 @@ describe('PrivacyPage', () => {
   it('renders all section headings', () => {
     renderWithIntl(<PrivacyPage />);
     
-    expect(screen.getByText('1. Pengumpulan Informasi')).toBeInTheDocument();
-    expect(screen.getByText('2. Penggunaan Informasi')).toBeInTheDocument();
-    expect(screen.getByText('3. Keamanan Data')).toBeInTheDocument();
-    expect(screen.getByText('4. Berbagi Informasi')).toBeInTheDocument();
-    expect(screen.getByText('5. Hak Pengguna')).toBeInTheDocument();
-    expect(screen.getByText('6. Kepatuhan Regulasi')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1. Pengumpulan Informasi', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '2. Penggunaan Informasi', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '3. Keamanan Data', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '4. Berbagi Informasi', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '5. Hak Pengguna', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '6. Kepatuhan Regulasi', level: 2 })).toBeInTheDocument();
   });
 
   it('renders contact email in footer', () => {

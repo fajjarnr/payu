@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createHmac } from "crypto";
+import { createHmac, randomBytes } from "crypto";
 import { issueWsTicket, verifyWsTicket, WS_TICKET_TTL_SECONDS } from "@/lib/ws-ticket";
 
 const { getCookies } = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ vi.mock("@/lib/logger", () => ({
 
 import { POST } from "@/app/api/ws-ticket/route";
 
-const SECRET = "test-ws-secret";
+const SECRET = randomBytes(24).toString("hex");
 const ACCOUNT = "acc-750e8400-0001";
 
 const b64url = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");

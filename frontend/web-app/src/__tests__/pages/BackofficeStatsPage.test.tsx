@@ -86,7 +86,7 @@ describe("Backoffice honest stats", () => {
   it("campaigns footer shows the live filtered count", async () => {
     renderWithClient(<CampaignsPage />);
     expect(await screen.findByText("Promo A")).toBeInTheDocument();
-    expect(screen.getByText(/showing/i).closest("p")).toHaveTextContent("2");
+    expect(screen.getByText(/menampilkan/i).closest("p")).toHaveTextContent("2");
   });
 
   it("partners stats derive from loaded data, not hardcoded hundreds", async () => {

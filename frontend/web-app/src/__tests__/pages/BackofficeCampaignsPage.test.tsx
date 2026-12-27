@@ -44,7 +44,7 @@ describe("campaigns error branch", () => {
     renderWithIntl(<CampaignsPage />);
     expect(screen.getByTestId("campaigns-error")).toBeInTheDocument();
     expect(
-      screen.queryByText("No campaigns found"),
+      screen.queryByText("Tidak ada kampanye ditemukan"),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /coba lagi/i }));
     expect(promoState.refetch).toHaveBeenCalled();
@@ -52,7 +52,7 @@ describe("campaigns error branch", () => {
 
   it("keeps the plain empty text when there is no error", () => {
     renderWithIntl(<CampaignsPage />);
-    expect(screen.getByText("No campaigns found")).toBeInTheDocument();
+    expect(screen.getByText("Tidak ada kampanye ditemukan")).toBeInTheDocument();
     expect(screen.queryByTestId("campaigns-error")).not.toBeInTheDocument();
   });
 });
