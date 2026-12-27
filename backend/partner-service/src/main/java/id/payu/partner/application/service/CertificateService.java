@@ -72,7 +72,7 @@ public class CertificateService {
         }
 
         KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
-        keyPairGenerator.initialize(2048);
+        keyPairGenerator.initialize(3072);
         KeyPair keyPair = keyPairGenerator.generateKeyPair();
 
         String publicKeyPem = publicKeyToPem(keyPair.getPublic());
@@ -86,7 +86,7 @@ public class CertificateService {
         partnerCert.setPublicKeyFingerprint(publicKeyFingerprint);
         partnerCert.setCertificateType("RSA");
         partnerCert.setKeyAlgorithm("RSA");
-        partnerCert.setKeySize(2048);
+        partnerCert.setKeySize(3072);
         partnerCert.setValidFrom(LocalDateTime.now());
         partnerCert.setValidTo(LocalDateTime.now().plusDays(validityDays));
         partnerCert.setActive(true);
