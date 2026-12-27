@@ -246,7 +246,7 @@ spec:
 # RequestAuthentication: JWT Validation for Account Service
 #
 # Issuer is the live prod SSO from the payu-prod workload overlay
-# (sso-prod.apps.fajjjar.my.id), not the stale sso.payu.fajjjar.my.id in
+# (sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com), not the stale issuer in
 # the legacy file.
 apiVersion: security.istio.io/v1beta1
 kind: RequestAuthentication
@@ -258,8 +258,8 @@ spec:
     matchLabels:
       app.kubernetes.io/name: account-service
   jwtRules:
-    - issuer: "https://sso-prod.apps.fajjjar.my.id/realms/payu"
-      jwksUri: https://sso-prod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs
+    - issuer: "https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu"
+      jwksUri: https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu/protocol/openid-connect/certs
       forwardOriginalToken: true
       fromHeaders:
         - name: Authorization
@@ -277,8 +277,8 @@ spec:
     matchLabels:
       app.kubernetes.io/name: transaction-service
   jwtRules:
-    - issuer: "https://sso-prod.apps.fajjjar.my.id/realms/payu"
-      jwksUri: https://sso-prod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs
+    - issuer: "https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu"
+      jwksUri: https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu/protocol/openid-connect/certs
       forwardOriginalToken: true
       fromHeaders:
         - name: Authorization
@@ -296,8 +296,8 @@ spec:
     matchLabels:
       app.kubernetes.io/name: wallet-service
   jwtRules:
-    - issuer: "https://sso-prod.apps.fajjjar.my.id/realms/payu"
-      jwksUri: https://sso-prod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs
+    - issuer: "https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu"
+      jwksUri: https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu/protocol/openid-connect/certs
       forwardOriginalToken: true
       fromHeaders:
         - name: Authorization
@@ -333,3 +333,48 @@ spec:
               - /api/v1/biller/health
               - /api/health
               - /public/health
+---
+# Preserve the two direct OpenShift Routes in this lab (router -> pod
+# plaintext on 8080). Zero-trust mTLS remains STRICT for every other port
+# and for all in-namespace traffic.
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-web-app-router
+  namespace: payu
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web-app
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            notNamespaces:
+              - payu
+              - payu-mesh-gateway
+      to:
+        - operation:
+            ports:
+              - "8080"
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-gateway-router
+  namespace: payu
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            notNamespaces:
+              - payu
+              - payu-mesh-gateway
+      to:
+        - operation:
+            ports:
+              - "8080"

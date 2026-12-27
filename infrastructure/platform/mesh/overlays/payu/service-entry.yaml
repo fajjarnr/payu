@@ -1,7 +1,7 @@
 # MESH-013: prod external hosts for the mesh (ServiceEntry, MESH_EXTERNAL).
 #
 # Hosts are taken from repo config only — nothing invented:
-# - sso-prod.apps.fajjjar.my.id: OIDC_ISSUER in
+# - sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com: OIDC_ISSUER in
 #   infrastructure/workloads/overlays/payu-prod/kustomization.yaml
 # - api.bi.go.id: FX provider default in
 #   backend/fx-service/src/main/resources/application.yml
@@ -17,7 +17,7 @@ metadata:
   namespace: payu
 spec:
   hosts:
-    - sso-prod.apps.fajjjar.my.id
+    - sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com
     - api.bi.go.id
   ports:
     - number: 443

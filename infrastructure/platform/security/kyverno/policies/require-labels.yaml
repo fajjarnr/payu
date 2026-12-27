@@ -76,6 +76,8 @@ spec:
           - resources:
               name: "rhbk-operator*"
           - resources:
+              name: "keycloak-operator*"
+          - resources:
               selector:
                 matchLabels:
                   openshift.io/build.name: ?*

@@ -26,6 +26,48 @@ class ProdEnvironmentContractTest(unittest.TestCase):
             self.assertRegex(entry.get("digest", ""), r"^sha256:[0-9a-f]{64}$")
             self.assertNotIn("newTag", entry)
 
+    def test_prod_overlays_use_sandbox_cluster_domain(self) -> None:
+        domain = "apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com"
+        expected_files = {
+            "infrastructure/platform/identity/overlays/prod/kustomization.yaml": [
+                f"https://sso-prod.{domain}",
+                f"https://app-prod.{domain}",
+            ],
+            "infrastructure/platform/messaging/overlays/prod/kustomization.yaml": [
+                f"payu-kafka-console-payu.{domain}",
+            ],
+            "infrastructure/workloads/overlays/payu-prod/kustomization.yaml": [
+                f"https://sso-prod.{domain}",
+                f"https://app-prod.{domain}",
+            ],
+            "infrastructure/workloads/overlays/payu-prod/gateway-route.yaml": [
+                f"gateway-prod.{domain}",
+            ],
+            "infrastructure/workloads/overlays/payu-prod/sso-route.yaml": [
+                f"sso-prod.{domain}",
+            ],
+            "infrastructure/workloads/overlays/payu-prod/web-app/kustomization.yaml": [
+                f"https://sso-prod.{domain}",
+            ],
+            "infrastructure/workloads/overlays/payu-prod/account-service/kustomization.yaml": [
+                f"https://sso-prod.{domain}",
+            ],
+        }
+        stale = (
+            "sso-prod.apps.fajjjar.my.id",
+            "www.payu.fajjjar.my.id",
+            "gateway.payu.fajjjar.my.id",
+            "sso.apps.fajjjar.my.id",
+            "payu-kafka-console-payu.apps.payu.ocp.fajjjar.my.id",
+            "https://payu.fajjjar.my.id",
+        )
+        for rel, needles in expected_files.items():
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            for needle in needles:
+                self.assertIn(needle, text, f"{rel}: missing {needle}")
+            for old in stale:
+                self.assertNotIn(old, text, f"{rel}: stale {old}")
+
     def test_per_service_images_are_digest_pinned_to_prod_namespace(self):
         dirs = sorted(p for p in PROD_OVERLAY.iterdir() if (p / "kustomization.yaml").is_file())
         self.assertEqual(30, len(dirs))

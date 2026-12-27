@@ -38,7 +38,7 @@ patches:
               - name: app
                 env:
                   - name: QUARKUS_OIDC_TOKEN_ISSUER
-                    value: "https://sso-prod.apps.fajjjar.my.id/realms/payu"
+                    value: "https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu"
   - target:
       group: apps
       version: v1

@@ -148,6 +148,33 @@ class KeycloakRealmRolesContractTest(unittest.TestCase):
             realm_from_export_json(REALM_EXPORT_JSON), str(REALM_EXPORT_JSON)
         )
 
+    def test_cluster_admin_role_group_and_oauth_groups_mapping(self) -> None:
+        realm = realm_from_import_yaml(REALM_IMPORT_YAML)
+        role_names = {role["name"] for role in realm["roles"]["realm"]}
+        self.assertIn("cluster-admin", role_names)
+        self.assertIn(
+            {"name": "cluster-admin", "realmRoles": ["cluster-admin"]},
+            realm.get("groups") or [],
+        )
+        admin = next(u for u in realm["users"] if u["username"] == "admin")
+        self.assertIn("cluster-admin", admin["realmRoles"])
+        self.assertIn("/cluster-admin", admin.get("groups") or [])
+        common = realm_from_import_yaml(COMMON_OVERLAY_YAML)
+        self.assertIn(
+            "cluster-admin",
+            {role["name"] for role in common["roles"]["realm"]},
+        )
+        oauth = load_yaml_documents(
+            REPO_ROOT / "infrastructure/foundation/cluster-config/oauth.yaml"
+        )[0]
+        provider = oauth["spec"]["identityProviders"][0]
+        self.assertEqual("HTPasswd", provider["type"])
+        self.assertEqual("htpasswd_provider", provider["name"])
+        self.assertEqual("htpasswd", provider["htpasswd"]["fileData"]["name"])
+        script = (REPO_ROOT / "scripts/configure-ocp-oidc-idp.sh").read_text(encoding="utf-8")
+        self.assertIn("oidc-group-membership-mapper", script)
+        self.assertIn('groups: ["groups"]', script)
+
     def test_dev_overlay_never_reimports_realm(self) -> None:
         # overlays/dev deletes the KeycloakRealmImport on purpose (L-377:
         # never re-import over live state). Live realm fixes go through the

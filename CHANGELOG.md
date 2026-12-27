@@ -12,6 +12,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (Production bootstrap live — lab waiver, 2026-12-27)
+
+- **Lab waiver**: user explicitly waived CAB/CISO approval for this lab project and directed best-practices deployment; real-production approvals remain external/documented.
+- **Live `payu` bootstrap**: applied prod `data` (CNPG 3/3 RPO=0/PITR, cache mTLS, bootstrap jobs Complete), `messaging` (Kafka 4.1 Ready + 118 topics, Artemis ready), `identity` (Keycloak 3/3 Ready, realm `payu` imported, master-admin/client-secret sync jobs Complete), `workloads` root + account-service leaf (30/30 blue-green Rollout Healthy; 45 pods = 31 2/2 + 13 1/1 Running + 1 Completed), and mesh prod overlay (PeerAuthentication STRICT with port 8080 PERMISSIVE, deny-all Authz + same-namespace/service/JWT/health policies plus lab direct-route exceptions). 0 PayU ArgoCD apps (direct overlay apply).
+- **Domain retarget**: prod overlays (identity OIDC/Keycloak hostname/redirects, messaging Kafka console, workloads routes/OIDC issuer envs all 30 services, gateway/sso routes, mesh RequestAuthentication JWTs/ServiceEntry) moved from stale `fajjjar.my.id` to `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com` (`gateway-prod`, `app-prod`, `sso-prod`); all 3 routes admitted, `/api/health` 200, gateway `/q/health` 200, `/api/v1/accounts` 401, SSO discovery 200.
+- **Production hardening**: prod cache runs under Kyverno RO rootfs with `MANAGED_ENV=TRUE` + writable `/opt/infinispan/server/log`; prod `payu-keycloak-db` Vault password aligned to CNPG owner secret; Keycloak sync jobs hardened (approved `registry.redhat.io/ubi9/ubi-minimal` digest, non-root/RO-rootfs/limits, `/tmp` emptyDir) and Kyverno label/root/RO policies exclude upstream `keycloak-operator*`; Keycloak realm role/group `cluster-admin` added to dev realm and base realm imports (dev `admin` assigned role+group; OAuth HTPasswd provider restored as lab decision with `htpasswd_provider` -> existing `openshift-config/htpasswd` secret; `oc login -u jay` verified cluster-admin). `auth` CO degraded drift fixed.
+- **Verification**: `payu` 30/30 Rollout Healthy, 45 pods (31 2/2 + 13 1/1 Running + 1 Completed), CNPG 3/3 healthy (`synchronous_commit=on`, `ANY 1`, `sync_state=quorum`), Keycloak 3/3, Kafka/Artemis Ready, 10 PVC Bound, 3 routes admitted; full infrastructure contract suite 356 passed/29 skipped/145 subtests passed.
+
 ### Changed (CI workspace secrets Vault-backed - 2026-12-27)
 
 - **CICD-SECRET-001 closed**: `payu-cicd` VaultStaticSecrets `maven-settings` and `git-ssh-credentials` added alongside `redhat-registry-pull`; live secrets synced with keys `settings.xml`/`known_hosts`; trigger template binds `maven-settings` as Secret; stale plaintext `ci-secrets.yaml` removed from repo. `maven-settings` is minimal no-credential XML (Nexus not live); optional `ssh-privatekey` remains absent until a deploy key is Vault-seeded.

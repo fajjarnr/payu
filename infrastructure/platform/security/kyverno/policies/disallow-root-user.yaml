@@ -31,6 +31,8 @@ spec:
       - resources:
           name: "rhbk-operator*"
       - resources:
+          name: "keycloak-operator*"
+      - resources:
           name: "chaos-operator*"
       - resources:
           selector:

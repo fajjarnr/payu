@@ -1,5 +1,5 @@
-# SSO route for prod — Keycloak via shared-ingress (apps.fajjjar.my.id).
-# Edge TLS served by shared-ingress-cert (*.apps.fajjjar.my.id, LE YR2).
+# SSO route for prod — Keycloak via shared-ingress (apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com).
+# Edge TLS served by shared-ingress-cert (*.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com, LE YR2).
 # Label ingress.payu.io/class=shared keeps the default router from also
 # admitting this host with the wrong (*.apps.payu.ocp) cert. Verified live 2026-09-18.
 apiVersion: route.openshift.io/v1
@@ -13,7 +13,7 @@ metadata:
     app.kubernetes.io/component: sso
     ingress.payu.io/class: shared
 spec:
-  host: sso.apps.fajjjar.my.id
+  host: sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com
   port:
     targetPort: http
   to:

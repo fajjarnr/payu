@@ -87,6 +87,19 @@ for scope_name in profile email roles; do
   case "$code" in 204|409) ;; *) echo "add scope $scope_name failed: HTTP $code" >&2; exit 1;; esac
 done
 
+# Ensure OIDC groups claim maps Keycloak group membership to OpenShift groups
+# (e.g. Keycloak group `cluster-admin` -> OpenShift Group `cluster-admin`).
+MAPPER_ID="$(curl -ksS --max-time 20 "${AUTH[@]}" \
+  "$KEYCLOAK_URL/admin/realms/$KEYCLOAK_REALM/clients/$CLIENT_UUID/protocol-mappers/models" |
+  jq -r '.[] | select(.name == "groups") | .id // empty')"
+if [ -z "$MAPPER_ID" ]; then
+  code="$(curl -ksS --max-time 20 -o /dev/null -w '%{http_code}' "${AUTH[@]}" \
+    -H 'Content-Type: application/json' -X POST \
+    -d '{"name":"groups","protocol":"openid-connect","protocolMapper":"oidc-group-membership-mapper","config":{"claim.name":"groups","full.path":"false","id.token.claim":"true","access.token.claim":"true","userinfo.token.claim":"true","multivalued":"true"}}' \
+    "$KEYCLOAK_URL/admin/realms/$KEYCLOAK_REALM/clients/$CLIENT_UUID/protocol-mappers/models")"
+  case "$code" in 201|409) ;; *) echo "create groups mapper failed: HTTP $code" >&2; exit 1;; esac
+fi
+
 CLIENT_SECRET="$(curl -ksS --max-time 20 "${AUTH[@]}" \
   "$KEYCLOAK_URL/admin/realms/$KEYCLOAK_REALM/clients/$CLIENT_UUID/client-secret" |
   jq -r '.value')"
@@ -117,7 +130,8 @@ PATCH="$(oc get oauth cluster -o json | jq \
             claims: {
               preferredUsername: ["preferred_username"],
               name: ["name"],
-              email: ["email"]
+              email: ["email"],
+              groups: ["groups"]
             }
           }
         }]

@@ -2,6 +2,17 @@
 
 `payu` adalah production namespace. Baca [shared MOP](INFRASTRUCTURE_DEPLOYMENT.md) dan [DevSecOps architecture](../architecture/DEVSECOPS_ARCHITECTURE.md). Tidak ada langkah di file ini yang memberi izin bypass.
 
+> **Lab waiver + live bootstrap (2026-12-27)**: untuk project lab ini user
+> secara eksplisit menyatakan CAB/CISO approval tidak diperlukan dan
+> meminta best practices tetap diterapkan. `payu` sudah di-bootstrap live
+> via direct overlay apply (0 PayU ArgoCD Application/ApplicationSet):
+> `data`/`messaging`/`identity`/`workloads`/mesh prod applied; 30/30
+> blue-green `Rollout` Healthy, Keycloak 3/3 Ready + realm `payu` imported,
+> CNPG 3/3 healthy (`synchronous_commit=on`, `ANY 1` quorum, PITR), cache
+> mTLS, Kafka/Artemis Ready, 3 routes admitted on sandbox2214 domain, mesh
+> STRICT + deny-all Authz + health/router/rollout exceptions. Hard gates di
+> bawah tetap kontrak untuk rilis produksi bank nyata di luar waiver lab ini.
+
 ## Release blocked until hard gates pass
 
 Production **belum release-ready** bila salah satu berikut belum terbukti:
@@ -26,13 +37,19 @@ Production **belum release-ready** bila salah satu berikut belum terbukti:
 | Workload | `infrastructure/workloads/overlays/payu-prod` |
 | Data | `infrastructure/platform/data/overlays/prod` |
 | Messaging | `infrastructure/platform/messaging/overlays/prod` |
-| Argo Applications | `data-prod`, `messaging-prod`, `identity-prod`, `payu-prod` |
+| Argo Applications | Target `data-prod`, `messaging-prod`, `identity-prod`, `payu-prod`; lab live: 0 PayU ArgoCD apps (direct overlay apply, sama dengan non-prod) |
 | Strategy | Argo Rollouts blue/green first; canary only with metrics evidence |
 | Security | mTLS/zero-trust, RHACS admission, Vault/VSO, backup/audit |
 | Storage | Approved production class only; lab Ceph/RBD/GP3 is not production evidence |
 
 ## As-built 1.18.0 (2026-08-23) — status lab, bukan release-ready
 
+> **Update live sandbox2214 (2026-12-27)**: namespace `payu` sudah di-bootstrap
+> live via direct overlay apply di bawah lab waiver user: 30/30 Rollout
+> Healthy, Keycloak 3/3, CNPG 3/3 RPO=0/PITR, cache mTLS, Kafka/Artemis,
+> mesh STRICT+Authz, routes sandbox2214; 0 PayU ArgoCD apps. Paragraf di bawah
+> tetap snapshot historis.
+>
 > **Errata 2026-12-18 (sandbox147)**: klaim "Namespace `payu` hidup ... 31 workload Running" di paragraf bawah adalah snapshot cluster lama 2026-08-23, BUKAN status live. Live sandbox147 (OCP 4.22.25) memiliki namespace `payu` Active dengan **0 deployment**, `oc get applications,applicationsets -n openshift-gitops` kosong, dan backing-store/Vault/GitOps produksi belum di-bootstrap (`DEPLOY-ENV-001`). Perintah contoh berdomain `gateway.apps.fajjjar.my.id` di bawah adalah target domain fajjjar, tidak live di sandbox147 (hanya IngressController `default`, domain cluster `*.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com`).
 
 Namespace `payu` **hidup** (snapshot historis 2026-08-23) dengan profil lab identik
@@ -127,33 +144,38 @@ digest/signature/provenance/SBOM, approvals, monitoring link, dan operator log.
   approval manual, HPA menargetkan Rollout scale subresource) plus
   `NetworkPolicy allow-rollout-analysis-ingress`; overlay mesh prod dilengkapi
   `PeerAuthentication` port 8080 PERMISSIVE + `AuthorizationPolicy`
-  health-probe. Semua leaf/prod overlay lolos server dry-run; `payu` workload
-  tetap **0**.
+  health-probe + direct-route exceptions. Semua leaf/prod overlay applied live
+  2026-12-27; `payu` 30/30 Rollout Healthy, 0 PayU ArgoCD apps.
 - **CNPG RPO=0 siap**: `postgresql.synchronous` native CNPG 1.31 (`any`/1/
   `required`/`failoverQuorum: true`) + `synchronous_commit: on` di base dan
-  ha-patch; live di dev/sit/uat/preprod (3/3 healthy, GUC `ANY 1 (...)`),
-  manifest prod siap server dry-run; prod belum di-bootstrap.
+  ha-patch; live di dev/sit/uat/preprod/prod (3/3 healthy, GUC `ANY 1 (...)`,
+  `pg_stat_replication.sync_state=quorum`); prod `payu-database` healthy 3/3.
 - **Cache mTLS siap**: `infinispan-standalone.yaml` prod memakai TLS
   `server.pem`/`truststore.pem` (CA + client cert) + `truststore-realm` +
   `require-ssl-client-auth`; Vault `cache/{server-tls,client-tls,client-ca}`
   berisi `client.crt` dan PKCS12 truststore kompatibel Java (keytool), dan
   `cache-mtls` component mengaktifkan `USE_SSL=true` +
   `SASL_MECHANISM=EXTERNAL` + volume TLS di 24 workload Rollout prod (root +
-  leaf). Scratch HotRod mTLS PUT/GET PASS; overlay dry-run OK; `payu` tetap
-  0 workload.
+  leaf). Scratch HotRod mTLS PUT/GET PASS; prod cache live 1/1 Running with
+  `MANAGED_ENV=TRUE` + writable `/opt/infinispan/server/log` under Kyverno
+  read-only rootfs; all 30 prod Rollouts Healthy.
 - **Vault/VSO secrets siap**: 14 VaultStaticSecret per promotion env
   (`data`/`messaging`/`identity`/`workloads`) live `SecretSynced=True` dan 14
   Secret VSO-managed sudah ada di namespace `payu` (nilai prod di-generate kuat
   ke Vault, bukan dari Git; termasuk Keycloak admin); static secret files dan
-  ESO client-secret generator dihapus dari overlay promosi. Workload prod tetap
-  **0**; bootstrap prod dan CAB/CISO approval tetap gate.
-- **Image prod siap**: 30/30 digest overlay prod dan 30 cosign `.sig` tag
-  sudah di-mirror/di-stage dari `payu-preprod` ke ImageStream `payu` (bukan
-  deployment); seluruh prod overlay (`data`/`messaging`/`identity`/`workloads`)
-  lolos `oc apply --dry-run=server`.
-- Verification: `oc get vaultstaticsecret -n payu` 14/14 Ready, `oc get
-  imagestreams -n payu` 30, `payu` 0 deployment, sit/uat/preprod 33/33
-  deployment Ready + Keycloak `Ready=True`.
+  ESO client-secret generator dihapus dari overlay promosi. Prod Keycloak 3/3
+  Ready, realm `payu` imported, sync jobs Complete; prod `payu-keycloak-db`
+  password aligned to CNPG owner secret; lab waiver 2026-12-27 applied.
+- **Image prod live**: 30/30 digest overlay prod dan 30 cosign `.sig` tag
+  sudah di-mirror/di-stage dari `payu-preprod` ke ImageStream `payu`; seluruh
+  prod overlay (`data`/`messaging`/`identity`/`workloads`/mesh) applied live
+  dan lolos Kyverno signed-image admission.
+- Verification (live 2026-12-27): `payu` 30/30 Rollout Healthy, 45 pods
+  (31 2/2 Running + 13 1/1 Running + 1 Completed), Keycloak 3/3 Ready,
+  CNPG 3/3 RPO=0, 3 routes admitted (`gateway-prod`, `app-prod`,
+  `sso-prod` on `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com`),
+  `/api/health` 200, gateway `/q/health` 200, `/api/v1/accounts` 401,
+  SSO discovery 200; OAuth HTPasswd provider restored (lab decision).
 
 ## Abort and rollback
 

@@ -17,10 +17,10 @@ patches:
       metadata:
         name: frontend-config
       data:
-        OIDC_ISSUER: "https://sso-prod.apps.fajjjar.my.id/realms/payu"
-        OIDC_JWK_SET_URI: "https://sso-prod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
-        KEYCLOAK_URL: "https://sso-prod.apps.fajjjar.my.id"
-        NEXT_PUBLIC_BASE_URL: "https://payu.fajjjar.my.id"
+        OIDC_ISSUER: "https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu"
+        OIDC_JWK_SET_URI: "https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu/protocol/openid-connect/certs"
+        KEYCLOAK_URL: "https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com"
+        NEXT_PUBLIC_BASE_URL: "https://app-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com"
   - target:
       group: apps
       version: v1

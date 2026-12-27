@@ -59,6 +59,15 @@ spec:
           description: Premium user with access to investment and lending
           composite: false
           clientRole: false
+        - name: cluster-admin
+          description: Maps to OpenShift Group cluster-admin via OIDC groups claim
+          composite: false
+          clientRole: false
+
+    groups:
+      - name: cluster-admin
+        realmRoles:
+          - cluster-admin
 
     # Users (dev/test only — never commit prod credentials)
     # Explicit `id` pins the Keycloak `sub` so it matches the external_id seeded
@@ -135,6 +144,9 @@ spec:
         realmRoles:
           - ADMIN
           - USER
+          - cluster-admin
+        groups:
+          - "/cluster-admin"
 
       - username: backoffice
         enabled: true

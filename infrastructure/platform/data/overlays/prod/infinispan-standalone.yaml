@@ -114,12 +114,15 @@ spec:
             limits:
               cpu: 500m
               memory: 1Gi
+          env:
+            # Kyverno enforces readOnlyRootFilesystem=true in prod. MANAGED_ENV
+            # skips launch.sh generating identities.batch under server/conf;
+            # Hot Rod authenticates via truststore-realm client certificates.
+            - name: MANAGED_ENV
+              value: "TRUE"
           securityContext:
             allowPrivilegeEscalation: false
-            # ponytail: infinispan server image writes to server/{conf,cache,log}
-            # at boot; a RO rootfs needs 3 extra emptyDir mounts for marginal
-            # gain in a dev-only cache. Relax RO rootfs instead.
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
@@ -132,6 +135,8 @@ spec:
               readOnly: true
             - name: data
               mountPath: /opt/infinispan/server/data
+            - name: logs
+              mountPath: /opt/infinispan/server/log
             - name: tmp
               mountPath: /tmp
       volumes:
@@ -141,6 +146,8 @@ spec:
         - name: cache-tls
           secret:
             secretName: payu-cache-server-tls
+        - name: logs
+          emptyDir: {}
         - name: tmp
           emptyDir: {}
   volumeClaimTemplates:

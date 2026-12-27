@@ -64,7 +64,7 @@ configMapGenerator:
     literals:
       - environment=prod
       - namespace=payu
-      - consoleHostname=payu-kafka-console-payu.apps.payu.ocp.fajjjar.my.id
+      - consoleHostname=payu-kafka-console-payu.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com
 replacements:
   - source:
       kind: ConfigMap
