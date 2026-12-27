@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (Production cache mTLS ready - 2026-12-27)
+
+- **Prod cache mTLS**: `infrastructure/platform/data/overlays/prod/infinispan-standalone.yaml` now serves mTLS + Hot Rod EXTERNAL on 11222 using PEM `server.pem`/`truststore.pem` from `payu-cache-server-tls` (`truststore-realm`, `require-ssl-client-auth="true"`); Vault `secret/payu/prod/cache/{server-tls,client-tls,client-ca}` fixed with `client.crt` and Java-compatible keytool PKCS12 truststore (`scripts/seed_payu_vault_secrets.py` updated); `cache-mtls` component applied to root + 30 leaf prod overlays converts 24 hotrod services to `USE_SSL=true` + `SASL_MECHANISM=EXTERNAL` + client TLS volume; live scratch HotRod mTLS PUT/GET PASS; prod data/root/leaf server dry-run OK; `payu` remains 0 workloads pending CAB/CISO approval. Closes `CACHE-PROD-MTLS-ENABLEMENT-001`.
+
 ### Changed (Argo Rollouts production strategy - 2026-12-27)
 
 - **Argo Rollouts controller**: OpenShift GitOps `RolloutManager payu-rollouts` added in `infrastructure/platform/cicd/argocd/bootstrap/rollout-manager.yaml` and applied live in `openshift-gitops` (`phase=Available`, HA 2/2 controller pods Ready, Red Hat `argo-rollouts-rhel9` image by digest); `payu` AppProject whitelists `argoproj.io` `Rollout`/`AnalysisTemplate`/`AnalysisRun`.

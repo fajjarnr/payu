@@ -1,12 +1,11 @@
-# Infinispan cache — standalone StatefulSet + Service (all environments).
+# Infinispan cache — standalone StatefulSet + Service (production).
 #
-# Every env (dev/sit/uat/preprod/prod) runs this standalone StatefulSet
-# serving plain Hot Rod (no endpoint auth, no TLS) on 11222, cache `payu`.
-# The operator-managed Infinispan CR was removed (loop 184,
-# PLAT-DATAGRID-BASE-001): the Data Grid operator's validating webhook
-# (vinfinispan.kb.io) panics on that CR in-cluster and no env ever
-# rendered it. mTLS via operator CR is future work gated on the operator
-# fix + Vault-provisioned server TLS/CA/client secrets.
+# PROD uses mTLS + Hot Rod EXTERNAL (client certificates) on 11222, cache
+# `payu`: server.pem/truststore.pem come from VaultStaticSecret
+# `payu-cache-server-tls` (truststore.pem contains CA + client cert for the
+# truststore-realm trustedCertEntry check). The operator-managed Infinispan
+# CR remains absent (webhook panic, loop 184); dev/sit/uat/preprod keep their
+# plain standalone server.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -43,8 +42,21 @@ data:
         <socket-bindings default-interface="public" port-offset="${infinispan.socket.binding.port-offset:0}">
           <socket-binding name="default" port="${infinispan.bind.port:11222}"/>
         </socket-bindings>
+        <security>
+          <security-realms>
+            <security-realm name="default">
+              <server-identities>
+                <ssl>
+                  <keystore path="/etc/payu/cache/tls/server.pem" password="" type="PEM"/>
+                  <truststore path="/etc/payu/cache/tls/truststore.pem" password="" type="PEM"/>
+                </ssl>
+              </server-identities>
+              <truststore-realm/>
+            </security-realm>
+          </security-realms>
+        </security>
         <endpoints>
-          <endpoint socket-binding="default">
+          <endpoint socket-binding="default" security-realm="default" require-ssl-client-auth="true">
             <hotrod-connector name="hotrod"/>
             <rest-connector name="rest"/>
           </endpoint>
@@ -71,6 +83,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: payu-cache
+        app.kubernetes.io/part-of: payu
         app.kubernetes.io/component: cache
     spec:
       securityContext:
@@ -114,6 +127,9 @@ spec:
             - name: config
               mountPath: /opt/infinispan/server/conf/infinispan.xml
               subPath: infinispan.xml
+            - name: cache-tls
+              mountPath: /etc/payu/cache/tls
+              readOnly: true
             - name: data
               mountPath: /opt/infinispan/server/data
             - name: tmp
@@ -122,6 +138,9 @@ spec:
         - name: config
           configMap:
             name: payu-cache-custom-config
+        - name: cache-tls
+          secret:
+            secretName: payu-cache-server-tls
         - name: tmp
           emptyDir: {}
   volumeClaimTemplates:

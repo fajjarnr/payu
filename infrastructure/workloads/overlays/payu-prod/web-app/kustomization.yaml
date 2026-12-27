@@ -47,3 +47,5 @@ patches:
               args:
                 - name: url
                   value: http://web-app.payu.svc.cluster.local:8080/api/health
+components:
+  - ../../../components/prod-cache-mtls

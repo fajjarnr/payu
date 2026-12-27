@@ -65,3 +65,5 @@ patches:
               args:
                 - name: url
                   value: http://gateway-service.payu.svc.cluster.local:8080/q/health/live
+components:
+  - ../../../components/prod-cache-mtls

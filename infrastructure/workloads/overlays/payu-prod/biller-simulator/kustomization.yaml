@@ -34,3 +34,5 @@ patches:
               args:
                 - name: url
                   value: http://biller-simulator.payu.svc.cluster.local:8080/api/v1/biller/health
+components:
+  - ../../../components/prod-cache-mtls

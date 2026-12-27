@@ -1246,83 +1246,158 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         )
         self.assertGreaterEqual(storage, memory)
 
-    def test_prod_plain_cache_contract(self) -> None:
-        # Loop 185 (CACHE-PROD-MTLS-MISMATCH-001): prod workloads must speak
-        # PLAIN Hot Rod like every other env — the prod data overlay runs
-        # the standalone no-TLS/no-auth server, so the base-injected mTLS
-        # env (USE_SSL=true + trust/key stores from empty-stub secrets +
-        # datagrid-client-tls mount) would fail on first cache operation.
-        # Assert by NAME (not volume index) so future base volume changes
-        # cannot silently reintroduce or wrongly strip the TLS mount.
+    def test_prod_cache_mtls_contract(self) -> None:
+        # CACHE-PROD-MTLS-ENABLEMENT-001: prod workloads speak mTLS + Hot Rod
+        # EXTERNAL against payu-cache:11222. The server truststore is the PEM
+        # bundle (CA + client cert) required by truststore-realm; clients use
+        # the Java-compatible keytool PKCS12 truststore.
         hotrod_services = {
-            "account-service", "auth-service", "backoffice-service",
-            "billing-service", "compliance-service", "dispute-service",
-            "fx-service", "integration-service", "investment-service",
-            "lending-service", "loan-origination-process", "partner-service",
-            "product-catalog-service", "promotion-service",
-            "statement-service", "support-service", "transaction-service",
-            "wallet-service",
-        }
-        forbidden_envs = {
-            "PAYU_CACHE_HOTROD_AUTH_USERNAME",
-            "PAYU_CACHE_HOTROD_AUTH_PASSWORD",
-            "PAYU_CACHE_HOTROD_TRUST_STORE_FILE_NAME",
-            "PAYU_CACHE_HOTROD_TRUST_STORE_PASSWORD",
-            "PAYU_CACHE_HOTROD_KEY_STORE_FILE_NAME",
-            "PAYU_CACHE_HOTROD_KEY_STORE_PASSWORD",
+            "account-service", "analytics-service", "api-portal-service",
+            "auth-service", "backoffice-service", "billing-service",
+            "cms-service", "compliance-service", "dispute-service",
+            "fx-service", "gateway-service", "integration-service",
+            "investment-service", "kyc-service", "lending-service",
+            "loan-origination-process", "notification-service",
+            "partner-service", "product-catalog-service",
+            "promotion-service", "statement-service", "support-service",
+            "transaction-service", "wallet-service",
         }
 
-        def assert_plain(deployment, label):
-            pod_spec = deployment["spec"]["template"]["spec"]
+        def assert_mtls(workload, label):
+            pod_spec = workload["spec"]["template"]["spec"]
             container = pod_spec["containers"][0]
             env = {e["name"]: e for e in container.get("env", [])}
             self.assertEqual(
-                "false",
+                "true",
                 env.get("PAYU_CACHE_HOTROD_USE_SSL", {}).get("value"),
-                f"{label}: USE_SSL must be literal false",
+                f"{label}: USE_SSL must be literal true",
             )
             self.assertEqual(
-                set(),
-                forbidden_envs.intersection(env),
-                f"{label}: mTLS/auth env present",
+                "EXTERNAL",
+                env.get("PAYU_CACHE_HOTROD_SASL_MECHANISM", {}).get("value"),
+                f"{label}: SASL must be EXTERNAL for truststore-realm",
+            )
+            self.assertEqual(
+                "developer",
+                env.get("PAYU_CACHE_HOTROD_AUTH_USERNAME", {}).get("value"),
+                f"{label}: auth username",
+            )
+            expected_refs = {
+                "PAYU_CACHE_HOTROD_AUTH_PASSWORD": ("payu-cache-credentials", "password"),
+                "PAYU_CACHE_HOTROD_TRUST_STORE_PASSWORD": ("payu-cache-client-tls", "truststore-password"),
+                "PAYU_CACHE_HOTROD_KEY_STORE_PASSWORD": ("payu-cache-client-tls", "keystore-password"),
+            }
+            for name, (secret, key) in expected_refs.items():
+                self.assertEqual(
+                    {"secretKeyRef": {"name": secret, "key": key}},
+                    env.get(name, {}).get("valueFrom"),
+                    f"{label}: {name}",
+                )
+            self.assertEqual(
+                "/var/run/payu-cache/tls/truststore.p12",
+                env.get("PAYU_CACHE_HOTROD_TRUST_STORE_FILE_NAME", {}).get("value"),
+                f"{label}: truststore file",
+            )
+            self.assertEqual(
+                "/var/run/payu-cache/tls/keystore.p12",
+                env.get("PAYU_CACHE_HOTROD_KEY_STORE_FILE_NAME", {}).get("value"),
+                f"{label}: keystore file",
             )
             self.assertIn(
-                "PAYU_CACHE_HOTROD_SERVER_LIST",
-                env,
-                f"{label}: server-list env missing",
+                env.get("PAYU_CACHE_HOTROD_SNI_HOST_NAME", {}).get("value"),
+                ("payu-cache", "payu-cache.payu.svc.cluster.local"),
+                f"{label}: SNI host",
             )
-            volume_names = {v["name"] for v in pod_spec.get("volumes", [])}
-            mount_names = {m["name"] for m in container.get("volumeMounts", [])}
-            self.assertNotIn("datagrid-client-tls", volume_names, label)
-            self.assertNotIn("datagrid-client-tls", mount_names, label)
+            volume = next(
+                v for v in pod_spec.get("volumes", [])
+                if v["name"] == "datagrid-client-tls"
+            )
+            self.assertEqual(
+                "payu-cache-client-tls",
+                volume["secret"]["secretName"],
+                f"{label}: tls secret",
+            )
+            mount = next(
+                m for m in container.get("volumeMounts", [])
+                if m["name"] == "datagrid-client-tls"
+            )
+            self.assertEqual(
+                "/var/run/payu-cache/tls",
+                mount["mountPath"],
+                f"{label}: tls mount",
+            )
 
-        # Root overlay (shared base mTLS shape must be stripped)
         result = self.render("infrastructure/workloads/overlays/payu-prod")
         self.assertEqual(0, result.returncode, result.stderr)
-        root_deployments = [
+        root_workloads = [
             item for item in load_documents_from_text(result.stdout)
-            if item.get("kind") in ("Deployment", "Rollout")
+            if item.get("kind") == "Rollout"
             and item["metadata"]["name"] in hotrod_services
         ]
-        # Prod root renders ../../base leaves; account-service is not among
-        # root resources today (per-service ApplicationSet path only, loops
-        # 45/46 pattern) — assert plainness for every hotrod Deployment the
-        # root DOES render; the per-service loop below is strict per service.
-        self.assertTrue(root_deployments, "prod root rendered no hotrod Rollouts")
-        for deployment in root_deployments:
-            assert_plain(deployment, deployment["metadata"]["name"])
+        self.assertEqual(
+            hotrod_services - {"account-service"},
+            {item["metadata"]["name"] for item in root_workloads},
+        )
+        for workload in root_workloads:
+            assert_mtls(workload, workload["metadata"]["name"])
 
-        # Per-service overlays (ArgoCD actually deploys these leaf bases)
         for service in sorted(hotrod_services):
             with self.subTest(service=service):
-                result = self.render(f"infrastructure/workloads/overlays/payu-prod/{service}")
+                result = self.render(
+                    f"infrastructure/workloads/overlays/payu-prod/{service}"
+                )
                 self.assertEqual(0, result.returncode, result.stderr)
-                deployment = next(
+                workload = next(
                     item for item in load_documents_from_text(result.stdout)
-                    if item.get("kind") in ("Deployment", "Rollout")
+                    if item.get("kind") == "Rollout"
                     and item["metadata"]["name"] == service
                 )
-                assert_plain(deployment, service)
+                assert_mtls(workload, service)
+
+    def test_prod_cache_server_requires_mtls_and_vault_pem_templates(self) -> None:
+        result = self.render("infrastructure/platform/data/overlays/prod")
+        self.assertEqual(0, result.returncode, result.stderr)
+        documents = load_documents_from_text(result.stdout)
+        cache = next(
+            item for item in documents
+            if item.get("kind") == "StatefulSet"
+            and item["metadata"]["name"] == "payu-cache"
+        )
+        config = next(
+            item for item in documents
+            if item.get("kind") == "ConfigMap"
+            and item["metadata"]["name"] == "payu-cache-custom-config"
+        )
+        xml = config["data"]["infinispan.xml"]
+        for token in (
+            '<security-realm name="default">',
+            "<truststore-realm/>",
+            'require-ssl-client-auth="true"',
+            'path="/etc/payu/cache/tls/server.pem"',
+            'path="/etc/payu/cache/tls/truststore.pem"',
+        ):
+            self.assertIn(token, xml)
+        pod_spec = cache["spec"]["template"]["spec"]
+        volume = next(
+            v for v in pod_spec["volumes"] if v["name"] == "cache-tls"
+        )
+        self.assertEqual(
+            "payu-cache-server-tls", volume["secret"]["secretName"]
+        )
+        vss = next(
+            item for item in documents
+            if item.get("kind") == "VaultStaticSecret"
+            and item["metadata"]["name"] == "payu-cache-server-tls"
+        )
+        templates = vss["spec"]["destination"]["transformation"]["templates"]
+        self.assertEqual(
+            '{{ get .Secrets "tls.crt" }}{{ get .Secrets "tls.key" }}',
+            templates["server.pem"]["text"],
+        )
+        self.assertEqual(
+            '{{ get .Secrets "ca.crt" }}{{ get .Secrets "client.crt" }}',
+            templates["truststore.pem"]["text"],
+        )
 
     def test_prod_workloads_render_argorollouts_bluegreen_with_analysis(self) -> None:
         # Production progressive delivery: the OpenShift GitOps RolloutManager

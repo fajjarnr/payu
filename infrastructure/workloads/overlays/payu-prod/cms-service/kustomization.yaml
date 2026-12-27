@@ -49,3 +49,5 @@ patches:
               args:
                 - name: url
                   value: http://cms-service.payu.svc.cluster.local:8080/actuator/health/readiness
+components:
+  - ../../../components/prod-cache-mtls

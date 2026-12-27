@@ -129,6 +129,14 @@ digest/signature/provenance/SBOM, approvals, monitoring link, dan operator log.
   `PeerAuthentication` port 8080 PERMISSIVE + `AuthorizationPolicy`
   health-probe. Semua leaf/prod overlay lolos server dry-run; `payu` workload
   tetap **0**.
+- **Cache mTLS siap**: `infinispan-standalone.yaml` prod memakai TLS
+  `server.pem`/`truststore.pem` (CA + client cert) + `truststore-realm` +
+  `require-ssl-client-auth`; Vault `cache/{server-tls,client-tls,client-ca}`
+  berisi `client.crt` dan PKCS12 truststore kompatibel Java (keytool), dan
+  `cache-mtls` component mengaktifkan `USE_SSL=true` +
+  `SASL_MECHANISM=EXTERNAL` + volume TLS di 24 workload Rollout prod (root +
+  leaf). Scratch HotRod mTLS PUT/GET PASS; overlay dry-run OK; `payu` tetap
+  0 workload.
 - **Vault/VSO secrets siap**: 14 VaultStaticSecret per promotion env
   (`data`/`messaging`/`identity`/`workloads`) live `SecretSynced=True` dan 14
   Secret VSO-managed sudah ada di namespace `payu` (nilai prod di-generate kuat

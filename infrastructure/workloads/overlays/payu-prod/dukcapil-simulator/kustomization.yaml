@@ -34,3 +34,5 @@ patches:
               args:
                 - name: url
                   value: http://dukcapil-simulator.payu.svc.cluster.local:8080/q/health/ready
+components:
+  - ../../../components/prod-cache-mtls

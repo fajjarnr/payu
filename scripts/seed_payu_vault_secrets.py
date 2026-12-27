@@ -19,9 +19,13 @@ import argparse
 import base64
 import datetime
 import json
+import os
 import secrets
+import shutil
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 from typing import Any
 
 from cryptography import x509
@@ -82,6 +86,40 @@ def secret_raw(namespace: str, name: str) -> dict[str, str] | None:
 
 def random_secret(length_bytes: int = 32) -> str:
     return secrets.token_hex(length_bytes)
+
+
+def keytool_path() -> str:
+    """Locate keytool (Java PKCS12 truststore needs a trustedCertEntry)."""
+    found = shutil.which("keytool")
+    if found:
+        return found
+    java = shutil.which("java")
+    if java:
+        candidate = Path(os.path.realpath(java)).parent / "keytool"
+        if candidate.is_file():
+            return str(candidate)
+    raise RuntimeError("keytool is required to generate a Java-compatible PKCS12 truststore")
+
+
+def build_pkcs12_truststore(ca_cert: x509.Certificate, password: str) -> bytes:
+    """Build a Java-loadable PKCS12 truststore with the CA trustedCertEntry."""
+    with tempfile.TemporaryDirectory() as tmp:
+        cert_path = Path(tmp) / "ca.crt"
+        cert_path.write_bytes(ca_cert.public_bytes(serialization.Encoding.PEM))
+        store_path = Path(tmp) / "truststore.p12"
+        result = subprocess.run(
+            [
+                keytool_path(), "-importcert", "-noprompt", "-alias", "payu-ca",
+                "-file", str(cert_path), "-keystore", str(store_path),
+                "-storetype", "PKCS12", "-storepass", password,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            raise RuntimeError("keytool failed to create cache truststore")
+        return store_path.read_bytes()
 
 
 def generate_tls_material(namespace: str, env: str) -> dict[str, str]:
@@ -148,24 +186,20 @@ def generate_tls_material(namespace: str, env: str) -> dict[str, str]:
         cas=[ca_cert],
         encryption_algorithm=serialization.BestAvailableEncryption(keystore_password.encode()),
     )
-    truststore_p12 = pkcs12.serialize_key_and_certificates(
-        name=b"payu-ca",
-        key=None,
-        cert=ca_cert,
-        cas=None,
-        encryption_algorithm=serialization.BestAvailableEncryption(truststore_password.encode()),
-    )
+    truststore_p12 = build_pkcs12_truststore(ca_cert, truststore_password)
     return {
         "server-tls": {
             "tls.crt": pem_cert(server_cert),
             "tls.key": pem_key(server_key),
             "ca.crt": pem_cert(ca_cert),
+            "client.crt": pem_cert(client_cert),
         },
         "client-tls": {
             "keystore-password": keystore_password,
             "truststore-password": truststore_password,
             "keystore.p12": base64.b64encode(keystore_p12).decode("ascii"),
             "truststore.p12": base64.b64encode(truststore_p12).decode("ascii"),
+            "client.crt": pem_cert(client_cert),
         },
         "client-ca": {
             "truststore-password": truststore_password,
@@ -190,6 +224,7 @@ def build_payloads(env: str, namespace: str, generate_missing: bool) -> dict[str
     services = require("db-secrets")
     cache_creds = require("payu-cache-credentials")
     cache_tls_raw = secret_raw(namespace, "payu-cache-client-tls") or {}
+    server_tls_raw = secret_raw(namespace, "payu-cache-server-tls") or {}
     keycloak_admin = require("payu-keycloak-admin")
     keycloak_db = require("payu-keycloak-db")
     keycloak_clients = require("payu-keycloak-client-secrets")
@@ -197,25 +232,43 @@ def build_payloads(env: str, namespace: str, generate_missing: bool) -> dict[str
     artemis = require("payu-broker-credentials-secret")
     runtime = require("payu-secrets")
 
-    # Reuse live PKCS12 material when it is real; otherwise generate fresh TLS.
+    # Reuse live PKCS12/PEM material when it is real; otherwise generate fresh TLS.
     live_keystore = base64.b64decode(cache_tls_raw.get("keystore.p12", "") or "")
     live_truststore = base64.b64decode(cache_tls_raw.get("truststore.p12", "") or "")
-    if live_keystore and live_truststore:
+    server_pem = {
+        key: base64.b64decode(server_tls_raw[key]).decode("utf-8")
+        for key in ("tls.crt", "tls.key", "ca.crt")
+        if key in server_tls_raw and server_tls_raw[key]
+    }
+    if live_keystore and live_truststore and len(server_pem) == 3:
+        keystore_password = base64.b64decode(cache_tls_raw["keystore-password"]).decode("utf-8")
+        truststore_password = base64.b64decode(cache_tls_raw["truststore-password"]).decode("utf-8")
+        _, client_cert, _ = pkcs12.load_key_and_certificates(
+            live_keystore, keystore_password.encode()
+        )
+        if client_cert is None:
+            raise RuntimeError("Live cache keystore has no client certificate")
+        ca_cert = x509.load_pem_x509_certificate(server_pem["ca.crt"].encode("utf-8"))
+        # Rebuild with keytool: the legacy cryptography-only PKCS12 lacked the
+        # trustedCertEntry Java/Infinispan Hot Rod clients require.
+        truststore_b64 = base64.b64encode(
+            build_pkcs12_truststore(ca_cert, truststore_password)
+        ).decode("ascii")
         tls = {
             "server-tls": {
-                "tls.crt": base64.b64decode(cache_tls_raw.get("tls.crt", "")).decode("utf-8"),
-                "tls.key": base64.b64decode(cache_tls_raw.get("tls.key", "")).decode("utf-8"),
-                "ca.crt": base64.b64decode(cache_tls_raw.get("ca.crt", "")).decode("utf-8"),
+                **server_pem,
+                "client.crt": client_cert.public_bytes(serialization.Encoding.PEM).decode("utf-8"),
             },
             "client-tls": {
-                "keystore-password": base64.b64decode(cache_tls_raw.get("keystore-password", "")).decode("utf-8"),
-                "truststore-password": base64.b64decode(cache_tls_raw.get("truststore-password", "")).decode("utf-8"),
+                "keystore-password": keystore_password,
+                "truststore-password": truststore_password,
                 "keystore.p12": cache_tls_raw["keystore.p12"],
-                "truststore.p12": cache_tls_raw["truststore.p12"],
+                "truststore.p12": truststore_b64,
+                "client.crt": client_cert.public_bytes(serialization.Encoding.PEM).decode("utf-8"),
             },
             "client-ca": {
-                "truststore-password": base64.b64decode(cache_tls_raw.get("truststore-password", "")).decode("utf-8"),
-                "truststore.p12": cache_tls_raw["truststore.p12"],
+                "truststore-password": truststore_password,
+                "truststore.p12": truststore_b64,
             },
         }
     else:

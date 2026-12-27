@@ -34,3 +34,5 @@ patches:
               args:
                 - name: url
                   value: http://kyc-service.payu.svc.cluster.local:8080/health
+components:
+  - ../../../components/prod-cache-mtls
