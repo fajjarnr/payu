@@ -1,11 +1,27 @@
 package id.payu.partner;
 
 import id.payu.cache.service.DistributedAtomicCache;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Enumeration;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * In-memory {@link DistributedAtomicCache} for partner full-context tests.
@@ -21,6 +37,84 @@ public class PartnerIdempotencyTestConfig {
     @Primary
     public DistributedAtomicCache distributedAtomicCache() {
         return new InMemoryDistributedAtomicCache();
+    }
+
+    /**
+     * Mirrors api-commons' package-private IdempotencyRequestBodyFilter for
+     * tests using {@code @AutoConfigureMockMvc(addFilters = false)}: the
+     * interceptor consumes the body without the caching filter and POSTs fail
+     * request-body binding with 400.
+     */
+    @Bean
+    public MockMvcBuilderCustomizer replayableBodyFilterCustomizer() {
+        return builder -> builder.addFilters(new ReplayableBodyFilter());
+    }
+
+    static final class ReplayableBodyFilter extends OncePerRequestFilter {
+
+        private static final Set<String> WRITE_METHODS = Set.of("POST", "PUT", "PATCH", "DELETE");
+
+        @Override
+        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                        FilterChain filterChain) throws ServletException, IOException {
+            if (!WRITE_METHODS.contains(request.getMethod()) || !hasIdempotencyKey(request)) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+            filterChain.doFilter(new CachedBodyRequest(request), response);
+        }
+
+        private boolean hasIdempotencyKey(HttpServletRequest request) {
+            Enumeration<String> names = request.getHeaderNames();
+            if (names == null) {
+                return false;
+            }
+            while (names.hasMoreElements()) {
+                if (names.nextElement().toLowerCase().contains("idempotency-key")) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private static final class CachedBodyRequest extends HttpServletRequestWrapper {
+        private final byte[] body;
+
+        private CachedBodyRequest(HttpServletRequest request) throws IOException {
+            super(request);
+            this.body = request.getInputStream().readAllBytes();
+        }
+
+        @Override
+        public ServletInputStream getInputStream() {
+            ByteArrayInputStream input = new ByteArrayInputStream(body);
+            return new ServletInputStream() {
+                @Override
+                public int read() {
+                    return input.read();
+                }
+
+                @Override
+                public boolean isFinished() {
+                    return input.available() == 0;
+                }
+
+                @Override
+                public boolean isReady() {
+                    return true;
+                }
+
+                @Override
+                public void setReadListener(ReadListener readListener) {
+                }
+            };
+        }
+
+        @Override
+        public BufferedReader getReader() {
+            return new BufferedReader(new InputStreamReader(getInputStream(), StandardCharsets.UTF_8));
+        }
     }
 
     static final class InMemoryDistributedAtomicCache implements DistributedAtomicCache {
