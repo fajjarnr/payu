@@ -8,7 +8,8 @@ metadata:
     service: backoffice-service
     type: build
 spec:
-  serviceAccountName: rhacs-ci
+  taskRunTemplate:
+    serviceAccountName: rhacs-ci
   pipelineRef:
     name: backoffice-service-pipeline
   params:
@@ -53,4 +54,6 @@ spec:
     - name: maven-settings
       secret:
         secretName: maven-settings
-
+    - name: trivy-cache
+      persistentVolumeClaim:
+        claimName: trivy-cache

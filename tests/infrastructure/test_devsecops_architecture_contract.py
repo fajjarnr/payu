@@ -1892,7 +1892,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                 run_doc = load_documents(run_file)[0]
                 self.assertEqual(
                     "rhacs-ci",
-                    run_doc["spec"].get("serviceAccountName"),
+                    run_doc["spec"].get("taskRunTemplate", {}).get("serviceAccountName"),
                 )
 
         kustomization = load_documents(tekton_root / "kustomization.yaml")[0]

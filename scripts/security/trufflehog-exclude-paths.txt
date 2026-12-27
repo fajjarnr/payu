@@ -1,0 +1,2 @@
+# Reviewed documentation placeholders (not live credentials).
+\.agents/skills/.*

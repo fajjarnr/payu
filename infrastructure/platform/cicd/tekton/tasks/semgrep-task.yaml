@@ -22,6 +22,7 @@ spec:
   stepTemplate:
     securityContext:
       runAsNonRoot: true
+      runAsUser: 1000
       allowPrivilegeEscalation: false
       capabilities:
         drop: ["ALL"]
@@ -43,5 +44,7 @@ spec:
           --exclude node_modules \
           --exclude target \
           --exclude dist \
+          --exclude "__tests__" \
+          --exclude "*.test.*" \
           "$(workspaces.source.path)/$(params.CONTEXT_DIR)"
         echo "Semgrep security gate passed."

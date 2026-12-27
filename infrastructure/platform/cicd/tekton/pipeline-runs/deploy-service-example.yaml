@@ -9,7 +9,8 @@ metadata:
     type: deploy
     environment: sit
 spec:
-  serviceAccountName: rhacs-ci
+  taskRunTemplate:
+    serviceAccountName: rhacs-ci
   pipelineRef:
     name: payu-deploy-gitops-pipeline
   params:

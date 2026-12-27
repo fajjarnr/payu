@@ -8,6 +8,7 @@ resources:
   - pipelines.yaml
   - rhacs-central-ca.yaml
   - catalog/rhacs-ci-sa.yaml
+  - rhacs-ci-scc-rolebinding.yaml
   # CICD-SECRET-001: VaultStaticSecret output `redhat-registry-pull` feeds the
   # buildah workspace; apply after VSO/Vault is live (CRD required).
   - vault-ci-credentials.yaml
@@ -53,11 +54,15 @@ resources:
 
   # ConfigMaps
   - k6-scripts-configmap.yaml
+  - gitleaks-configmap.yaml
+  - trufflehog-exclude-configmap.yaml
   # NetworkPolicies
   - networkpolicy-allow-egress.yaml
 
   # Shared PVC for maven repo cache and grype/trivy DB (CICD-PERF-001)
   - m2-cache-shared-pvc.yaml
+  # Shared RWX Trivy DB cache (CICD-PERF-002)
+  - trivy-cache-pvc.yaml
 
   # ADR-0071 PIT nightly (core money 5 ≥70% via Tekton, off PR path)
   - cronjobs/pitest-nightly-cronjob.yaml

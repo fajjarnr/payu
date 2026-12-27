@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitleaks-config
+  namespace: payu-cicd
+  labels:
+    app.kubernetes.io/part-of: payu
+data:
+  gitleaks.toml: "# Gitleaks configuration for PayU lab\n# Allowlist dummy/dev secrets\
+    \ in infrastructure manifests\n\ntitle = \"PayU Gitleaks Config\"\n\n[[rules]]\n\
+    \  id = \"jdbc-embedded-credentials\"\n  description = \"JDBC URL with embedded\
+    \ username and password\"\n  regex = '''(?i)jdbc:[a-z0-9]+:(?:/{0,2})[^\\s\"'@/:]+:[^\\\
+    s\"'@/]+@'''\n  keywords = [\"jdbc:\"]\n\n[[rules]]\n  id = \"jdbc-password-parameter\"\
+    \n  description = \"JDBC URL with password query parameter\"\n  regex = '''(?i)jdbc:[^\\\
+    s\"']{0,512}[?&](?:password|pwd)=[^&\\s\"']+'''\n  keywords = [\"jdbc:\", \"password=\"\
+    , \"pwd=\"]\n\n[[rules]]\n  id = \"postgres-uri-credentials\"\n  description =\
+    \ \"PostgreSQL URI with embedded username and password\"\n  regex = '''(?i)postgres(?:ql)?://[^\\\
+    s\"'@/:]+:[^\\s\"'@/]+@'''\n  keywords = [\"postgres://\", \"postgresql://\"]\n\
+    \n  [rules.allowlist]\n    description = \"Reviewed documentation and monitoring\
+    \ placeholders\"\n    paths = [\n      '''\\.agents/skills/integration-architect/references/celery\\\
+    .md''',\n      '''infrastructure/local/podman/config/BUILD_COMMANDS\\.md''',\n\
+    \      '''infrastructure/platform/api-management/3scale/README\\.md''',\n    \
+    \  '''infrastructure/platform/multi-region/replication/postgres-replication\\\
+    .yaml''',\n      '''infrastructure/platform/multi-region/monitoring/replication-lag-service-monitor\\\
+    .yaml''',\n      '''infrastructure/platform/security/rhtas/securesign-ha\\.yaml''',\n\
+    \      '''\\.agents/skills/playwright-skill/ci/.*\\.md''',\n    ]\n\n[allowlist]\n\
+    \  description = \"Allowlist dummy secrets in lab manifests\"\n  paths = [\n \
+    \   '''infrastructure\\/platform\\/security\\/litmus\\/litmus-generated\\.yaml''',\n\
+    \    '''infrastructure\\/workloads\\/overlays\\/dev\\/secrets\\/''',\n    '''infrastructure\\\
+    /platform\\/security\\/vault\\/''',\n    '''infrastructure\\/platform\\/data\\\
+    /base\\/''',\n    '''\\.gitleaks\\.toml''',\n    '''scripts\\/''',\n  ]\n  regexes\
+    \ = [\n    '''password: \\\"payu-dev-password\\\"''',\n    '''password: \\\"keycloak-dev-password\\\
+    \"''',\n    '''password: \\\"payu-cache-dev-password\\\"''',\n    '''password:\
+    \ \\\"litmus\\\"''',\n    '''password: \\\"admin\\\"''',\n    '''POSTGRES_PASSWORD=.*''',\n\
+    \    '''KEYCLOAK_ADMIN_PASSWORD=.*''',\n    '''JWT_SECRET=.*''',\n    '''AES_ENCRYPTION_KEY=.*''',\n\
+    \    '''SECRET_KEY=.*''',\n    '''KEYCLOAK_CLIENT_SECRET=.*''',\n  ]\n"

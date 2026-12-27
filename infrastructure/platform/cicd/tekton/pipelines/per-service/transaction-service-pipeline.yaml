@@ -49,6 +49,8 @@ spec:
     - name: signing-secrets
     - name: git-ssh
       optional: true
+    - name: trivy-cache
+      optional: true
   tasks: # ponytail: CICD-PERF-003 parallelized scans (syft/grype/trivy/rhacs ∥, zap/schemathesis/k6 ∥) preserving cosign gate; gitleaks/trufflehog/semgrep ∥ after clone
     - name: clone
       taskRef: {resolver: cluster, params: [{name: kind, value: task}, {name: name, value: git-clone}, {name: namespace, value: openshift-pipelines}]}
@@ -80,7 +82,7 @@ spec:
         name: maven-java25
         kind: Task
       workspaces: [{name: source, workspace: source}, {name: maven-settings, workspace: maven-settings}]
-      params: [{name: SUBDIRECTORY, value: backend}, {name: GOALS, value: ["-T1", "-pl", "transaction-service", "-am", "package", "-Dtest=!**/*Integration*,!**/*IT*", "-Dsurefire.failIfNoSpecifiedTests=false"]}]
+      params: [{name: MAVEN_MIRROR_URL, value: http://payu-nexus.payu-nexus.svc:8081/repository/maven-public}, {name: SUBDIRECTORY, value: backend}, {name: GOALS, value: ["-T1", "-pl", "transaction-service", "-am", "package", "-Dtest=!**/*Integration*,!**/*IT*", "-Dsurefire.failIfNoSpecifiedTests=false"]}]
     - name: build
       runAfter: [compile]
       taskRef:
@@ -107,7 +109,7 @@ spec:
       taskRef:
         name: trivy
         kind: Task
-      workspaces: [{name: output, workspace: source}, {name: dockerconfig, workspace: dockerconfig}]
+      workspaces: [{name: cache, workspace: trivy-cache}, {name: dockerconfig, workspace: dockerconfig}]
       params: [{name: IMAGE, value: $(params.image):$(params.image-tag)}, {name: SEVERITY, value: CRITICAL}, {name: EXIT_CODE, value: "0"}]
     - name: rhacs-scan
       runAfter: [build]

@@ -46,3 +46,22 @@ spec:
   portLevelMtls:
     "8080":
       mode: PERMISSIVE
+---
+# Dev CI exception (same shape as uat/preprod/prod edge-plaintext-8080):
+# Tekton ZAP/k6 gates run outside the mesh and probe every service on its app
+# port; AuthorizationPolicy allow-direct-routes already permits non-mesh
+# callers on port 8080 only. Other ports remain STRICT.
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: edge-plaintext-8080
+  namespace: payu-dev
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: payu
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "8080":
+      mode: PERMISSIVE

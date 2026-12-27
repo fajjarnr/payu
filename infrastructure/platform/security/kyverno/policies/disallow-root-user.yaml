@@ -101,6 +101,7 @@ spec:
       - resources:
           namespaces:
           - payu-cicd
+          - payu-nexus
           - openshift-pipelines
           - openshift-gitops
           - vault-secrets-operator

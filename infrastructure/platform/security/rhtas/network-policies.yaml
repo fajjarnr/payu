@@ -45,6 +45,17 @@ spec:
       ports:
         - protocol: TCP
           port: 3000
+    # PayU CI/CD pipeline pods sign images and upload attestations to RHTAS
+    # (cosign-sign task): Rekor/TSA on 3000, TUF trust root on 8080.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: payu-cicd
+      ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 8080
   egress:
     - to:
         - podSelector: {}

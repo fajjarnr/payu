@@ -46,6 +46,35 @@ spec:
       seccompProfile:
         type: RuntimeDefault
   steps:
+    - name: prepare-settings
+      image: $(params.MAVEN_IMAGE)
+      workingDir: $(workspaces.source.path)/$(params.SUBDIRECTORY)
+      env:
+        - name: HOME
+          value: /tekton/home
+        - name: MAVEN_MIRROR_URL
+          value: $(params.MAVEN_MIRROR_URL)
+      script: |
+        #!/bin/bash
+        set -euo pipefail
+        SRC="$(workspaces.maven-settings.path)/settings.xml"
+        OUT="/tekton/home/settings.xml"
+        if [ -n "$(params.MAVEN_MIRROR_URL)" ]; then
+          if [ -s "$SRC" ]; then
+            awk -v url="$(params.MAVEN_MIRROR_URL)" '
+              /<\/settings>/ {
+                print "  <mirrors><mirror><id>payu-nexus</id><mirrorOf>*</mirrorOf><url>" url "</url></mirror></mirrors>"
+              }
+              { print }
+            ' "$SRC" > "$OUT"
+          else
+            printf '%s\n' '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"><mirrors><mirror><id>payu-nexus</id><mirrorOf>*</mirrorOf><url>'"$(params.MAVEN_MIRROR_URL)"'</url></mirror></mirrors></settings>' > "$OUT"
+          fi
+        elif [ -s "$SRC" ]; then
+          cp "$SRC" "$OUT"
+        else
+          printf '%s\n' '<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"></settings>' > "$OUT"
+        fi
     - name: maven-goals
       image: $(params.MAVEN_IMAGE)
       workingDir: $(workspaces.source.path)/$(params.SUBDIRECTORY)
@@ -53,8 +82,6 @@ spec:
       env:
         - name: HOME
           value: /tekton/home
-        - name: MAVEN_MIRROR_URL
-          value: $(params.MAVEN_MIRROR_URL)
       args:
         - "$(params.GOALS[*])"
         - -Dmaven.repo.local=$(workspaces.m2-cache.path)
@@ -63,9 +90,8 @@ spec:
         - -Dmaven.wagon.http.retryHandler.count=3
         - -Dmaven.wagon.http.retryHandler.requestSentEnabled=true
         - -Daether.connector.http.retryHandler.count=3
-        # ponytail: shared m2-cache PVC via claimName; repo.local now points to workspace mount not source
         - -s
-        - $(workspaces.maven-settings.path)/settings.xml
+        - /tekton/home/settings.xml
       computeResources:
         requests:
           memory: "2Gi"

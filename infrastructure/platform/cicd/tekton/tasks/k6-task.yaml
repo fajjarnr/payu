@@ -55,15 +55,29 @@ spec:
         fi
 
         # ponytail: wait 60s for service readiness before load (avoids connection refused during rolling update)
-        echo "[*] waiting for $BASE_URL readiness (max 60s)"
-        for i in $(seq 1 12); do
-          if curl -sf "$BASE_URL/actuator/health/liveness" >/dev/null 2>&1 || curl -sf "$BASE_URL/q/health" >/dev/null 2>&1 || curl -sf "$BASE_URL/q/health/live" >/dev/null 2>&1 || curl -sf "$BASE_URL/health" >/dev/null 2>&1 || curl -sf "$BASE_URL/api/health" >/dev/null 2>&1; then
-            echo "[✓] service ready after $((i*5))s"
-            break
-          fi
-          echo "[*] attempt $i/12 not ready, sleep 5s"
-          sleep 5
-        done
+        probe_ready() {
+          for path in /actuator/health/liveness /q/health /q/health/live /health /api/health; do
+            if command -v curl >/dev/null 2>&1; then
+              curl -sf "$BASE_URL$path" >/dev/null 2>&1 && return 0
+            elif command -v wget >/dev/null 2>&1; then
+              wget -q -O /dev/null "$BASE_URL$path" >/dev/null 2>&1 && return 0
+            fi
+          done
+          return 1
+        }
+        if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+          echo "[!] neither curl nor wget present; skipping readiness probe"
+        else
+          echo "[*] waiting for $BASE_URL readiness (max 60s)"
+          for i in $(seq 1 12); do
+            if probe_ready; then
+              echo "[✓] service ready after $((i*5))s"
+              break
+            fi
+            echo "[*] attempt $i/12 not ready, sleep 5s"
+            sleep 5
+          done
+        fi
 
         # ponytail: only add --vus/--duration when param non-empty, otherwise script's own options win (Context7 grafana_k6: CLI overrides script)
         K6_ARGS=""

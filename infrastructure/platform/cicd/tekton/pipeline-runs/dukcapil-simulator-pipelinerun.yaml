@@ -8,7 +8,8 @@ metadata:
     service: dukcapil-simulator
     type: build
 spec:
-  serviceAccountName: rhacs-ci
+  taskRunTemplate:
+    serviceAccountName: rhacs-ci
   pipelineRef:
     name: dukcapil-simulator-pipeline
   params:
@@ -53,4 +54,6 @@ spec:
     - name: maven-settings
       secret:
         secretName: maven-settings
-
+    - name: trivy-cache
+      persistentVolumeClaim:
+        claimName: trivy-cache

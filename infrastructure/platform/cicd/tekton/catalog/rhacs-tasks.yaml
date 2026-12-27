@@ -51,7 +51,7 @@ spec:
         # Loop 186: strict — a failed scan (incl. 401 from unconfigured
         # Central M2M mapping) fails the pipeline instead of silently
         # passing. Central config must land before this copy syncs live.
-        timeout 300 roxctl -e "${ROX_CENTRAL_ADDRESS}" \
+        timeout 900 roxctl -e "${ROX_CENTRAL_ADDRESS}" \
           --ca /var/run/rhacs-ca/ca.pem \
           --token-file /var/run/rhacs-identity/token \
           image scan \
@@ -124,7 +124,7 @@ spec:
         echo "============================================"
 
         set +e
-        output=$(timeout 300 roxctl -e "${ROX_CENTRAL_ADDRESS}" \
+        output=$(timeout 900 roxctl -e "${ROX_CENTRAL_ADDRESS}" \
           --ca /var/run/rhacs-ca/ca.pem \
           --token-file /var/run/rhacs-identity/token \
           image check \

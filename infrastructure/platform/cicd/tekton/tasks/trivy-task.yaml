@@ -30,6 +30,9 @@ spec:
     - name: dockerconfig
       description: Docker registry credentials
       optional: true
+    - name: cache
+      description: Optional shared Trivy DB/cache workspace (RWX PVC)
+      optional: true
   results:
     - name: VULN_COUNT
       description: Number of vulnerabilities found
@@ -38,6 +41,7 @@ spec:
   stepTemplate:
     securityContext:
       runAsNonRoot: true
+      runAsUser: 1000
       allowPrivilegeEscalation: false
       capabilities:
         drop: ["ALL"]
@@ -59,7 +63,23 @@ spec:
           echo "[*] Scanning image: $(params.IMAGE)"
           echo "[*] Severity filter: $(params.SEVERITY)"
 
+          if [ "$(workspaces.cache.bound)" = "true" ]; then
+            cache_dir="$(workspaces.cache.path)"
+          else
+            cache_dir="/tmp/trivy"
+          fi
+          export TRIVY_CACHE_DIR="$cache_dir"
           mkdir -p "$HOME/.docker" "$TRIVY_CACHE_DIR"
+
+          # Serialize DB updates across concurrent pipeline runs sharing the
+          # RWX cache; CephFS supports POSIX flock. Fall back if unavailable.
+          if [ "$(workspaces.cache.bound)" = "true" ] && command -v flock >/dev/null 2>&1; then
+            if exec 9>"$TRIVY_CACHE_DIR/.trivy.lock" && flock 9; then
+              echo "[*] Shared Trivy cache lock acquired: $TRIVY_CACHE_DIR"
+            else
+              echo "[!] Warning: could not lock shared Trivy cache; continuing"
+            fi
+          fi
 
           image_registry="$(params.IMAGE)"
           image_registry="${image_registry%%/*}"

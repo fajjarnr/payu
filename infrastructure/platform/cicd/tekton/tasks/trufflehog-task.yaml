@@ -20,27 +20,52 @@ spec:
       type: string
       description: "Explicit non-secret detectors covered by the Gitleaks gate"
       default: "JDBC,Postgres"
+    - name: EXCLUDE_PATHS_FILE
+      type: string
+      description: "Reviewed placeholder paths (relative to source workspace)"
+      default: "scripts/security/trufflehog-exclude-paths.txt"
   workspaces:
     - name: source
       description: "Workspace containing the cloned repository"
   stepTemplate:
     securityContext:
       runAsNonRoot: true
+      runAsUser: 1000
       allowPrivilegeEscalation: false
       capabilities:
         drop: ["ALL"]
       seccompProfile:
         type: RuntimeDefault
+    env:
+      - name: HOME
+        value: /tmp
   steps:
     - name: scan
       image: docker.io/trufflesecurity/trufflehog@sha256:214da7bcbf60f71db229bc5b6d790bf46eb1e8d068faa59838c1dba59738bc85
       workingDir: $(workspaces.source.path)
+      volumeMounts:
+        - name: trufflehog-exclude-paths
+          mountPath: /etc/trufflehog
+          readOnly: true
       script: |
         #!/bin/sh
         set -eu
 
-        if [ -d "$(workspaces.source.path)/.git" ]; then
-          trufflehog git "file://$(workspaces.source.path)" --results=$(params.RESULTS) --exclude-detectors=$(params.EXCLUDE_DETECTORS) --no-update --fail
-        else
-          trufflehog filesystem "$(workspaces.source.path)/$(params.CONTEXT_DIR)" --results=$(params.RESULTS) --exclude-detectors=$(params.EXCLUDE_DETECTORS) --no-update --fail
+        EXCLUDE_ARGS=""
+        if [ -s "$(workspaces.source.path)/$(params.EXCLUDE_PATHS_FILE)" ]; then
+          EXCLUDE_ARGS="--exclude-paths=$(workspaces.source.path)/$(params.EXCLUDE_PATHS_FILE)"
+        elif [ -s /etc/trufflehog/exclude-paths.txt ]; then
+          EXCLUDE_ARGS="--exclude-paths=/etc/trufflehog/exclude-paths.txt"
         fi
+
+        if [ -d "$(workspaces.source.path)/.git" ]; then
+          # shellcheck disable=SC2086
+          trufflehog git "file://$(workspaces.source.path)" --results=$(params.RESULTS) --exclude-detectors=$(params.EXCLUDE_DETECTORS) $EXCLUDE_ARGS --no-update --fail
+        else
+          # shellcheck disable=SC2086
+          trufflehog filesystem "$(workspaces.source.path)/$(params.CONTEXT_DIR)" --results=$(params.RESULTS) --exclude-detectors=$(params.EXCLUDE_DETECTORS) $EXCLUDE_ARGS --no-update --fail
+        fi
+  volumes:
+    - name: trufflehog-exclude-paths
+      configMap:
+        name: trufflehog-exclude-paths

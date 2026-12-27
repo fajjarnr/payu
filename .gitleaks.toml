@@ -30,6 +30,7 @@ title = "PayU Gitleaks Config"
       '''infrastructure/platform/multi-region/replication/postgres-replication\.yaml''',
       '''infrastructure/platform/multi-region/monitoring/replication-lag-service-monitor\.yaml''',
       '''infrastructure/platform/security/rhtas/securesign-ha\.yaml''',
+      '''\.agents/skills/playwright-skill/ci/.*\.md''',
     ]
 
 [allowlist]

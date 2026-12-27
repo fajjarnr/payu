@@ -61,6 +61,9 @@ spec:
           selector:
             matchLabels:
               openshift.io/build.name: ?*
+      - resources:
+          namespaces:
+            - payu-nexus
     mutate:
       patchStrategicMerge:
         spec:

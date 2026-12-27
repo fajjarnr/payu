@@ -4,15 +4,29 @@
 
 | Field               | Value                                               |
 | ------------------- | --------------------------------------------------- |
-| **Versi**           | **1.4.0**                                           |
-| **Status**          | Implementasi berjalan — dev gates + SIT promotion live; UAT/preprod/prod pending (2026-08-06) |
-| **Tanggal**         | 2026-08-06                                          |
-| **Target Cluster**  | `payu.ocp.fajjjar.my.id` (OCP 4.22.x) — production platform; sandbox/lab cluster (mis. `cluster-*` OpenTLC) hanya untuk development dan tidak mencerminkan status di dokumen ini |
+| **Versi**           | **1.5.1**                                           |
+| **Status**          | Live sandbox2214 (2026-12-27): non-prod + prod (lab waiver) bootstrapped; Tekton/RHACS/RHTAS/Kyverno/Vault/Compliance live; external real-production gates masih terbuka |
+| **Tanggal**         | 2026-12-27                                          |
+| **Target Cluster**  | `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com` (OCP 4.22.27, 15 node Ready) — cluster live lab; target produksi komersial tetap cluster terpisah |
 | **Author**          | Platform Engineering Team                           |
 | **Klasifikasi**     | CONFIDENTIAL _(Internal Personal Project Use Only)_ |
 | **Target Audience** | Engineering Lead, CISO, Platform Team               |
 
 > ⚠️ **Disclaimer**: Dokumen ini bersifat CONFIDENTIAL untuk keperluan internal dan personal project development. Tidak untuk distribusi eksternal atau produksi komersial tanpa review legal dan keamanan.
+
+> ### 📍 Live state sandbox2214 (2026-12-27) — sumber kebenaran status saat ini
+>
+> Blok ini dicatat dari `oc` read-only di cluster live dan **meng-override** klaim historis bertanggal lebih lama di bawah.
+>
+> - **Workloads**: `payu-dev` 32 Deployment, `payu-sit` 33, `payu-uat` 33, `payu-preprod` 34, `payu` (prod) 30 Rollout + 3 Deployment Healthy; Keycloak 3/3, CNPG `payu-database` 3/3 RPO=0/PITR, Kafka/Artemis Ready, cache mTLS, VSO secrets live.
+> - **Service mesh**: OSSM/Istio Sail `Istio`/`IstioCNI` v1.30.5 Healthy; `PeerAuthentication` STRICT di `payu-dev`/`payu-uat`/`payu-preprod`/`payu` (`payu-sit` PERMISSIVE) + `AuthorizationPolicy` per env; workload pod 2/2 Running.
+> - **Tekton**: OpenShift Pipelines 1.25.0; **35 Pipeline** (30 per-service + 5 shared) dan **31 Task** live; 34 contoh `PipelineRun` di `infrastructure/platform/cicd/tekton/pipeline-runs/`. Webhook `triggers/git-webhook-trigger.yaml` **tidak di-deploy** (unauthenticated; contract test `test_unauthenticated_webhook_trigger_is_not_deployed`); eksekusi via manifest PipelineRun. Tekton Chains aktif (`transparency.url=http://rekor-server.trusted-artifact-signer.svc`); Tekton Results retention 365 hari (`is_external_db=false`). Maven compile memakai mirror **Nexus** live (`NexusRepo payu-nexus`, `http://payu-nexus.payu-nexus.svc:8081/repository/maven-public`; EULA accepted + anonymous read; task `maven-java25` menyuntik `<mirror>` ke settings.xml dan pipeline compile mengirim `MAVEN_MIRROR_URL`); cache proxy mempercepat compile setelah fetch pertama.
+> - **RHTAS**: `Securesign securesign-ha` Status **Ready** (Rekor/Fulcio/TUF/TSA/CTLog/Trillian). Tekton Chains mengirim provenance ke Rekor RHTAS (mis. `chains-smoke` logIndex 6); task `cosign-sign` memakai keypair `signing-secrets` + RHTAS TUF (`cosign initialize --mirror http://tuf...`) + Rekor + TSA (`http://tsa-server...:3000/api/v1/timestamp`) lalu `cosign verify`. NetworkPolicy mengizinkan `payu-cicd` → Rekor/TSA (3000) dan TUF (8080).
+> - **RHACS**: Central/SecuredCluster v5.0.2, admission `Enabled/Fail`; task `rhacs-image-scan`, `rhacs-image-check`, `rhacs-deployment-check` live. Scan 29 Deployment prod: 29/29 melanggar `Fixable Severity at least Important` (HIGH, 553 pasangan CVE/komponen fixable), 5 simulator melanggar `Pod Service Account Token Automatically Mounted` (MEDIUM); `rhacs-image-check` belum dijadikan blocking gate di per-service pipeline.
+> - **Kyverno**: 10 ClusterPolicy live (8 pod controller Running), termasuk `require-cosign-signature` Enforce; **Vault** 3/3 HA (awskms auto-unseal, snapshot S3); **3scale** APIManager Available; **Logging** LokiStack + ClusterLogForwarder Ready (6.6.4); **Compliance** 6 scan CIS/PCI `DONE COMPLIANT`.
+> - **RHTAS / SBOM:** `Securesign securesign-ha` disinkronkan ke manifest (`infrastructure/platform/security/rhtas/securesign-ha.yaml`, attestation S3 `payu-rhtas-rekor-attestations-9l5kc`, TUF CephFS); `rekor.maxRequestBodySize: 33554432` dan `rekor.attestations.maxSize: 32Mi` untuk SBOM ML/web besar (DSSE analytics ~10.55MB melampaui default Rekor 10MiB).
+> - **Pipeline per-service (2026-12-27):** **30/30 Pipeline `*-pipeline` sukses end-to-end** via `PipelineRun` manifest (tag uji SemVer `1.99.0`, tidak menimpa tag deployed); alur clone → gitleaks/trufflehog/semgrep → unit test (Maven/pytest/Vitest+a11y) → buildah → Syft/Grype/Trivy/RHACS scan → `cosign-sign` (keypair + RHTAS TUF/Rekor/TSA + `cosign verify`) → `argocd-sync-wait` → ZAP baseline + k6 → `gitops-writeback`; semua `cosign-sign` sukses dan PipelineRun membawa annotation `chains.tekton.dev/signed=true`. Perbaikan pendukung: `trivy` cache DB RWX `trivy-cache` (10Gi CephFS) + `flock`; `pytest` memasang `pytest-asyncio` + `opencv-python-headless==4.11.0.86`; `semgrep` mengecualikan `__tests__`/`*.test.*`; k6 probe `curl`/`wget`; timeout `rhacs-image-scan` 900s; `rhacs-image-check` belum menjadi blocking gate per-service.
+> - **ArgoCD**: 0 PayU `Application`/`ApplicationSet` di `openshift-gitops`; deploy 5 env via direct overlay apply (`oc apply -k`) + Argo Rollouts untuk prod. **Wazuh/Falco** tidak terpasang.
 
 ---
 
@@ -61,7 +75,7 @@
 > | 🟡 **Lab Recommended** | Disarankan untuk lab, value tinggi | Jika waktu dan resource memungkinkan |
 > | 🟠 **Enterprise Target** | Aspirational — untuk production enterprise | Saat scaling ke multi-tenant/regulated environment |
 
-> **Evidence snapshot (2026-08-06):** Tekton dev test `account-service-test-8wq8w` completed with fetch, unit, architecture, integration, and report tasks succeeded. SIT promotion `account-service-deploy-sit-6d4jx` completed with immutable image promotion, GitOps write-back, Argo sync-wait, ZAP baseline, k6 smoke, Schemathesis, and notification succeeded. UAT, preprod, and production promotion remain open pending registry/Vault credentials, their environment gates, and production approval.
+> **Evidence snapshot historis (2026-08-06, cluster lama — bukan status live):** Tekton dev test `account-service-test-8wq8w` completed with fetch, unit, architecture, integration, and report tasks succeeded. SIT promotion `account-service-deploy-sit-6d4jx` completed with immutable image promotion, GitOps write-back, Argo sync-wait, ZAP baseline, k6 smoke, Schemathesis, and notification succeeded. UAT, preprod, and production promotion remain open pending registry/Vault credentials, their environment gates, and production approval.
 
 ## 1. Executive Summary
 
@@ -100,8 +114,8 @@ Pipeline ini mengintegrasikan **OpenShift Pipelines (Tekton)**, **OpenShift GitO
 | **Shift-Left Security**      | SAST/SCA di pre-commit & CI, DAST di early staging                                     |
 | **Zero-Trust Network**       | mTLS via OSSM/Istio, NetworkPolicy deny-by-default, AuthorizationPolicy explicit allow |
 | **Immutable Infrastructure** | GitOps dengan ArgoCD, drift detection aktif, no manual kubectl exec di prod            |
-| **Supply Chain Security**    | Cosign keyless signing + Rekor transparency log, SBOM (Syft) wajib di-attach ke image  |
-| **Continuous Compliance**    | ComplianceOperator (CIS Benchmark), Wazuh (PCI-DSS dashboard), ACS policy engine       |
+| **Supply Chain Security**    | Cosign keypair (`signing-secrets`) + RHTAS Rekor/TSA/TUF + Tekton Chains provenance; keyless Fulcio tersedia tapi tidak dipakai pipeline; SBOM (Syft) di-attach |
+| **Continuous Compliance**    | ComplianceOperator CIS/PCI (6 scan COMPLIANT), RHACS policy engine, LokiStack/CLF; Wazuh belum terpasang |
 | **API Security First**       | Schemathesis fuzzing + Dredd contract testing + OWASP DSOP validation                  |
 | **Chaos Engineering**        | LitmusChaos (app-level) di SIT, Kraken (infra-level) di Pre-Prod                       |
 | **Observability Native**     | LokiStack + Grafana (OCP default), Wazuh untuk SIEM/compliance                         |
@@ -130,20 +144,20 @@ Setiap namespace merepresentasikan environment yang terisolasi dengan kebijakan 
 | Namespace      | Environment             | Deployment Mode       | Approval Gate                          | RBAC                   | Network Policy      | Chaos Strategy                                                                    |
 | -------------- | ----------------------- | --------------------- | -------------------------------------- | ---------------------- | ------------------- | --------------------------------------------------------------------------------- |
 | `payu-dev-*`   | **Preview/PR Env**      | Auto per PR           | Pipeline cepat (< 10m): SAST, SCA, Unit, Smoke | Dev + QA               | Isolated per branch | None _(opsional: Litmus light)_                                                   |
-| `payu-dev`     | **Integration Env**     | Auto (merge ke develop)| Pipeline penuh: DAST, Contract, k6 (Basic)     | Dev + SRE              | Permissive internal | None                                                                              |
+| `payu-dev`     | **Integration Env**     | Auto (merge ke `main`; live: direct overlay apply) | Pipeline penuh: DAST, Contract, k6 (Basic)     | Dev + SRE              | Permissive internal | None                                                                              |
 | `payu-sit`     | System Integration Test | Auto + security gate  | ACS policy pass + no critical CVE      | QA + Dev + SRE         | Restricted ingress  | **LitmusChaos** (app-level: pod kill, network latency, disk fill)                 |
 | `payu-uat`     | User Acceptance Test    | Semi-auto             | Manual PO/QA + ACS + Schemathesis pass | QA + PM + SRE          | Strict — UAT only   | None                                                                              |
 | `payu-preprod` | Pre-Production          | Manual trigger        | Pen test + CAB + **Kraken chaos pass** | SRE + Security         | Mirror production   | **Kraken + Cerberus** (infra-level: etcd kill, node crash, API server disruption) |
 | `payu` (prod)  | Production              | Blue/Green via **Argo Rollouts** | CAB + CISO sign-off + health check     | SRE only (break-glass) | Zero-trust strict   | None _(red team exercise quarterly)_                                              |
 
-> 💡 **Preview Environment**: Namespace `payu-dev-{branch-name}` di-spin up otomatis via ArgoCD ApplicationSet saat PR dibuat, dan di-destroy otomatis saat PR di-merge/close. Memungkinkan QA fitur sebelum masuk `payu-dev` utama. **Manajemen Siklus Hidup**: Untuk mencegah "zombie namespace" jika webhook GitHub gagal, terapkan label `ttl: 48h` pada namespace. Sebuah `CronJob` sederhana akan memantau label ini dan melakukan *cleanup* namespace yang melewati batas TTL secara otomatis.
+> 💡 **Preview Environment**: Desain target memakai ArgoCD ApplicationSet per PR branch (`payu-dev-{branch}`). **Live sandbox2214 (2026-12-27): belum diaktifkan** — 0 `ApplicationSet`/`Application` PayU di `openshift-gitops`; seluruh environment di-deploy via direct overlay apply. **Manajemen Siklus Hidup**: bila preview diaktifkan, terapkan label `ttl: 48h` pada namespace + CronJob cleanup.
 
 ### 3.2 Promotion Rules
 
 > **Aturan emas:** Promote by **image digest**, bukan by tag. Setiap image harus ditandatangani dengan Cosign sebelum masuk namespace manapun.
 
-1. **payu-dev** — Triggered otomatis setiap merge ke branch `develop`. Tidak memerlukan approval manual.
-2. **payu-dev-{branch}** — Triggered otomatis saat PR dibuat ke `develop`. Namespace otomatis di-cleanup saat PR closed.
+1. **payu-dev** — Triggered otomatis setiap merge ke branch `main`. Tidak memerlukan approval manual.
+2. **payu-dev-{branch}** — Target preview environment (belum diaktifkan di sandbox2214).
 3. **payu-sit** — Triggered otomatis setelah payu-dev sukses. Memerlukan: (a) ACS policy pass (no critical CVE), (b) LitmusChaos experiment pass (app resiliency).
 4. **payu-uat** — Memerlukan approval manual dari Product Owner dan QA Lead via ArgoCD sync gate + Schemathesis API fuzzing pass.
 5. **payu-preprod** — Memerlukan: (a) Hasil pen test internal, (b) Kraken chaos experiment pass dengan Cerberus go/no-go signal, (c) CAB approval.
@@ -238,6 +252,7 @@ graph LR
 - Build berjalan dalam **unprivileged mode** — tidak ada root container saat build
 - Reproducible builds: `BUILD_DATE`, `GIT_SHA`, `BUILDER_ID` tertanam sebagai image label
 - **Hermetic builds** (target SLSA L3): Diperlukan penerapan **NetworkPolicy** spesifik selama `TaskRun` untuk mengisolasi pod build dari koneksi internet eksternal. Semua dependency (Maven, npm, Go modules) **wajib** ditarik melalui *caching proxy* internal (seperti Nexus, Artifactory, atau JFrog) yang telah dikunci.
+- **Live sandbox2214 (2026-12-27):** caching proxy Maven internal **Nexus** (`infrastructure/platform/cicd/nexus`, namespace `payu-nexus`, `NexusRepo payu-nexus`, 50Gi `nexusrepo-storage` PVC) live; `maven-java25` menyuntik mirror `http://payu-nexus.payu-nexus.svc:8081/repository/maven-public` ke `settings.xml`; anonymous read diaktifkan dan EULA CE diterima (state di PVC — langkah onboarding manual bila PVC dibuat ulang). Kyverno namespace `payu-nexus` dikecualikan dari policy label/root/resource/readonly/cosign seperti `openshift-logging`.
 
 #### 4.2.2 Image Scanning
 
@@ -245,16 +260,19 @@ graph LR
 | ------------------ | ------------- | --------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
 | **Trivy**          | Open Source   | CVE, misconfig, secret, SBOM, IaC | Tekton task, registry webhook              | ✅ **Wajib** — all-in-one, fast, OCP-friendly            |
 | **Grype**          | Open Source   | CVE, SBOM matching                | CLI + CI/CD, Anchore Enterprise compatible | ✅ **Komplemen** — deep SBOM analysis                    |
-| **ACS / StackRox** | Berbayar (RH) | CVE, policy, runtime, compliance  | OCP native operator                        | ✅ **Sudah terpakai** — admission controller + dashboard |
+| **ACS / StackRox (RHACS)** | Berbayar (RH) | CVE, policy, runtime, compliance  | OCP native operator                        | ✅ **Sudah terpakai** — Central/SecuredCluster v5.0.2, admission Enabled/Fail, task `rhacs-image-scan`/`rhacs-image-check`/`rhacs-deployment-check` |
+| **RHTAS (Rekor/TUF/TSA/Fulcio)** | Red Hat (RH) | Transparency log, trust root, RFC3161 timestamp, keyless CA | Tekton `cosign-sign` + Tekton Chains | ✅ **Live** — `Securesign securesign-ha` Ready; TUF/Rekor/TSA dipakai signing; Fulcio siap untuk keyless |
 
 #### 4.2.3 Image Signing (Wajib)
 
-- **Cosign (Sigstore)** — sign setiap image dengan **keyless signing via OIDC provider** (GitHub Actions, OpenShift OAuth)
-- Signature harus di-verify di **admission controller** (ACS/Kyverno) sebelum pod dapat berjalan di namespace manapun
-- Implementasi **Rekor transparency log** untuk audit trail signing yang tidak dapat dimanipulasi
-- **Opsional Enterprise**: Untuk environment dengan requirement HSM, Cosign mendukung key-based signing dengan Vault Transit atau AWS KMS
-
-> 🔐 **Admission Policy**: ACS policy / Kyverno policy wajib memblokir image tanpa valid Cosign signature dari trusted issuer (`https://oauth-openshift.apps.<cluster>`).
+- **Implementasi live sandbox2214 (2026-12-27):**
+  - Task `cosign-sign` memakai **keypair** `signing-secrets` (`cosign.key`/`cosign.pub`) — bukan keyless — dan menginisialisasi trust root dari **RHTAS TUF** (`cosign initialize --mirror http://tuf.trusted-artifact-signer.svc --root http://tuf.trusted-artifact-signer.svc/root.json`).
+  - `cosign attest` (CycloneDX SBOM) dan `cosign sign` meng-upload ke **RHTAS Rekor** (`--rekor-url http://rekor-server.trusted-artifact-signer.svc`) dan mengambil timestamp RFC3161 dari **RHTAS TSA** (`--timestamp-server-url http://tsa-server.trusted-artifact-signer.svc:3000/api/v1/timestamp`), lalu task menjalankan `cosign verify --key cosign.pub --rekor-url ...`.
+  - **Tekton Chains** aktif untuk provenance in-toto TaskRun/PipelineRun (`artifacts.*.format/storage`), dengan `transparency.url: http://rekor-server.trusted-artifact-signer.svc` (RHTAS Rekor; logIndex smoke `chains-smoke` = 6). Tekton Results menyimpan record 365 hari.
+  - **Live sandbox2214 (2026-12-27):** Rekor dibatasi `maxRequestBodySize: 33554432` dan `attestations.maxSize: 32Mi` agar SBOM CycloneDX besar (mis. analytics 7.5MB → DSSE ~10.55MB) dapat di-attest; `securesign-ha.yaml` disinkronkan dengan CR live (S3 attestation, TUF CephFS). `cosign-sign` memverifikasi signature + transparency log offline dan TSA timestamp.
+  - **Kyverno `require-cosign-signature`** (Enforce) memverifikasi signature dengan public key `signing-secrets`; RHACS admission (`Enabled/Fail`) menangani policy keamanan lain (privileged container).
+  - **Fulcio keyless** sudah dikonfigurasi di `Securesign` (OIDC issuer `https://kubernetes.default.svc`, client `trusted-artifact-signer`) tetapi belum dipakai pipeline — keypair tetap dipakai agar sesuai policy Kyverno saat ini.
+  - **Catatan gate**: `rhacs-image-scan` (laporan CVE) ada di semua per-service pipeline; `rhacs-image-check` (build-time policy gate) hanya ada di `payu-build-pipeline` (deprecated). `roxctl image check` saat ini gagal pada policy `Fixable Severity at least Important` untuk image live (29/29 deployment prod), sehingga gate belum diaktifkan di per-service pipeline.
 
 ---
 
@@ -309,9 +327,10 @@ graph LR
 - **ArgoCD Image Updater** — mekanisme otomatis untuk promote image digest antar environment via Git write-back
 - Drift detection aktif — ArgoCD alert dan auto-sync jika terjadi drift dari Git (dengan approval gate untuk production)
 - App-of-Apps pattern untuk manajemen multi-namespace yang terstandardisasi
-- **ApplicationSet** untuk generate Application per namespace (termasuk preview environment `payu-dev-*`) secara otomatis
-- **Tekton Chains** — wajib diaktifkan untuk menghasilkan SLSA provenance attestation secara otomatis pada setiap TaskRun/PipelineRun. Attestation di-sign menggunakan Cosign dan disimpan di OCI registry bersama image. Kritikal untuk mencapai target SLSA Level 3.
-- **Tekton Results** — wajib dikonfigurasi untuk menyimpan audit trail dari seluruh pipeline run (logs, results, metadata). Retention policy minimum **12 bulan** untuk compliance audit trail (PCI-DSS Requirement 10). Data di-forward ke Wazuh untuk centralized audit.
+- **ApplicationSet** untuk generate Application per namespace (termasuk preview environment `payu-dev-*`) secara otomatis — **target arsitektur**.
+- **Live sandbox2214 (2026-12-27):** 0 PayU `Application`/`ApplicationSet` di `openshift-gitops`; deployment 5 env memakai direct overlay apply (`oc apply -k`). Argo Rollouts (`Rollout` CRD) menjalankan 30 workload prod; ArgoCD Image Updater belum aktif. Pipeline run dieksekusi dari manifest `pipeline-runs/` (webhook trigger unauthenticated tidak di-deploy).
+- **Tekton Chains** — aktif di sandbox2214: menghasilkan provenance in-toto TaskRun/PipelineRun, disimpan di OCI registry, dan transparansi ke **RHTAS Rekor** (`transparency.url: http://rekor-server.trusted-artifact-signer.svc`). Belum mencapai SLSA L3 hermetic.
+- **Tekton Results** — aktif dengan retention **365 hari**; backend live PostgreSQL operator-managed (`is_external_db=false`), belum CNPG eksternal; forwarding ke Wazuh belum ada (LokiStack/CLF live untuk log).
 - **Migration Path**: Untuk tim yang masih menggunakan Jenkins/GitLab CI, disediakan migration strategy bertahap: (1) Jalankan Tekton pipeline paralel dengan CI lama, (2) Validasi hasil identik, (3) Cutover per-service, (4) Decommission CI lama setelah 30 hari tanpa issue.
 
 #### 4.4.2 Policy-as-Code (Admission Controller)
@@ -323,6 +342,8 @@ graph LR
 | **ACS Admission**    | Berbayar (RH) | GUI + API + YAML | Security policy: image signature, CVE threshold, runtime behavior         | ✅ **Primary** — sudah terintegrasi OCP      |
 | **Kyverno**          | Open Source   | YAML/JSON        | Operational policy: auto-add labels, resource limits, namespace lifecycle | ✅ **Komplemen** — mudah ditulis, native K8s |
 | **OPA / Gatekeeper** | Open Source   | Rego             | Complex logic policy yang tidak bisa di-handle Kyverno                    | ⚙️ Opsional — untuk advanced use case        |
+
+> **Live sandbox2214 (2026-12-27):** Kyverno 8 pod controller Running; **10 ClusterPolicy** live: `block-shadow-namespaces`, `disallow-host-namespaces`, `disallow-root-user`, `generate-default-deny-networkpolicy`, `require-approved-registry`, `require-cosign-signature`, `require-hpa`, `require-payu-labels`, `require-resource-limits`, `set-readonly-root-filesystem`. RHACS admission `Enabled/Fail` dengan policy privileged-container sebagai enforcement utama.
 
 **Policy wajib yang harus diimplementasikan:**
 
@@ -432,6 +453,8 @@ graph LR
 > service graph Kiali dari **0 node / 0 edge** -> **31 node / 70 edge**.
 >
 > **Status live sandbox147 (2026-12-18) — ERRATA**: seluruh klaim "live" mesh Sail/SM3 di §4.5.2 (control plane `Istio`/`IstioCNI` `sailoperator.io/v1`, 24/25 pod native-sidecar, PeerAuthentication/AuthorizationPolicy di `payu-dev`, Kiali/telemetry service graph) adalah snapshot cluster lama, BUKAN status live sandbox147. Live sandbox147 (OCP 4.22.25, read-only `oc`): CRD `sailoperator.io/v1` tidak terpasang; CSV SM2 `servicemeshoperator.v2.6.7` + `kiali-operator.v2.33.3`; SMCP OpenDataHub `data-science-smcp` (`istio-system`, 5/5 ComponentsReady) + SMMR `default` member tunggal `redhat-ods-applications-auth-provider` + `PeerAuthentication default` STRICT di `istio-system`; **0** PeerAuthentication/AuthorizationPolicy di `payu-*`, **0** pod `payu-*` memakai sidecar `istio-proxy`, manifest `infrastructure/platform/mesh` belum di-apply. Postur STRICT/AuthorizationPolicy tetap target normatif (ADR-0072/0073) dan gap dilacak di `GATEWAY_ARCH.md`/`TODOS.md`.
+
+> **Status live sandbox2214 (2026-12-27):** OSSM/Istio Sail v1.30.5 — CR `Istio` + `IstioCNI` Healthy di `istio-system`/`istio-cni`; `PeerAuthentication` STRICT di `payu-dev` (`strict-mtls`, dengan exception plaintext route), `payu-uat`, `payu-preprod`, `payu`; `payu-sit` PERMISSIVE; `AuthorizationPolicy` per env (deny-all + explicit allow). Pod aplikasi 2/2 Running. Errata sandbox147 di atas dipertahankan sebagai catatan historis cluster tersebut.
 
 - **OpenShift Service Mesh (OSSM/Istio)** — mTLS mandatory antar semua service di `payu-uat` ke atas
 - `PeerAuthentication: STRICT` mode di namespace `payu-uat`, `payu-preprod`, `payu`
@@ -560,7 +583,8 @@ graph LR
 | **Trivy**             | Open Source (Apache-2.0)           | Image + IaC + SBOM + secret     | Tekton task, registry webhook   | ✅ Wajib di pipeline — all-in-one scanner                 |
 | **Grype**             | Open Source (Apache-2.0)           | CVE + SBOM matching             | CLI + CI/CD, Anchore compatible | ✅ Komplemen — deep SBOM analysis                         |
 | **Falco**             | Open Source (Apache-2.0)           | Syscall-level runtime detection | DaemonSet + Prometheus          | ⚠️ Skipped — RHCOS + RHACS sudah cukup; bisa add later jika gap specific |
-| **ACS / StackRox**    | Berbayar (RH, included in OCP sub) | Full lifecycle + compliance     | OCP native operator             | ✅ Sudah terpakai — primary enforcement & dashboard       |
+| **ACS / StackRox (RHACS)** | Berbayar (RH, included in OCP sub) | Full lifecycle + compliance | OCP native operator             | ✅ Live — Central/SecuredCluster v5.0.2, admission Enabled/Fail, 3 Tekton tasks |
+| **RHTAS (Securesign)** | Red Hat (RH)                      | Rekor + TUF + TSA + Fulcio + CTLog + Trillian | OCP operator (`trusted-artifact-signer`) | ✅ Live `Ready` — Rekor/TSA/TUF dipakai `cosign-sign` dan Chains provenance |
 
 ### 6.4 Policy & GitOps
 
@@ -606,7 +630,9 @@ graph LR
 
 ## 7. Implementation Roadmap
 
-> **Status update 2026-08-06 (evidence-based):** SIT & UAT promotion pipeline
+> **Status update 2026-12-27 (live sandbox2214):** non-prod + prod (lab waiver) sudah di-bootstrap; Tekton 1.25 (35 Pipeline (30 per-service + 5 shared)/31 Task), **30/30 per-service PipelineRun sukses end-to-end** (RHTAS signing/verify + RHACS scan + ZAP/k6), Tekton Chains → RHTAS Rekor, Tekton Results 365d, RHACS admission Enabled/Fail, RHTAS Securesign Ready (Rekor max body 32MiB), Kyverno 10 ClusterPolicy, Nexus Maven mirror + shared RWX Trivy cache live, Vault HA 3/3 + VSO, LokiStack + CLF live, 6 scan CIS/PCI COMPLIANT; 0 PayU ArgoCD Application/ApplicationSet (direct overlay apply). Detail live ada di blok "Live state sandbox2214" di atas.
+>
+> **Status historis 2026-08-06 (bukan status live):** SIT & UAT promotion pipeline
 > hijau (`payu-deploy-gitops-pipeline`: sync-wait, ZAP, Schemathesis, Litmus
 > pod-delete Pass, k6; UAT SUCCEEDED 11m50s). Preprod workloads live
 > (31 deployment Synced/Healthy), preprod pipeline diblok `preprod-kraken-gate`
@@ -632,11 +658,11 @@ graph LR
 - [x] 🔵 Deploy 19 OLM operators (Pipelines, GitOps, ACS, ESO, cert-manager, crunchy-postgres, datagrid, AMQ Streams, Service Mesh, Kiali, 3scale, kube-descheduler, RHDH, etc.)
 - [x] 🔵 Restructure `infrastructure/` folders: `platform/`, `foundation/`, `workloads/`
 - [x] 🔵 Namespace strategy: `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, `payu-cicd` dengan labels, quotas, limitranges
-- [x] 🔵 Kyverno 9 ClusterPolicies: `disallow-root-user`, `require-resource-limits`, `set-readonly-root-filesystem`, `disallow-host-namespaces`, `require-approved-registry`, `require-cosign-signature`, `generate-default-deny-networkpolicy`, `block-shadow-namespaces`, `require-payu-labels`
+- [x] 🔵 Kyverno 10 ClusterPolicies: `disallow-root-user`, `require-resource-limits`, `set-readonly-root-filesystem`, `disallow-host-namespaces`, `require-approved-registry`, `require-cosign-signature`, `generate-default-deny-networkpolicy`, `block-shadow-namespaces`, `require-payu-labels`, `require-hpa`
 - [x] 🔵 Vault HA (Raft 3/3 + awskms auto-unseal + TLS + PDB) live; sinkronisasi secret via Vault Secrets Operator (`VaultStaticSecret`, 60/60 Ready per env) — pengganti ESO ClusterSecretStore `payu-vault` (INFRA-026). Vault dev mode (inmem) masih ada di `payu-dev` dan dilarang untuk production.
 - [x] 🔵 Sinkronisasi secret via VSO live untuk SIT/UAT/preprod/prod (env-isolated `payu/<env>/...` paths); refresh terganggu oleh egress anomaly VSO (OPS-2026-08-01-03). **Best practice**: tambahkan `spec.rolloutRestartTarget` pada `VaultStaticSecret` (Deployment/StatefulSet/`argo.Rollout`) agar workload otomatis di-restart saat secret di-rotate — mencegah workload memakai secret lama setelah refresh.
-- [x] 🔵 Tekton Tasks: Semgrep, Trivy, Grype, Syft, ZAP, Schemathesis, k6, Litmus, Kraken + Pipelines + Triggers
-- [x] 🔵 ArgoCD live: 3 ApplicationSets + 22 Applications, appset automated sync dengan `prune`/`selfHeal`, dan prod sync window; `payu-sit`/`payu-uat`/`payu-preprod` Synced/Healthy. Production promotion tetap dibatasi sync window.
+- [x] 🔵 Tekton: 31 Task (Semgrep, Trivy, Grype, Syft, ZAP, Schemathesis, k6, Litmus, Kraken, RHACS, cosign, dll) + 35 Pipeline (30 per-service + 5 shared); webhook Triggers sengaja tidak di-deploy (unauthenticated) — run via manifest PipelineRun
+- [ ] 🔵 ArgoCD live: 0 PayU Application/ApplicationSet di `openshift-gitops` (direct overlay apply); klaim historis 3 ApplicationSets + 22 Applications tidak berlaku di sandbox2214. Argo Rollouts tersedia untuk prod.
 - [x] 🔵 Kyverno cleanup CronJob image fix: `bitnami/kubectl:1.28.5` → OpenShift internal CLI
 
 **DR & Backup (§9):**
@@ -660,7 +686,7 @@ graph LR
   - ZAP baseline scan dijalankan untuk environment `dev` dan `sit` setelah ArgoCD sync wait
   - Schemathesis API fuzzing dijalankan untuk environment `sit` dan `uat` setelah ZAP baseline
   - Pipeline: `payu-deploy-gitops-pipeline` di-update dengan steps `dev-zap-baseline`, `sit-zap-baseline`, `sit-schemathesis`, `uat-schemathesis`
-- [x] 🔵 Service Mesh live di `payu-dev` (OSSM 3.4 via Sail Operator, Istio v1.30.5): control plane `Istio` + `IstioCNI` CR Healthy, 24 service app-tier di-mesh (injection opt-in per deployment), mutual TLS mesh-to-mesh terbukti. Manifest lama (Maistra-era) tetap dikuarantin dari jalur apply control plane. STRICT + `AuthorizationPolicy` menyusul dari `payu-uat` ke atas. **Errata 2026-12-18**: klaim live di atas adalah snapshot cluster lama (`payu-drrpz`); sandbox147 belum menerapkan mesh PayU (0 sidecar di `payu-*`; SM2 OpenDataHub `data-science-smcp` saja) — lihat §4.5.2.
+- [x] 🔵 Service Mesh live di `payu-dev` (OSSM 3.4 via Sail Operator, Istio v1.30.5): control plane `Istio` + `IstioCNI` CR Healthy, 24 service app-tier di-mesh (injection opt-in per deployment), mutual TLS mesh-to-mesh terbukti. Manifest lama (Maistra-era) tetap dikuarantin dari jalur apply control plane. STRICT + `AuthorizationPolicy` menyusul dari `payu-uat` ke atas. **Errata 2026-12-18**: klaim live di atas adalah snapshot cluster lama (`payu-drrpz`); sandbox147 belum menerapkan mesh PayU (0 sidecar di `payu-*`; SM2 OpenDataHub `data-science-smcp` saja) — lihat §4.5.2. **Live sandbox2214 (2026-12-27)**: Istio Sail v1.30.5 Healthy, PeerAuthentication STRICT dev/uat/preprod/prod + AuthorizationPolicy per env (sit PERMISSIVE).
 - [x] 🟡 ComplianceOperator menjalankan profil CIS 1.9 dan PCI-DSS 4.0 mingguan; hasil awal `NON-COMPLIANT` dan remediasi tetap manual.
 - [ ] 🟡 Wazuh belum ada di live cluster. Manifest community yang privileged/tidak random-UID-compatible tidak diterapkan.
 - [ ] 🔵 Migrasi secret menunggu Vault/secret store production-grade; secret statik tidak dianggap selesai.
@@ -679,8 +705,8 @@ graph LR
 - ✅ **RHBK secret sourcing aligned** — `payu-keycloak-admin` dan `payu-keycloak-db` sekarang harus disediakan via ExternalSecret dari Vault, bukan placeholder secret statik di overlay env.
 - ✅ **Tekton security gates hardened** — test dan scanner wajib fail-closed; image digest tervalidasi dan dipakai oleh Trivy, RHACS, SBOM, dan signing task. Signing tidak memiliki fallback keyless/non-blocking.
 - ✅ **ResourceQuota scaled** — `payu-dev` dan `payu-sit` dinaikkan ke `limits.cpu: 36`, `requests.memory: 20Gi`, `limits.memory: 48Gi`, `persistentvolumeclaims: 30`, `services: 50`, `requests.storage: 200Gi` untuk menampung 23 microservices + platform infrastructure, Keycloak in-namespace, plus rolling update headroom.
-- ⚠️ **Build resource contention** — 23 concurrent PipelineRuns menyebabkan `ExceededNodeResources` pada beberapa affinity assistants yang terjadwal di node dengan CPU requests 97-99%. 7 PipelineRuns di-cancel (kyc, analytics, dispute, investment, compliance, backoffice, api-portal) dan akan di-retry setelah node memiliki kapasitas. 16 PipelineRuns lainnya tetap running dan progres baik (sudah mencapai `build-push-image`/`trivy-image-scan`).
-- 🔄 **Image builds in progress** — 22 service images sedang di-build via `payu-build-pipeline` dalam mode batch. Beberapa service sudah mencapai trivy-image-scan atau lebih jauh.
+- ⚠️ **Build resource contention (historis 2026-08)** — 23 concurrent PipelineRuns menyebabkan `ExceededNodeResources` pada beberapa affinity assistants yang terjadwal di node dengan CPU requests 97-99%. 7 PipelineRuns di-cancel (kyc, analytics, dispute, investment, compliance, backoffice, api-portal) dan akan di-retry setelah node memiliki kapasitas. 16 PipelineRuns lainnya tetap running dan progres baik (sudah mencapai `build-push-image`/`trivy-image-scan`).
+- 🔄 **Image builds in progress (historis 2026-08)** — 22 service images sedang di-build via `payu-build-pipeline` dalam mode batch. Beberapa service sudah mencapai trivy-image-scan atau lebih jauh.
 - ✅ **Kyverno aktif** — empat controller HA dan sembilan `ClusterPolicy` Ready. Policy yang masih memiliki workload existing noncompliant berada di `Audit`; host namespace tetap `Enforce` sampai remediation selesai.
 - ✅ **NetworkPolicy `allow-intra-namespace` diperbaiki** — `podSelector` diubah dari `matchLabels: app.kubernetes.io/part-of=payu` ke `{}` (semua pods di namespace). Ini memperbolehkan service pods mengakses operator-managed infra (PostgreSQL, DataGrid, Kafka) yang tidak memiliki label `app.kubernetes.io/part-of=payu`.
 - ✅ **Secret `db-credentials` di-patch** — Password di `db-credentials` diselaraskan dengan `payu-postgres-pguser-payu` agar semua Spring Boot service bisa autentikasi ke PostgreSQL.
@@ -700,11 +726,11 @@ graph LR
     - `artifacts.pipelinerun.storage: oci` (attestation disimpan di OCI registry bersama image)
     - `artifacts.taskrun.format: in-toto`
     - `artifacts.taskrun.storage: oci`
-  - Enkripsi etcd AES-GCM selesai dan operator menghasilkan key ECDSA di `signing-secrets`. TaskRun proof menghasilkan `chains_signed=true`; verifikasi public-key Cosign sukses, tetapi strict verification gagal karena belum ada Rekor transparency entry.
+  - Enkripsi etcd AES-GCM selesai; `chains-config` `transparency.enabled=true` + `transparency.url=http://rekor-server.trusted-artifact-signer.svc`. TaskRun `chains-smoke`/`rhacs-m2m-smoke` menyimpan entry di RHTAS Rekor (logIndex 0/6); `cosign-sign` meng-upload signature/attestation ke RHTAS Rekor + timestamp TSA lalu `cosign verify` sukses.
 - [x] 🟡 Konfigurasi Tekton Results untuk audit trail (retention 12 bulan)
   - Tekton Results v0.19.0 sudah terinstall dengan watcher + API + retention policy agent
   - Retention policy di-patch dari 30 hari ke **365 hari** untuk memenuhi PCI-DSS Requirement 10
-  - Retention metadata diset 365 hari dan Route publik dimatikan. Backend live masih PostgreSQL operator-managed; target HA PostgreSQL CNPG + Vault-backed credential belum terhubung dan tetap wajib sebelum production.
+  - Retention metadata diset 365 hari dan Route publik dimatikan. Backend live masih PostgreSQL operator-managed (`is_external_db=false`); target HA PostgreSQL CNPG + Vault-backed credential belum terhubung dan tetap wajib sebelum production.
 
 **API Gateway & WAF (§14):**
 - [ ] 🟡 Deploy Coraza WAF dengan OWASP CRS v4.x di ingress layer
@@ -743,11 +769,8 @@ graph LR
 - [x] 🟡 Automated compliance reporting ke CISO (weekly report via Wazuh + ComplianceOperator)
   - PCI-DSS v4.0 Evidence Report digenerate: `docs/compliance/PCI-DSS-v4.0-Evidence-Report.md`
   - Semua 12 requirement PCI-DSS dimapping ke infrastructure controls
-- [x] 🟡 Setup preview environment (`payu-dev-*`) via ArgoCD ApplicationSet + auto-cleanup ✅
-  - `payu-pr-previews` ApplicationSet sudah terkonfigurasi dengan GitHub pullRequest generator
-  - Namespace `payu-dev-pr-{number}` dibuat otomatis per PR dengan label `auto-cleanup: true`
-  - TTL annotation `payu.io/ttl-hours: 48` ditambahkan ke namespace metadata
-  - CronJob `preview-env-cleanup` di `openshift-gitops` berjalan setiap 6 jam untuk menghapus namespace expired + ArgoCD Application terkait
+- [ ] 🟡 Setup preview environment (`payu-dev-*`) via ArgoCD ApplicationSet + auto-cleanup — belum diaktifkan di sandbox2214 (0 ApplicationSet; smoke: `payu-pr-previews` tidak ada)
+  - Live sandbox2214 (2026-12-27): **tidak ada** `ApplicationSet`/`Application` PayU (`payu-pr-previews` tidak ditemukan), tidak ada namespace `payu-dev-pr-*`, dan tidak ada CronJob `preview-env-cleanup`; fitur preview belum diaktifkan.
 
 **Testing Strategy (§19):**
 - [ ] 🔵 Pact Broker belum ada di live cluster. Manifest dengan tag `latest` dan password statik tidak diterapkan.
@@ -758,7 +781,7 @@ graph LR
   - Supports `FAIL_ON_NO_PACTS` parameter untuk enforce contract testing wajib
 
 **PCI-DSS Compliance (§15):**
-- [ ] 🟡 Signed audit logs belum tersedia. Cluster Logging Operator sudah Ready, tetapi LokiStack/S3 archive/Rekor tidak diterapkan tanpa object storage, credential, retention, dan backup yang production-grade.
+- [x] 🟡 LokiStack + ClusterLogForwarder (Logging 6.6.4, OBC `payu-loki`) live untuk application/infrastructure/audit log; Wazuh SIEM belum terpasang dan immutable archive/backup log tetap open.
 - [x] 🟡 Generate PCI-DSS v4.0 evidence report dari mapping matrix §15 — validasi semua Req 1-12 tercakup
   - Report: `docs/compliance/PCI-DSS-v4.0-Evidence-Report.md`
   - Gap analysis documented dengan remediation plan
@@ -788,17 +811,17 @@ graph LR
 > secrets, signing, GitOps, SIEM, atau DR.
 
 **Production Readiness Checklist:**
-- [x] ✅ 33/33 Deployment Ready di `payu-dev` saat audit 2026-07-22
+- [x] ✅ Live sandbox2214: `payu-dev` 32 Deployment, `payu-sit` 33, `payu-uat` 33, `payu-preprod` 34, `payu` 30 Rollout + 3 Deployment Healthy
 - [x] ✅ Tekton tasks/pipelines, fail-closed Java/Python/Next.js tests, digest-pinned scanner images, digest promotion, SBOM contract
-- [ ] ❌ Chains image signing terbukti, tetapi Rekor, key backup/rotation, SBOM attestation retention, dan signed-image admission verification belum selesai
-- [ ] ❌ ArgoCD Applications, drift reconciliation, dan Git write-back belum aktif
-- [ ] 🟡 Service Mesh mTLS aktif di `payu-dev` (auto-mTLS mutual TLS, 24 service); STRICT mTLS + `AuthorizationPolicy` belum aktif karena `payu-uat`/`payu-preprod`/`payu` belum di-bootstrap
-- [ ] ❌ Vault HA/auto-unseal/backup dan VSO secret store belum tersedia
+- [x] 🟡 Tekton Chains + RHTAS Rekor/TSA/TUF + `cosign-sign` verify live; key backup/rotation dan SBOM attestation retention belum selesai
+- [ ] ❌ ArgoCD Applications/drift reconciliation/Git write-back belum aktif (0 PayU Application; deploy direct overlay apply)
+- [x] ✅ Service Mesh live sandbox2214: Istio Sail v1.30.5 Healthy; STRICT `PeerAuthentication` + `AuthorizationPolicy` live di dev/uat/preprod/prod (sit PERMISSIVE)
+- [x] ✅ Vault HA 3/3 (Raft, awskms auto-unseal, snapshot S3) + VSO `VaultStaticSecret` live; restore drill Vault PASS
 - [x] ✅ RHACS Central/SecuredCluster Ready; admission fail-closed, privileged policy, dan scoped short-lived CI identity terbukti melalui `roxctl`
-- [ ] ❌ Wazuh/SIEM, Loki object storage, immutable log archive belum tersedia
-- [x] ✅ NetworkPolicy default-deny; non-dev egress hanya same-namespace + DNS
-- [x] ✅ ResourceQuota + LimitRange tersedia; worker telah ditambah dari 3 menjadi 5 dan tersebar di tiga AZ
-- [ ] ❌ Restore-tested backup/DR untuk etcd, secrets, ACS, Results, logs, dan registry belum tersedia
+- [ ] ❌ Wazuh/SIEM + immutable log archive belum tersedia; LokiStack/Loki OBC + ClusterLogForwarder live
+- [x] ✅ NetworkPolicy default-deny + explicit allow per env; OVN-K pattern egress allow-all untuk namespace aplikasi (L-188)
+- [x] ✅ ResourceQuota + LimitRange tersedia; 15 node Ready (3 control-plane + 12 worker) di sandbox2214 (OCP 4.22.27)
+- [x] 🟡 Restore drill CNPG PITR + Vault DR PASS; restore-tested etcd, ACS, Results, logs, registry backup belum tersedia
 
 **Phase 4 Targets:**
 
@@ -1339,6 +1362,8 @@ Template service sudah include:
 | 1.2.0   | Apr 2026   | Platform Engineering Team  | Updated OWASP Top 10 2025, 100% OSS tooling, DevEx KPI, API Security Top 10, PCI-DSS alignment |
 | 1.3.0   | Apr 2026   | Platform Engineering Team  | **Major update**: DR strategy, FinOps, multi-cluster, registry, network segmentation, API Gateway/WAF, PCI-DSS v4.0 explicit mapping, data residency, brownfield adoption, incident response, testing strategy, Vault BSL disclaimer, Falco kernel compat, Tekton Chains/Results, RACI matrix, version history |
 | 1.4.0   | Aug 2026   | Platform Engineering Team  | **Best-practice alignment (Context7 audit)**: ArgoCD `prune`/`selfHeal` mandatory + Argo Rollouts untuk blue/green & canary prod (bukan ArgoCD native); VSO sebagai jalur secret utama + `rolloutRestartTarget`; Wazuh Indexer (OpenSearch-based) vs OpenSearch standalone — pilih salah satu; Pact best practice (real consumer code, minimal contract, BDCT); auto-rollback diklarifikasi ke Argo Rollouts; `EgressNetworkPolicy` deprecated (OVN-K8s) → NetworkPolicy egress + egress gateway; inkonsistensi Falco di-resolve ke RHACS di semua section |
+| 1.5.0   | 2026-12-27 | Platform Engineering Team  | **Live sandbox2214 alignment**: live state block (OCP 4.22.27, workloads 5 env, mesh Sail v1.30.5 STRICT/PERMISSIVE, 35 Pipeline (30 per-service + 5 shared)/31 Task, Tekton Chains→RHTAS Rekor, Tekton Results 365d, cosign keypair+RHTAS TUF/Rekor/TSA+verify, RHACS v5.0.2 admission Enabled/Fail + scan 29/29 HIGH fixable, Kyverno 10 policy, Vault/VSO/Logging/Compliance live, 0 ArgoCD PayU apps, Wazuh/Falco absent); trigger webhook unauthenticated tidak di-deploy; roadmap Phase 1-4 dikoreksi |
+| 1.5.1   | 2026-12-27 | Platform Engineering Team  | **Pipeline closure & DevSecOps hardening**: 30/30 per-service PipelineRun sukses end-to-end via manifest (SemVer `1.99.0`), Tekton v1 `taskRunTemplate.serviceAccountName`, Nexus Maven mirror, shared RWX Trivy cache + flock, pytest-asyncio/OpenCV 4.11 headless, semgrep test excludes, RHACS scan timeout 900s, k6 curl/wget probe, RHTAS Rekor max body 32MiB + manifest sync, partner RSA 3072-bit + SNAP-BI idempotency test config, web-app test alignment |
 
 ---
 
@@ -1388,7 +1413,7 @@ Template service sudah include:
 | **Schemathesis**      | Open-source API fuzzing tool berbasis OpenAPI spec; menemukan edge-case, crash, dan broken access control di API                            |
 | **SLSA**              | Supply chain Levels for Software Artifacts — framework untuk keamanan supply chain perangkat lunak (Level 1-4)                              |
 | **SCA**               | Software Composition Analysis — analisis komponen open source untuk kerentanan, lisensi, dan maintenance status                             |
-| **Sigstore / Cosign** | Infrastruktur open-source untuk signing dan verifikasi artifact perangkat lunak secara transparan (keyless via OIDC)                        |
+| **Sigstore / Cosign** | Signing/verifikasi artifact secara transparan; live sandbox2214 memakai keypair + RHTAS TUF/Rekor/TSA (Fulcio keyless tersedia, belum dipakai pipeline) |
 | **Tekton Chains**     | Komponen Tekton untuk otomatis menghasilkan SLSA provenance attestation pada setiap pipeline run                                            |
 | **Tekton Results**    | Komponen Tekton untuk menyimpan audit trail dan hasil pipeline run secara persisten                                                         |
 | **Wazuh**             | Open-source SIEM/XDR platform dengan built-in compliance dashboard untuk PCI-DSS, NIST, ISO 27001                                           |
@@ -1501,4 +1526,4 @@ spec:
 ---
 
 _Dokumen ini bersifat CONFIDENTIAL dan hanya untuk distribusi internal personal project development. Payu Platform Engineering — 2026_
-_Versi 1.3.0 — Updated dengan: OWASP Top 10 2025, 100% open-source tooling, chaos engineering (Kraken+Litmus), emergency workflow, DevEx KPI, OWASP API Security Top 10, PCI-DSS v4.0 explicit mapping, DR strategy, FinOps, multi-cluster, network segmentation, API Gateway/WAF, data residency, brownfield adoption, incident response, testing strategy, RACI matrix._
+_Versi 1.5.1 — Updated 2026-12-27: live sandbox2214 state, RHACS/RHTAS integration, Tekton per-service 30/30 pipeline proof, Nexus/Trivy cache, roadmap corrections._

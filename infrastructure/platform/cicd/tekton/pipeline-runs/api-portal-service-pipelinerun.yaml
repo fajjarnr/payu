@@ -8,7 +8,8 @@ metadata:
     service: api-portal-service
     type: build
 spec:
-  serviceAccountName: rhacs-ci
+  taskRunTemplate:
+    serviceAccountName: rhacs-ci
   pipelineRef:
     name: api-portal-service-pipeline
   params:
@@ -53,4 +54,6 @@ spec:
     - name: maven-settings
       secret:
         secretName: maven-settings
-
+    - name: trivy-cache
+      persistentVolumeClaim:
+        claimName: trivy-cache

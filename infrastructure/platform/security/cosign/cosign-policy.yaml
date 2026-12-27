@@ -19,9 +19,11 @@ data:
     # Cosign Verification Policy for PayU
     verification:
       # Support both keyless OIDC and key-pair signing during bootstrap.
+      keypair:
+        source: "secret/payu-cicd/signing-secrets (cosign.key/cosign.pub)"
       keyless:
-        issuer: "https://oauth-openshift.apps.payu.ocp.fajjjar.my.id"
-        subject: "system:serviceaccount:payu-cicd:pipeline"
+        issuer: "https://kubernetes.default.svc"
+        subject: "system:serviceaccount:payu-cicd:rhacs-ci"
 
       # Trusted registries that require signed images
       registries:
@@ -31,9 +33,13 @@ data:
         - "image-registry.openshift-image-registry.svc:5000/payu-preprod/*"
         - "image-registry.openshift-image-registry.svc:5000/payu/*"
 
-      # Rekor transparency log for audit trail
+      # RHTAS Rekor transparency log + TSA + TUF trust root (in-cluster)
       rekor:
-        url: "https://rekor.sigstore.dev"
+        url: "http://rekor-server.trusted-artifact-signer.svc"
+      tsa:
+        url: "http://tsa-server.trusted-artifact-signer.svc:3000/api/v1/timestamp"
+      tuf:
+        url: "http://tuf.trusted-artifact-signer.svc"
 
       # Namespaces requiring signed images (all payu namespaces)
       enforced_namespaces:

@@ -8,7 +8,8 @@ metadata:
     service: account-service
     type: rollback
 spec:
-  serviceAccountName: rhacs-ci
+  taskRunTemplate:
+    serviceAccountName: rhacs-ci
   pipelineRef:
     name: payu-rollback-pipeline
   params:

@@ -13,19 +13,27 @@ spec:
   stepTemplate:
     securityContext:
       runAsNonRoot: true
+      runAsUser: 1000
       allowPrivilegeEscalation: false
       capabilities:
         drop: ["ALL"]
       seccompProfile:
         type: RuntimeDefault
+    env:
+      - name: HOME
+        value: /tmp
   steps:
     - name: scan
       image: "docker.io/zricethezav/gitleaks@sha256:eadfe256fa18d6a78a717abc9ed454c8e03865d1c46d627bca83977f4424901a"
       workingDir: $(workspaces.source.path)
+      volumeMounts:
+        - name: gitleaks-config
+          mountPath: /etc/gitleaks
+          readOnly: true
       script: |
         #!/bin/sh
         echo "Running Gitleaks Secret Scan..."
-        gitleaks detect -v --source . --no-git
+        gitleaks detect -v --source . --no-git --config /etc/gitleaks/gitleaks.toml
         RESULT=$?
         if [ $RESULT -eq 0 ]; then
           echo "[✓] No hardcoded secrets found."
@@ -33,3 +41,7 @@ spec:
           echo "[✗] Hardcoded secrets detected! Build failed."
           exit $RESULT
         fi
+  volumes:
+    - name: gitleaks-config
+      configMap:
+        name: gitleaks-config

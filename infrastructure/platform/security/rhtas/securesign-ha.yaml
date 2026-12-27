@@ -8,136 +8,230 @@ metadata:
     app.kubernetes.io/part-of: payu
     environment: production
 spec:
-  trillian:
-    database:
-      create: false
-      provider: postgresql
-      uri: "postgresql://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=require"
-    auth:
-      env:
-        - name: DB_HOST
-          valueFrom:
-            secretKeyRef:
-              name: rhtas-postgres-app
-              key: host
-        - name: DB_PORT
-          valueFrom:
-            secretKeyRef:
-              name: rhtas-postgres-app
-              key: port
-        - name: DB_USER
-          valueFrom:
-            secretKeyRef:
-              name: rhtas-postgres-app
-              key: username
-        - name: DB_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: rhtas-postgres-app
-              key: password
-        - name: DB_NAME
-          valueFrom:
-            secretKeyRef:
-              name: rhtas-postgres-app
-              key: dbname
-    server:
-      replicas: 3
-      resources:
-        requests: {cpu: 500m, memory: 256Mi}
-        limits: {cpu: "1", memory: 512Mi}
-    signer:
-      replicas: 3
-      resources:
-        requests: {cpu: 100m, memory: 128Mi}
-        limits: {cpu: 250m, memory: 256Mi}
-  rekor:
+  ctlog:
+    maxCertChainSize: 153600
+    monitoring:
+      enabled: false
+      tlog:
+        enabled: false
+        interval: 0s
+      tuf: {}
     replicas: 3
+    resources:
+      limits:
+        cpu: 250m
+        memory: 256Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+    tls: {}
+    trillian:
+      port: 8091
+  fulcio:
+    certificate:
+      organizationEmail: platform@payu.fajjjar.my.id
+      organizationName: PayU Digital Banking
+    config:
+      OIDCIssuers:
+        - ClientID: trusted-artifact-signer
+          Issuer: https://kubernetes.default.svc
+          IssuerURL: https://kubernetes.default.svc
+          Type: kubernetes
+    ctlog:
+      prefix: trusted-artifact-signer
     externalAccess:
       enabled: false
+    monitoring:
+      enabled: false
+    replicas: 3
     resources:
-      requests: {cpu: 500m, memory: 256Mi}
-      limits: {cpu: "1", memory: 512Mi}
+      limits:
+        cpu: 500m
+        memory: 256Mi
+      requests:
+        cpu: 250m
+        memory: 128Mi
+    trustedCA:
+      name: rhtas-service-ca
+  rekor:
     attestations:
       enabled: true
-      url: s3://payu-payu-ghxd9-rhtas-339712853697?region=ap-southeast-1
-      maxSize: 100Ki
-    searchIndex:
-      create: false
-      provider: redis
-      url: "redis://:$(REDIS_PASSWORD)@rhtas-redis.trusted-artifact-signer.svc.cluster.local:6379"
-    backFillRedis:
-      enabled: true
-      schedule: "0 0 * * *"
+      maxSize: 32Mi
+      url: s3://payu-rhtas-rekor-attestations-9l5kc?endpoint=http://s3.openshift-storage.svc:80&use_path_style=true&disable_https=true
     auth:
       env:
         - name: AWS_ACCESS_KEY_ID
           valueFrom:
             secretKeyRef:
-              name: rhtas-aws-credentials
-              key: aws_access_key_id
+              key: AWS_ACCESS_KEY_ID
+              name: rhtas-rekor-attestations
         - name: AWS_SECRET_ACCESS_KEY
           valueFrom:
             secretKeyRef:
-              name: rhtas-aws-credentials
-              key: aws_secret_access_key
+              key: AWS_SECRET_ACCESS_KEY
+              name: rhtas-rekor-attestations
         - name: AWS_REGION
-          value: ap-southeast-1
+          value: us-east-2
         - name: REDIS_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: rhtas-redis-auth
               key: password
-  fulcio:
-    replicas: 3
+              name: rhtas-redis-auth
+    backFillRedis:
+      enabled: true
+      schedule: 0 0 * * *
     externalAccess:
       enabled: false
-    resources:
-      requests: {cpu: 250m, memory: 128Mi}
-      limits: {cpu: 500m, memory: 256Mi}
-    trustedCA:
-      name: rhtas-service-ca
-    config:
-      OIDCIssuers:
-        - Issuer: https://kubernetes.default.svc
-          IssuerURL: https://kubernetes.default.svc
-          ClientID: trusted-artifact-signer
-          Type: kubernetes
-    certificate:
-      organizationName: PayU Digital Banking
-      organizationEmail: platform@payu.fajjjar.my.id
-  ctlog:
-    replicas: 3
-    resources:
-      requests: {cpu: 100m, memory: 128Mi}
-      limits: {cpu: 250m, memory: 256Mi}
-  tuf:
-    replicas: 3
-    externalAccess:
+    maxRequestBodySize: 33554432
+    monitoring:
       enabled: false
-    resources:
-      requests: {cpu: 100m, memory: 128Mi}
-      limits: {cpu: 250m, memory: 256Mi}
+      tlog:
+        enabled: false
+        interval: 0s
+      tuf: {}
     pvc:
-      name: rhtas-tuf
+      accessModes:
+        - ReadWriteOnce
       retain: true
-      accessModes: [ReadWriteMany]
-      size: 1Gi
-      storageClass: efs-csi
-  tsa:
+      size: 5Gi
+    rekorSearchUI:
+      enabled: true
+      replicas: 1
     replicas: 3
+    resources:
+      limits:
+        cpu: '1'
+        memory: 512Mi
+      requests:
+        cpu: 500m
+        memory: 256Mi
+    searchIndex:
+      create: false
+      provider: redis
+      tls: {}
+      url: redis://:$(REDIS_PASSWORD)@rhtas-redis.trusted-artifact-signer.svc.cluster.local:6379
+    sharding: []
+    signer:
+      kms: secret
+    trillian:
+      port: 8091
+  trillian:
+    auth:
+      env:
+        - name: DB_HOST
+          valueFrom:
+            secretKeyRef:
+              key: host
+              name: rhtas-postgres-app
+        - name: DB_PORT
+          valueFrom:
+            secretKeyRef:
+              key: port
+              name: rhtas-postgres-app
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              key: username
+              name: rhtas-postgres-app
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: password
+              name: rhtas-postgres-app
+        - name: DB_NAME
+          valueFrom:
+            secretKeyRef:
+              key: dbname
+              name: rhtas-postgres-app
+    database:
+      create: false
+      provider: postgresql
+      pvc:
+        accessModes:
+          - ReadWriteOnce
+        retain: true
+        size: 5Gi
+      tls: {}
+      uri: postgresql://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=require
+    maxRecvMessageSize: 153600
+    monitoring:
+      enabled: false
+    server:
+      replicas: 3
+      resources:
+        limits:
+          cpu: '1'
+          memory: 512Mi
+        requests:
+          cpu: 500m
+          memory: 256Mi
+      tls: {}
+    signer:
+      replicas: 3
+      resources:
+        limits:
+          cpu: 250m
+          memory: 256Mi
+        requests:
+          cpu: 100m
+          memory: 128Mi
+      tls: {}
+  tsa:
     externalAccess:
       enabled: false
+    maxRequestBodySize: 1048576
+    monitoring:
+      enabled: false
+    ntpMonitoring:
+      enabled: false
+    replicas: 3
     resources:
-      requests: {cpu: 100m, memory: 128Mi}
-      limits: {cpu: 250m, memory: 256Mi}
+      limits:
+        cpu: 250m
+        memory: 256Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
     signer:
       certificateChain:
-        rootCA:
-          organizationName: PayU Digital Banking Root CA
-          organizationEmail: platform@payu.fajjjar.my.id
         intermediateCA:
-          - organizationName: PayU Digital Banking Intermediate CA
-            organizationEmail: platform@payu.fajjjar.my.id
+          - organizationEmail: platform@payu.fajjjar.my.id
+            organizationName: PayU Digital Banking Intermediate CA
         leafCA:
-          organizationName: PayU Digital Banking Timestamp CA
           organizationEmail: platform@payu.fajjjar.my.id
+          organizationName: PayU Digital Banking Timestamp CA
+        rootCA:
+          organizationEmail: platform@payu.fajjjar.my.id
+          organizationName: PayU Digital Banking Root CA
+  tuf:
+    ctlog:
+      prefix: trusted-artifact-signer
+    externalAccess:
+      enabled: false
+    fulcio: {}
+    keys:
+      - name: rekor.pub
+      - name: ctfe.pub
+      - name: fulcio_v1.crt.pem
+      - name: tsa.certchain.pem
+    port: 80
+    pvc:
+      accessModes:
+        - ReadWriteMany
+      name: rhtas-tuf
+      retain: true
+      size: 1Gi
+      storageClass: ocs-storagecluster-cephfs
+    rekor: {}
+    replicas: 3
+    resources:
+      limits:
+        cpu: 250m
+        memory: 256Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+    rootKeySecretRef:
+      name: tuf-root-keys
+    signingConfigURLMode: external
+    tsa: {}

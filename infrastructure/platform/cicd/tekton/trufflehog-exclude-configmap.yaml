@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: trufflehog-exclude-paths
+  namespace: payu-cicd
+  labels:
+    app.kubernetes.io/part-of: payu
+data:
+  exclude-paths.txt: '# Reviewed documentation placeholders (not live credentials).
+
+    \.agents/skills/.*
+
+    '
