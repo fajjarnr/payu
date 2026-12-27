@@ -2126,6 +2126,24 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
             config["payu"]["idempotency"]["interceptor"]["path-pattern"],
         )
 
+    def test_vault_snapshot_retries_raft_snapshot_across_service(self) -> None:
+        # ClusterIP vault service load-balances across Raft peers; snapshot
+        # save requires the leader, so the init container must retry instead
+        # of failing the CronJob on a standby response.
+        documents = load_documents(
+            REPO_ROOT
+            / "infrastructure/platform/security/vault/promotion/snapshot.yaml"
+        )
+        cronjob = next(doc for doc in documents if doc.get("kind") == "CronJob")
+        init_container = cronjob["spec"]["jobTemplate"]["spec"]["template"][
+            "spec"
+        ]["initContainers"][0]
+        script = init_container["args"][0]
+        self.assertIn("while [ \"${attempt}\" -le 9 ]", script)
+        self.assertIn("vault operator raft snapshot save", script)
+        self.assertIn("[ -s /snapshot/vault.snap ]", script)
+        self.assertIn("exit 1", script)
+
     def test_schemathesis_task_has_fuzz_path_timeout_and_fixed_seed(self) -> None:
         # CICD-FUZZ-001: SIT schemathesis flaked on request_timeout for garbage
         # fuzz paths (e.g. /v1.0/{bytes}) at the pinned default 10000ms and the

@@ -97,7 +97,22 @@ spec:
                     role=vault-snapshot \
                     jwt="${jwt}")"
                   export VAULT_TOKEN
-                  vault operator raft snapshot save /snapshot/vault.snap
+                  # The ClusterIP service load-balances across all Raft peers;
+                  # snapshot save must reach the active node, so retry across
+                  # fresh connections instead of failing the CronJob on a
+                  # standby response.
+                  attempt=1
+                  while [ "${attempt}" -le 9 ]; do
+                    if vault operator raft snapshot save /snapshot/vault.snap \
+                        && [ -s /snapshot/vault.snap ]; then
+                      exit 0
+                    fi
+                    echo "vault raft snapshot attempt ${attempt} failed; retrying" >&2
+                    rm -f /snapshot/vault.snap
+                    attempt=$((attempt + 1))
+                    sleep 2
+                  done
+                  exit 1
               env:
                 - name: VAULT_ADDR
                   value: https://vault.payu-vault.svc.cluster.local:8200

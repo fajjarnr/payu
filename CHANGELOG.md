@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Vault snapshot reliability - 2026-12-27)
+
+- **Vault snapshot CronJob retry**: `infrastructure/platform/security/vault/promotion/snapshot.yaml` init container retries `vault operator raft snapshot save` on fresh connections (up to 9 attempts) because the `vault` ClusterIP service load-balances across all Raft peers and standby nodes fail snapshot save; applied live and verified 3/3 fresh Jobs Complete (`lastSuccessfulTime` advanced to `2026-12-27T00:57:45Z`), failed history cleaned.
+
 ### Changed (prod readiness staging - 2026-12-27)
 
 - **NetworkPolicy selector**: workload `allow-payu-namespaces-to-postgres` policies in dev/sit/uat/preprod/prod now select real CNPG pods (`app.kubernetes.io/name: postgresql`, `cnpg.io/cluster: payu-database`) instead of the inert `payu-postgres` label; live sit/uat/preprod policies updated.

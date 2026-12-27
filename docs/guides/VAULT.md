@@ -119,7 +119,7 @@ Live sandbox2214 production-style topology:
 1. **TLS**: cert-manager `payu-vault-ca` issue `vault-server-tls`/`vault-vso-trust`; Vault listener TLS 1.3, VSO verifies CA (`/etc/pki/payu/service-ca.crt`).
 2. **Auth**: Kubernetes auth only; per-env roles `payu-sit`/`payu-uat`/`payu-preprod`/`payu-prod`/`payu-cicd` and `vault-snapshot`/`vault-admin`; static root token revoked after bootstrap.
 3. **Auto-unseal**: AWS KMS (`seal "awskms"`, key rotation enabled) via CCO `CredentialsRequest` credentials; 3-node Raft HA with PDB/anti-affinity, leader failover tested (`vault-0` pod delete → `vault-1` leader, auto-unseal OK); file audit device enabled to stdout.
-4. **Snapshots/DR**: CronJob `vault-raft-snapshot` every 6h to S3 bucket SSE-KMS (versioned, public access blocked); snapshot IAM policy includes `kms:Decrypt` for restore; DR restore drill PASS 2026-12-26.
+4. **Snapshots/DR**: CronJob `vault-raft-snapshot` every 6h to S3 bucket SSE-KMS (versioned, public access blocked); snapshot IAM policy includes `kms:Decrypt` for restore; init container retries `vault operator raft snapshot save` across ClusterIP Raft peers (verified 3/3 fresh Jobs Complete 2026-12-27); DR restore drill PASS 2026-12-26.
 5. **Secrets**: `vault-init-output` holds recovery keys only (root token removed/revoked); runtime VSO secret `redhat-registry-pull` synced from Vault.
 
 ## OpenShift Deployment
