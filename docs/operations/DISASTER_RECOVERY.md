@@ -68,7 +68,7 @@ This Disaster Recovery (DR) Runbook provides comprehensive procedures for recove
 
 | Component                     | RTO    | RPO     | Data Loss Window  | Notes                               |
 | ----------------------------- | ------ | ------- | ----------------- | ----------------------------------- |
-| **PostgreSQL (Critical DBs)** | 2 min  | 0 min   | None              | Patroni synchronous replication     |
+| **PostgreSQL (Critical DBs)** | 2 min  | 0 min   | None              | CNPG synchronous quorum (ANY 1) + failoverQuorum; live 3/3 healthy, `pg_stat_replication.sync_state=quorum` |
 | **PostgreSQL (Standard DBs)** | 5 min  | < 1 min | < 1 min           | Asynchronous replication acceptable |
 | **Kafka Topics**              | 5 min  | < 5 min | < 5 min           | KRaft metadata + topic replication  |
 | **Vault Secrets**             | 10 min | 0 min   | None              | Raft storage + auto-unseal          |
