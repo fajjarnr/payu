@@ -1,5 +1,6 @@
 package id.payu.partner.contract;
 
+import id.payu.partner.PartnerIdempotencyTestConfig;
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
@@ -28,7 +29,7 @@ import java.util.Optional;
 @AutoConfigureMockMvc(addFilters = false)
 @AutoConfigureMessageVerifier
 @ActiveProfiles("test")
-@Import(ContractVerifierBase.TestLockProviderConfig.class)
+@Import({ContractVerifierBase.TestLockProviderConfig.class, PartnerIdempotencyTestConfig.class})
 public abstract class ContractVerifierBase {
 
     @TestConfiguration
