@@ -152,7 +152,7 @@ class SnapBiPublicFlowTest {
         String paymentResponse = mockMvc.perform(post(CONTRACT_BASE + "/payments")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("X-EXTERNAL-ID", "EXT-006-" + System.currentTimeMillis())
-                        .header("X-Idempotency-Key", "IDEM-006-" + System.currentTimeMillis())
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .header("X-TIMESTAMP", paymentTs)
                         .header("X-SIGNATURE", paymentSig)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -188,7 +188,7 @@ class SnapBiPublicFlowTest {
 
         mockMvc.perform(post(CONTRACT_BASE + "/payments/" + payuRef + "/refund")
                         .header("Authorization", "Bearer " + accessToken)
-                        .header("X-Idempotency-Key", "IDEM-REFUND-006-" + System.currentTimeMillis())
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .header("X-TIMESTAMP", refundTs)
                         .header("X-SIGNATURE", refundSig)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -246,7 +246,7 @@ class SnapBiPublicFlowTest {
 
         mockMvc.perform(post(CONTRACT_BASE + "/payments")
                         .header("Authorization", "Bearer bogus-token")
-                        .header("X-Idempotency-Key", "IDEM-NEG-" + System.currentTimeMillis())
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .header("X-EXTERNAL-ID", "EXT-NEG-" + System.currentTimeMillis())
                         .header("X-TIMESTAMP", ts)
                         .header("X-SIGNATURE", sig)

@@ -26,6 +26,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
@@ -130,7 +131,7 @@ class SnapBiTokoBapakContractTest {
         String firstResp = mockMvc.perform(post(V10_BASE + "/transfer-va/payment")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("X-EXTERNAL-ID", "EXT-" + partnerRef)
-                        .header("X-Idempotency-Key", "IDEM-" + partnerRef)
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .header("X-TIMESTAMP", ts)
                         .header("X-SIGNATURE", sig)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -151,7 +152,7 @@ class SnapBiTokoBapakContractTest {
         mockMvc.perform(post(V10_BASE + "/transfer-va/payment")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("X-EXTERNAL-ID", "EXT-" + partnerRef + "-replay")
-                        .header("X-Idempotency-Key", "IDEM-" + partnerRef + "-replay")
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .header("X-TIMESTAMP", ts2)
                         .header("X-SIGNATURE", sig2)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -174,7 +175,7 @@ class SnapBiTokoBapakContractTest {
         mockMvc.perform(post(V10_BASE + "/transfer-va/payment")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("X-EXTERNAL-ID", "EXT-MISS-SRC")
-                        .header("X-Idempotency-Key", "IDEM-MISS-SRC")
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .header("X-TIMESTAMP", ts)
                         .header("X-SIGNATURE", sig)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -196,7 +197,7 @@ class SnapBiTokoBapakContractTest {
         mockMvc.perform(post(V10_BASE + "/transfer-va/payment")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("X-EXTERNAL-ID", "EXT-MISS-BEN")
-                        .header("X-Idempotency-Key", "IDEM-MISS-BEN")
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .header("X-TIMESTAMP", ts)
                         .header("X-SIGNATURE", sig)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -218,7 +219,7 @@ class SnapBiTokoBapakContractTest {
         mockMvc.perform(post(V10_BASE + "/transfer-va/payment")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("X-EXTERNAL-ID", "EXT-MISS-REF")
-                        .header("X-Idempotency-Key", "IDEM-MISS-REF")
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .header("X-TIMESTAMP", ts)
                         .header("X-SIGNATURE", sig)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -240,7 +241,7 @@ class SnapBiTokoBapakContractTest {
         mockMvc.perform(post(V10_BASE + "/transfer-va/payment")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("X-EXTERNAL-ID", "EXT-USD")
-                        .header("X-Idempotency-Key", "IDEM-USD")
+                        .header("X-Idempotency-Key", UUID.randomUUID().toString())
                         .header("X-TIMESTAMP", ts)
                         .header("X-SIGNATURE", sig)
                         .contentType(MediaType.APPLICATION_JSON)

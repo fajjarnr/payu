@@ -11,7 +11,7 @@ Contract.make {
             header("Content-Type", "application/json")
             header("Authorization", "Bearer contract-token")
             header("X-EXTERNAL-ID", "ext-001")
-            header("X-Idempotency-Key", "contract-idem-payment-001")
+            header("X-Idempotency-Key", "11111111-1111-4111-8111-111111111111")
             header("X-TIMESTAMP", "2020-01-01T00:00:00+07:00")
             header("X-SIGNATURE", "fixed-signature-for-contract")
         }
