@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (Argo Rollouts production strategy - 2026-12-27)
+
+- **Argo Rollouts controller**: OpenShift GitOps `RolloutManager payu-rollouts` added in `infrastructure/platform/cicd/argocd/bootstrap/rollout-manager.yaml` and applied live in `openshift-gitops` (`phase=Available`, HA 2/2 controller pods Ready, Red Hat `argo-rollouts-rhel9` image by digest); `payu` AppProject whitelists `argoproj.io` `Rollout`/`AnalysisTemplate`/`AnalysisRun`.
+- **Prod progressive delivery**: `infrastructure/workloads/overlays/payu-prod` renders 29 blue-green `Rollout` objects via `rollout-patches/` (post-promotion `AnalysisTemplate payu-rollout-health` with automatic rollback on failure; `autoPromotionEnabled: false` for manual CAB approval; per-service readiness URL; HPA scaleTargetRef converted to Rollout), plus `NetworkPolicy allow-rollout-analysis-ingress`, mesh prod `PeerAuthentication` port 8080 PERMISSIVE and `AuthorizationPolicy allow-rollout-health-readiness`; all 30 leaf overlays, root overlay, and mesh overlay pass `oc apply --dry-run=server`. `payu` remains 0 workloads pending CAB/CISO approval + prod bootstrap decision.
+
 ### Fixed (Vault snapshot reliability - 2026-12-27)
 
 - **Vault snapshot CronJob retry**: `infrastructure/platform/security/vault/promotion/snapshot.yaml` init container retries `vault operator raft snapshot save` on fresh connections (up to 9 attempts) because the `vault` ClusterIP service load-balances across all Raft peers and standby nodes fail snapshot save; applied live and verified 3/3 fresh Jobs Complete (`lastSuccessfulTime` advanced to `2026-12-27T00:57:45Z`), failed history cleaned.

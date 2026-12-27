@@ -7,3 +7,30 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/bi-fast-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu/bi-fast-simulator
     digest: sha256:0d2adb449ebd87233eb2cae7579f6417c13e5d545edead99da6569a432f28f65
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: bi-fast-simulator
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: bi-fast-simulator
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://bi-fast-simulator.payu.svc.cluster.local:8080/q/health/ready

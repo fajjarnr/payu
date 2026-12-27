@@ -1,0 +1,28 @@
+# OpenShift GitOps RolloutManager: operator-managed Argo Rollouts controller.
+# The operator supplies the Red Hat-supported argo-rollouts-rhel9 image by
+# digest and reconciles controller ServiceAccount/RBAC/metrics/network policy.
+# Cluster-scoped so production Rollouts in payu can be reconciled; the
+# openshift-gitops-operator CSV sets CLUSTER_SCOPED_ARGO_ROLLOUTS_NAMESPACES.
+apiVersion: argoproj.io/v1alpha1
+kind: RolloutManager
+metadata:
+  name: payu-rollouts
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/component: progressive-delivery
+    app.kubernetes.io/managed-by: platform-team
+spec:
+  namespaceScoped: false
+  ha:
+    enabled: true
+  imagePullPolicy: IfNotPresent
+  controllerResources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  networkPolicy:
+    enabled: true

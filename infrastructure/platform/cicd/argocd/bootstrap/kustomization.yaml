@@ -8,3 +8,4 @@ resources:
   - drift-detection.yaml
   - preview-cleanup-cronjob.yaml
   - rhtas.yaml
+  - rollout-manager.yaml

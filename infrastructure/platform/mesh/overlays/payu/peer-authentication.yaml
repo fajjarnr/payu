@@ -20,3 +20,22 @@ metadata:
 spec:
   mtls:
     mode: STRICT
+---
+# Allow plaintext HTTP on port 8080 for the OpenShift router and the non-mesh
+# Argo Rollouts controller health analysis. STRICT remains the default for all
+# other ports and sidecar-to-sidecar traffic; prod's NetworkPolicy further
+# restricts analysis ingress to the argo-rollouts controller pods.
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: allow-rollout-analysis-and-router-8080
+  namespace: payu
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: payu
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "8080":
+      mode: PERMISSIVE

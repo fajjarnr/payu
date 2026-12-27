@@ -7,3 +7,30 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/analytics-service
     newName: image-registry.openshift-image-registry.svc:5000/payu/analytics-service
     digest: sha256:b83e21562c008b9802f38156b3e35ded4756ce4a4087a2439acad3c2018b2f12
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: analytics-service
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: analytics-service
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://analytics-service.payu.svc.cluster.local:8080/health

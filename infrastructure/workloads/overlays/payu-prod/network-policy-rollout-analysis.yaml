@@ -1,0 +1,31 @@
+# Argo Rollouts post-promotion health analysis runs from the controller in
+# openshift-gitops and calls each workload's readiness endpoint over HTTP.
+# Prod's default-deny NetworkPolicy would otherwise drop the probe; allow only
+# the rollout controller pods to reach workload HTTP port 8080.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rollout-analysis-ingress
+  namespace: payu
+  labels:
+    app.kubernetes.io/name: allow-rollout-analysis-ingress
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/component: network
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: Exists
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-gitops
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: argo-rollouts
+      ports:
+        - protocol: TCP
+          port: 8080

@@ -23,3 +23,29 @@ patches:
                     value: "https://sso-prod.apps.fajjjar.my.id/realms/payu"
                   - name: OIDC_JWK_SET_URI
                     value: "https://sso-prod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: cms-service
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: cms-service
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://cms-service.payu.svc.cluster.local:8080/actuator/health/readiness

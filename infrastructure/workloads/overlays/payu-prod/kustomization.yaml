@@ -3,6 +3,8 @@ kind: Kustomization
 namespace: payu
 resources:
   - namespace.yaml
+  - rollout-analysis-template.yaml
+  - network-policy-rollout-analysis.yaml
   - ../../base
   - network-policy-payu-sso-postgres.yaml
   - gateway-route.yaml
@@ -975,3 +977,189 @@ patches:
     - op: replace
       path: /metadata/annotations/payu.fajjjar.my.id~1linked-quota
       value: "payu-prod-quota"
+- target:
+    group: autoscaling
+    version: v2
+    kind: HorizontalPodAutoscaler
+    name: ".*-hpa"
+  path: rollout-patches/hpa.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: account-service
+  path: rollout-patches/account-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: analytics-service
+  path: rollout-patches/analytics-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: api-portal-service
+  path: rollout-patches/api-portal-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: auth-service
+  path: rollout-patches/auth-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: backoffice-service
+  path: rollout-patches/backoffice-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: bi-fast-simulator
+  path: rollout-patches/bi-fast-simulator.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: biller-simulator
+  path: rollout-patches/biller-simulator.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: billing-service
+  path: rollout-patches/billing-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: cms-service
+  path: rollout-patches/cms-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: compliance-service
+  path: rollout-patches/compliance-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: dispute-service
+  path: rollout-patches/dispute-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: dukcapil-simulator
+  path: rollout-patches/dukcapil-simulator.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: fx-service
+  path: rollout-patches/fx-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: gateway-service
+  path: rollout-patches/gateway-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: integration-service
+  path: rollout-patches/integration-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: investment-service
+  path: rollout-patches/investment-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: kyc-service
+  path: rollout-patches/kyc-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: lending-service
+  path: rollout-patches/lending-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: loan-origination-process
+  path: rollout-patches/loan-origination-process.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: notification-service
+  path: rollout-patches/notification-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: partner-service
+  path: rollout-patches/partner-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: product-catalog-service
+  path: rollout-patches/product-catalog-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: promotion-service
+  path: rollout-patches/promotion-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: qris-simulator
+  path: rollout-patches/qris-simulator.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: statement-service
+  path: rollout-patches/statement-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: support-service
+  path: rollout-patches/support-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: transaction-service
+  path: rollout-patches/transaction-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: va-simulator
+  path: rollout-patches/va-simulator.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: wallet-service
+  path: rollout-patches/wallet-service.yaml
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: web-app
+  path: rollout-patches/web-app.yaml

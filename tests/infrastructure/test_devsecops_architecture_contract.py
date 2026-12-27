@@ -948,7 +948,7 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                 gateway = next(
                     item
                     for item in documents
-                    if item.get("kind") == "Deployment"
+                    if item.get("kind") in ("Deployment", "Rollout")
                     and item["metadata"]["name"] == "gateway-service"
                 )
                 otel_values = [
@@ -1301,14 +1301,14 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         root_deployments = [
             item for item in load_documents_from_text(result.stdout)
-            if item.get("kind") == "Deployment"
+            if item.get("kind") in ("Deployment", "Rollout")
             and item["metadata"]["name"] in hotrod_services
         ]
         # Prod root renders ../../base leaves; account-service is not among
         # root resources today (per-service ApplicationSet path only, loops
         # 45/46 pattern) — assert plainness for every hotrod Deployment the
         # root DOES render; the per-service loop below is strict per service.
-        self.assertTrue(root_deployments, "prod root rendered no hotrod Deployments")
+        self.assertTrue(root_deployments, "prod root rendered no hotrod Rollouts")
         for deployment in root_deployments:
             assert_plain(deployment, deployment["metadata"]["name"])
 
@@ -1319,10 +1319,144 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 deployment = next(
                     item for item in load_documents_from_text(result.stdout)
-                    if item.get("kind") == "Deployment"
+                    if item.get("kind") in ("Deployment", "Rollout")
                     and item["metadata"]["name"] == service
                 )
                 assert_plain(deployment, service)
+
+    def test_prod_workloads_render_argorollouts_bluegreen_with_analysis(self) -> None:
+        # Production progressive delivery: the OpenShift GitOps RolloutManager
+        # runs Argo Rollouts, every prod workload is a BlueGreen Rollout with a
+        # post-promotion health AnalysisTemplate (auto-rollback on failure),
+        # and HPAs target the Rollout scale subresource.
+        manager = load_documents(
+            REPO_ROOT
+            / "infrastructure/platform/cicd/argocd/bootstrap/rollout-manager.yaml"
+        )[0]
+        self.assertEqual("RolloutManager", manager["kind"])
+        self.assertEqual("openshift-gitops", manager["metadata"]["namespace"])
+        self.assertFalse(manager["spec"]["namespaceScoped"])
+        self.assertTrue(manager["spec"]["ha"]["enabled"])
+        bootstrap = (
+            REPO_ROOT / "infrastructure/platform/cicd/argocd/bootstrap/kustomization.yaml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("rollout-manager.yaml", bootstrap)
+
+        project_docs = load_documents(
+            REPO_ROOT / "infrastructure/platform/cicd/argocd/projects/payu-projects.yaml"
+        )
+        prod_project = next(doc for doc in project_docs if doc["metadata"]["name"] == "payu")
+        allowed = {
+            (entry["group"], entry["kind"])
+            for entry in prod_project["spec"]["namespaceResourceWhitelist"]
+        }
+        for kind in ("Rollout", "AnalysisTemplate", "AnalysisRun"):
+            self.assertIn(("argoproj.io", kind), allowed)
+
+        result = self.render("infrastructure/workloads/overlays/payu-prod")
+        self.assertEqual(0, result.returncode, result.stderr)
+        documents = load_documents_from_text(result.stdout)
+        self.assertEqual(
+            [],
+            [doc["metadata"]["name"] for doc in documents if doc.get("kind") == "Deployment"],
+        )
+        rollouts = {
+            doc["metadata"]["name"]: doc
+            for doc in documents
+            if doc.get("kind") == "Rollout"
+        }
+        self.assertEqual(29, len(rollouts))
+        analysis_template = next(
+            doc
+            for doc in documents
+            if doc.get("kind") == "AnalysisTemplate"
+            and doc["metadata"]["name"] == "payu-rollout-health"
+        )
+        self.assertEqual(
+            "{{args.url}}",
+            analysis_template["spec"]["metrics"][0]["provider"]["web"]["url"],
+        )
+        for name, rollout in rollouts.items():
+            self.assertEqual("argoproj.io/v1alpha1", rollout["apiVersion"])
+            blue_green = rollout["spec"]["strategy"]["blueGreen"]
+            self.assertEqual(name, blue_green["activeService"], name)
+            self.assertFalse(blue_green["autoPromotionEnabled"], name)
+            post = blue_green["postPromotionAnalysis"]
+            self.assertEqual(
+                [{"templateName": "payu-rollout-health"}],
+                post["templates"],
+                name,
+            )
+            self.assertTrue(
+                post["args"][0]["value"].startswith(
+                    f"http://{name}.payu.svc.cluster.local:8080/"
+                ),
+                name,
+            )
+        hpas = [doc for doc in documents if doc.get("kind") == "HorizontalPodAutoscaler"]
+        self.assertTrue(hpas)
+        for hpa in hpas:
+            self.assertEqual(
+                {"apiVersion": "argoproj.io/v1alpha1", "kind": "Rollout"},
+                {
+                    "apiVersion": hpa["spec"]["scaleTargetRef"]["apiVersion"],
+                    "kind": hpa["spec"]["scaleTargetRef"]["kind"],
+                },
+                hpa["metadata"]["name"],
+            )
+
+        network_policy = next(
+            doc
+            for doc in documents
+            if doc.get("kind") == "NetworkPolicy"
+            and doc["metadata"]["name"] == "allow-rollout-analysis-ingress"
+        )
+        peer = network_policy["spec"]["ingress"][0]["from"][0]
+        self.assertEqual(
+            "openshift-gitops",
+            peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"],
+        )
+        self.assertEqual(
+            {"app.kubernetes.io/name": "argo-rollouts"},
+            peer["podSelector"]["matchLabels"],
+        )
+
+        leaf = self.render("infrastructure/workloads/overlays/payu-prod/wallet-service")
+        self.assertEqual(0, leaf.returncode, leaf.stderr)
+        leaf_docs = load_documents_from_text(leaf.stdout)
+        self.assertEqual(
+            [],
+            [doc["metadata"]["name"] for doc in leaf_docs if doc.get("kind") == "Deployment"],
+        )
+        self.assertEqual(
+            ["wallet-service"],
+            [
+                doc["metadata"]["name"]
+                for doc in leaf_docs
+                if doc.get("kind") == "Rollout"
+            ],
+        )
+
+        mesh = self.render("infrastructure/platform/mesh/overlays/payu")
+        self.assertEqual(0, mesh.returncode, mesh.stderr)
+        mesh_docs = load_documents_from_text(mesh.stdout)
+        probe = next(
+            doc
+            for doc in mesh_docs
+            if doc.get("kind") == "PeerAuthentication"
+            and doc["metadata"]["name"] == "allow-rollout-analysis-and-router-8080"
+        )
+        self.assertEqual(
+            "PERMISSIVE",
+            probe["spec"]["portLevelMtls"]["8080"]["mode"],
+        )
+        authz = next(
+            doc
+            for doc in mesh_docs
+            if doc.get("kind") == "AuthorizationPolicy"
+            and doc["metadata"]["name"] == "allow-rollout-health-readiness"
+        )
+        self.assertIn("/actuator/health/readiness", authz["spec"]["rules"][0]["to"][0]["operation"]["paths"])
 
     def test_no_env_or_base_renders_operator_infinispan_cr(self) -> None:
         # Loop 184 (PLAT-DATAGRID-BASE-001): standalone StatefulSet is the

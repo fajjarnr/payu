@@ -7,3 +7,30 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/qris-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu/qris-simulator
     digest: sha256:6317bfed66f76e3c2c6cc606505ab983b2e576ffc7e61ce0b39811290f33867b
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: qris-simulator
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: qris-simulator
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://qris-simulator.payu.svc.cluster.local:8080/q/health/ready

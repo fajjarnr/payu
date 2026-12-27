@@ -303,3 +303,33 @@ spec:
         - name: Authorization
           prefix: "Bearer "
       outputPayloadToHeader: x-jwt-payload-wallet
+
+---
+# Allow the Argo Rollouts controller (and router) to read workload liveness/
+# readiness endpoints over plaintext port 8080. The NetworkPolicy
+# allow-rollout-analysis-ingress restricts this path to argo-rollouts pods;
+# all business endpoints remain protected by the namespace/service policies.
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-rollout-health-readiness
+  namespace: payu
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: payu
+  action: ALLOW
+  rules:
+    - to:
+        - operation:
+            methods:
+              - GET
+            paths:
+              - /actuator/health/readiness
+              - /actuator/health/liveness
+              - /q/health/ready
+              - /q/health/live
+              - /health
+              - /api/v1/biller/health
+              - /api/health
+              - /public/health

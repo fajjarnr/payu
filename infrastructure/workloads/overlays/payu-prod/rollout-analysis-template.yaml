@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: payu-rollout-health
+  namespace: payu
+  labels:
+    app.kubernetes.io/name: payu-rollout-health
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/managed-by: platform-team
+spec:
+  args:
+    - name: url
+  metrics:
+    - name: http-health
+      interval: 10s
+      count: 3
+      timeout: 5s
+      failureLimit: 1
+      consecutiveErrorLimit: 1
+      successCondition: 'result == "UP" || result == "healthy" || result == "ok"'
+      provider:
+        web:
+          url: "{{args.url}}"
+          jsonPath: "{$.status}"

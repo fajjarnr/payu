@@ -1281,6 +1281,9 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("DEPLOY-ENV-001", top)
         self.assertIn("tidak ada di repo", top)
         self.assertIn("Jangan jalankan perintah script yang hilang", top)
+        self.assertIn("Update live sandbox2214 (2026-12-27)", top)
+        self.assertIn("RolloutManager", top)
+        self.assertIn("payu-rollout-health", top)
 
         missing_scripts = [
             "scripts/deployment/canary-auto-rollback.sh",
@@ -1316,11 +1319,11 @@ class ServicesDocContractTest(unittest.TestCase):
         # no kind: Rollout manifest is committed under infrastructure/.
         self.assertFalse((REPO_ROOT / "infrastructure" / "openshift" / "overlays"
                           / "blue-green" / "green").exists())
-        rollout_manifests = []
-        for manifest in (REPO_ROOT / "infrastructure").rglob("*.yaml"):
-            if "kind: Rollout" in manifest.read_text(encoding="utf-8", errors="ignore"):
-                rollout_manifests.append(str(manifest))
-        self.assertEqual(rollout_manifests, [])
+        manager = REPO_ROOT / "infrastructure/platform/cicd/argocd/bootstrap/rollout-manager.yaml"
+        self.assertTrue(manager.is_file())
+        self.assertIn("kind: RolloutManager", manager.read_text(encoding="utf-8"))
+        patches = REPO_ROOT / "infrastructure/workloads/overlays/payu-prod/rollout-patches"
+        self.assertEqual(31, len(list(patches.glob("*.yaml"))))
 
 
     def test_mop_3scale_doc_live_errata_matches_repo(self):
@@ -2890,6 +2893,10 @@ class ServicesDocContractTest(unittest.TestCase):
             "openshift-logging",
             "rollouts.argoproj.io",
             "kind: Rollout",
+            "Update live sandbox2214 (2026-12-27)",
+            "RolloutManager",
+            "payu-rollout-health",
+            "allow-rollout-analysis-ingress",
             "Litmus/Krkn",
             "target normatif",
             "TODOS.md",
@@ -2921,13 +2928,17 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "mesh").is_dir())
         self.assertTrue((REPO_ROOT / "infrastructure" / "platform" / "chaos"
                          / "litmus-chaos-engines.yaml").is_file())
-        rollout_manifests = [
-            str(p.relative_to(REPO_ROOT))
-            for p in (REPO_ROOT / "infrastructure").rglob("*.yaml")
-            if "kind: Rollout" in p.read_text(encoding="utf-8", errors="ignore")
-        ]
-        self.assertEqual([], rollout_manifests,
-                         "Rollout manifests now exist; update live drift section")
+        manager = REPO_ROOT / "infrastructure/platform/cicd/argocd/bootstrap/rollout-manager.yaml"
+        self.assertTrue(manager.is_file())
+        self.assertIn("kind: RolloutManager", manager.read_text(encoding="utf-8"))
+        patches = REPO_ROOT / "infrastructure/workloads/overlays/payu-prod/rollout-patches"
+        self.assertEqual(31, len(list(patches.glob("*.yaml"))))
+        self.assertIn(
+            "payu-rollout-health",
+            (REPO_ROOT / "infrastructure/workloads/overlays/payu-prod/rollout-analysis-template.yaml").read_text(
+                encoding="utf-8"
+            ),
+        )
 
 
 if __name__ == "__main__":

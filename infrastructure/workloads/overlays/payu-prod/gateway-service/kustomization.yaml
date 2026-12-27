@@ -39,3 +39,29 @@ patches:
                 env:
                   - name: QUARKUS_OIDC_TOKEN_ISSUER
                     value: "https://sso-prod.apps.fajjjar.my.id/realms/payu"
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: gateway-service
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: gateway-service
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://gateway-service.payu.svc.cluster.local:8080/q/health/live

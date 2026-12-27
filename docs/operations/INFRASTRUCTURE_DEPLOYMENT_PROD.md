@@ -118,13 +118,23 @@ digest/signature/provenance/SBOM, approvals, monitoring link, dan operator log.
 
 ## Live update (2026-12-27)
 
+- **Argo Rollouts siap (controller + strategy)**: OpenShift GitOps
+  `RolloutManager payu-rollouts` live di `openshift-gitops` (`phase=Available`,
+  `rolloutController=Available`, HA 2/2 pods Running, image Red Hat
+  `argo-rollouts-rhel9` by digest); prod overlay `payu-prod` merender 29
+  `Rollout` blue-green (post-promotion `AnalysisTemplate payu-rollout-health`
+  dengan automatic rollback pada failure, `autoPromotionEnabled: false` untuk
+  approval manual, HPA menargetkan Rollout scale subresource) plus
+  `NetworkPolicy allow-rollout-analysis-ingress`; overlay mesh prod dilengkapi
+  `PeerAuthentication` port 8080 PERMISSIVE + `AuthorizationPolicy`
+  health-probe. Semua leaf/prod overlay lolos server dry-run; `payu` workload
+  tetap **0**.
 - **Vault/VSO secrets siap**: 14 VaultStaticSecret per promotion env
   (`data`/`messaging`/`identity`/`workloads`) live `SecretSynced=True` dan 14
   Secret VSO-managed sudah ada di namespace `payu` (nilai prod di-generate kuat
   ke Vault, bukan dari Git; termasuk Keycloak admin); static secret files dan
   ESO client-secret generator dihapus dari overlay promosi. Workload prod tetap
-  **0**; bootstrap prod, Argo Rollouts strategy/controller, dan CAB/CISO
-  approval tetap gate.
+  **0**; bootstrap prod dan CAB/CISO approval tetap gate.
 - **Image prod siap**: 30/30 digest overlay prod dan 30 cosign `.sig` tag
   sudah di-mirror/di-stage dari `payu-preprod` ke ImageStream `payu` (bukan
   deployment); seluruh prod overlay (`data`/`messaging`/`identity`/`workloads`)

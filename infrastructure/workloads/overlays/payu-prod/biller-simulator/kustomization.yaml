@@ -7,3 +7,30 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/biller-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu/biller-simulator
     digest: sha256:226603ff938f8ef8fcd9a6ae7199517f0c50d6af8fff9340e8c143a8046b6a12
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: biller-simulator
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: biller-simulator
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://biller-simulator.payu.svc.cluster.local:8080/api/v1/biller/health

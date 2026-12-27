@@ -7,3 +7,30 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/va-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu/va-simulator
     digest: sha256:230358cfec9432ea96823ae5eb02c45d996722df716dfaf67065a53f3a4257a2
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: va-simulator
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: va-simulator
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://va-simulator.payu.svc.cluster.local:8080/q/health/ready

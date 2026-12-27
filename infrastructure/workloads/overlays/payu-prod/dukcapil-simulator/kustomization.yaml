@@ -7,3 +7,30 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/dukcapil-simulator
     newName: image-registry.openshift-image-registry.svc:5000/payu/dukcapil-simulator
     digest: sha256:4d37d5fe7a5f545513df216a3cd6568debf350ca04e5854e3a495f513dcfb277
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: dukcapil-simulator
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: dukcapil-simulator
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://dukcapil-simulator.payu.svc.cluster.local:8080/q/health/ready

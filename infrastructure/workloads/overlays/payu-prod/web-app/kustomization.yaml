@@ -21,3 +21,29 @@ patches:
         OIDC_JWK_SET_URI: "https://sso-prod.apps.fajjjar.my.id/realms/payu/protocol/openid-connect/certs"
         KEYCLOAK_URL: "https://sso-prod.apps.fajjjar.my.id"
         NEXT_PUBLIC_BASE_URL: "https://payu.fajjjar.my.id"
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: web-app
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: web-app
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://web-app.payu.svc.cluster.local:8080/api/health

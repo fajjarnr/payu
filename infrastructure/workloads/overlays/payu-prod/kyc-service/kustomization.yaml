@@ -7,3 +7,30 @@ images:
   - name: image-registry.openshift-image-registry.svc:5000/payu-dev/kyc-service
     newName: image-registry.openshift-image-registry.svc:5000/payu/kyc-service
     digest: sha256:164901c3ae4fdad1ea864f0e3cdb2d705c4a39ce26fc57d84e176ab824a1b5ec
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: kyc-service
+    patch: |-
+      - op: replace
+        path: /apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /kind
+        value: Rollout
+      - op: replace
+        path: /spec/strategy
+        value:
+          blueGreen:
+            activeService: kyc-service
+            autoPromotionEnabled: false
+            scaleDownDelaySeconds: 60
+            abortScaleDownDelaySeconds: 30
+            postPromotionAnalysis:
+              templates:
+                - templateName: payu-rollout-health
+              args:
+                - name: url
+                  value: http://kyc-service.payu.svc.cluster.local:8080/health

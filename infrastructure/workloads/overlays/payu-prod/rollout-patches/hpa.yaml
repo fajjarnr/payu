@@ -1,0 +1,6 @@
+- op: replace
+  path: /spec/scaleTargetRef/apiVersion
+  value: argoproj.io/v1alpha1
+- op: replace
+  path: /spec/scaleTargetRef/kind
+  value: Rollout
