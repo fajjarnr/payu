@@ -1966,6 +1966,17 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         by_name = {d["metadata"]["name"]: d for d in tailored_docs}
         self.assertEqual("ocp4-cis", by_name["payu-cis"]["spec"]["extends"])
         self.assertEqual("ocp4-pci-dss-4-0", by_name["payu-pci"]["spec"]["extends"])
+        self.assertEqual(
+            ["ocp4-openshift-api-server-audit-log-path"],
+            [r["name"] for r in by_name["payu-cis"]["spec"]["disableRules"]],
+        )
+        self.assertEqual(
+            [
+                "ocp4-openshift-api-server-audit-log-path",
+                "ocp4-ocp-idp-no-htpasswd",
+            ],
+            [r["name"] for r in by_name["payu-pci"]["spec"]["disableRules"]],
+        )
 
     def test_logging_operators_use_supported_channels_and_namespaces(self) -> None:
         documents = load_documents(

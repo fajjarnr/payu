@@ -68,7 +68,7 @@ spec:
       - apiGroups: ["apps"]
         resources: ["deployments","replicasets"]
         verbs: ["get","list"]
-    image: mirror.gcr.io/litmuschaos/go-runner@sha256:ac859acc9ae965afa1822b427b13c46a768e2fef8ee1273302b0907f1ae885ff
+    image: image-registry.openshift-image-registry.svc:5000/payu-preprod/go-runner@sha256:e021cdb2d2a783a42ae0aa46b299d0b38629862d0c642875991f8d216e601346
     args: ["-c","./experiments -name pod-delete"]
     command: ["/bin/bash"]
     env:

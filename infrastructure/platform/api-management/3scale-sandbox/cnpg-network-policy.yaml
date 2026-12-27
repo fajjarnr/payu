@@ -1,0 +1,28 @@
+# The namespace-wide allow-3scale-ingress policy only permits same-namespace
+# ingress; CNPG's instance manager status port 8000 must also accept the CNPG
+# operator in openshift-operators or Cluster phase becomes
+# "Instance Status Extraction Error: HTTP communication issue".
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-cnpg-operator-to-3scale-db
+  namespace: payu-api-management
+  labels:
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/component: api-management
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: payu-3scale-system-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-operators
+      ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 9187

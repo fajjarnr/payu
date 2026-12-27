@@ -11,6 +11,7 @@ namespace: payu
 resources:
   - ../../cnpg
   - infinispan-standalone.yaml
+  - redis-standalone.yaml
   - objectstore.yaml
   - scheduled-backup.yaml
 components:

@@ -68,6 +68,51 @@ class ProdEnvironmentContractTest(unittest.TestCase):
             for old in stale:
                 self.assertNotIn(old, text, f"{rel}: stale {old}")
 
+    def test_auth_service_prod_preprod_use_local_keycloak_and_web_client_env(self) -> None:
+        expected = {
+            "infrastructure/workloads/overlays/payu-prod/kustomization.yaml": "payu",
+            "infrastructure/workloads/overlays/payu-prod/auth-service/kustomization.yaml": "payu",
+            "infrastructure/workloads/overlays/payu-preprod/kustomization.yaml": "payu-preprod",
+            "infrastructure/workloads/overlays/payu-preprod/auth-service/kustomization.yaml": "payu-preprod",
+        }
+        for rel, ns in expected.items():
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn(
+                f"http://payu-keycloak-service.{ns}.svc.cluster.local:8080", text, rel
+            )
+            self.assertIn("PAYU_KEYCLOAK_WEB_CLIENT_ID", text, rel)
+            self.assertIn("PAYU_KEYCLOAK_WEB_CLIENT_SECRET", text, rel)
+            self.assertIn("payu-web-client-secret", text, rel)
+
+    def test_quarkus_services_prod_preprod_use_local_keycloak_auth_server_url(self) -> None:
+        expected = {
+            "infrastructure/workloads/overlays/payu-prod/kustomization.yaml": "payu",
+            "infrastructure/workloads/overlays/payu-prod/gateway-service/kustomization.yaml": "payu",
+            "infrastructure/workloads/overlays/payu-prod/api-portal-service/kustomization.yaml": "payu",
+            "infrastructure/workloads/overlays/payu-prod/notification-service/kustomization.yaml": "payu",
+            "infrastructure/workloads/overlays/payu-preprod/kustomization.yaml": "payu-preprod",
+            "infrastructure/workloads/overlays/payu-preprod/gateway-service/kustomization.yaml": "payu-preprod",
+            "infrastructure/workloads/overlays/payu-preprod/api-portal-service/kustomization.yaml": "payu-preprod",
+            "infrastructure/workloads/overlays/payu-preprod/notification-service/kustomization.yaml": "payu-preprod",
+        }
+        for rel, ns in expected.items():
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn(
+                f"http://payu-keycloak-service.{ns}.svc.cluster.local:8080/realms/payu",
+                text,
+                rel,
+            )
+
+    def test_prod_data_overlay_provides_resp_redis_for_velocity_guard(self) -> None:
+        overlay = REPO_ROOT / "infrastructure/platform/data/overlays/prod"
+        kustomization = (overlay / "kustomization.yaml").read_text(encoding="utf-8")
+        self.assertIn("redis-standalone.yaml", kustomization)
+        redis = (overlay / "redis-standalone.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: payu-cache-resp", redis)
+        self.assertIn("port: 11222", redis)
+        self.assertIn("name: payu-cache-credentials", redis)
+        self.assertIn("app.kubernetes.io/component: database", redis)
+
     def test_per_service_images_are_digest_pinned_to_prod_namespace(self):
         dirs = sorted(p for p in PROD_OVERLAY.iterdir() if (p / "kustomization.yaml").is_file())
         self.assertEqual(30, len(dirs))

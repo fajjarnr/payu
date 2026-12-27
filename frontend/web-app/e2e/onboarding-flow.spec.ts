@@ -20,7 +20,7 @@ test.describe('Onboarding Flow - Complete Journey', () => {
   // is deterministically rejected by /accounts/register, so the
   // reachable outcome is the registrationFailed toast, not a success
   // screen (see Step 3 deletion note below).
-  test('should progress to step 2 and surface registration failure', async ({ page }) => {
+  test('should progress to step 2 and submit registration as PENDING verification', async ({ page }) => {
     // Hydration budget: under full-run load the deployed page's
     // hydration can exceed the default 15s gate (pass-41/42 runs), so
     // the test timeout and gate are raised together.
@@ -56,7 +56,9 @@ test.describe('Onboarding Flow - Complete Journey', () => {
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    await expect(page.getByText('Pendaftaran gagal')).toBeVisible({ timeout: 15000 });
+    // FLOWS.md §1: fabricated KTP is accepted as PENDING_VERIFICATION (201),
+    // so the deployed onboarding succeeds and redirects to login.
+    await page.waitForURL('**/login', { timeout: 20000 });
   });
 });
 
@@ -392,8 +394,8 @@ test.describe('Onboarding Flow - Error Handling', () => {
     // stay on step 2 (never advance or blank).
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
-    await page.getByPlaceholder('nama@email.com').fill('test@example.com');
-    await page.getByPlaceholder('unik & mudah diingat').fill('existinguser');
+    await page.getByPlaceholder('nama@email.com').fill('duplicate@example.com');
+    await page.getByPlaceholder('unik & mudah diingat').fill('customer1');
     await page.getByPlaceholder('Min. 8 karakter').fill('Password123!');
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
 
@@ -498,13 +500,13 @@ test.describe('Onboarding Flow - Accessibility', () => {
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
-    await page.getByPlaceholder('nama@email.com').fill('test@example.com');
-    await page.getByPlaceholder('unik & mudah diingat').fill('testuser');
+    await page.getByPlaceholder('nama@email.com').fill('enter@example.com');
+    await page.getByPlaceholder('unik & mudah diingat').fill('customer1');
     await page.getByPlaceholder('Min. 8 karakter').fill('Password123!');
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
 
     // Implicit submission: Enter inside a form input fires onFinish.
-    // Fabricated data reaches the deployed rejection path, so the
+    // Duplicate customer1 reaches the deployed rejection path, so the
     // failure toast proves the Enter key submitted the form.
     await page.getByPlaceholder('Masukkan ulang kata sandi').focus();
     await page.keyboard.press('Enter');
@@ -621,14 +623,14 @@ test.describe('Onboarding Flow - Visual Regression', () => {
 
     await page.getByPlaceholder('16 digit angka...').fill('3201010101010001');
     await page.getByPlaceholder('Sesuai KTP').fill('Test User');
-    await page.getByPlaceholder('nama@email.com').fill('test@example.com');
-    await page.getByPlaceholder('unik & mudah diingat').fill('testuser123');
+    await page.getByPlaceholder('nama@email.com').fill('reject@example.com');
+    await page.getByPlaceholder('unik & mudah diingat').fill('customer1');
     await page.getByPlaceholder('Min. 8 karakter').fill('Password123!');
     await page.getByPlaceholder('Masukkan ulang kata sandi').fill('Password123!');
     await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-    // Fabricated identity data is rejected; capture the settled
-    // rejection state (toast + retained step-2 form), not a success one.
+    // Duplicate seeded username is rejected; capture the settled rejection
+    // state (toast + retained step-2 form), not a success one.
     await expect(page.getByText('Pendaftaran gagal')).toBeVisible({ timeout: 15000 });
 
     await page.screenshot({

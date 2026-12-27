@@ -124,6 +124,9 @@ test.describe('Accessibility Audit - @a11y', () => {
       test(`should have no accessibility violations on ${route}`, async ({ authPage: page }) => {
         await page.goto(route);
         await page.waitForLoadState('domcontentloaded');
+        if (route === '/cards') {
+          await expect(page.getByRole('button', { name: 'Kartu baru' })).toBeEnabled({ timeout: 15000 });
+        }
 
         const accessibilityScanResults = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
@@ -138,6 +141,7 @@ test.describe('Accessibility Audit - @a11y', () => {
     test('should have no accessibility violations on investments', async ({ authPage: page }) => {
       await page.goto('/investments');
       await page.waitForLoadState('domcontentloaded');
+      await expect(page.getByRole('button', { name: 'Investasi baru' })).toBeEnabled({ timeout: 15000 });
 
       const accessibilityScanResults = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])

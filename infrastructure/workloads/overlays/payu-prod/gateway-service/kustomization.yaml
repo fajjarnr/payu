@@ -39,6 +39,8 @@ patches:
                 env:
                   - name: QUARKUS_OIDC_TOKEN_ISSUER
                     value: "https://sso-prod.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com/realms/payu"
+                  - name: QUARKUS_OIDC_AUTH_SERVER_URL
+                    value: "http://payu-keycloak-service.payu.svc.cluster.local:8080/realms/payu"
   - target:
       group: apps
       version: v1

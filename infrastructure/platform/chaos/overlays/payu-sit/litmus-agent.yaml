@@ -45,12 +45,12 @@ spec:
       serviceAccountName: litmus-admin
       containers:
         - name: litmus-agent
-          image: mirror.gcr.io/litmuschaos/chaos-operator@sha256:0d76845f4edd44ed046187a45c5d7f4e80dc0d6fbc43dc3c7a2158f74487ac01
+          image: image-registry.openshift-image-registry.svc:5000/payu-preprod/chaos-operator@sha256:82da05c93b5fb9a2fdb8d723f74cb81dc4d1447e061d099f700900962e5a86a6
           command:
             - chaos-operator
           env:
             - name: CHAOS_RUNNER_IMAGE
-              value: mirror.gcr.io/litmuschaos/chaos-runner@sha256:c605d2cbd7917ea49e41834d5ed500c3a1e2c162d33e98cf2be4cd659cc07801
+              value: image-registry.openshift-image-registry.svc:5000/payu-preprod/chaos-runner@sha256:ad738db02817c6e7f3ff66a149b42556d6be2c87ed5868754be8985f68f8940c
             - name: WATCH_NAMESPACE
               value: "payu-sit"
             - name: POD_NAME

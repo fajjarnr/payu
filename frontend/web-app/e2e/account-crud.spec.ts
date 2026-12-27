@@ -30,11 +30,12 @@ test.describe('Account CRUD Operations', () => {
       await expect(page.locator('html[data-hydrated="onboarding"]')).toHaveCount(1, { timeout: 15000 });
     });
 
-    test('should reject registration with unverifiable KTP data', async ({ page }) => {
+    test('should register fabricated KTP data as PENDING verification', async ({ page }) => {
       await expect(page.getByRole('heading', { name: 'Buka rekening', level: 1 })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Foto KTP' })).toBeVisible();
 
       // "Lanjut verifikasi" is disabled until a KTP file is set.
+      const unique = Date.now().toString().slice(-4);
       const fileInput = page.locator('input[type="file"]');
       await fileInput.setInputFiles({
         name: 'ktp-test.png',
@@ -47,20 +48,19 @@ test.describe('Account CRUD Operations', () => {
 
       await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible({ timeout: 10000 });
 
-      await page.getByPlaceholder('16 digit angka...').fill('1234567890123456');
+      await page.getByPlaceholder('16 digit angka...').fill(`320101010101${unique}`);
       await page.getByPlaceholder('Sesuai KTP').fill('Test User');
-      await page.getByPlaceholder('nama@email.com').fill('testuser@example.com');
-      await page.getByPlaceholder('unik & mudah diingat').fill('testuser123');
+      await page.getByPlaceholder('nama@email.com').fill(`ktp${unique}@example.com`);
+      await page.getByPlaceholder('unik & mudah diingat').fill(`ktp${unique}`);
       const passwordInputs = page.locator('input[type="password"]');
       await passwordInputs.nth(0).fill('TestPass123!');
       await passwordInputs.nth(1).fill('TestPass123!');
 
       await page.click('button:has-text("Konfirmasi Pendaftaran")');
 
-      // Live-proven outcome for fabricated KTP data: registration is
-      // rejected and the form stays on step 2 with the failure notice.
-      await expect(page.getByText(/Pendaftaran gagal/)).toBeVisible({ timeout: 10000 });
-      await expect(page.getByPlaceholder('16 digit angka...')).toBeVisible();
+      // FLOWS.md §1: Dukcapil NOT_FOUND is fail-soft (201 PENDING_VERIFICATION),
+      // so registration succeeds and the deployed onboarding redirects to login.
+      await page.waitForURL('**/login', { timeout: 20000 });
     });
 
     test('should validate required fields for account creation', async ({ page }) => {

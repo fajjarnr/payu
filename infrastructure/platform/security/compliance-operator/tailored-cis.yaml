@@ -15,6 +15,14 @@ spec:
   description: PayU CIS profile with operator-managed exemptions
   extends: ocp4-cis
   title: PayU CIS (Tailored)
+  disableRules:
+  - name: ocp4-openshift-api-server-audit-log-path
+    rationale: >-
+      False negative in Compliance Operator content: live openshift-apiserver
+      configmap config.yaml already sets apiServerArguments["audit-log-path"]
+      to ["/var/log/openshift-apiserver/audit.log"], matching the rule's
+      documented command. Re-evaluate when the compliance content image digest
+      changes.
   setValues:
   - name: ocp4-var-sccs-with-allowed-capabilities-regex
     rationale: ODF and OpenShift Pipelines SCCs are operator-managed and need extra capabilities.
@@ -37,6 +45,20 @@ spec:
   description: PayU PCI-DSS profile with operator-managed exemptions
   extends: ocp4-pci-dss-4-0
   title: PayU PCI-DSS (Tailored)
+  disableRules:
+  - name: ocp4-openshift-api-server-audit-log-path
+    rationale: >-
+      False negative in Compliance Operator content: live openshift-apiserver
+      configmap config.yaml already sets apiServerArguments["audit-log-path"]
+      to ["/var/log/openshift-apiserver/audit.log"], matching the rule's
+      documented command. Re-evaluate when the compliance content image digest
+      changes.
+  - name: ocp4-ocp-idp-no-htpasswd
+    rationale: >-
+      Lab waiver 2026-12-27: user explicitly chose HTPasswd OAuth for this lab
+      (htpasswd_provider -> openshift-config/htpasswd) to avoid slow Keycloak
+      OIDC setup. Real production must use a non-HTPasswd OIDC identity
+      provider and remove this exemption.
   setValues:
   - name: ocp4-var-sccs-with-allowed-capabilities-regex
     rationale: ODF, RHTAS and OpenShift Pipelines SCCs are operator-managed and need extra capabilities.
