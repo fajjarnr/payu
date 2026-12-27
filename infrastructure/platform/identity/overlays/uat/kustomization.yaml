@@ -4,11 +4,11 @@ kind: Kustomization
 resources:
   - ../../operator
   - ../common
-  # Plain secrets replace VaultStaticSecrets until Vault/VSO ships (DEVSECOPS-017).
-  - keycloak-secrets.yaml
   # Direct Route (SIT L-492): operator Ingress only admits to
   # router-default; shared-ingress needs a first-class Route.
   - sso-route.yaml
+components:
+  - ../promotion-common
 
 namespace: payu-uat
 
@@ -35,6 +35,14 @@ replacements:
           index: 1
 
 patches:
+  - target:
+      kind: Namespace
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: payu-sso
+      $patch: delete
   - target:
       kind: OperatorGroup
       name: rhbk-operator-group

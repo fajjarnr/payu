@@ -4,8 +4,8 @@ kind: Kustomization
 resources:
   - ../../operator
   - ../common
-  # Plain secrets replace VaultStaticSecrets until Vault/VSO ships (DEVSECOPS-017).
-  - keycloak-secrets.yaml
+components:
+  - ../promotion-common
 
 namespace: payu
 
@@ -32,6 +32,14 @@ replacements:
           index: 1
 
 patches:
+  - target:
+      kind: Namespace
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: payu-sso
+      $patch: delete
   - target:
       kind: OperatorGroup
       name: rhbk-operator-group

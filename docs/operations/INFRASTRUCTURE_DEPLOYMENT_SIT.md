@@ -10,8 +10,9 @@ diturunkan dari [shared MOP](INFRASTRUCTURE_DEPLOYMENT.md) dan [DevSecOps archit
 Stack **hidup dan terverifikasi** (snapshot historis 2026-08-23) dengan profil lab berikut (menunggu Vault/VSO,
 lihat DEVSECOPS-017):
 
-- Secret **plain**, bukan VaultStaticSecret: `cnpg-secrets.yaml`,
-  `console-oidc-secret.yaml` (messaging), `keycloak-secrets.yaml` (identity).
+- Secret **VaultStaticSecret** (VSO, 14 per env) via `promotion-common` components;
+  tidak ada manifest Secret static di render promosi. Vault KV di-seed dengan
+  `scripts/seed_payu_vault_secrets.py --env sit`; dev tetap ESO/static.
 - Cache = **Infinispan standalone StatefulSet** (Hot Rod plaintext, operator CR
   di-skip karena webhook panics); workload `PAYU_CACHE_HOTROD_USE_SSL=false`.
 - Kafka listener **plaintext :9092** (patch TLS-only dilepas dari common).

@@ -4,19 +4,35 @@ kind: Kustomization
 # PayU Data Services - SIT Overlay
 # Same proven pattern as dev: standalone Infinispan StatefulSet (plain Hot Rod)
 # because the Data Grid 8.6.5 operator webhook (vinfinispan.kb.io) panics on the
-# operator-managed CR in this sandbox cluster. Plain cnpg bootstrap secrets
-# replace VaultStaticSecrets until Vault/VSO ships (DEVSECOPS-017).
+# operator-managed CR in this sandbox cluster. Secrets are VaultStaticSecret
+# backed via ../promotion-common (Vault/VSO live).
 
 namespace: payu-sit
 resources:
   - ../../cnpg
-  - cnpg-secrets.yaml
   - infinispan-standalone.yaml
   - redis-standalone.yaml
   - objectstore.yaml
   - scheduled-backup.yaml
+components:
+  - ../promotion-common
 
 replacements:
+  - source:
+      kind: ConfigMap
+      name: promotion-environment
+      fieldPath: data.environment
+    targets:
+      - select:
+          group: secrets.hashicorp.com
+          version: v1beta1
+          kind: VaultStaticSecret
+          labelSelector: payu.io/vault-environment-path=true
+        fieldPaths:
+          - spec.path
+        options:
+          delimiter: /
+          index: 1
   # Bootstrap jobs hardcode the dev FQDN; retarget the namespace segment.
   - source:
       kind: ConfigMap

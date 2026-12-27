@@ -5,4 +5,10 @@ metadata:
   labels:
     app.kubernetes.io/part-of: payu
     environment: preprod
+    payu.io/environment: preprod
+    payu.io/managed-by: platform-team
+    payu.io/tier: pre-production
     payu.fajjjar.my.id/ingress: shared
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

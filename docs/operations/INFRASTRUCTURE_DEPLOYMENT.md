@@ -159,6 +159,8 @@ Audit read-only `oc` (tanpa mutasi cluster) pada 2026-12-26: cluster aktif adala
 
 Status live setelah bootstrap non-prod (menggantikan snapshot awal read-only di atas):
 
+- **Vault/VSO promotion secrets (2026-12-27)**: promotion overlays `sit`/`uat`/`preprod`/`prod` render **zero static Secret** docs and 14 env-scoped `VaultStaticSecret` each (`payu/<env>/...`); Vault KV seeded by `scripts/seed_payu_vault_secrets.py` (live values preserved for non-prod, strong random generated for prod); 56 VSS `SecretSynced=True` live including 14 secrets in prod namespace `payu`; real cache CA/server/client TLS+PKCS12 material seeded; static secret files and ESO client-secret generators removed from promotion overlays. Bootstrap order per env: seed Vault (`scripts/seed_payu_vault_secrets.py --env <env>`) → apply `data`/`messaging`/`identity` overlays (VSS sync) → apply workloads overlay.
+
 - **Version/domain**: OCP 4.22.27 (K8s v1.35.11), domain `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com`; 9 node Ready (3 control-plane + 6 worker; MachineAutoscaler min 2/2/1 max 4 applied, GPU machineset scaled 0).
 - **Namespaces/operators**: `payu-cicd`, `payu-dev`, `payu-sit`, `payu-uat`, `payu-preprod`, `payu`, `payu-sso`, `payu-api-management`, `payu-mesh-gateway`, `payu-mesh-telemetry` ada; CSV inti Succeeded (CNPG v1.31.0, ESO v1.3.1, AMQ Streams v3.2.2, AMQ Broker 7.14.2, RHBK v26.8.4, cert-manager v1.21.1, GitOps v1.21.12, 3scale, compliance, RHTAS, Service Mesh 3.4 v1.30.5, Kiali, RHACS); 0 PayU ArgoCD Application/ApplicationSet; 0 CRD chaos.
 - **Data/messaging/identity**: CNPG `payu-database` 3/3 healthy di 4 env; 31 DB + bootstrap job Complete; Kafka/Artemis Ready; Keycloak Ready + realm `payu` `Done=True` + client secret sync Complete di 4 env.

@@ -200,10 +200,16 @@ identity (`payu-sso`) → job `keycloak-client-secret-sync` meneruskan nilai
 yang sama ke Keycloak. Generator menghasilkan **password baru pada setiap
 reconcile**, sehingga refresh default/OnChange merotasi secret `payu-dev`
 tiap siklus dan mendesync ketiga ujung (gejala: token HTTP 401 walau
-masing-masing secret "ada"). Penguncian saat ini:
+masing-masing secret "ada"). Penguncian dev saat ini:
 `refreshPolicy: Periodic` + `refreshInterval: 8760h` pada
 `keycloak-client-secret-generator.yaml` (rotasi tahunan; bump anotasi
 `payu.io/secret-generation-revision` untuk rotasi manual yang disengaja).
+**Update 2026-12-27 — promotion (sit/uat/preprod/prod):** secret client
+Keycloak tidak lagi memakai ESO generator; VaultStaticSecret
+`payu-keycloak-client-secrets` membaca `secret/payu/<env>/keycloak/clients`
+(VSO), dan perubahan nilai harus lewat rotasi Vault + sinkronisasi job
+`keycloak-client-secret-sync` ke realm. Jangan menambah kembali generator ESO
+di overlay promosi (dual-owner drift).
 
 Prosedur konvergensi setelah rotasi apa pun:
 

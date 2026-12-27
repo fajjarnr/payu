@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../../base
   - network-policy.yaml
+  - external-secrets.yaml
 patches:
   - path: ha-patch.yaml
 # kafka-security-patch.yaml (TLS/SCRAM-only listener on 9093) is NOT applied:

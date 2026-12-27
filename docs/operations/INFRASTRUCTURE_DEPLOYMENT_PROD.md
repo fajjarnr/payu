@@ -116,6 +116,17 @@ SLO memenuhi threshold, RHACS tidak menghasilkan violation, dan observability
 menunjukkan no regression. Simpan Argo history, Rollout/AnalysisRun, RHACS,
 digest/signature/provenance/SBOM, approvals, monitoring link, dan operator log.
 
+## Live update (2026-12-27)
+
+- **Vault/VSO secrets siap**: 14 VaultStaticSecret per promotion env
+  (`data`/`messaging`/`identity`/`workloads`) live `SecretSynced=True` dan 14
+  Secret VSO-managed sudah ada di namespace `payu` (nilai prod di-generate kuat
+  ke Vault, bukan dari Git); static secret files dan ESO client-secret
+  generator dihapus dari overlay promosi. Workload prod tetap **0**; bootstrap
+  prod, Argo Rollouts strategy/controller, dan CAB/CISO approval tetap gate.
+- Verification: `oc get vaultstaticsecret -n payu` 14/14 Ready, `payu` 0
+  deployment, sit/uat/preprod 33/33 deployment Ready + Keycloak `Ready=True`.
+
 ## Abort and rollback
 
 Abort otomatis/manual bila analysis gagal, SLO breach, signature/policy gagal,

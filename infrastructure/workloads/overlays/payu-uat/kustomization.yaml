@@ -2,13 +2,35 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: payu-uat
 resources:
-  - payu-secrets.yaml
   - namespace.yaml
   - ../../base/account-service
   - ../../base
-  - keycloak-client-secret-generator.yaml
   - network-policy-payu-sso-postgres.yaml
   - gateway-route.yaml
+components:
+  - ../promotion-common
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: workload-environment
+    literals:
+      - environment=uat
+replacements:
+  - source:
+      kind: ConfigMap
+      name: workload-environment
+      fieldPath: data.environment
+    targets:
+      - select:
+          group: secrets.hashicorp.com
+          version: v1beta1
+          kind: VaultStaticSecret
+          labelSelector: payu.io/vault-environment-path=true
+        fieldPaths:
+          - spec.path
+        options:
+          delimiter: /
+          index: 1
 replicas:
 - name: analytics-service
   count: 1
@@ -186,20 +208,6 @@ patches:
         ingress.payu.io/class: shared
     spec:
       host: app-uat.apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com
-# Env-aligned database credentials + FQDNs (matches data layer CNPG app secret)
-- target:
-    kind: Secret
-    name: db-secrets
-  patch: |-
-    apiVersion: v1
-    kind: Secret
-    metadata:
-      name: db-secrets
-    stringData:
-      ANALYTICS_DATABASE_URL: "postgresql+asyncpg://payu:payu-uat-app-pass-2026@payu-database-rw:5432/payu_analytics"
-      KYC_DATABASE_URL: "postgresql+asyncpg://payu:payu-uat-app-pass-2026@payu-database-rw:5432/payu_kyc"
-      DB_USERNAME: "payu"
-      DB_PASSWORD: "payu-uat-app-pass-2026"
 # Replica count patches
 - target:
     kind: Deployment

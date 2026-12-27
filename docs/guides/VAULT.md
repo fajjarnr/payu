@@ -4,6 +4,8 @@
 
 This document describes the HashiCorp Vault integration for managing secrets in the PayU Digital Banking Platform.
 
+> **Update live sandbox2214 (2026-12-27):** Promotion secrets migrated to Vault/VSO: `scripts/seed_payu_vault_secrets.py` seeded `secret/payu/{sit,uat,preprod,prod}/{database,cache,keycloak,kafka-console,messaging,workloads}`; 14 VaultStaticSecret per env (56 total) `SecretSynced=True` in `payu-sit`/`payu-uat`/`payu-preprod`/`payu`; no static Secret manifest renders in promotion overlays; real cache CA/server/client TLS+PKCS12 material seeded. Dev remains ESO/static.
+
 ## Overview
 
 Vault provides secure secret management, allowing applications to retrieve sensitive configuration without hardcoding credentials in configuration files or environment variables.

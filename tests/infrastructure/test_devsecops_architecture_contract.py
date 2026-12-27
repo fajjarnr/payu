@@ -920,19 +920,13 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         # the five non-dev static secrets, masking both. Secret names are
         # pinned as an exact posture set (drift guard, not approval).
         environments = {
-            "payu-sit": "payu-sit",
-            "payu-uat": "payu-uat",
-            "payu-preprod": "payu-preprod",
-            "payu-prod": "payu",
+            "payu-sit": ("sit", "payu-sit"),
+            "payu-uat": ("uat", "payu-uat"),
+            "payu-preprod": ("preprod", "payu-preprod"),
+            "payu-prod": ("prod", "payu"),
         }
-        expected_secret_names = {
-            "db-secrets",
-            "payu-broker-credentials-secret",
-            "payu-cache-client-tls",
-            "payu-cache-credentials",
-            "payu-secrets",
-        }
-        for overlay, namespace in environments.items():
+        expected_secret_names = set()
+        for overlay, (env_name, namespace) in environments.items():
             with self.subTest(environment=overlay):
                 result = self.render(
                     f"infrastructure/workloads/overlays/{overlay}"
@@ -1001,11 +995,92 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                     if item.get("kind") == "Secret"
                 }
                 self.assertEqual(expected_secret_names, secret_names)
+                vss = {
+                    item["metadata"]["name"]: item["spec"]["path"]
+                    for item in documents
+                    if item.get("kind") == "VaultStaticSecret"
+                }
+                self.assertEqual(
+                    {
+                        "payu-security-secrets": f"payu/{env_name}/workloads/runtime",
+                        "payu-session-secrets": f"payu/{env_name}/workloads/runtime",
+                    },
+                    vss,
+                )
+                self.assertEqual(
+                    [],
+                    [
+                        item for item in documents
+                        if item.get("kind") in ("ExternalSecret", "Password")
+                    ],
+                )
+
+    def test_promotion_layers_use_env_scoped_vaultstaticsecrets(self) -> None:
+        # VSO owns every promotion secret: no static Secret or ESO generator
+        # may render, and every VaultStaticSecret path must be env-scoped.
+        expected = {
+            "sit": {
+                "data": {
+                    "db-secrets", "payu-cache-client-ca", "payu-cache-client-tls",
+                    "payu-cache-credentials", "payu-cache-server-tls",
+                    "payu-database-app", "payu-database-superuser",
+                },
+                "messaging": {"payu-broker-credentials", "payu-kafka-console-oidc"},
+                "identity": {
+                    "payu-keycloak-admin", "payu-keycloak-client-secrets",
+                    "payu-keycloak-db",
+                },
+                "workloads": {"payu-security-secrets", "payu-session-secrets"},
+            },
+            "preprod": {},
+            "prod": {},
+            "uat": {},
+        }
+        for env in ("preprod", "prod", "uat"):
+            expected[env] = expected["sit"]
+        for env_name, layers in expected.items():
+            for layer, names in layers.items():
+                overlay = (
+                    f"infrastructure/workloads/overlays/payu-{env_name}"
+                    if layer == "workloads"
+                    else f"infrastructure/platform/{layer}/overlays/{env_name}"
+                )
+                with self.subTest(environment=env_name, layer=layer):
+                    result = self.render(overlay)
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    documents = [
+                        item for item in yaml.safe_load_all(result.stdout)
+                        if isinstance(item, dict)
+                    ]
+                    self.assertEqual(
+                        [],
+                        [
+                            item["metadata"]["name"] for item in documents
+                            if item.get("kind") == "Secret"
+                        ],
+                    )
+                    self.assertEqual(
+                        [],
+                        [
+                            item["metadata"]["name"] for item in documents
+                            if item.get("kind") in ("ExternalSecret", "Password")
+                        ],
+                    )
+                    vss = [
+                        item for item in documents
+                        if item.get("kind") == "VaultStaticSecret"
+                    ]
+                    self.assertEqual(names, {item["metadata"]["name"] for item in vss})
+                    for item in vss:
+                        path = item["spec"]["path"]
+                        self.assertTrue(path.startswith(f"payu/{env_name}/"), path)
+                        self.assertNotIn("/environment/", path)
+                        self.assertEqual("payu-vault", item["spec"]["vaultAuthRef"])
 
     def test_promoted_workloads_do_not_render_dev_env_secret(self) -> None:
-        # PLAT-ENV-ISOLATION-001(a): promoted workloads consume per-env
-        # payu-secrets only; base dev-env-secrets is deleted and absent
-        # from every promoted render. No skip/xfail - promotion gate.
+        # PLAT-ENV-ISOLATION-001(a): promoted workloads consume env-scoped
+        # VaultStaticSecrets only; base dev-env-secrets and static Secret
+        # manifests are absent from every promoted render. No skip/xfail gate.
         for overlay in ("payu-sit", "payu-uat", "payu-preprod", "payu-prod"):
             with self.subTest(environment=overlay):
                 result = self.render(
@@ -1066,18 +1141,27 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                 "payu-keycloak-client-secrets",
                 placeholders[placeholder]["secret"]["name"],
             )
-        for external_secret in (
+        vss = [
             item for item in documents
-            if item.get("kind") == "ExternalSecret"
-        ):
-            remote_keys = [
-                entry["remoteRef"]["key"]
-                for entry in external_secret["spec"].get("data", [])
-            ]
+            if item.get("kind") == "VaultStaticSecret"
+        ]
+        self.assertEqual(
+            {
+                "payu-keycloak-admin",
+                "payu-keycloak-db",
+                "payu-keycloak-client-secrets",
+            },
+            {item["metadata"]["name"] for item in vss},
+        )
+        for item in vss:
             self.assertTrue(
-                all(key.startswith("payu/prod/") for key in remote_keys),
-                remote_keys,
+                item["spec"]["path"].startswith("payu/prod/"),
+                item["spec"]["path"],
             )
+        self.assertEqual(
+            [],
+            [item for item in documents if item.get("kind") == "Secret"],
+        )
 
     def test_promoted_database_pvc_fits_namespace_limit_range(self) -> None:
         limits = {
