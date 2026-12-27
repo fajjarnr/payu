@@ -14,6 +14,7 @@ resources:
   - infinispan-standalone.yaml
   - redis-standalone.yaml
   - objectstore.yaml
+  - scheduled-backup.yaml
 
 replacements:
   # Bootstrap jobs hardcode the dev FQDN; retarget the namespace segment.
@@ -71,9 +72,8 @@ patches:
       - op: replace
         path: /spec/affinity/podAntiAffinityType
         value: preferred
-  # Fresh sandbox2214 has no payu-backup-s3 secret in payu-uat (only 4 default
-  # secrets), so keep barman-cloud enabled:false like dev (L-812) until that
-  # secret exists; enabling without it fails ArchiveWAL and blocks rejoin.
+  # PITR/WAL archiving enabled; CCO CredentialsRequest payu-db-backup-uat
+  # creates payu-backup-s3 before data overlays are applied (cluster-config).
   - target:
       group: postgresql.cnpg.io
       version: v1
@@ -82,4 +82,4 @@ patches:
     patch: |-
       - op: replace
         path: /spec/plugins/0/enabled
-        value: false
+        value: true

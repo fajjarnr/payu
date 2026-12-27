@@ -122,9 +122,14 @@ Current state differs from older docs:
   identik dengan base kecuali `deploymentPlan.size`). **Jangan** apply
   `platform/amq-broker/base` (`size=1`) di atasnya — itu hanya mengecilkan broker. Verifikasi
   broker dari overlay messaging.
-- Secret `payu-backup-s3` (kredensial ObjectStore/barman) belum dibuat di bootstrap ini
-  (butuh kredensial AWS di host): backup terjadwal adalah gap yang diketahui sampai secret
-  itu dibuat dari Vault/prosedur approved.
+- Secret `payu-backup-s3` (kredensial ObjectStore/barman) belum dibuat di bootstrap
+  sandbox147 (butuh kredensial AWS di host); **update sandbox2214 (2026-12-27)**: apply
+  `infrastructure/foundation/cluster-config/db-backup-credentials.yaml` (lima CCO
+  CredentialsRequest `payu-db-backup-*`) sebelum data overlays — CCO me-mint secret
+  `payu-backup-s3` di `payu-dev`/`payu-sit`/`payu-uat`/`payu-preprod`/`payu`; ObjectStore
+  per env menulis ke bucket `payu-database-backups-869675794759-9l5kc` (`us-east-2`,
+  SSE-KMS), plugin barman `enabled: true` di base, dan scheduled backup harian
+  volumeSnapshot + plugin barman aktif (dev/sit/uat/preprod live; manifest prod siap).
 
 ### Verified non-prod bootstrap (sandbox147, 2026-12-18)
 
@@ -135,7 +140,7 @@ Current state differs from older docs:
   `oc apply -k infrastructure/platform/messaging/overlays/<env>` →
   `oc apply -k infrastructure/platform/identity/overlays/<env>` →
   `oc apply -k infrastructure/workloads/overlays/payu-<env>`.
-- **Fresh-bootstrap notes**: keep CNPG barman-cloud plugin `enabled:false` until `payu-backup-s3` exists (enabling without it fails ArchiveWAL and blocks replica rejoin); if a replica is stuck in `pg_basebackup ... waiting for checkpoint`, accelerate with `oc exec -n payu-<env> payu-database-1 -c postgres -- psql -U postgres -d postgres -c CHECKPOINT` (verified: db-3 joined, cluster `3/3 Cluster in healthy state`). Wait `keycloakrealmimport/payu-realm-import` `Done=True` (and all Keycloak pods Ready; UAT/preprod run 2 instances), then delete/recreate the `keycloak-admin-password-sync` + `keycloak-client-secret-sync` Jobs from the rendered identity overlay so realm clients match the ESO secret `payu-keycloak-client-secrets`.
+- **Fresh-bootstrap notes (historically sandbox147; lihat update sandbox2214 2026-12-27 di atas untuk PITR)**: pada fresh bootstrap tanpa `payu-backup-s3`, jangan enable barman-cloud sampai CCO CredentialsRequest + secret tersedia (enabling tanpa itu gagal ArchiveWAL dan memblokir replica rejoin); di sandbox2214 apply `db-backup-credentials.yaml` lebih dulu. Jika replica tertahan di `pg_basebackup ... waiting for checkpoint`, percepat dengan `oc exec -n payu-<env> payu-database-1 -c postgres -- psql -U postgres -d postgres -c CHECKPOINT` (verified: db-3 joined, cluster `3/3 Cluster in healthy state`). Wait `keycloakrealmimport/payu-realm-import` `Done=True` (and all Keycloak pods Ready; UAT/preprod run 2 instances), then delete/recreate the `keycloak-admin-password-sync` + `keycloak-client-secret-sync` Jobs from the rendered identity overlay so realm clients match the ESO secret `payu-keycloak-client-secrets`.
 - **Non-prod lab profile**: root workload overlays include `../../base/account-service` and delete app HPA/PDB objects (`sit`/`uat` delete all; `preprod` preserves only `partner-service-hpa`/`partner-service-pdb` per PARTNER-PROD-007); when applying over a namespace that already had HPAs/PDBs, delete stale objects (`oc delete hpa,pdb --all -n payu-<env>`) then re-apply the root overlay to return deployments to replica 1.
 - **Verified per env (SIT/UAT/PREPROD)**: 33/33 deployment Ready, CNPG 3/3 healthy, `https://gateway-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/q/health` 200, `https://app-<env>.apps.cluster-ztkm9.ztkm9.sandbox147.opentlc.com/api/health` 200, SSO discovery 200, `/api/auth/authorize` 307 to env SSO; Playwright Chromium login smoke passed on all three.
 

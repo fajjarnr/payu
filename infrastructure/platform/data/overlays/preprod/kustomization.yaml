@@ -13,6 +13,8 @@ resources:
   - cnpg-secrets.yaml
   - infinispan-standalone.yaml
   - redis-standalone.yaml
+  - objectstore.yaml
+  - scheduled-backup.yaml
 
 replacements:
   # Bootstrap jobs hardcode the dev FQDN; retarget the namespace segment.

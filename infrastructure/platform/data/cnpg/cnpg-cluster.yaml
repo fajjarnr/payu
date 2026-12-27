@@ -80,13 +80,12 @@ spec:
       # Revisit when operator 1.31 reaches the RedHat catalog stable-v1 channel
       # (upstream 1.31.0 stable 2026-12-10; catalog still offers only 1.31.0-rc2).
 
-  # 2026-09-11: barman WAL archiver DISABLED — bucket s3://payu-backups-*
-  # nonexistent + secret payu-backup-s3 absent (no Vault) on this cluster.
-  # Archiving failed -> WAL pileup -> 10Gi full -> DB down -> app cascade.
-  # Re-enable with valid bucket+creds before claiming PITR/RPO=0.
+  # Continuous WAL archiving/PITR via barman-cloud plugin + ObjectStore.
+  # CCO CredentialsRequests (foundation/cluster-config/db-backup-credentials.yaml)
+  # create payu-backup-s3 per environment before data overlays are applied.
   plugins:
     - name: barman-cloud.cloudnative-pg.io
-      enabled: false
+      enabled: true
       isWALArchiver: true
       parameters:
         barmanObjectName: payu-database-backup

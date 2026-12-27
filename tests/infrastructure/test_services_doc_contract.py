@@ -1179,11 +1179,11 @@ class ServicesDocContractTest(unittest.TestCase):
 
 
     def test_disaster_recovery_doc_live_errata_matches_repo(self):
-        # Live sandbox147 runs CloudNativePG payu-database (not Crunchy PGO /
-        # Patroni), barman-cloud WAL archiving stays disabled (no
-        # payu-backup-s3 bucket/secret), and the legacy scripts/dr-*.sh paths
-        # embedded in the historical v2.0 runbook do not exist. The doc must
-        # scope those snippets and point to the actual scripts/backup-dr/.
+        # Historical sandbox147 ran CloudNativePG payu-database with barman
+        # disabled; sandbox2214 now enables barman-cloud WAL archiving/PITR
+        # with CCO credentials and per-env S3 prefixes. The legacy
+        # scripts/dr-*.sh paths embedded in the historical v2.0 runbook do not
+        # exist; the doc must scope those snippets and keep the dated update.
         path = REPO_ROOT / "docs" / "operations" / "DISASTER_RECOVERY.md"
         text = path.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# PayU Digital Banking Platform - Disaster Recovery Runbook"))
@@ -1195,6 +1195,11 @@ class ServicesDocContractTest(unittest.TestCase):
         self.assertIn("`barman-cloud.cloudnative-pg.io`", top)
         self.assertIn("`enabled: false`", top)
         self.assertIn("`payu-backup-s3`", top)
+        self.assertIn("Status live sandbox2214 (2026-12-27)", top)
+        self.assertIn("`enabled: true`", top)
+        self.assertIn("payu-database-backups-869675794759-9l5kc", top)
+        self.assertIn("payu-database-barman-daily", top)
+        self.assertIn("payu-database-daily", top)
         self.assertIn("Namespace `payu-drill` tidak ada", top)
         self.assertIn("`scripts/dr-*.sh`", top)
         self.assertIn("tidak ada di repo", top)
@@ -1238,16 +1243,21 @@ class ServicesDocContractTest(unittest.TestCase):
             self.assertTrue((backup_dir / name).is_file(), name)
             self.assertIn(name, top)
 
-        # Premise guard: base CNPG manifests still carry payu-database and
-        # disabled barman-cloud, and the drill namespace manifest is an
-        # unapplied promotion artifact rather than a live namespace doc.
+        # Premise guard: base CNPG manifests carry payu-database with
+        # barman-cloud enabled, per-env ObjectStore, scheduled backups and CCO
+        # credentials, and the drill namespace manifest remains an unapplied
+        # promotion artifact rather than a live namespace doc.
         cnpg = (REPO_ROOT / "infrastructure" / "platform" / "data" / "cnpg"
                 / "cnpg-cluster.yaml").read_text(encoding="utf-8")
         self.assertIn("name: payu-database", cnpg)
         self.assertIn("name: barman-cloud.cloudnative-pg.io", cnpg)
-        self.assertIn("enabled: false", cnpg)
+        self.assertIn("enabled: true", cnpg)
         self.assertIn("barmanObjectName: payu-database-backup", cnpg)
         self.assertIn("payu-backup-s3", cnpg)
+        for env in ("dev", "sit", "uat", "preprod", "prod"):
+            self.assertTrue((REPO_ROOT / f"infrastructure/platform/data/overlays/{env}/objectstore.yaml").is_file(), env)
+            self.assertTrue((REPO_ROOT / f"infrastructure/platform/data/overlays/{env}/scheduled-backup.yaml").is_file(), env)
+        self.assertTrue((REPO_ROOT / "infrastructure/foundation/cluster-config/db-backup-credentials.yaml").is_file())
         drill = (REPO_ROOT / "infrastructure" / "platform" / "security" / "vault"
                  / "promotion" / "dr-drill.yaml").read_text(encoding="utf-8")
         self.assertIn("name: payu-drill", drill)

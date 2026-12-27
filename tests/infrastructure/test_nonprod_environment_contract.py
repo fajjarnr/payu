@@ -121,19 +121,50 @@ class NonProdEnvironmentContractTest(unittest.TestCase):
         self.assertIn("name: partner-service-pdb", preprod_text)
         self.assertIn("minAvailable: 2", preprod_text)
 
-    def test_fresh_bootstrap_keeps_barman_plugin_disabled(self):
-        for env in ("sit", "uat", "preprod"):
-            text = (REPO_ROOT / f"infrastructure/platform/data/overlays/{env}/kustomization.yaml").read_text(encoding="utf-8")
-            if env in ("sit", "uat"):
-                self.assertTrue("enabled: false" in text or "value: false" in text, env)
-                self.assertNotIn("enabled: true", text, env)
-                self.assertNotIn("value: true", text, env)
-        preprod_resources = _load("infrastructure/platform/data/overlays/preprod/kustomization.yaml")["resources"]
-        self.assertNotIn("objectstore.yaml", preprod_resources)
+    def test_barman_pitr_and_scheduled_backups_enabled(self):
+        prefixes = {"dev": "payu-dev", "sit": "payu-sit", "uat": "payu-uat",
+                    "preprod": "payu-preprod", "prod": "payu-prod"}
+        for env, prefix in prefixes.items():
+            resources = _load(f"infrastructure/platform/data/overlays/{env}/kustomization.yaml")["resources"]
+            self.assertIn("objectstore.yaml", resources, env)
+            self.assertIn("scheduled-backup.yaml", resources, env)
+            store = _load(f"infrastructure/platform/data/overlays/{env}/objectstore.yaml")
+            cfg = store["spec"]["configuration"]
+            self.assertEqual(f"s3://payu-database-backups-869675794759-9l5kc/{prefix}", cfg["destinationPath"], env)
+            self.assertEqual("https://s3.us-east-2.amazonaws.com", cfg["endpointURL"], env)
+            self.assertEqual("aws_access_key_id", cfg["s3Credentials"]["accessKeyId"]["key"], env)
+            self.assertEqual("aws_secret_access_key", cfg["s3Credentials"]["secretAccessKey"]["key"], env)
+            schedules = {
+                doc["metadata"]["name"]: doc["spec"]
+                for doc in yaml.safe_load_all(
+                    (REPO_ROOT / f"infrastructure/platform/data/overlays/{env}/scheduled-backup.yaml").read_text(encoding="utf-8")
+                )
+                if doc
+            }
+            self.assertEqual("volumeSnapshot", schedules["payu-database-daily"]["method"], env)
+            barman = schedules["payu-database-barman-daily"]
+            self.assertEqual("plugin", barman["method"], env)
+            self.assertEqual("barman-cloud.cloudnative-pg.io", barman["pluginConfiguration"]["name"], env)
+            self.assertEqual(
+                "payu-database-backup",
+                barman["pluginConfiguration"]["parameters"]["barmanObjectName"],
+                env,
+            )
         base_cluster = yaml.safe_load(
             (REPO_ROOT / "infrastructure/platform/data/cnpg/cnpg-cluster.yaml").read_text(encoding="utf-8")
         )
-        self.assertFalse(base_cluster["spec"]["plugins"][0]["enabled"])
+        self.assertTrue(base_cluster["spec"]["plugins"][0]["enabled"])
+        cluster_config = _load("infrastructure/foundation/cluster-config/kustomization.yaml")["resources"]
+        self.assertIn("db-backup-credentials.yaml", cluster_config)
+        requests = [doc for doc in yaml.safe_load_all(
+            (REPO_ROOT / "infrastructure/foundation/cluster-config/db-backup-credentials.yaml").read_text(encoding="utf-8")
+        ) if doc]
+        self.assertEqual(5, len(requests))
+        self.assertEqual(
+            {"payu-db-backup-dev", "payu-db-backup-sit", "payu-db-backup-uat",
+             "payu-db-backup-preprod", "payu-db-backup-prod"},
+            {doc["metadata"]["name"] for doc in requests},
+        )
 
 
 if __name__ == "__main__":

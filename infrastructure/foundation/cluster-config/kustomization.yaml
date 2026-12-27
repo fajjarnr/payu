@@ -10,5 +10,6 @@ resources:
   - apiserver-encryption.yaml
   - efs-storage.yaml
   - image-config.yaml
+  - db-backup-credentials.yaml
   - machines/cluster-autoscaler.yaml
   - machines/worker-machineautoscalers.yaml

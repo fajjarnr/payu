@@ -152,13 +152,22 @@ class PayuDevIdentityContractTest(unittest.TestCase):
     def test_dev_data_schedules_volume_snapshot_backups(self) -> None:
         result = self.render("infrastructure/platform/data/overlays/dev")
         self.assertEqual(0, result.returncode, result.stderr)
-        backup = next(
-            item
+        backups = {
+            item["metadata"]["name"]: item["spec"]
             for item in load_rendered(result.stdout)
             if item.get("kind") == "ScheduledBackup"
+        }
+        self.assertEqual(
+            {"payu-database-daily", "payu-database-barman-daily"},
+            set(backups),
         )
-        self.assertEqual("payu-database", backup["spec"]["cluster"]["name"])
-        self.assertEqual("volumeSnapshot", backup["spec"]["method"])
+        self.assertEqual("payu-database", backups["payu-database-daily"]["cluster"]["name"])
+        self.assertEqual("volumeSnapshot", backups["payu-database-daily"]["method"])
+        self.assertEqual("plugin", backups["payu-database-barman-daily"]["method"])
+        self.assertEqual(
+            "barman-cloud.cloudnative-pg.io",
+            backups["payu-database-barman-daily"]["pluginConfiguration"]["name"],
+        )
 
 
 

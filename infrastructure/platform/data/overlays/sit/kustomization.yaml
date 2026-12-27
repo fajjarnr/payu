@@ -14,6 +14,7 @@ resources:
   - infinispan-standalone.yaml
   - redis-standalone.yaml
   - objectstore.yaml
+  - scheduled-backup.yaml
 
 replacements:
   # Bootstrap jobs hardcode the dev FQDN; retarget the namespace segment.
@@ -60,10 +61,8 @@ configMapGenerator:
       - environment=sit
       - namespace=payu-sit
 patches:
-# SIT PITR (Fase 2 2026-12-10) assumed secret payu-backup-s3 exists; on fresh
-# sandbox2214 it is absent (only 4 default secrets), so keep barman-cloud
-# enabled:false like dev (L-812) to avoid ArchiveWAL failures blocking
-# switchover/rejoin. Enable together with that namespace's payu-backup-s3.
+# PITR/WAL archiving enabled; CCO CredentialsRequest payu-db-backup-sit creates
+# payu-backup-s3 before data overlays are applied (cluster-config).
 - target:
     group: postgresql.cnpg.io
     version: v1
@@ -74,7 +73,7 @@ patches:
       path: /spec/plugins
       value:
         - name: barman-cloud.cloudnative-pg.io
-          enabled: false
+          enabled: true
           isWALArchiver: true
           parameters:
             barmanObjectName: payu-database-backup
