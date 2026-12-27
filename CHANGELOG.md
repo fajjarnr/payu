@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (prod readiness staging - 2026-12-27)
+
+- **NetworkPolicy selector**: workload `allow-payu-namespaces-to-postgres` policies in dev/sit/uat/preprod/prod now select real CNPG pods (`app.kubernetes.io/name: postgresql`, `cnpg.io/cluster: payu-database`) instead of the inert `payu-postgres` label; live sit/uat/preprod policies updated.
+- **Prod image pre-stage**: mirrored all 30 production overlay digests and matching cosign `.sig` tags from `payu-preprod` ImageStreams into `payu` ImageStreams (`30/30` verified; no prod workloads deployed). All prod overlays (`data`, `messaging`, `identity`, `workloads`) pass server-side dry-run; namespace manifests aligned with foundation labels; prod has 14 VSO-managed secrets.
+- **Tests**: full `tests/infrastructure` suite green after changes.
+
 ### Changed (VaultStaticSecret promotion secrets live - 2026-12-27)
 
 - **Promotion secrets via Vault/VSO**: seeded `secret/payu/{sit,uat,preprod,prod}/...` from live Kubernetes Secrets (prod generated strong random values) via `scripts/seed_payu_vault_secrets.py`; added VaultStaticSecret components for data (7), messaging (2), identity (3), and workloads (2) — 14 per env, 56 VSS live `SecretSynced=True` across `payu-sit`/`payu-uat`/`payu-preprod`/`payu`; removed static Secret files (`cnpg-secrets`, `keycloak-secrets`, `console-oidc-secret`, `payu-secrets`) and ESO `Password`/`ExternalSecret` client-secret generators from promotion overlays; added `excludeRaw: true` to prevent `_raw` payload keys; generated real cache CA/server/client TLS + PKCS12 material into Vault; dev remains ESO/static.

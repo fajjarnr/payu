@@ -18,7 +18,8 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: payu-postgres
+      app.kubernetes.io/name: postgresql
+      cnpg.io/cluster: payu-database
   policyTypes:
     - Ingress
   ingress:

@@ -977,6 +977,13 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
                     for peer in entry["from"]
                 }
                 self.assertEqual({"payu-sso", namespace}, selectors)
+                self.assertEqual(
+                    {
+                        "app.kubernetes.io/name": "postgresql",
+                        "cnpg.io/cluster": "payu-database",
+                    },
+                    policy["spec"]["podSelector"]["matchLabels"],
+                )
                 budget = next(
                     item
                     for item in documents

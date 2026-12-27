@@ -121,11 +121,17 @@ digest/signature/provenance/SBOM, approvals, monitoring link, dan operator log.
 - **Vault/VSO secrets siap**: 14 VaultStaticSecret per promotion env
   (`data`/`messaging`/`identity`/`workloads`) live `SecretSynced=True` dan 14
   Secret VSO-managed sudah ada di namespace `payu` (nilai prod di-generate kuat
-  ke Vault, bukan dari Git); static secret files dan ESO client-secret
-  generator dihapus dari overlay promosi. Workload prod tetap **0**; bootstrap
-  prod, Argo Rollouts strategy/controller, dan CAB/CISO approval tetap gate.
-- Verification: `oc get vaultstaticsecret -n payu` 14/14 Ready, `payu` 0
-  deployment, sit/uat/preprod 33/33 deployment Ready + Keycloak `Ready=True`.
+  ke Vault, bukan dari Git; termasuk Keycloak admin); static secret files dan
+  ESO client-secret generator dihapus dari overlay promosi. Workload prod tetap
+  **0**; bootstrap prod, Argo Rollouts strategy/controller, dan CAB/CISO
+  approval tetap gate.
+- **Image prod siap**: 30/30 digest overlay prod dan 30 cosign `.sig` tag
+  sudah di-mirror/di-stage dari `payu-preprod` ke ImageStream `payu` (bukan
+  deployment); seluruh prod overlay (`data`/`messaging`/`identity`/`workloads`)
+  lolos `oc apply --dry-run=server`.
+- Verification: `oc get vaultstaticsecret -n payu` 14/14 Ready, `oc get
+  imagestreams -n payu` 30, `payu` 0 deployment, sit/uat/preprod 33/33
+  deployment Ready + Keycloak `Ready=True`.
 
 ## Abort and rollback
 
