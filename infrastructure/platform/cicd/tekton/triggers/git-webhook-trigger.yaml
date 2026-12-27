@@ -50,8 +50,8 @@ spec:
               claimName: payu-build-workspace
             subPath: source
           - name: maven-settings
-            configMap:
-              name: maven-settings
+            secret:
+              secretName: maven-settings
         timeout: 1h30m
 ---
 apiVersion: triggers.tekton.dev/v1beta1

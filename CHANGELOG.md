@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (CI workspace secrets Vault-backed - 2026-12-27)
+
+- **CICD-SECRET-001 closed**: `payu-cicd` VaultStaticSecrets `maven-settings` and `git-ssh-credentials` added alongside `redhat-registry-pull`; live secrets synced with keys `settings.xml`/`known_hosts`; trigger template binds `maven-settings` as Secret; stale plaintext `ci-secrets.yaml` removed from repo. `maven-settings` is minimal no-credential XML (Nexus not live); optional `ssh-privatekey` remains absent until a deploy key is Vault-seeded.
+- Verification: 31 PipelineRun bindings pin `redhat-registry-pull`; live `SecretSynced` events verified.
+
 ### Changed (CNPG synchronous RPO=0 + converter rollout evidence - 2026-12-27)
 
 - **CNPG RPO=0**: `cnpg-cluster.yaml` + `overlays/common/ha-patch.yaml` set `synchronous_commit=on` and native CNPG 1.31 `.spec.postgresql.synchronous` (`method=any, number=1, dataDurability=required, failoverQuorum=true`); applied live to `payu-dev`/`payu-sit`/`payu-uat`/`payu-preprod` (all 3/3 healthy; primary GUCs `on`, `ANY 1 (...)`).

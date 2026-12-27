@@ -762,6 +762,31 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         self.assertEqual({"redhat-registry-pull"}, bound_names)
         self.assertEqual(31, bound_count)
 
+    def test_cicd_workspace_secrets_are_vault_backed(self) -> None:
+        tekton = REPO_ROOT / "infrastructure/platform/cicd/tekton"
+        self.assertFalse((tekton / "ci-secrets.yaml").exists())
+        resources = load_documents(tekton / "vault-ci-credentials.yaml")
+        vss = {
+            doc["metadata"]["name"]: doc
+            for doc in resources
+            if doc.get("kind") == "VaultStaticSecret"
+        }
+        expected = {
+            "redhat-registry-pull": ("payu/cicd/redhat-registry", "redhat-registry-pull"),
+            "maven-settings": ("payu/cicd/maven-settings", "maven-settings"),
+            "git-ssh-credentials": ("payu/cicd/git-ssh-credentials", "git-ssh-credentials"),
+        }
+        self.assertEqual(set(expected), set(vss))
+        for name, (path, destination) in expected.items():
+            spec = vss[name]["spec"]
+            self.assertEqual(path, spec["path"])
+            self.assertEqual(destination, spec["destination"]["name"])
+            self.assertTrue(spec["destination"]["transformation"]["excludeRaw"])
+        trigger = load_documents(tekton / "triggers/git-webhook-trigger.yaml")[0]
+        workspaces = trigger["spec"]["resourcetemplates"][0]["spec"]["workspaces"]
+        maven_ws = next(w for w in workspaces if w["name"] == "maven-settings")
+        self.assertEqual({"secretName": "maven-settings"}, maven_ws["secret"])
+
     def test_rhacs_registry_reader_is_least_privilege(self) -> None:
         acs = REPO_ROOT / "infrastructure/platform/security/acs"
         kustomization = load_documents(acs / "kustomization.yaml")[0]
