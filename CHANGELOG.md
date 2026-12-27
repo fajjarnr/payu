@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (CNPG synchronous RPO=0 + converter rollout evidence - 2026-12-27)
+
+- **CNPG RPO=0**: `cnpg-cluster.yaml` + `overlays/common/ha-patch.yaml` set `synchronous_commit=on` and native CNPG 1.31 `.spec.postgresql.synchronous` (`method=any, number=1, dataDurability=required, failoverQuorum=true`); applied live to `payu-dev`/`payu-sit`/`payu-uat`/`payu-preprod` (all 3/3 healthy; primary GUCs `on`, `ANY 1 (...)`).
+- **AUTH-CONVERTER-001 closed**: all 19 security-starter consumer images in `payu-preprod` were built 2026-12-26 15:33 UTC after fix `389792b8c`; `wallet-service` `app.jar` bytecode contains `hasRoleIgnoreCase` → `equalsIgnoreCase` derivation. No code changes.
+
 ### Changed (Production cache mTLS ready - 2026-12-27)
 
 - **Prod cache mTLS**: `infrastructure/platform/data/overlays/prod/infinispan-standalone.yaml` now serves mTLS + Hot Rod EXTERNAL on 11222 using PEM `server.pem`/`truststore.pem` from `payu-cache-server-tls` (`truststore-realm`, `require-ssl-client-auth="true"`); Vault `secret/payu/prod/cache/{server-tls,client-tls,client-ca}` fixed with `client.crt` and Java-compatible keytool PKCS12 truststore (`scripts/seed_payu_vault_secrets.py` updated); `cache-mtls` component applied to root + 30 leaf prod overlays converts 24 hotrod services to `USE_SSL=true` + `SASL_MECHANISM=EXTERNAL` + client TLS volume; live scratch HotRod mTLS PUT/GET PASS; prod data/root/leaf server dry-run OK; `payu` remains 0 workloads pending CAB/CISO approval. Closes `CACHE-PROD-MTLS-ENABLEMENT-001`.

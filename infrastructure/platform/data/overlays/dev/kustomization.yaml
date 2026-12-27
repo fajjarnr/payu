@@ -42,11 +42,9 @@ patches:
   # base default enabled:false. Flipping it true fails ArchiveWAL, blocks
   # CNPG switchover/rejoin, and piles up WAL toward the 10Gi disk-full incident.
   # Enable per env only together with that namespace's payu-backup-s3 secret.
-  # Dev-only CNPG upgrade trial (2026-12-10, Jalur B): minor image upgrade
-  # 16.8 -> 16.10 to test whether the newer operand image carries the
-  # cnpg.synchronous_standby_names_metadata GUC required for failoverQuorum.
-  # Sit/uat keep 16.8 from the shared base. Revert this patch if SHOW of the
-  # GUC still fails after rollout.
+  # Dev-only CNPG image pin (16.10) retained from the 2026-12-10 trial; the
+  # synchronous quorum/failoverQuorum setting now uses the CNPG 1.31 native
+  # spec.postgresql.synchronous API and does not depend on that old GUC.
   - target:
       group: postgresql.cnpg.io
       version: v1

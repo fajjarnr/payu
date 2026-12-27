@@ -1533,6 +1533,40 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         )
         self.assertIn("/actuator/health/readiness", authz["spec"]["rules"][0]["to"][0]["operation"]["paths"])
 
+    def test_cnpg_uses_synchronous_quorum_rpo_zero(self) -> None:
+        # ADR-0031 RPO=0: synchronous_commit=on + ANY 1 quorum + failover
+        # quorum on the 3-instance CNPG clusters.
+        base = load_documents(
+            REPO_ROOT / "infrastructure/platform/data/cnpg/cnpg-cluster.yaml"
+        )[0]
+        ha_patch = load_documents(
+            REPO_ROOT / "infrastructure/platform/data/overlays/common/ha-patch.yaml"
+        )[0]
+        for label, postgresql in (
+            ("base", base["spec"]["postgresql"]),
+            ("ha-patch", ha_patch["spec"]["postgresql"]),
+        ):
+            self.assertEqual("on", postgresql["parameters"]["synchronous_commit"], label)
+            self.assertEqual(
+                {
+                    "method": "any",
+                    "number": 1,
+                    "dataDurability": "required",
+                    "failoverQuorum": True,
+                },
+                postgresql["synchronous"],
+                label,
+            )
+        result = self.render("infrastructure/platform/data/overlays/prod")
+        self.assertEqual(0, result.returncode, result.stderr)
+        cluster = next(
+            doc for doc in load_documents_from_text(result.stdout)
+            if doc.get("kind") == "Cluster"
+            and doc["metadata"]["name"] == "payu-database"
+        )
+        self.assertEqual("on", cluster["spec"]["postgresql"]["parameters"]["synchronous_commit"])
+        self.assertTrue(cluster["spec"]["postgresql"]["synchronous"]["failoverQuorum"])
+
     def test_no_env_or_base_renders_operator_infinispan_cr(self) -> None:
         # Loop 184 (PLAT-DATAGRID-BASE-001): standalone StatefulSet is the
         # topology in EVERY env (webhook-panic fallback made permanent);

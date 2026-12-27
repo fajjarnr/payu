@@ -39,6 +39,9 @@ spec:
   postgresql:
     parameters:
       archive_timeout: "60s"
-      synchronous_commit: "local"
-      # ponytail: see cnpg-cluster.yaml — quorum sync deferred until PG image
-      # supports cnpg.synchronous_standby_names_metadata.
+      synchronous_commit: "on"
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: required
+      failoverQuorum: true

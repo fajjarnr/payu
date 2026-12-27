@@ -72,13 +72,14 @@ spec:
       autovacuum_vacuum_scale_factor: "0.05"
       autovacuum_analyze_scale_factor: "0.02"
       archive_timeout: "60s"
-      synchronous_commit: "local"
-      # ponytail: synchronous quorum (ADR-0031 RPO=0: method any/1 + failoverQuorum)
-      # deferred — verified 2026-12-10: GUC cnpg.synchronous_standby_names_metadata
-      # is still absent (SHOW -> unrecognized) on CNPG image 16.10 too (dev trial);
-      # placeholder SET works but CNPG 1.30 instance-manager loop evidence stands.
-      # Revisit when operator 1.31 reaches the RedHat catalog stable-v1 channel
-      # (upstream 1.31.0 stable 2026-12-10; catalog still offers only 1.31.0-rc2).
+      synchronous_commit: "on"
+    # ADR-0031 RPO=0: quorum synchronous replication (ANY 1) + failover quorum.
+    # Requires CNPG >= 1.31 native spec.postgresql.synchronous.
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: required
+      failoverQuorum: true
 
   # Continuous WAL archiving/PITR via barman-cloud plugin + ObjectStore.
   # CCO CredentialsRequests (foundation/cluster-config/db-backup-credentials.yaml)

@@ -129,6 +129,10 @@ digest/signature/provenance/SBOM, approvals, monitoring link, dan operator log.
   `PeerAuthentication` port 8080 PERMISSIVE + `AuthorizationPolicy`
   health-probe. Semua leaf/prod overlay lolos server dry-run; `payu` workload
   tetap **0**.
+- **CNPG RPO=0 siap**: `postgresql.synchronous` native CNPG 1.31 (`any`/1/
+  `required`/`failoverQuorum: true`) + `synchronous_commit: on` di base dan
+  ha-patch; live di dev/sit/uat/preprod (3/3 healthy, GUC `ANY 1 (...)`),
+  manifest prod siap server dry-run; prod belum di-bootstrap.
 - **Cache mTLS siap**: `infinispan-standalone.yaml` prod memakai TLS
   `server.pem`/`truststore.pem` (CA + client cert) + `truststore-realm` +
   `require-ssl-client-auth`; Vault `cache/{server-tls,client-tls,client-ca}`
