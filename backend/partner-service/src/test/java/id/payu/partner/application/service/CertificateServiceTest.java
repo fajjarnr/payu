@@ -75,7 +75,7 @@ public class CertificateServiceTest {
         assertNotNull(cert.getPrivateKeyPem());
         assertNotNull(cert.getPublicKeyFingerprint());
         assertEquals("RSA", cert.getKeyAlgorithm());
-        assertEquals(2048, cert.getKeySize());
+        assertEquals(3072, cert.getKeySize());
         assertTrue(cert.isActive());
     }
 

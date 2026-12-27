@@ -148,6 +148,7 @@ class SnapBiV10ContractTest {
 
         String paymentResponse = mockMvc.perform(post(V10_BASE + "/transfer-va/payment")
                         .header("Authorization", "Bearer " + accessToken)
+                        .header("X-Idempotency-Key", "IDEM-V10-" + System.currentTimeMillis())
                         .header("X-EXTERNAL-ID", "EXT-V10-" + System.currentTimeMillis())
                         .header("X-TIMESTAMP", paymentTs)
                         .header("X-SIGNATURE", paymentSig)
@@ -183,6 +184,7 @@ class SnapBiV10ContractTest {
 
         mockMvc.perform(post(V10_BASE + "/transfer-va/refund")
                         .header("Authorization", "Bearer " + accessToken)
+                        .header("X-Idempotency-Key", "IDEM-V10-REFUND-" + System.currentTimeMillis())
                         .header("X-TIMESTAMP", refundTs)
                         .header("X-SIGNATURE", refundSig)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -205,6 +207,7 @@ class SnapBiV10ContractTest {
 
         mockMvc.perform(post(V10_BASE + "/transfer-va/refund")
                         .header("Authorization", "Bearer bogus")
+                        .header("X-Idempotency-Key", "IDEM-V10-NEG-" + System.currentTimeMillis())
                         .header("X-TIMESTAMP", ts)
                         .header("X-SIGNATURE", sig)
                         .contentType(MediaType.APPLICATION_JSON)
