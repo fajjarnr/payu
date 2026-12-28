@@ -29,6 +29,7 @@ spec:
     - name: source
       volumeClaimTemplate:
         spec:
+          storageClassName: ocs-storagecluster-ceph-rbd
           accessModes:
             - ReadWriteOnce
           resources:
@@ -42,6 +43,7 @@ spec:
     - name: m2-cache
       volumeClaimTemplate:
         spec:
+          storageClassName: ocs-storagecluster-ceph-rbd
           accessModes:
             - ReadWriteOnce
           resources:

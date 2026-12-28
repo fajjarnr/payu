@@ -4,9 +4,9 @@
 
 | Field               | Value                                               |
 | ------------------- | --------------------------------------------------- |
-| **Versi**           | **1.5.1**                                           |
-| **Status**          | Live sandbox2214 (2026-12-27): non-prod + prod (lab waiver) bootstrapped; Tekton/RHACS/RHTAS/Kyverno/Vault/Compliance live; external real-production gates masih terbuka |
-| **Tanggal**         | 2026-12-27                                          |
+| **Versi**           | **1.5.2**                                           |
+| **Status**          | Live sandbox2214 (2026-12-28): non-prod + prod (lab waiver) bootstrapped; Tekton/RHACS/RHTAS/Kyverno/Vault/Compliance/PVC ODF live; external real-production gates masih terbuka |
+| **Tanggal**         | 2026-12-28                                          |
 | **Target Cluster**  | `apps.cluster-9l5kc.9l5kc.sandbox2214.opentlc.com` (OCP 4.22.27, 15 node Ready) — cluster live lab; target produksi komersial tetap cluster terpisah |
 | **Author**          | Platform Engineering Team                           |
 | **Klasifikasi**     | CONFIDENTIAL _(Internal Personal Project Use Only)_ |
@@ -14,7 +14,7 @@
 
 > ⚠️ **Disclaimer**: Dokumen ini bersifat CONFIDENTIAL untuk keperluan internal dan personal project development. Tidak untuk distribusi eksternal atau produksi komersial tanpa review legal dan keamanan.
 
-> ### 📍 Live state sandbox2214 (2026-12-27) — sumber kebenaran status saat ini
+> ### 📍 Live state sandbox2214 (2026-12-28) — sumber kebenaran status saat ini
 >
 > Blok ini dicatat dari `oc` read-only di cluster live dan **meng-override** klaim historis bertanggal lebih lama di bawah.
 >
@@ -25,7 +25,8 @@
 > - **RHACS**: Central/SecuredCluster v5.0.2, admission `Enabled/Fail`; task `rhacs-image-scan`, `rhacs-image-check`, `rhacs-deployment-check` live. Scan 29 Deployment prod: 29/29 melanggar `Fixable Severity at least Important` (HIGH, 553 pasangan CVE/komponen fixable), 5 simulator melanggar `Pod Service Account Token Automatically Mounted` (MEDIUM); `rhacs-image-check` belum dijadikan blocking gate di per-service pipeline.
 > - **Kyverno**: 10 ClusterPolicy live (8 pod controller Running), termasuk `require-cosign-signature` Enforce; **Vault** 3/3 HA (awskms auto-unseal, snapshot S3); **3scale** APIManager Available; **Logging** LokiStack + ClusterLogForwarder Ready (6.6.4); **Compliance** 6 scan CIS/PCI `DONE COMPLIANT`.
 > - **RHTAS / SBOM:** `Securesign securesign-ha` disinkronkan ke manifest (`infrastructure/platform/security/rhtas/securesign-ha.yaml`, attestation S3 `payu-rhtas-rekor-attestations-9l5kc`, TUF CephFS); `rekor.maxRequestBodySize: 33554432` dan `rekor.attestations.maxSize: 32Mi` untuk SBOM ML/web besar (DSSE analytics ~10.55MB melampaui default Rekor 10MiB).
-> - **Pipeline per-service (2026-12-27):** **30/30 Pipeline `*-pipeline` sukses end-to-end** via `PipelineRun` manifest (tag uji SemVer `1.99.0`, tidak menimpa tag deployed); alur clone → gitleaks/trufflehog/semgrep → unit test (Maven/pytest/Vitest+a11y) → buildah → Syft/Grype/Trivy/RHACS scan → `cosign-sign` (keypair + RHTAS TUF/Rekor/TSA + `cosign verify`) → `argocd-sync-wait` → ZAP baseline + k6 → `gitops-writeback`; semua `cosign-sign` sukses dan PipelineRun membawa annotation `chains.tekton.dev/signed=true`. Perbaikan pendukung: `trivy` cache DB RWX `trivy-cache` (10Gi CephFS) + `flock`; `pytest` memasang `pytest-asyncio` + `opencv-python-headless==4.11.0.86`; `semgrep` mengecualikan `__tests__`/`*.test.*`; k6 probe `curl`/`wget`; timeout `rhacs-image-scan` 900s; `rhacs-image-check` belum menjadi blocking gate per-service.
+> - **Pipeline per-service (2026-12-28):** **30/30 Pipeline `*-pipeline` sukses end-to-end** via `PipelineRun` manifest batch `ci-odf-20261228` (tag uji SemVer `1.99.1`, tidak menimpa tag deployed) dengan seluruh PVC pipeline di ODF; alur clone → gitleaks/trufflehog/semgrep → unit test (Maven/pytest/Vitest+a11y) → buildah → Syft/Grype/Trivy/RHACS scan → `cosign-sign` (keypair + RHTAS TUF/Rekor/TSA + `cosign verify`) → `argocd-sync-wait` → ZAP baseline + k6 → `gitops-writeback`; semua `cosign-sign` sukses (30/30) dan PipelineRun membawa annotation `chains.tekton.dev/signed=true` (30/30). Perbaikan pendukung: `trivy` cache DB RWX `trivy-cache` (10Gi CephFS) + `flock`; `pytest` memasang `pytest-asyncio` + `opencv-python-headless==4.11.0.86`; `semgrep` mengecualikan `__tests__`/`*.test.*`; k6 probe `curl`/`wget`; timeout `rhacs-image-scan` 900s; `rhacs-image-check` belum menjadi blocking gate per-service.
+> - **Pipeline PVC ODF (2026-12-28):** seluruh 32 PVC pipeline di `payu-cicd` memakai ODF SC: 30 source workspace per-run 5Gi + `m2-cache-shared` 20Gi di `ocs-storagecluster-ceph-rbd` (RWO), `trivy-cache` 10Gi di `ocs-storagecluster-cephfs` (RWX); total request pipeline 180GiB. ODF 3 OSD × 500GiB raw (3-way replication) `HEALTH_OK`; setelah 30 run raw used 116,8GiB/1.500GiB (7,8%), `max_avail` 386GiB sebelum full 85%. Contoh manifest dan contract test `test_pipeline_persistent_volumes_use_odf_storage` mengunci SC ODF; `m2-cache-shared` tidak dipakai compile (Nexus mirror).
 > - **ArgoCD**: 0 PayU `Application`/`ApplicationSet` di `openshift-gitops`; deploy 5 env via direct overlay apply (`oc apply -k`) + Argo Rollouts untuk prod. **Wazuh/Falco** tidak terpasang.
 
 ---
@@ -630,7 +631,7 @@ graph LR
 
 ## 7. Implementation Roadmap
 
-> **Status update 2026-12-27 (live sandbox2214):** non-prod + prod (lab waiver) sudah di-bootstrap; Tekton 1.25 (35 Pipeline (30 per-service + 5 shared)/31 Task), **30/30 per-service PipelineRun sukses end-to-end** (RHTAS signing/verify + RHACS scan + ZAP/k6), Tekton Chains → RHTAS Rekor, Tekton Results 365d, RHACS admission Enabled/Fail, RHTAS Securesign Ready (Rekor max body 32MiB), Kyverno 10 ClusterPolicy, Nexus Maven mirror + shared RWX Trivy cache live, Vault HA 3/3 + VSO, LokiStack + CLF live, 6 scan CIS/PCI COMPLIANT; 0 PayU ArgoCD Application/ApplicationSet (direct overlay apply). Detail live ada di blok "Live state sandbox2214" di atas.
+> **Status update 2026-12-28 (live sandbox2214):** non-prod + prod (lab waiver) sudah di-bootstrap; Tekton 1.25 (35 Pipeline (30 per-service + 5 shared)/31 Task), **30/30 per-service PipelineRun sukses end-to-end dengan PVC ODF** (batch `ci-odf-20261228`; RHTAS signing/verify + RHACS scan + ZAP/k6), Tekton Chains → RHTAS Rekor, Tekton Results 365d, RHACS admission Enabled/Fail, RHTAS Securesign Ready (Rekor max body 32MiB), Kyverno 10 ClusterPolicy, Nexus Maven mirror + shared RWX Trivy cache live, Vault HA 3/3 + VSO, LokiStack + CLF live, 6 scan CIS/PCI COMPLIANT; 0 PayU ArgoCD Application/ApplicationSet (direct overlay apply). Detail live ada di blok "Live state sandbox2214" di atas.
 >
 > **Status historis 2026-08-06 (bukan status live):** SIT & UAT promotion pipeline
 > hijau (`payu-deploy-gitops-pipeline`: sync-wait, ZAP, Schemathesis, Litmus
@@ -1364,6 +1365,7 @@ Template service sudah include:
 | 1.4.0   | Aug 2026   | Platform Engineering Team  | **Best-practice alignment (Context7 audit)**: ArgoCD `prune`/`selfHeal` mandatory + Argo Rollouts untuk blue/green & canary prod (bukan ArgoCD native); VSO sebagai jalur secret utama + `rolloutRestartTarget`; Wazuh Indexer (OpenSearch-based) vs OpenSearch standalone — pilih salah satu; Pact best practice (real consumer code, minimal contract, BDCT); auto-rollback diklarifikasi ke Argo Rollouts; `EgressNetworkPolicy` deprecated (OVN-K8s) → NetworkPolicy egress + egress gateway; inkonsistensi Falco di-resolve ke RHACS di semua section |
 | 1.5.0   | 2026-12-27 | Platform Engineering Team  | **Live sandbox2214 alignment**: live state block (OCP 4.22.27, workloads 5 env, mesh Sail v1.30.5 STRICT/PERMISSIVE, 35 Pipeline (30 per-service + 5 shared)/31 Task, Tekton Chains→RHTAS Rekor, Tekton Results 365d, cosign keypair+RHTAS TUF/Rekor/TSA+verify, RHACS v5.0.2 admission Enabled/Fail + scan 29/29 HIGH fixable, Kyverno 10 policy, Vault/VSO/Logging/Compliance live, 0 ArgoCD PayU apps, Wazuh/Falco absent); trigger webhook unauthenticated tidak di-deploy; roadmap Phase 1-4 dikoreksi |
 | 1.5.1   | 2026-12-27 | Platform Engineering Team  | **Pipeline closure & DevSecOps hardening**: 30/30 per-service PipelineRun sukses end-to-end via manifest (SemVer `1.99.0`), Tekton v1 `taskRunTemplate.serviceAccountName`, Nexus Maven mirror, shared RWX Trivy cache + flock, pytest-asyncio/OpenCV 4.11 headless, semgrep test excludes, RHACS scan timeout 900s, k6 curl/wget probe, RHTAS Rekor max body 32MiB + manifest sync, partner RSA 3072-bit + SNAP-BI idempotency test config, web-app test alignment |
+| 1.5.2   | 2026-12-28 | Platform Engineering Team  | **Pipeline PVC migration ke ODF**: seluruh 32 PVC pipeline pindah ke `ocs-storagecluster-ceph-rbd` (30 source 5Gi + m2-cache 20Gi) dan `ocs-storagecluster-cephfs` (trivy-cache 10Gi); 30/30 per-service PipelineRun batch `ci-odf-20261228` sukses (SemVer `1.99.1`), 30/30 signed + cosign verify, 0 failed TaskRun; ODF raw used 116,8/1500GiB (7,8%) `HEALTH_OK`; contract test `test_pipeline_persistent_volumes_use_odf_storage`; retry transient eksternal registry/grype stall (analytics, fx, qris) |
 
 ---
 
@@ -1526,4 +1528,4 @@ spec:
 ---
 
 _Dokumen ini bersifat CONFIDENTIAL dan hanya untuk distribusi internal personal project development. Payu Platform Engineering — 2026_
-_Versi 1.5.1 — Updated 2026-12-27: live sandbox2214 state, RHACS/RHTAS integration, Tekton per-service 30/30 pipeline proof, Nexus/Trivy cache, roadmap corrections._
+_Versi 1.5.2 — Updated 2026-12-28: live sandbox2214 state, RHACS/RHTAS integration, Tekton per-service 30/30 pipeline proof dengan PVC ODF, Nexus/Trivy cache, roadmap corrections._

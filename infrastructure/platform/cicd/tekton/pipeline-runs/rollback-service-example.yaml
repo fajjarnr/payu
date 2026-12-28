@@ -25,6 +25,7 @@ spec:
     - name: source
       volumeClaimTemplate:
         spec:
+          storageClassName: ocs-storagecluster-ceph-rbd
           accessModes:
             - ReadWriteOnce
           resources:

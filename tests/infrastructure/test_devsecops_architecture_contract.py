@@ -735,6 +735,36 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         # Deliberate driver CVE pin; bump deliberately with driver security updates.
         self.assertIn("<postgresql.version>42.7.12</postgresql.version>", backend_pom)
 
+    def test_pipeline_persistent_volumes_use_odf_storage(self) -> None:
+        tekton_root = REPO_ROOT / "infrastructure/platform/cicd/tekton"
+        pvc_classes = {}
+        for filename in ("m2-cache-shared-pvc.yaml", "trivy-cache-pvc.yaml"):
+            pvc = load_documents(tekton_root / filename)[0]
+            pvc_classes[pvc["metadata"]["name"]] = pvc["spec"]["storageClassName"]
+        self.assertEqual(
+            "ocs-storagecluster-ceph-rbd", pvc_classes["m2-cache-shared"]
+        )
+        self.assertEqual("ocs-storagecluster-cephfs", pvc_classes["trivy-cache"])
+
+        run_files = sorted((tekton_root / "pipeline-runs").glob("*.yaml"))
+        self.assertTrue(run_files)
+        for run_file in run_files:
+            for run in load_documents(run_file):
+                for workspace in run.get("spec", {}).get("workspaces", []):
+                    volume = workspace.get("volumeClaimTemplate")
+                    if not volume:
+                        continue
+                    self.assertEqual(
+                        "ocs-storagecluster-ceph-rbd",
+                        volume["spec"].get("storageClassName"),
+                        f"{run_file.name}:{workspace['name']}",
+                    )
+
+        pitest = (tekton_root / "cronjobs/pitest-nightly-cronjob.yaml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("storageClassName: ocs-storagecluster-ceph-rbd", pitest)
+
     def test_buildah_merges_red_hat_and_openshift_registry_auth(self) -> None:
         buildah = load_documents(
             REPO_ROOT / "infrastructure/platform/cicd/tekton/tasks/buildah-task.yaml"
