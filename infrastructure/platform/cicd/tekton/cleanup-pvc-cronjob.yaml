@@ -1,26 +1,201 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: cleanup-orphan-pvcs
+  name: cleanup-pipeline-source-pvcs
   namespace: payu-cicd
+  labels:
+    app.kubernetes.io/name: cleanup-pipeline-source-pvcs
+    app.kubernetes.io/part-of: payu
+    app.kubernetes.io/version: "1.5.3"
+    team: platform
+    component: cleanup
 spec:
   schedule: "0 2 * * *"
   concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
+      backoffLimit: 2
       template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cleanup-pipeline-source-pvcs
+            app.kubernetes.io/part-of: payu
+            team: platform
         spec:
           serviceAccountName: pipeline
           restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
           containers:
             - name: cleanup
               image: registry.redhat.io/openshift4/ose-cli-rhel9@sha256:18d9d46126acfe8ca89549d0e56c3b0c6fe978578dd8c57b2c131adff663df26
-              command: ["/bin/sh","-c"]
+              command: ["/bin/sh", "-c"]
               args:
                 - |
-                  echo "[*] Cleaning PVCs older than 24h with no PipelineRun"
-                  oc get pvc -n payu-cicd -o json | jq -r '.items[] | select(.metadata.creationTimestamp < (now - 86400 | todate)) | .metadata.name' | xargs -r oc delete pvc -n payu-cicd
-                  echo "done"
+                  set -eu
+                  NS="${NAMESPACE:-payu-cicd}"
+                  MAX_AGE_HOURS="${PVC_MAX_AGE_HOURS:-24}"
+                  DRY_RUN="${DRY_RUN:-false}"
+                  NOW=$(date -u +%s)
+                  CUTOFF=$((NOW - MAX_AGE_HOURS * 3600))
+                  PROTECTED="m2-cache-shared trivy-cache"
+
+                  echo "[*] cleanup-pipeline-source-pvcs ns=$NS max_age_hours=$MAX_AGE_HOURS dry_run=$DRY_RUN"
+                  if ! PVC_LIST=$(oc get pvc -n "$NS" -o jsonpath='{range .items[*]}{.metadata.name}{"|"}{.spec.storageClassName}{"|"}{.metadata.creationTimestamp}{"|"}{.metadata.ownerReferences[?(@.kind=="PipelineRun")].name}{"|"}{.metadata.ownerReferences[?(@.kind=="PipelineRun")].uid}{"\n"}{end}'); then
+                    echo "[!] failed to list PVCs in $NS" >&2
+                    exit 1
+                  fi
+                  if ! PR_LIST=$(oc get pipelinerun -n "$NS" -o jsonpath='{range .items[*]}{.metadata.name}{"|"}{.metadata.uid}{"|"}{.status.completionTime}{"|"}{.status.conditions[?(@.type=="Succeeded")].status}{"|"}{.status.conditions[?(@.type=="Succeeded")].reason}{"\n"}{end}'); then
+                    echo "[!] failed to list PipelineRuns in $NS" >&2
+                    exit 1
+                  fi
+
+                  is_old_enough() {
+                    ts="$1"
+                    epoch=$(date -u -d "$ts" +%s 2>/dev/null) || return 1
+                    [ "$epoch" -le "$CUTOFF" ]
+                  }
+
+                  while IFS='|' read -r pvc sc created_ts owner owner_uid; do
+                    [ -n "${pvc:-}" ] || continue
+
+                    protected=false
+                    for name in $PROTECTED; do
+                      if [ "$pvc" = "$name" ]; then
+                        protected=true
+                        break
+                      fi
+                    done
+                    if [ "$protected" = "true" ]; then
+                      echo "[skip] protected PVC $pvc"
+                      continue
+                    fi
+
+                    case "${sc:-}" in
+                      ocs-storagecluster-*) ;;
+                      *)
+                        echo "[skip] non-ODF PVC $pvc (${sc:-<none>})"
+                        continue
+                        ;;
+                    esac
+
+                    if [ -z "${owner:-}" ] || [ -z "${owner_uid:-}" ]; then
+                      echo "[skip] not owned by PipelineRun: $pvc"
+                      continue
+                    fi
+
+                    pr_found=false
+                    pr_uid=""
+                    pr_completion=""
+                    pr_status=""
+                    pr_reason=""
+                    while IFS='|' read -r pr_name pr_line_uid pr_line_completion pr_line_status pr_line_reason; do
+                      if [ "$pr_name" = "$owner" ]; then
+                        pr_found=true
+                        pr_uid="$pr_line_uid"
+                        pr_completion="$pr_line_completion"
+                        pr_status="$pr_line_status"
+                        pr_reason="$pr_line_reason"
+                        break
+                      fi
+                    done <<EOF
+                  $PR_LIST
+                  EOF
+
+                    if [ "$pr_found" = "false" ] || [ "$pr_uid" != "$owner_uid" ]; then
+                      if [ -z "${created_ts:-}" ] || ! is_old_enough "$created_ts"; then
+                        echo "[keep] $pvc owner PipelineRun $owner gone, PVC younger than ${MAX_AGE_HOURS}h"
+                        continue
+                      fi
+                      echo "[delete-candidate] $pvc (owner PipelineRun $owner gone)"
+                    else
+                      case "${pr_status:-}" in
+                        True|False) ;;
+                        *)
+                          echo "[skip] $pvc owner PipelineRun $owner not terminal (status=${pr_status:-<none>})"
+                          continue
+                          ;;
+                      esac
+                      if [ -z "${pr_completion:-}" ] || ! is_old_enough "$pr_completion"; then
+                        echo "[keep] $pvc owner PipelineRun $owner completed ${pr_completion:-<none>}, younger than ${MAX_AGE_HOURS}h"
+                        continue
+                      fi
+                      echo "[delete-candidate] $pvc (owner $owner $pr_status/$pr_reason completed $pr_completion)"
+                    fi
+
+                    # Completed TaskRun pods keep pvc-protection active; remove only
+                    # terminal pods for this PVC before deleting the PVC itself.
+                    if ! RUN_PODS=$(oc get pods -n "$NS" -l "tekton.dev/pipelineRun=$owner" -o jsonpath='{range .items[*]}{.metadata.name}{"|"}{.status.phase}{"|"}{range .spec.volumes[*]}{.persistentVolumeClaim.claimName}{","}{end}{"\n"}{end}'); then
+                      echo "[skip] cannot list pods for PipelineRun $owner" >&2
+                      continue
+                    fi
+                    pod_names=""
+                    pod_blocked=false
+                    while IFS='|' read -r pod_name pod_phase pod_claims; do
+                      [ -n "${pod_name:-}" ] || continue
+                      case ",${pod_claims:-}," in
+                        *",$pvc,"*)
+                          case "${pod_phase:-}" in
+                            Succeeded|Failed)
+                              pod_names="$pod_names $pod_name"
+                              ;;
+                            *)
+                              echo "[skip] $pvc still used by active pod $pod_name (${pod_phase:-unknown})"
+                              pod_blocked=true
+                              break
+                              ;;
+                          esac
+                          ;;
+                      esac
+                    done <<EOF
+                  $RUN_PODS
+                  EOF
+                    if [ "$pod_blocked" = "true" ]; then
+                      continue
+                    fi
+
+                    if [ "$DRY_RUN" = "true" ]; then
+                      echo "[dry-run] would delete $pvc and terminal pods:${pod_names:-<none>}"
+                      continue
+                    fi
+                    if [ -n "$pod_names" ]; then
+                      if ! oc delete pod $pod_names -n "$NS" --wait=false --ignore-not-found >/dev/null; then
+                        echo "[warn] failed to delete terminal pods for $pvc" >&2
+                        continue
+                      fi
+                    fi
+                    if oc delete pvc "$pvc" -n "$NS" --timeout=60s --ignore-not-found >/dev/null 2>&1; then
+                      echo "[deleted] $pvc"
+                    else
+                      echo "[warn] failed to delete $pvc" >&2
+                    fi
+                  done <<EOF
+                  $PVC_LIST
+                  EOF
+                  echo "[*] done"
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: PVC_MAX_AGE_HOURS
+                  value: "24"
+                - name: DRY_RUN
+                  value: "false"
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1000
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
               resources:
                 requests: {cpu: 50m, memory: 64Mi}
-                limits: {cpu: 200m, memory: 128Mi}
+                limits: {cpu: 200m, memory: 256Mi}
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}

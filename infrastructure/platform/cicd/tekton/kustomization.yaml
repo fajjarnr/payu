@@ -66,6 +66,8 @@ resources:
 
   # ADR-0071 PIT nightly (core money 5 ≥70% via Tekton, off PR path)
   - cronjobs/pitest-nightly-cronjob.yaml
+  # Cleanup finished ODF pipeline source PVCs (never touches shared caches)
+  - cleanup-pvc-cronjob.yaml
 
   # Cross-namespace RBAC (argocd-sync-rbac.yaml for openshift-gitops +
   # payu-dev/sit/uat; litmus-gate-rbac.yaml for payu-sit) is applied directly:

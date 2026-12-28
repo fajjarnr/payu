@@ -765,6 +765,33 @@ class DevSecOpsArchitectureContractTest(unittest.TestCase):
         )
         self.assertIn("storageClassName: ocs-storagecluster-ceph-rbd", pitest)
 
+    def test_pipeline_source_pvc_cleanup_cronjob_protects_shared_caches(
+        self,
+    ) -> None:
+        tekton_root = REPO_ROOT / "infrastructure/platform/cicd/tekton"
+        kustomization = load_documents(tekton_root / "kustomization.yaml")[0]
+        self.assertIn("cleanup-pvc-cronjob.yaml", kustomization["resources"])
+
+        cronjob = load_documents(tekton_root / "cleanup-pvc-cronjob.yaml")[0]
+        self.assertEqual("CronJob", cronjob["kind"])
+        self.assertEqual("Forbid", cronjob["spec"]["concurrencyPolicy"])
+        pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        self.assertEqual("pipeline", pod_spec["serviceAccountName"])
+
+        script = pod_spec["containers"][0]["args"][0]
+        # Shared caches must stay protected; only ODF PVCs owned by a terminal
+        # PipelineRun are candidates for deletion.
+        self.assertIn("m2-cache-shared", script)
+        self.assertIn("trivy-cache", script)
+        self.assertIn("ocs-storagecluster-", script)
+        self.assertIn("PipelineRun", script)
+        self.assertIn("ownerReferences", script)
+        self.assertIn("completionTime", script)
+        self.assertIn("True|False", script)
+        self.assertIn("Succeeded|Failed", script)
+        # ose-cli-rhel9 image does not ship jq; keep the script oc+shell only.
+        self.assertNotIn("jq ", script)
+
     def test_buildah_merges_red_hat_and_openshift_registry_auth(self) -> None:
         buildah = load_documents(
             REPO_ROOT / "infrastructure/platform/cicd/tekton/tasks/buildah-task.yaml"
